@@ -487,7 +487,7 @@ app.patch("/api/owner/products/:id", requireUser, requireOwner, rateLimit({ max:
     const v = text(body.image_url, 1000); if (v && !/^https:\/\//i.test(v)) return res.status(400).json({ error: "Изображение должно иметь HTTPS-ссылку" }); add("image_url", v);
   }
   if ("category" in body) add("category", text(body.category, 80));
-  if ("reward_type" in body) { const v=String(body.reward_type); if(!["none","coins","tickets","xp","skin"].includes(v))return res.status(400).json({error:"Тип награды недопустим"}); add("reward_type",v); }
+  if ("reward_type" in body) { const v=String(body.reward_type); if(!["none","coins","tickets","xp","skin","vip_days"].includes(v))return res.status(400).json({error:"Тип награды недопустим"}); add("reward_type",v); }
   if ("reward_amount" in body) { const v=Number(body.reward_amount); if(!Number.isSafeInteger(v)||v<0||v>1000000)return res.status(400).json({error:"Некорректное количество награды"}); add("reward_amount",v); }
   if ("reward_skin_id" in body) add("reward_skin_id",text(body.reward_skin_id,48)||null);
   if ("is_published" in body) {
