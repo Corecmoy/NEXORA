@@ -319,6 +319,22 @@ app.post("/api/telegram-webhook", async (req, res) => {
   try {
     const update = req.body || {};
     const message = update.message;
+    if (message?.text === "/terms" || message?.text?.startsWith("/terms@")) {
+      await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ chat_id: message.chat.id, text: "Документы NEXORA: https://nexora-v06c.onrender.com/legal.html\n\nПеред покупкой ознакомьтесь с Пользовательским соглашением, Политикой конфиденциальности и правилами возврата Stars." }),
+        signal: AbortSignal.timeout(10000)
+      });
+      return res.sendStatus(200);
+    }
+    if (message?.text === "/support" || message?.text?.startsWith("/support@")) {
+      await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ chat_id: message.chat.id, text: "Поддержка NEXORA по заказам и товарам: @NEXORASHOPORIGBOT. По вопросам платежей используйте /paysupport. Укажите номер заказа; не отправляйте пароли и коды входа." }),
+        signal: AbortSignal.timeout(10000)
+      });
+      return res.sendStatus(200);
+    }
     if (message?.text === "/paysupport" || message?.text?.startsWith("/paysupport@")) {
       await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
         method: "POST", headers: { "content-type": "application/json" },
