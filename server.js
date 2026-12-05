@@ -9,148 +9,298 @@ const WEBHOOK_SECRET = process.env.TELEGRAM_WEBHOOK_SECRET || "";
 const OWNER_ID = String(process.env.OWNER_TELEGRAM_ID || "");
 const pool = process.env.DATABASE_URL ? new pg.Pool({
   connectionString: process.env.DATABASE_URL,
-  ssl: process.env.DATABASE_URL.includes("localhost") ? false : { rejectUnauthorized: false }
+  ssl: process.env.DATABASE_URL.includes("localhost") ? false : { rejectUnauthorized: false },
+  max: 5,
+  idleTimeoutMillis: 30000,
+  connectionTimeoutMillis: 10000
 }) : null;
 
-app.use(express.json({ limit: "1mb" }));
-app.use(express.static("public"));
+app.disable("x-powered-by");
+app.set("trust proxy", 1);
+app.use((req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  next();
+});
+app.use(express.json({ limit: "100kb", strict: true }));
+app.use(express.static("public", { extensions: ["html"] }));
+
+const rateBuckets = new Map();
+function rateLimit({ windowMs = 60000, max = 30 } = {}) {
+  return (req, res, next) => {
+    const key = String(req.ip || "unknown");
+    const now = Date.now();
+    let bucket = rateBuckets.get(key);
+    if (!bucket || now - bucket.start > windowMs) bucket = { start: now, count: 0 };
+    bucket.count++;
+    rateBuckets.set(key, bucket);
+    if (rateBuckets.size > 5000) {
+      for (const [k, v] of rateBuckets) if (now - v.start > windowMs) rateBuckets.delete(k);
+    }
+    if (bucket.count > max) return res.status(429).json({ error: "Слишком много запросов. Попробуйте позже." });
+    next();
+  };
+}
 
 function verifyInitData(initData) {
-  if (!BOT_TOKEN || !initData) return null;
-  const params = new URLSearchParams(initData);
-  const hash = params.get("hash");
-  if (!hash) return null;
-  params.delete("hash");
-  const check = [...params.entries()].sort(([a],[b]) => a.localeCompare(b))
-    .map(([k,v]) => `${k}=${v}`).join("\n");
-  const secret = crypto.createHmac("sha256", BOT_TOKEN).update("WebAppData").digest();
-  const expected = crypto.createHmac("sha256", secret).update(check).digest("hex");
-  const a = Buffer.from(expected, "hex"), b = Buffer.from(hash, "hex");
-  if (a.length !== b.length || !crypto.timingSafeEqual(a,b)) return null;
-  const authDate = Number(params.get("auth_date") || 0);
-  if (!authDate || Math.abs(Date.now()/1000 - authDate) > 86400) return null;
-  try { return JSON.parse(params.get("user") || "null"); } catch { return null; }
+  if (!BOT_TOKEN || typeof initData !== "string" || !initData || initData.length > 8192) return null;
+  try {
+    const params = new URLSearchParams(initData);
+    const hash = params.get("hash");
+    if (!hash || !/^[a-f0-9]{64}$/i.test(hash)) return null;
+    params.delete("hash");
+    const check = [...params.entries()].sort(([a], [b]) => a.localeCompare(b))
+      .map(([k, v]) => `${k}=${v}`).join("\n");
+    const secret = crypto.createHmac("sha256", "WebAppData").update(BOT_TOKEN).digest();
+    const expected = crypto.createHmac("sha256", secret).update(check).digest("hex");
+    const a = Buffer.from(expected, "hex"), b = Buffer.from(hash, "hex");
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+    const authDate = Number(params.get("auth_date") || 0);
+    const now = Math.floor(Date.now() / 1000);
+    if (!Number.isInteger(authDate) || authDate > now + 60 || now - authDate > 86400) return null;
+    const user = JSON.parse(params.get("user") || "null");
+    if (!user || !Number.isSafeInteger(Number(user.id)) || Number(user.id) <= 0) return null;
+    return user;
+  } catch { return null; }
 }
-function requireUser(req,res,next) {
+
+function requireUser(req, res, next) {
   const user = verifyInitData(req.get("x-telegram-init-data") || "");
-  if (!user?.id) return res.status(401).json({error:"Откройте приложение через Telegram"});
+  if (!user?.id) return res.status(401).json({ error: "Откройте приложение через Telegram" });
   req.telegramUser = user;
   next();
 }
-function requireOwner(req,res,next) {
+function requireOwner(req, res, next) {
   if (!OWNER_ID || String(req.telegramUser?.id) !== OWNER_ID)
-    return res.status(403).json({error:"Доступ только владельцу"});
+    return res.status(403).json({ error: "Доступ только владельцу" });
   next();
 }
+function text(value, max = 2000) {
+  return typeof value === "string" ? value.trim().slice(0, max) : "";
+}
+function validId(value) {
+  const n = Number(value);
+  return Number.isSafeInteger(n) && n > 0 ? n : null;
+}
+
 async function ensureDb() {
-  if (!pool) return;
+  if (!pool) throw new Error("DATABASE_URL is not configured");
   await pool.query(`
     CREATE TABLE IF NOT EXISTS products (
-      id BIGSERIAL PRIMARY KEY, title TEXT NOT NULL, description TEXT DEFAULT '',
+      id BIGSERIAL PRIMARY KEY, title TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
       price_stars INTEGER NOT NULL CHECK(price_stars > 0), image_url TEXT DEFAULT '',
-      category TEXT DEFAULT '', is_published BOOLEAN NOT NULL DEFAULT FALSE,
-      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      category TEXT NOT NULL DEFAULT '', is_published BOOLEAN NOT NULL DEFAULT FALSE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
     CREATE TABLE IF NOT EXISTS customers (
       telegram_user_id BIGINT PRIMARY KEY, username TEXT, first_name TEXT,
-      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
     CREATE TABLE IF NOT EXISTS orders (
-      id BIGSERIAL PRIMARY KEY, telegram_user_id BIGINT NOT NULL,
-      product_id BIGINT NOT NULL REFERENCES products(id), quantity INTEGER NOT NULL,
-      total_stars INTEGER NOT NULL, invoice_payload TEXT UNIQUE NOT NULL,
-      telegram_charge_id TEXT UNIQUE, status TEXT NOT NULL DEFAULT 'pending',
+      id BIGSERIAL PRIMARY KEY, telegram_user_id BIGINT NOT NULL REFERENCES customers(telegram_user_id),
+      product_id BIGINT REFERENCES products(id), quantity INTEGER NOT NULL CHECK(quantity > 0),
+      total_stars INTEGER NOT NULL CHECK(total_stars > 0), invoice_payload TEXT UNIQUE NOT NULL,
+      telegram_payment_charge_id TEXT UNIQUE, status TEXT NOT NULL DEFAULT 'pending'
+        CHECK(status IN ('pending','paid','refunded','cancelled')),
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), paid_at TIMESTAMPTZ
     );
+    CREATE INDEX IF NOT EXISTS orders_user_created_idx ON orders(telegram_user_id, created_at DESC);
+    CREATE INDEX IF NOT EXISTS products_published_created_idx ON products(is_published, created_at DESC);
   `);
 }
-app.get("/api/health", async (_req,res) => {
-  let database = "not_configured";
-  if (pool) { try { await pool.query("SELECT 1"); database = "ok"; } catch { database = "error"; } }
-  res.json({ok:true,database});
-});
-app.get("/api/products", async (_req,res) => {
-  if (!pool) return res.json([]);
+
+app.get("/api/health", async (_req, res) => {
   try {
-    const {rows} = await pool.query(
+    if (!pool) return res.status(503).json({ ok: false, database: "not_configured" });
+    await pool.query("SELECT 1");
+    res.json({ ok: true, database: "ok" });
+  } catch {
+    res.status(503).json({ ok: false, database: "error" });
+  }
+});
+
+app.get("/api/products", rateLimit({ max: 120 }), async (_req, res) => {
+  try {
+    const { rows } = await pool.query(
       "SELECT id,title,description,price_stars,image_url,category FROM products WHERE is_published=TRUE ORDER BY created_at DESC"
     );
+    res.setHeader("Cache-Control", "public, max-age=15, stale-while-revalidate=30");
     res.json(rows);
-  } catch { res.status(503).json({error:"Каталог временно недоступен"}); }
+  } catch { res.status(503).json({ error: "Каталог временно недоступен" }); }
 });
-app.post("/api/owner/products", requireUser, requireOwner, async (req,res) => {
-  if (!pool) return res.status(503).json({error:"База данных не подключена"});
-  const {title,description="",price_stars,image_url="",category="",is_published=true} = req.body || {};
-  if (!String(title||"").trim() || !Number.isInteger(Number(price_stars)) || Number(price_stars)<1)
-    return res.status(400).json({error:"Укажите название и цену в Stars"});
+
+app.get("/api/me/orders", requireUser, rateLimit({ max: 30 }), async (req, res) => {
   try {
-    const {rows} = await pool.query(
+    const { rows } = await pool.query(
+      `SELECT o.id,o.quantity,o.total_stars,o.status,o.created_at,o.paid_at,
+              p.title,p.image_url
+       FROM orders o LEFT JOIN products p ON p.id=o.product_id
+       WHERE o.telegram_user_id=$1 ORDER BY o.created_at DESC LIMIT 100`,
+      [req.telegramUser.id]
+    );
+    res.json(rows);
+  } catch { res.status(503).json({ error: "История заказов временно недоступна" }); }
+});
+
+app.get("/api/owner/products", requireUser, requireOwner, async (_req, res) => {
+  try {
+    const { rows } = await pool.query("SELECT * FROM products ORDER BY created_at DESC LIMIT 200");
+    res.json(rows);
+  } catch { res.status(503).json({ error: "Не удалось загрузить товары" }); }
+});
+
+app.post("/api/owner/products", requireUser, requireOwner, rateLimit({ max: 20 }), async (req, res) => {
+  const title = text(req.body?.title, 120);
+  const description = text(req.body?.description, 2000);
+  const price = Number(req.body?.price_stars);
+  const image = text(req.body?.image_url, 1000);
+  const category = text(req.body?.category, 80);
+  const published = req.body?.is_published !== false;
+  if (!title || !Number.isSafeInteger(price) || price < 1 || price > 100000000)
+    return res.status(400).json({ error: "Укажите название и корректную цену в Stars" });
+  if (image && !/^https:\/\//i.test(image)) return res.status(400).json({ error: "Ссылка на изображение должна начинаться с https://" });
+  try {
+    const { rows } = await pool.query(
       "INSERT INTO products(title,description,price_stars,image_url,category,is_published) VALUES($1,$2,$3,$4,$5,$6) RETURNING *",
-      [String(title).trim(),String(description),Number(price_stars),String(image_url),String(category),Boolean(is_published)]
+      [title, description, price, image, category, published]
     );
     res.status(201).json(rows[0]);
-  } catch { res.status(500).json({error:"Не удалось сохранить товар"}); }
+  } catch { res.status(500).json({ error: "Не удалось сохранить товар" }); }
 });
-app.post("/api/checkout", requireUser, async (req,res) => {
-  if (!pool || !BOT_TOKEN) return res.status(503).json({error:"Оплата пока не настроена"});
-  const productId = Number(req.body?.product_id), quantity = Number(req.body?.quantity || 1);
-  if (!Number.isInteger(productId) || !Number.isInteger(quantity) || quantity<1 || quantity>10)
-    return res.status(400).json({error:"Некорректный товар или количество"});
-  const client = await pool.connect();
+
+app.patch("/api/owner/products/:id", requireUser, requireOwner, rateLimit({ max: 30 }), async (req, res) => {
+  const id = validId(req.params.id);
+  if (!id) return res.status(400).json({ error: "Некорректный ID товара" });
+  const body = req.body || {};
+  const fields = [];
+  const values = [];
+  const add = (column, value) => { values.push(value); fields.push(`${column}=$${values.length}`); };
+  if ("title" in body) {
+    const v = text(body.title, 120); if (!v) return res.status(400).json({ error: "Название не может быть пустым" }); add("title", v);
+  }
+  if ("description" in body) add("description", text(body.description, 2000));
+  if ("price_stars" in body) {
+    const v = Number(body.price_stars); if (!Number.isSafeInteger(v) || v < 1 || v > 100000000) return res.status(400).json({ error: "Некорректная цена" }); add("price_stars", v);
+  }
+  if ("image_url" in body) {
+    const v = text(body.image_url, 1000); if (v && !/^https:\/\//i.test(v)) return res.status(400).json({ error: "Изображение должно иметь HTTPS-ссылку" }); add("image_url", v);
+  }
+  if ("category" in body) add("category", text(body.category, 80));
+  if ("is_published" in body) {
+    if (typeof body.is_published !== "boolean") return res.status(400).json({ error: "Некорректный статус публикации" });
+    add("is_published", body.is_published);
+  }
+  if (!fields.length) return res.status(400).json({ error: "Нет полей для изменения" });
+  values.push(id);
   try {
-    const p = await client.query("SELECT id,title,price_stars FROM products WHERE id=$1 AND is_published=TRUE",[productId]);
-    if (!p.rowCount) return res.status(404).json({error:"Товар не найден"});
-    const product = p.rows[0], total = Number(product.price_stars)*quantity;
-    const payload = crypto.randomUUID();
-    await client.query("INSERT INTO customers(telegram_user_id,username,first_name) VALUES($1,$2,$3) ON CONFLICT(telegram_user_id) DO UPDATE SET username=EXCLUDED.username,first_name=EXCLUDED.first_name",
-      [req.telegramUser.id,req.telegramUser.username||null,req.telegramUser.first_name||null]);
-    await client.query("INSERT INTO orders(telegram_user_id,product_id,quantity,total_stars,invoice_payload) VALUES($1,$2,$3,$4,$5)",
-      [req.telegramUser.id,productId,quantity,total,payload]);
+    const { rows } = await pool.query(
+      `UPDATE products SET ${fields.join(",")},updated_at=NOW() WHERE id=$${values.length} RETURNING *`, values
+    );
+    if (!rows.length) return res.sendStatus(404);
+    res.json(rows[0]);
+  } catch { res.status(500).json({ error: "Не удалось обновить товар" }); }
+});
+
+// Soft-delete keeps historical order references intact.
+app.delete("/api/owner/products/:id", requireUser, requireOwner, async (req, res) => {
+  const id = validId(req.params.id);
+  if (!id) return res.status(400).json({ error: "Некорректный ID товара" });
+  try {
+    const result = await pool.query("UPDATE products SET is_published=FALSE,updated_at=NOW() WHERE id=$1", [id]);
+    if (!result.rowCount) return res.sendStatus(404);
+    res.json({ ok: true });
+  } catch { res.status(500).json({ error: "Не удалось скрыть товар" }); }
+});
+
+app.post("/api/checkout", requireUser, rateLimit({ max: 8 }), async (req, res) => {
+  if (!pool || !BOT_TOKEN) return res.status(503).json({ error: "Оплата пока не настроена" });
+  const productId = validId(req.body?.product_id);
+  const quantity = Number(req.body?.quantity ?? 1);
+  if (!productId || !Number.isInteger(quantity) || quantity < 1 || quantity > 10)
+    return res.status(400).json({ error: "Некорректный товар или количество" });
+  const client = await pool.connect();
+  let payload;
+  try {
+    const p = await client.query("SELECT id,title,price_stars FROM products WHERE id=$1 AND is_published=TRUE", [productId]);
+    if (!p.rowCount) return res.status(404).json({ error: "Товар не найден" });
+    const product = p.rows[0], total = Number(product.price_stars) * quantity;
+    if (!Number.isSafeInteger(total) || total < 1) return res.status(400).json({ error: "Некорректная сумма заказа" });
+    payload = crypto.randomUUID();
+    await client.query(
+      "INSERT INTO customers(telegram_user_id,username,first_name) VALUES($1,$2,$3) ON CONFLICT(telegram_user_id) DO UPDATE SET username=EXCLUDED.username,first_name=EXCLUDED.first_name,updated_at=NOW()",
+      [req.telegramUser.id, req.telegramUser.username || null, req.telegramUser.first_name || null]
+    );
+    await client.query(
+      "INSERT INTO orders(telegram_user_id,product_id,quantity,total_stars,invoice_payload) VALUES($1,$2,$3,$4,$5)",
+      [req.telegramUser.id, productId, quantity, total, payload]
+    );
     const tg = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/createInvoiceLink`, {
-      method:"POST", headers:{"content-type":"application/json"},
-      body:JSON.stringify({title:product.title,description:product.title,payload,currency:"XTR",prices:[{label:product.title,amount:total}]})
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ title: product.title.slice(0, 32), description: product.title.slice(0, 255), payload, currency: "XTR", prices: [{ label: product.title.slice(0, 32), amount: total }] }),
+      signal: AbortSignal.timeout(12000)
     });
     const data = await tg.json();
-    if (!data.ok) {
-      await pool.query("UPDATE orders SET status='cancelled' WHERE invoice_payload=$1",[payload]);
-      return res.status(502).json({error:"Telegram не создал счёт"});
+    if (!tg.ok || !data.ok || typeof data.result !== "string") {
+      await pool.query("UPDATE orders SET status='cancelled' WHERE invoice_payload=$1 AND status='pending'", [payload]);
+      return res.status(502).json({ error: "Telegram не создал счёт. Попробуйте позже." });
     }
-    res.json({invoice_url:data.result});
-  } catch { res.status(500).json({error:"Не удалось создать заказ"}); }
-  finally { client.release(); }
+    res.json({ invoice_url: data.result });
+  } catch {
+    if (payload) await pool.query("UPDATE orders SET status='cancelled' WHERE invoice_payload=$1 AND status='pending'", [payload]).catch(() => {});
+    res.status(502).json({ error: "Не удалось создать заказ. Попробуйте позже." });
+  } finally { client.release(); }
 });
-app.post("/api/telegram-webhook", async (req,res) => {
-  if (!WEBHOOK_SECRET || req.get("x-telegram-bot-api-secret-token") !== WEBHOOK_SECRET)
-    return res.sendStatus(401);
+
+app.post("/api/telegram-webhook", async (req, res) => {
+  const supplied = req.get("x-telegram-bot-api-secret-token") || "";
+  if (!WEBHOOK_SECRET || supplied.length !== WEBHOOK_SECRET.length ||
+      !crypto.timingSafeEqual(Buffer.from(supplied), Buffer.from(WEBHOOK_SECRET))) return res.sendStatus(401);
+  if (!pool || !BOT_TOKEN) return res.sendStatus(503);
   try {
-    const update = req.body;
+    const update = req.body || {};
     if (update.pre_checkout_query) {
       const q = update.pre_checkout_query;
-      const check = await pool?.query(
-        "SELECT id,total_stars FROM orders WHERE invoice_payload=$1 AND status='pending'",
+      const check = await pool.query(
+        "SELECT telegram_user_id,total_stars FROM orders WHERE invoice_payload=$1 AND status='pending'",
         [q.invoice_payload]
       );
-      const ok = Boolean(check?.rowCount && Number(check.rows[0].total_stars) === Number(q.total_amount) && q.currency === "XTR");
+      const valid = Boolean(check.rowCount &&
+        String(check.rows[0].telegram_user_id) === String(q.from?.id) &&
+        Number(check.rows[0].total_stars) === Number(q.total_amount) && q.currency === "XTR");
       await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/answerPreCheckoutQuery`, {
-        method:"POST",headers:{"content-type":"application/json"},
-        body:JSON.stringify({pre_checkout_query_id:q.id,ok,...(!ok?{error_message:"Счёт недействителен"}:{})})
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ pre_checkout_query_id: q.id, ok: valid, ...(!valid ? { error_message: "Счёт недействителен или принадлежит другому пользователю" } : {}) }),
+        signal: AbortSignal.timeout(10000)
       });
     }
     const payment = update.message?.successful_payment;
-    if (payment && pool) {
+    if (payment) {
       const result = await pool.query(
-        "UPDATE orders SET status='paid',telegram_charge_id=$1,paid_at=NOW() WHERE invoice_payload=$2 AND status='pending' AND total_stars=$3 AND $4='XTR' RETURNING id",
-        [payment.telegram_payment_charge_id,payment.invoice_payload,payment.total_amount,payment.currency]
+        `UPDATE orders SET status='paid',telegram_payment_charge_id=$1,paid_at=NOW()
+         WHERE invoice_payload=$2 AND status='pending' AND total_stars=$3
+           AND $4='XTR' AND telegram_user_id=$5 AND telegram_payment_charge_id IS NULL
+         RETURNING id,telegram_user_id`,
+        [payment.telegram_payment_charge_id, payment.invoice_payload, payment.total_amount, payment.currency, update.message.from?.id]
       );
       if (result.rowCount) {
         await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
-          method:"POST",headers:{"content-type":"application/json"},
-          body:JSON.stringify({chat_id:update.message.from.id,text:"Оплата NEXORA получена. Спасибо за покупку!"})
-        });
+          method: "POST", headers: { "content-type": "application/json" },
+          body: JSON.stringify({ chat_id: result.rows[0].telegram_user_id, text: "Оплата NEXORA получена. Спасибо за покупку!" }),
+          signal: AbortSignal.timeout(10000)
+        }).catch(() => {});
       }
     }
     res.sendStatus(200);
-  } catch { res.sendStatus(500); }
+  } catch {
+    res.sendStatus(500);
+  }
 });
-ensureDb().then(()=>app.listen(PORT,()=>console.log(`NEXORA listening on ${PORT}`)))
-  .catch(err=>{ console.error("Database initialization failed",err.message); process.exit(1); });
+
+ensureDb().then(() => app.listen(PORT, () => console.log(`NEXORA listening on ${PORT}`)))
+  .catch(err => { console.error("Database initialization failed:", err.message); process.exit(1); });
+
+process.on("SIGTERM", async () => {
+  await pool?.end().catch(() => {});
+  process.exit(0);
+});
