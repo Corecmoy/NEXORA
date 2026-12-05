@@ -110,7 +110,7 @@ async function ensureDb() {
     ALTER TABLE orders ADD COLUMN IF NOT EXISTS terms_accepted_at TIMESTAMPTZ;
     ALTER TABLE products ADD COLUMN IF NOT EXISTS reward_type TEXT NOT NULL DEFAULT 'none';
     ALTER TABLE products DROP CONSTRAINT IF EXISTS products_reward_type_check;
-    ALTER TABLE products ADD CONSTRAINT products_reward_type_check CHECK(reward_type IN ('none','coins','tickets','xp','skin','vip_days'));
+    ALTER TABLE products ADD CONSTRAINT products_reward_type_check CHECK(reward_type IN ('none','coins','tickets','xp','skin','vip_days','location','skill_points'));
     ALTER TABLE products ADD COLUMN IF NOT EXISTS reward_amount INTEGER NOT NULL DEFAULT 0 CHECK(reward_amount>=0);
     ALTER TABLE products ADD COLUMN IF NOT EXISTS reward_skin_id TEXT;
     ALTER TABLE orders ADD COLUMN IF NOT EXISTS fulfilled_at TIMESTAMPTZ;
@@ -137,6 +137,8 @@ async function ensureDb() {
     ALTER TABLE game_players ADD COLUMN IF NOT EXISTS base_level INTEGER NOT NULL DEFAULT 1;
     ALTER TABLE game_players ADD COLUMN IF NOT EXISTS pickaxe_level INTEGER NOT NULL DEFAULT 1;
     ALTER TABLE game_players ADD COLUMN IF NOT EXISTS vip_until TIMESTAMPTZ;
+    ALTER TABLE game_players ADD COLUMN IF NOT EXISTS game_state JSONB NOT NULL DEFAULT '{"story_step":0,"current_location":"forest","unlocked_locations":["forest"],"skills":{"scout":0,"trade":0,"lore":0},"story_path":[]}'::jsonb;
+    ALTER TABLE game_players ADD COLUMN IF NOT EXISTS skill_points INTEGER NOT NULL DEFAULT 0 CHECK(skill_points>=0);
     CREATE TABLE IF NOT EXISTS game_case_claims (
       telegram_user_id BIGINT NOT NULL REFERENCES game_players(telegram_user_id),
       claim_date DATE NOT NULL DEFAULT CURRENT_DATE, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -195,6 +197,19 @@ async function ensureDb() {
       ('ender_sentinel','Страж Края','Легендарный','#a77bdf','Фиолетовое сияние измерения',90,600),
       ('void_crown','Корона пустоты','Артефакт','#f2f0dc','Артефакт из забытого мира',10,1500)
     ON CONFLICT(id) DO NOTHING;
+    INSERT INTO products(title,description,price_stars,image_url,category,is_published,reward_type,reward_amount,reward_skin_id)
+    SELECT v.title,v.description,v.price,'',v.category,TRUE,v.reward_type,v.amount,v.ref
+    FROM (VALUES
+      ('Набор первопроходца','5 билетов для бесплатных кейсов. Зачисляются на баланс.',60,'Наборы','tickets',5,''),
+      ('Кошель исследователя','1200 игровых монет для навыков и открытия локаций.',80,'Наборы','coins',1200,''),
+      ('VIP на 7 дней','Семь дней VIP-статуса в профиле.',75,'VIP','vip_days',7,''),
+      ('VIP на 30 дней','Месяц VIP-статуса в профиле.',250,'VIP','vip_days',30,''),
+      ('Портал: Ледяные земли','Постоянно открывает локацию Ледяные земли.',120,'Наборы','location',1,'glacier'),
+      ('Пять очков навыков','5 очков навыков для развития персонажа.',90,'Наборы','skill_points',5,''),
+      ('Скин: Страж Края','Легендарный образ. После оплаты появится в коллекции.',300,'Премиум-скины','skin',1,'ender_sentinel'),
+      ('Скин: Корона пустоты','Артефактный образ. После оплаты появится в коллекции.',450,'Премиум-скины','skin',1,'void_crown')
+    ) AS v(title,description,price,category,reward_type,amount,ref)
+    WHERE NOT EXISTS(SELECT 1 FROM products p WHERE p.title=v.title);
   `);
 }
 
@@ -205,7 +220,7 @@ app.get("/api/game/profile", requireUser, rateLimit({ max: 60 }), async (req,res
     const id=String(req.telegramUser.id);
     await pool.query("INSERT INTO game_players(telegram_user_id,nickname) VALUES($1,$2) ON CONFLICT DO NOTHING",[id,text(req.telegramUser.first_name,32)||"Новичок"]);
     await pool.query("INSERT INTO game_inventory(telegram_user_id,skin_id) VALUES($1,'block_default') ON CONFLICT DO NOTHING",[id]);
-    const p=await pool.query("SELECT telegram_user_id,nickname,level,xp,coins,spin_tickets,equipped_skin,last_daily,resources,craft_items,base_level,pickaxe_level,vip_until FROM game_players WHERE telegram_user_id=$1",[id]);
+    const p=await pool.query("SELECT telegram_user_id,nickname,level,xp,coins,spin_tickets,equipped_skin,last_daily,resources,craft_items,base_level,pickaxe_level,vip_until,game_state,skill_points FROM game_players WHERE telegram_user_id=$1",[id]);
     const inv=await pool.query("SELECT s.id,s.name,s.rarity,s.color,s.description,i.quantity,i.obtained_at FROM game_inventory i JOIN game_skins s ON s.id=i.skin_id WHERE i.telegram_user_id=$1 ORDER BY s.weight ASC",[id]);
     const skins=await pool.query("SELECT id,name,rarity,color,description FROM game_skins ORDER BY weight DESC");
     const recent=await pool.query("SELECT h.created_at,s.name,s.rarity,s.color FROM game_spin_history h JOIN game_skins s ON s.id=h.skin_id WHERE h.telegram_user_id=$1 ORDER BY h.id DESC LIMIT 8",[id]);
@@ -294,6 +309,34 @@ app.post("/api/game/craft", requireUser, rateLimit({ max: 20 }), async (req,res)
     await client.query("ROLLBACK");
     res.status(400).json({error:e.message||"Не удалось создать предмет"});
   } finally { client.release(); }
+});
+
+// Persistent narrative, coin-funded regions and skill progression.
+app.post("/api/game/story-action",requireUser,rateLimit({max:30}),async(req,res)=>{
+ const action=String(req.body?.action||"");if(!["forest","merchant","ruins"].includes(action))return res.status(400).json({error:"Неизвестный выбор"});
+ const id=String(req.telegramUser.id),c=await pool.connect();
+ try{await c.query("BEGIN");const q=await c.query("SELECT game_state FROM game_players WHERE telegram_user_id=$1 FOR UPDATE",[id]);if(!q.rowCount)throw Error("Профиль не найден");
+ const st=q.rows[0].game_state||{},step=Math.min(30,Number(st.story_step||0)),sk=st.skills||{};
+ const xp=Math.round((24+step*4)*(1+Number(sk.scout||0)*.1)),coins=Math.round((28+step*5)*(1+Number(sk.trade||0)*.1));
+ const next={...st,story_step:step+1,current_location:action==="merchant"?"outpost":action==="ruins"?"ruins":"forest",last_choice:action,story_path:[...(st.story_path||[]),action].slice(-30)};
+ const p=await c.query("UPDATE game_players SET game_state=$2::jsonb,xp=xp+$3,coins=coins+$4,skill_points=skill_points+CASE WHEN $5%3=2 THEN 1 ELSE 0 END,updated_at=NOW() WHERE telegram_user_id=$1 RETURNING game_state,xp,coins,skill_points",[id,JSON.stringify(next),xp,coins,step]);
+ await c.query("COMMIT");res.json({ok:true,state:p.rows[0].game_state,reward:{xp,coins,skill_points:step%3===2?1:0},player:p.rows[0]});
+ }catch(e){await c.query("ROLLBACK").catch(()=>{});res.status(400).json({error:e.message||"Не удалось сохранить выбор"});}finally{c.release();}
+});
+app.post("/api/game/location/unlock",requireUser,rateLimit({max:10}),async(req,res)=>{
+ const costs={glacier:300,ember:600,void:1000},loc=String(req.body?.location||""),cost=costs[loc];if(!cost)return res.status(400).json({error:"Неизвестная локация"});
+ const id=String(req.telegramUser.id),c=await pool.connect();try{await c.query("BEGIN");const q=await c.query("SELECT coins,game_state FROM game_players WHERE telegram_user_id=$1 FOR UPDATE",[id]);if(!q.rowCount)throw Error("Профиль не найден");
+ const st=q.rows[0].game_state||{},unlocked=st.unlocked_locations||["forest"];if(unlocked.includes(loc))throw Error("Локация уже открыта");if(Number(q.rows[0].coins)<cost)throw Error("Не хватает монет. Локацию можно открыть в магазине.");
+ const next={...st,unlocked_locations:[...unlocked,loc],current_location:loc};const p=await c.query("UPDATE game_players SET coins=coins-$2,game_state=$3::jsonb,updated_at=NOW() WHERE telegram_user_id=$1 RETURNING coins,game_state",[id,cost,JSON.stringify(next)]);await c.query("COMMIT");res.json({ok:true,coins:p.rows[0].coins,state:p.rows[0].game_state});
+ }catch(e){await c.query("ROLLBACK").catch(()=>{});res.status(400).json({error:e.message||"Не удалось открыть локацию"});}finally{c.release();}
+});
+app.post("/api/game/skill/upgrade",requireUser,rateLimit({max:20}),async(req,res)=>{
+ const skill=String(req.body?.skill||"");if(!["scout","trade","lore"].includes(skill))return res.status(400).json({error:"Неизвестный навык"});
+ const id=String(req.telegramUser.id),c=await pool.connect();try{await c.query("BEGIN");const q=await c.query("SELECT coins,skill_points,game_state FROM game_players WHERE telegram_user_id=$1 FOR UPDATE",[id]);if(!q.rowCount)throw Error("Профиль не найден");
+ const st=q.rows[0].game_state||{},skills={scout:0,trade:0,lore:0,...(st.skills||{})},level=Number(skills[skill]||0),cost=100*(level+1);
+ if(level>=5)throw Error("Максимальный уровень");if(Number(q.rows[0].coins)<cost)throw Error("Не хватает монет: "+cost);if(Number(q.rows[0].skill_points)<1)throw Error("Нужно 1 очко навыка — получай их за историю или в магазине.");
+ skills[skill]=level+1;const next={...st,skills};const p=await c.query("UPDATE game_players SET coins=coins-$2,skill_points=skill_points-1,game_state=$3::jsonb,updated_at=NOW() WHERE telegram_user_id=$1 RETURNING coins,skill_points,game_state",[id,cost,JSON.stringify(next)]);await c.query("COMMIT");res.json({ok:true,...p.rows[0]});
+ }catch(e){await c.query("ROLLBACK").catch(()=>{});res.status(400).json({error:e.message||"Не удалось улучшить навык"});}finally{c.release();}
 });
 
 app.post("/api/game/equip", requireUser, rateLimit({ max: 20 }), async (req,res) => {
@@ -456,7 +499,7 @@ app.post("/api/owner/products", requireUser, requireOwner, rateLimit({ max: 20 }
   const rewardType = String(req.body?.reward_type || "none");
   const rewardAmount = Number(req.body?.reward_amount || 0);
   const rewardSkin = text(req.body?.reward_skin_id,48) || null;
-  if (!["none","coins","tickets","xp","skin","vip_days"].includes(rewardType) || !Number.isSafeInteger(rewardAmount) || rewardAmount < 0 || rewardAmount > 1000000 || (["coins","tickets","xp","vip_days"].includes(rewardType) && rewardAmount < 1) || (rewardType==="skin" && !rewardSkin)) return res.status(400).json({error:"Настрой корректную игровую награду"});
+  if (!["none","coins","tickets","xp","skin","vip_days","location","skill_points"].includes(rewardType) || !Number.isSafeInteger(rewardAmount) || rewardAmount < 0 || rewardAmount > 1000000 || (["coins","tickets","xp","vip_days"].includes(rewardType) && rewardAmount < 1) || (rewardType==="skin" && !rewardSkin)) return res.status(400).json({error:"Настрой корректную игровую награду"});
   if (!title || !Number.isSafeInteger(price) || price < 1 || price > 100000000)
     return res.status(400).json({ error: "Укажите название и корректную цену в Stars" });
   if (image && !/^https:\/\//i.test(image)) return res.status(400).json({ error: "Ссылка на изображение должна начинаться с https://" });
@@ -487,7 +530,7 @@ app.patch("/api/owner/products/:id", requireUser, requireOwner, rateLimit({ max:
     const v = text(body.image_url, 1000); if (v && !/^https:\/\//i.test(v)) return res.status(400).json({ error: "Изображение должно иметь HTTPS-ссылку" }); add("image_url", v);
   }
   if ("category" in body) add("category", text(body.category, 80));
-  if ("reward_type" in body) { const v=String(body.reward_type); if(!["none","coins","tickets","xp","skin","vip_days"].includes(v))return res.status(400).json({error:"Тип награды недопустим"}); add("reward_type",v); }
+  if ("reward_type" in body) { const v=String(body.reward_type); if(!["none","coins","tickets","xp","skin","vip_days","location","skill_points"].includes(v))return res.status(400).json({error:"Тип награды недопустим"}); add("reward_type",v); }
   if ("reward_amount" in body) { const v=Number(body.reward_amount); if(!Number.isSafeInteger(v)||v<0||v>1000000)return res.status(400).json({error:"Некорректное количество награды"}); add("reward_amount",v); }
   if ("reward_skin_id" in body) add("reward_skin_id",text(body.reward_skin_id,48)||null);
   if ("is_published" in body) {
@@ -770,6 +813,12 @@ app.post("/api/telegram-webhook", async (req, res) => {
               const skin=await client.query("SELECT id FROM game_skins WHERE id=$1",[item.reward_skin_id]);
               if(!skin.rowCount) throw new Error("Purchased skin reward is not configured");
               await client.query("INSERT INTO game_inventory(telegram_user_id,skin_id,quantity) VALUES($1,$2,$3) ON CONFLICT(telegram_user_id,skin_id) DO UPDATE SET quantity=game_inventory.quantity+EXCLUDED.quantity",[String(order.telegram_user_id),item.reward_skin_id,qty]);
+            } else if(item.reward_type==="skill_points") {
+              await client.query("UPDATE game_players SET skill_points=skill_points+$2,updated_at=NOW() WHERE telegram_user_id=$1",[String(order.telegram_user_id),amount]);
+            } else if(item.reward_type==="location") {
+              const allowed=["glacier","ember","void"];
+              if(!allowed.includes(item.reward_skin_id)) throw new Error("Purchased location reward is not configured");
+              await client.query("UPDATE game_players SET game_state=jsonb_set(game_state,'{unlocked_locations}',(SELECT to_jsonb(ARRAY(SELECT DISTINCT jsonb_array_elements_text(COALESCE(game_state->'unlocked_locations','[]'::jsonb)) UNION SELECT $2::text))),true),updated_at=NOW() WHERE telegram_user_id=$1",[String(order.telegram_user_id),item.reward_skin_id]);
             }
           }
           await client.query("UPDATE orders SET fulfilled_at=NOW(),fulfillment_error=NULL WHERE id=$1",[order.id]);
