@@ -134,10 +134,10 @@ function build3dWorld(){
  if(mineMode==="cave"){for(let x=0;x<mapW;x+=2)addBlock(worldRoot,x,4.7,-.5,0x41454c,1.8,.22,.9);for(let z=0;z<mapH;z+=2)addBlock(worldRoot,-.5,4.7,z,0x41454c,.9,.22,1.8)}
  updatePlayer3d();updateCamera3d()
 }
-function updatePlayer3d(){if(!player3d)return;player3d.position.set(player.x,.1,player.y);player3d.rotation.y=Math.atan2(player.face.x,player.face.y)}
+function updatePlayer3d(){if(!player3d)return;player3d.position.set(player.x,.36,player.y);player3d.rotation.y=Math.atan2(player.face.x,player.face.y)}
 function updateCamera3d(){if(!camera3d)return;camera3d.position.set(player.x+11,13,player.y+13);camera3d.lookAt(player.x,0,player.y)}
 function redraw(){if(!renderer3d)return;updatePlayer3d();updateCamera3d();renderer3d.render(scene3d,camera3d)}
-function animate3d(){if(!renderer3d)return;requestAnimationFrame(animate3d);if(player3d){player3d.position.y=.1+Math.sin(performance.now()*.004)*.025;renderer3d.render(scene3d,camera3d)}}
+function animate3d(){if(!renderer3d)return;requestAnimationFrame(animate3d);if(player3d){player3d.position.y=.36+Math.sin(performance.now()*.004)*.025;renderer3d.render(scene3d,camera3d)}}
 function startWorld(){if(worldStarted)return;worldMap=Array.from({length:mapH},(_,y)=>Array.from({length:mapW},(_,x)=>tileAt(x,y)));worldStarted=true;if(init3d()){build3dWorld();animate3d()}updateResourceBar()}
 function changeMineMode(mode){mineMode=mode;player.x=7;player.y=10;player.face={x:1,y:0};worldMap=Array.from({length:mapH},(_,y)=>Array.from({length:mapW},(_,x)=>tileAt(x,y)));$("#zoneTitle").textContent=mode==="cave"?"Глубокая шахта · 3D":"Зелёные равнины · 3D";if(worldStarted){build3dWorld();redraw()}}
 function movePlayer(dx,dy){if(!worldStarted)startWorld();const nx=Math.max(0,Math.min(mapW-1,player.x+dx)),ny=Math.max(0,Math.min(mapH-1,player.y+dy));player.face={x:dx,y:dy};if(worldMap[ny][nx]!=="water"){player.x=nx;player.y=ny}redraw()}
