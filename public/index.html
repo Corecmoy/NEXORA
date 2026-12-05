@@ -116,57 +116,6 @@ async function spin(){if(spinning)return;if(!game?.player.spin_tickets){alert("�
 $("#spinBtn").onclick=spin;$("#freeCaseBtn").onclick=async()=>{if(!game?.player.spin_tickets){alert("Нет билетов");return}try{const r=await api("/api/game/spin",{method:"POST",body:"{}"});$("#caseResult").innerHTML='<div class="result"><div class="muted">СОДЕРЖИМОЕ КЕЙСА</div><div class="big">'+esc(r.skin.name)+'</div><div>'+esc(r.skin.rarity)+'</div></div>';await refresh()}catch(e){alert(e.message)}};
 async function equip(id){try{await api("/api/game/equip",{method:"POST",body:JSON.stringify({skin_id:id})});await refresh();tg?.HapticFeedback?.selectionChanged()}catch(e){alert(e.message)}}
 
-const tileSize=1,mapW=40,mapH=20;let worldMap=[],player={x:7,y:10,face:{x:1,y:0}},worldCanvas=document.querySelector('#worldCanvas'),mineMode="surface";
-let scene3d,camera3d,renderer3d,worldRoot,player3d,raycaster3d,mouse3d,tiles3d=[];
-const tileColors={grass:0x69a84e,tree:0x326b39,stone:0x858b83,coal:0x3f4649,iron:0xb1a08a,crystal:0x54c9ce};
-function tileAt(x,y){const n=(x*17+y*31+x*y*3)%29;if(mineMode==="cave")return n===0||n===1?"crystal":n<7?"iron":n<13?"coal":"stone";if(y>15)return "stone";return n===0?"tree":n===1||n===2?"stone":n===5?"coal":n===11?"iron":n===19?"crystal":"grass"}
-function makeMat(color,roughness=.92){return new THREE.MeshStandardMaterial({color,roughness})}
-function addBlock(parent,x,y,z,color,sx=1,sy=1,sz=1){const mesh=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),makeMat(color));mesh.position.set(x,y,z);parent.add(mesh);return mesh}
-function init3d(){
- if(renderer3d)return true;
- if(!window.THREE){$("#world3d").innerHTML='<div class="notice">Не удалось загрузить 3D-движок. Проверь подключение к интернету и обнови страницу.</div>';return false}
- const host=$("#world3d");scene3d=new THREE.Scene();scene3d.background=new THREE.Color(mineMode==="cave"?0x252b35:0x9bd3ee);scene3d.fog=new THREE.Fog(scene3d.background,22,55);
- camera3d=new THREE.PerspectiveCamera(48,1,.1,100);camera3d.position.set(12,17,18);
- renderer3d=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer3d.setPixelRatio(Math.min(window.devicePixelRatio||1,1.7));renderer3d.outputColorSpace=THREE.SRGBColorSpace;host.appendChild(renderer3d.domElement);
- scene3d.add(new THREE.HemisphereLight(0xe4f6ff,0x596344,2.1));const sun=new THREE.DirectionalLight(0xfff0cf,2.2);sun.position.set(-10,22,12);scene3d.add(sun);
- worldRoot=new THREE.Group();scene3d.add(worldRoot);
- addBlock(worldRoot,19.5,-.58,9.5,mineMode==="cave"?0x45464b:0x47713b,42,.16,22);
- const grid=new THREE.GridHelper(40,40,mineMode==="cave"?0x59616c:0x8dbb69,mineMode==="cave"?0x414851:0x6b9b52);grid.position.set(19.5,-.48,9.5);worldRoot.add(grid);
- player3d=new THREE.Group();const skinColor=game?.skins.find(s=>s.id===game.player.equipped_skin)?.color||"#d5b17b";
- addBlock(player3d,0,.92,0,0x344c32,.62,.9,.42);addBlock(player3d,0,1.62,0,new THREE.Color(skinColor).getHex(),.66,.62,.58);
- addBlock(player3d,-.16,1.68,.3,0xf5edcf,.09,.09,.04);addBlock(player3d,.16,1.68,.3,0xf5edcf,.09,.09,.04);
- addBlock(player3d,-.2,.25,0,0x263b2b,.2,.48,.25);addBlock(player3d,.2,.25,0,0x263b2b,.2,.48,.25);scene3d.add(player3d);
- raycaster3d=new THREE.Raycaster();mouse3d=new THREE.Vector2();
- renderer3d.domElement.addEventListener("pointerdown",e=>{const r=renderer3d.domElement.getBoundingClientRect();mouse3d.x=((e.clientX-r.left)/r.width)*2-1;mouse3d.y=-((e.clientY-r.top)/r.height)*2+1;raycaster3d.setFromCamera(mouse3d,camera3d);const hits=raycaster3d.intersectObjects(tiles3d,false);if(hits.length){const p=hits[0].object.userData.tile;if(p&&Math.abs(p.x-player.x)+Math.abs(p.y-player.y)<=1){player.face={x:p.x-player.x,y:p.y-player.y};mineBlock(p.x,p.y)}}});
- const resize=()=>{const w=host.clientWidth||640,h=host.clientHeight||420;camera3d.aspect=w/h;camera3d.updateProjectionMatrix();renderer3d.setSize(w,h,false)};new ResizeObserver(resize).observe(host);resize();return true
-}
-function build3dWorld(){
- if(!init3d())return;
- while(worldRoot.children.length>2){const obj=worldRoot.children.pop();if(obj.geometry)obj.geometry.dispose()}
- tiles3d=[];scene3d.background.set(mineMode==="cave"?0x252b35:0x9bd3ee);scene3d.fog.color.set(mineMode==="cave"?0x252b35:0x9bd3ee);
- for(let y=0;y<mapH;y++)for(let x=0;x<mapW;x++){
-  const t=worldMap[y][x],base=t==="grass"?(mineMode==="cave"?0x666a70:0x72ad51):tileColors[t]||0x72ad51;
-  const block=addBlock(worldRoot,x,0,y,base,.96,.72,.96);block.userData.tile={x,y};tiles3d.push(block);
-  if(t==="tree"){addBlock(worldRoot,x,.95,y,0x765034,.28,1.35,.28);addBlock(worldRoot,x,1.85,y,0x28643b,.95,1.05,.95);addBlock(worldRoot,x,2.45,y,0x397b43,.62,.55,.62)}
-  else if(["stone","coal","iron","crystal"].includes(t)){const ore=t==="coal"?0x171b20:t==="iron"?0xd4b28b:t==="crystal"?0xa4ffff:0xb8c1b6;addBlock(worldRoot,x,.48,y,ore,.34,.3,.34);if(t==="crystal"){const shard=addBlock(worldRoot,x,.95,y,0x62efff,.16,.72,.16);shard.rotation.z=.25}}
- }
- if(mineMode==="cave"){for(let x=0;x<mapW;x+=2)addBlock(worldRoot,x,4.7,-.5,0x41454c,1.8,.22,.9);for(let z=0;z<mapH;z+=2)addBlock(worldRoot,-.5,4.7,z,0x41454c,.9,.22,1.8)}
- updatePlayer3d();updateCamera3d()
-}
-function updatePlayer3d(){if(!player3d)return;player3d.position.set(player.x,.36,player.y);player3d.rotation.y=Math.atan2(player.face.x,player.face.y)}
-function updateCamera3d(){if(!camera3d)return;camera3d.position.set(player.x+11,13,player.y+13);camera3d.lookAt(player.x,0,player.y)}
-function redraw(){if(!renderer3d)return;updatePlayer3d();updateCamera3d();renderer3d.render(scene3d,camera3d)}
-function animate3d(){if(!renderer3d)return;requestAnimationFrame(animate3d);if(player3d){player3d.position.y=.36+Math.sin(performance.now()*.004)*.025;renderer3d.render(scene3d,camera3d)}}
-function startWorld(){if(worldStarted)return;worldMap=Array.from({length:mapH},(_,y)=>Array.from({length:mapW},(_,x)=>tileAt(x,y)));worldStarted=true;if(init3d()){build3dWorld();animate3d()}updateResourceBar()}
-function changeMineMode(mode){mineMode=mode;player.x=7;player.y=10;player.face={x:1,y:0};worldMap=Array.from({length:mapH},(_,y)=>Array.from({length:mapW},(_,x)=>tileAt(x,y)));$("#zoneTitle").textContent=mode==="cave"?"Глубокая шахта · 3D":"Зелёные равнины · 3D";if(worldStarted){build3dWorld();redraw()}}
-function movePlayer(dx,dy){if(!worldStarted)startWorld();const nx=Math.max(0,Math.min(mapW-1,player.x+dx)),ny=Math.max(0,Math.min(mapH-1,player.y+dy));player.face={x:dx,y:dy};if(worldMap[ny][nx]!=="water"){player.x=nx;player.y=ny}redraw()}
-async function mineBlock(x=player.x+player.face.x,y=player.y+player.face.y){if(!worldStarted)startWorld();if(x<0||y<0||x>=mapW||y>=mapH)return;const resource=({tree:"wood",stone:"stone",coal:"coal",iron:"iron",crystal:"crystal"})[worldMap[y][x]];if(!resource)return;try{const d=await api("/api/game/mine",{method:"POST",body:JSON.stringify({resource})});worldMap[y][x]="grass";game.player.resources=d.resources;game.player.xp=d.xp;$("#xp").textContent=d.xp;updateResourceBar();build3dWorld();redraw();tg?.HapticFeedback?.impactOccurred("light")}catch(e){if(!e.message.includes("Подожди"))alert(e.message)}}
-function updateResourceBar(){if(!game)return;const r=game.player.resources||{};$("#craftStatus").textContent="Уровень кирки: "+Number(game.player.pickaxe_level||1)+" · Предметы: "+Object.entries(game.player.craft_items||{}).filter(x=>x[1]>0).map(([k,v])=>k+" ×"+v).join(", ");$("#resourceBar").innerHTML=[["wood","🪵 Дерево"],["stone","🪨 Камень"],["coal","⚫ Уголь"],["iron","⛓️ Железо"],["crystal","💎 Кристалл"]].map(([k,n])=>'<span class="resource-chip">'+n+': '+Number(r[k]||0)+'</span>').join("")}
-function renderResources(){if(worldStarted)updateResourceBar()}
-$("#mineBtn").onclick=()=>mineBlock();$("#surfaceBtn").onclick=()=>changeMineMode("surface");$("#caveBtn").onclick=()=>changeMineMode("cave");$$(".craft-btn").forEach(b=>b.onclick=async()=>{b.disabled=true;try{const d=await api("/api/game/craft",{method:"POST",body:JSON.stringify({recipe:b.dataset.craft})});game.player.resources=d.resources;game.player.craft_items=d.items;game.player.pickaxe_level=d.pickaxe_level;updateResourceBar();alert("Создано: "+d.crafted)}catch(e){alert(e.message)}finally{b.disabled=false}});$$("[data-move]").forEach(b=>b.onclick=()=>{const d=b.dataset.move;movePlayer(d==="left"?-1:d==="right"?1:0,d==="up"?-1:d==="down"?1:0)});
-document.addEventListener("keydown",e=>{if(!$("#mine")?.classList.contains("active"))return;const k=e.key.toLowerCase(),m={arrowup:[0,-1],w:[0,-1],arrowdown:[0,1],s:[0,1],arrowleft:[-1,0],a:[-1,0],arrowright:[1,0],d:[1,0]};if(m[k]){e.preventDefault();movePlayer(...m[k])}if(k===" "){e.preventDefault();mineBlock()}});
-
-
 async function loadAdmin(){
  const [dash,promos,events,audit,products]=await Promise.all([api("/api/owner/dashboard"),api("/api/owner/promos"),api("/api/owner/events"),api("/api/owner/audit"),api("/api/owner/products")]),st=dash.stats;
  $("#adminStats").innerHTML=[["Игроков",st.players],["Активны за 24 ч",st.active_24h],["Заказов",st.orders],["Получено Stars",st.paid_stars],["Промокоды",st.promos.total+" / активно "+st.promos.active],["Событий",st.events.total+" / сейчас "+st.events.live]].map(([k,v])=>'<div class="admin-stat"><small>'+k+'</small><b>'+esc(v)+'</b></div>').join("");
