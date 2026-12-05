@@ -248,7 +248,7 @@ app.post("/api/game/craft", requireUser, rateLimit({ max: 20 }), async (req,res)
     const q=await client.query("SELECT resources,craft_items,pickaxe_level FROM game_players WHERE telegram_user_id=$1 FOR UPDATE",[req.telegramUser.id]);
     if(!q.rowCount) throw new Error("Профиль не найден");
     const row=q.rows[0], resources=row.resources||{}, items=row.craft_items||{};
-    if(id==="wooden_pickaxe" && Number(row.pickaxe_level)>1) throw new Error("У тебя уже есть кирка лучше");
+    if(id==="wooden_pickaxe" && (Number(row.pickaxe_level)>1 || Number(items.wooden_pickaxe||0)>0)) throw new Error("Деревянная кирка уже создана или у тебя есть кирка лучше");
     if(id==="iron_pickaxe" && Number(row.pickaxe_level)>=2) throw new Error("Железная кирка уже создана");
     for(const [key,amount] of Object.entries(recipe.cost)) if(Number(resources[key]||0)<amount) throw new Error("Не хватает ресурсов для: "+recipe.name);
     for(const [key,amount] of Object.entries(recipe.cost)) resources[key]=Number(resources[key]||0)-amount;
