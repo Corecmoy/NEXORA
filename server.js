@@ -693,6 +693,12 @@ app.post("/api/telegram-webhook", async (req, res) => {
       if(q.data==="bot_support") await sendBot("🆘 Опиши проблему одним сообщением. По платежам используй /paysupport.",mainKeyboard,q.message.chat.id);
       if(q.data.startsWith("buy_product_")) {
         const productId=validId(q.data.slice("buy_product_".length));
+        const preview=productId?await pool.query("SELECT id,title,price_stars FROM products WHERE id=$1 AND is_published=TRUE",[productId]):{rowCount:0};
+        if(!preview.rowCount) await sendBot("Этот товар больше недоступен. Обнови каталог командой /shop.",mainKeyboard,q.message.chat.id);
+        else await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendMessage",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({chat_id:q.message.chat.id,text:"Подтверди покупку «"+preview.rows[0].title+"» за "+preview.rows[0].price_stars+" ⭐. Нажимая «Согласен и оплатить», ты подтверждаешь ознакомление с условиями и правилами возврата.",reply_markup:{inline_keyboard:[[{text:"Согласен и оплатить",callback_data:"confirm_product_"+preview.rows[0].id}],[{text:"Условия и возвраты",url:"https://nexora-v06c.onrender.com/legal.html"}]]}}),signal:AbortSignal.timeout(10000)});
+      }
+      if(q.data.startsWith("confirm_product_")) {
+        const productId=validId(q.data.slice("confirm_product_".length));
         const p=productId?await pool.query("SELECT id,title,description,price_stars FROM products WHERE id=$1 AND is_published=TRUE",[productId]):{rowCount:0};
         if(!p.rowCount) await sendBot("Этот товар больше недоступен. Обнови каталог командой /shop.",mainKeyboard,q.message.chat.id);
         else {
