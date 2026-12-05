@@ -584,14 +584,14 @@ app.post("/api/telegram-webhook", async (req, res) => {
       await ensurePlayer(u);
       const q=await pool.query("SELECT nickname,level,xp,coins,spin_tickets FROM game_players WHERE telegram_user_id=$1",[String(u.id)]);
       const p=q.rows[0];
-      await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({chat_id:targetChat,text:`👤 ПРОФИЛЬ NEXORA\\n\\n${p.nickname}\\nУровень: ${p.level} · XP: ${p.xp}\\n🪙 Монеты: ${p.coins}\\n🎟 Билеты: ${p.spin_tickets}\\n\\nТвой прогресс сохраняется в аккаунте Telegram.`,reply_markup:mainKeyboard}),signal:AbortSignal.timeout(10000)});
+      await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({chat_id:targetChat,text:`👤 ПРОФИЛЬ NEXORA\n\n${p.nickname}\nУровень: ${p.level} · XP: ${p.xp}\n🪙 Монеты: ${p.coins}\n🎟 Билеты: ${p.spin_tickets}\n\nТвой прогресс сохраняется в аккаунте Telegram.`,reply_markup:mainKeyboard}),signal:AbortSignal.timeout(10000)});
     };
     if (message && command === "/start") {
-      await sendBot("🌌 ДОБРО ПОЖАЛОВАТЬ В NEXORA\\n\\nЭто твой портал в мир приключений, коллекций и редких находок. Забирай ежедневные награды, развивай персонажа, открывай скины и участвуй в событиях.\\n\\nЧасть возможностей доступна прямо здесь, в чате. Для исследования мира открой Mini App.", mainKeyboard);
+      await sendBot("🌌 ДОБРО ПОЖАЛОВАТЬ В NEXORA\n\nЭто твой портал в мир приключений, коллекций и редких находок. Забирай ежедневные награды, развивай персонажа, открывай скины и участвуй в событиях.\n\nЧасть возможностей доступна прямо здесь, в чате. Для исследования мира открой Mini App.", mainKeyboard);
       return res.sendStatus(200);
     }
     if (message && ["/help","/menu"].includes(command)) {
-      await sendBot("КОМАНДЫ NEXORA\\n\\n/profile — профиль и баланс\\n/daily — награда дня\\n/promo КОД — активировать промокод\\n/events — игровые события\\n/top — рейтинг игроков\\n/shop — магазин за Telegram Stars\\n/world — открыть игровой мир\\n/terms — документы\\n/support — поддержка\\n/paysupport — помощь с оплатой", mainKeyboard);
+      await sendBot("КОМАНДЫ NEXORA\n\n/profile — профиль и баланс\n/daily — награда дня\n/promo КОД — активировать промокод\n/events — игровые события\n/top — рейтинг игроков\n/shop — магазин за Telegram Stars\\n/orders — история покупок\n/world — открыть игровой мир\n/terms — документы\n/support — поддержка\n/paysupport — помощь с оплатой", mainKeyboard);
       return res.sendStatus(200);
     }
     if (message && command === "/profile") { await showProfile(message.from); return res.sendStatus(200); }
@@ -604,14 +604,14 @@ app.post("/api/telegram-webhook", async (req, res) => {
       const rows=q.rows;
       const keyboard=rows.map(p=>[{text:p.title.slice(0,35)+" · "+p.price_stars+" ⭐",callback_data:"buy_product_"+p.id}]);
       keyboard.push([{text:"📜 Условия и возвраты",url:"https://nexora-v06c.onrender.com/legal.html"}]);
-      await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendMessage",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({chat_id:targetChat,text:rows.length?"🛍 МАГАЗИН NEXORA\\n\\nВыбери товар — Telegram откроет защищённый счёт в Stars. После подтверждения покупки награда автоматически поступит в профиль.":"🛍 Магазин NEXORA пока пополняется. Загляни позже.",reply_markup:{inline_keyboard:keyboard},disable_web_page_preview:true}),signal:AbortSignal.timeout(10000)});
+      await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendMessage",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({chat_id:targetChat,text:rows.length?"🛍 МАГАЗИН NEXORA\n\nВыбери товар — Telegram откроет защищённый счёт в Stars. После подтверждения покупки награда автоматически поступит в профиль.":"🛍 Магазин NEXORA пока пополняется. Загляни позже.",reply_markup:{inline_keyboard:keyboard},disable_web_page_preview:true}),signal:AbortSignal.timeout(10000)});
     };
     if (message && command === "/shop") { await showShop(); return res.sendStatus(200); }
     if (message && command === "/orders") {
       const q=await pool.query("SELECT o.id,o.total_stars,o.status,p.title FROM orders o LEFT JOIN products p ON p.id=o.product_id WHERE o.telegram_user_id=$1 ORDER BY o.created_at DESC LIMIT 10",[String(message.from.id)]);
       const labels={pending:"ожидает оплаты",paid:"оплачен",refunded:"возвращён",cancelled:"отменён"};
-      const body=q.rows.length?q.rows.map(o=>"#"+o.id+" · "+(o.title||"Товар")+" · "+o.total_stars+" ⭐ · "+(labels[o.status]||o.status)).join("\\n"):"У тебя пока нет заказов.";
-      await sendBot("📦 ИСТОРИЯ ПОКУПОК\\n\\n"+body,mainKeyboard); return res.sendStatus(200);
+      const body=q.rows.length?q.rows.map(o=>"#"+o.id+" · "+(o.title||"Товар")+" · "+o.total_stars+" ⭐ · "+(labels[o.status]||o.status)).join("\n"):"У тебя пока нет заказов.";
+      await sendBot("📦 ИСТОРИЯ ПОКУПОК\n\n"+body,mainKeyboard); return res.sendStatus(200);
     }
     if (message && command === "/daily") {
       await ensurePlayer(message.from);
@@ -622,7 +622,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
         if(!claim.rowCount){await client.query("ROLLBACK");await sendBot("⏳ Награда дня уже получена. Возвращайся завтра!",mainKeyboard);return res.sendStatus(200);}
         const p=await client.query("UPDATE game_players SET spin_tickets=spin_tickets+1,coins=coins+75,updated_at=NOW() WHERE telegram_user_id=$1 RETURNING coins,spin_tickets",[String(message.from.id)]);
         await client.query("COMMIT");
-        await sendBot(`🎁 НАГРАДА ПОЛУЧЕНА\\n\\n+75 монет\\n+1 билет колеса\\n\\nБаланс: ${p.rows[0].coins} монет · ${p.rows[0].spin_tickets} билетов`,mainKeyboard);
+        await sendBot(`🎁 НАГРАДА ПОЛУЧЕНА\n\n+75 монет\n+1 билет колеса\n\nБаланс: ${p.rows[0].coins} монет · ${p.rows[0].spin_tickets} билетов`,mainKeyboard);
       } catch(e) { await client.query("ROLLBACK").catch(()=>{}); throw e; } finally { client.release(); }
       return res.sendStatus(200);
     }
@@ -643,32 +643,32 @@ app.post("/api/telegram-webhook", async (req, res) => {
         await client.query(`UPDATE game_players SET ${col}=${col}+$2,updated_at=NOW() WHERE telegram_user_id=$1`,[String(message.from.id),p.reward_amount]);
         await client.query("UPDATE promo_codes SET uses=uses+1 WHERE id=$1",[p.id]);
         await client.query("COMMIT");
-        await sendBot(`✨ ПРОМОКОД АКТИВИРОВАН\\nНаграда: +${p.reward_amount} ${({coins:"монет",tickets:"билетов",xp:"XP"})[p.reward_type]}.`,mainKeyboard);
+        await sendBot(`✨ ПРОМОКОД АКТИВИРОВАН\nНаграда: +${p.reward_amount} ${({coins:"монет",tickets:"билетов",xp:"XP"})[p.reward_type]}.`,mainKeyboard);
       } catch(e){await client.query("ROLLBACK").catch(()=>{});await sendBot("Не удалось активировать: "+e.message);} finally{client.release();}
       return res.sendStatus(200);
     }
     if (message && command === "/events") {
       const q=await pool.query("SELECT title,description,ends_at FROM game_events WHERE active AND starts_at<=NOW() AND ends_at>NOW() ORDER BY ends_at LIMIT 8");
-      const body=q.rows.length?q.rows.map((e,i)=>`${i+1}. ${e.title}\\n${e.description}\\nДо: ${new Date(e.ends_at).toLocaleString("ru-RU")}`).join("\\n\\n"):"Сейчас активных событий нет. Загляни позже!";
-      await sendBot("🎯 СОБЫТИЯ NEXORA\\n\\n"+body,mainKeyboard);
+      const body=q.rows.length?q.rows.map((e,i)=>`${i+1}. ${e.title}\n${e.description}\nДо: ${new Date(e.ends_at).toLocaleString("ru-RU")}`).join("\n\n"):"Сейчас активных событий нет. Загляни позже!";
+      await sendBot("🎯 СОБЫТИЯ NEXORA\n\n"+body,mainKeyboard);
       return res.sendStatus(200);
     }
     if (message && command === "/top") {
       const q=await pool.query("SELECT nickname,level,xp FROM game_players ORDER BY level DESC,xp DESC LIMIT 10");
-      const body=q.rows.length?q.rows.map((p,i)=>`${i+1}. ${p.nickname} — ур. ${p.level} (${p.xp} XP)`).join("\\n"):"Рейтинг пока пуст.";
-      await sendBot("🏆 ТОП ИГРОКОВ\\n\\n"+body,mainKeyboard);
+      const body=q.rows.length?q.rows.map((p,i)=>`${i+1}. ${p.nickname} — ур. ${p.level} (${p.xp} XP)`).join("\n"):"Рейтинг пока пуст.";
+      await sendBot("🏆 ТОП ИГРОКОВ\n\n"+body,mainKeyboard);
       return res.sendStatus(200);
     }
     if (message && command === "/terms") {
-      await sendBot("Документы NEXORA: https://nexora-v06c.onrender.com/legal.html\\n\\nПеред покупкой ознакомься с Пользовательским соглашением, Политикой конфиденциальности и правилами возврата Stars.");
+      await sendBot("Документы NEXORA: https://nexora-v06c.onrender.com/legal.html\n\nПеред покупкой ознакомься с Пользовательским соглашением, Политикой конфиденциальности и правилами возврата Stars.");
       return res.sendStatus(200);
     }
     if (message && command === "/support") {
-      await sendBot("🆘 ПОДДЕРЖКА NEXORA\\n\\nПо вопросам игры и заказов напиши сюда номер заказа и опиши проблему. Не отправляй пароли, коды входа или платёжные данные. Для оплаты используй /paysupport.");
+      await sendBot("🆘 ПОДДЕРЖКА NEXORA\n\nПо вопросам игры и заказов напиши сюда номер заказа и опиши проблему. Не отправляй пароли, коды входа или платёжные данные. Для оплаты используй /paysupport.");
       return res.sendStatus(200);
     }
     if (message && command === "/paysupport") {
-      await sendBot("💳 ПОДДЕРЖКА ОПЛАТЫ\\n\\nУкажи номер заказа и опиши проблему. Мы сверим статус платежа с подтверждением Telegram. Не отправляй пароли, коды входа или платёжные данные.");
+      await sendBot("💳 ПОДДЕРЖКА ОПЛАТЫ\n\nУкажи номер заказа и опиши проблему. Мы сверим статус платежа с подтверждением Telegram. Не отправляй пароли, коды входа или платёжные данные.");
       return res.sendStatus(200);
     }
     if (update.callback_query) {
@@ -681,13 +681,13 @@ app.post("/api/telegram-webhook", async (req, res) => {
           await client.query("BEGIN");
           const claim=await client.query("INSERT INTO game_daily_claims(telegram_user_id,claim_date) VALUES($1,CURRENT_DATE) ON CONFLICT DO NOTHING RETURNING telegram_user_id",[String(q.from.id)]);
           if(!claim.rowCount){await client.query("ROLLBACK");await sendBot("⏳ Награда дня уже получена. Возвращайся завтра!",mainKeyboard,q.message.chat.id)}
-          else {const p=await client.query("UPDATE game_players SET spin_tickets=spin_tickets+1,coins=coins+75,updated_at=NOW() WHERE telegram_user_id=$1 RETURNING coins,spin_tickets",[String(q.from.id)]);await client.query("COMMIT");await sendBot("🎁 НАГРАДА ПОЛУЧЕНА\\n\\n+75 монет\\n+1 билет колеса\\nБаланс: "+p.rows[0].coins+" монет · "+p.rows[0].spin_tickets+" билетов",mainKeyboard,q.message.chat.id)}
+          else {const p=await client.query("UPDATE game_players SET spin_tickets=spin_tickets+1,coins=coins+75,updated_at=NOW() WHERE telegram_user_id=$1 RETURNING coins,spin_tickets",[String(q.from.id)]);await client.query("COMMIT");await sendBot("🎁 НАГРАДА ПОЛУЧЕНА\n\n+75 монет\n+1 билет колеса\nБаланс: "+p.rows[0].coins+" монет · "+p.rows[0].spin_tickets+" билетов",mainKeyboard,q.message.chat.id)}
         } catch(e){await client.query("ROLLBACK").catch(()=>{});throw e} finally{client.release()}
       }
       if(q.data==="bot_top") {
         const top=await pool.query("SELECT nickname,level,xp FROM game_players ORDER BY level DESC,xp DESC LIMIT 10");
-        const body=top.rows.length?top.rows.map((p,i)=>(i+1)+". "+p.nickname+" — ур. "+p.level+" ("+p.xp+" XP)").join("\\n"):"Рейтинг пока пуст.";
-        await sendBot("🏆 ТОП ИГРОКОВ\\n\\n"+body,mainKeyboard,q.message.chat.id);
+        const body=top.rows.length?top.rows.map((p,i)=>(i+1)+". "+p.nickname+" — ур. "+p.level+" ("+p.xp+" XP)").join("\n"):"Рейтинг пока пуст.";
+        await sendBot("🏆 ТОП ИГРОКОВ\n\n"+body,mainKeyboard,q.message.chat.id);
       }
       if(q.data==="bot_shop") await showShop(q.message.chat.id);
       if(q.data==="bot_support") await sendBot("🆘 Опиши проблему одним сообщением. По платежам используй /paysupport.",mainKeyboard,q.message.chat.id);
