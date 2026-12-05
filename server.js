@@ -367,7 +367,7 @@ app.get("/api/me", requireUser, async (req, res) => {
 app.get("/api/products", requireUser, rateLimit({ max: 120 }), async (_req, res) => {
   try {
     const { rows } = await pool.query(
-      "SELECT id,title,description,price_stars,image_url,category FROM products WHERE is_published=TRUE ORDER BY created_at DESC"
+      "SELECT id,title,description,price_stars,image_url,category,reward_type,reward_amount,reward_skin_id FROM products WHERE is_published=TRUE ORDER BY created_at DESC"
     );
     res.setHeader("Cache-Control", "no-store");
     res.json(rows);
@@ -450,13 +450,17 @@ app.post("/api/owner/products", requireUser, requireOwner, rateLimit({ max: 20 }
   const image = text(req.body?.image_url, 1000);
   const category = text(req.body?.category, 80);
   const published = req.body?.is_published !== false;
+  const rewardType = String(req.body?.reward_type || "none");
+  const rewardAmount = Number(req.body?.reward_amount || 0);
+  const rewardSkin = text(req.body?.reward_skin_id,48) || null;
+  if (!["none","coins","tickets","xp","skin"].includes(rewardType) || !Number.isSafeInteger(rewardAmount) || rewardAmount < 0 || rewardAmount > 1000000 || (["coins","tickets","xp"].includes(rewardType) && rewardAmount < 1) || (rewardType==="skin" && !rewardSkin)) return res.status(400).json({error:"Настрой корректную игровую награду"});
   if (!title || !Number.isSafeInteger(price) || price < 1 || price > 100000000)
     return res.status(400).json({ error: "Укажите название и корректную цену в Stars" });
   if (image && !/^https:\/\//i.test(image)) return res.status(400).json({ error: "Ссылка на изображение должна начинаться с https://" });
   try {
     const { rows } = await pool.query(
-      "INSERT INTO products(title,description,price_stars,image_url,category,is_published) VALUES($1,$2,$3,$4,$5,$6) RETURNING *",
-      [title, description, price, image, category, published]
+      "INSERT INTO products(title,description,price_stars,image_url,category,is_published,reward_type,reward_amount,reward_skin_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *",
+      [title, description, price, image, category, published, rewardType, rewardAmount, rewardSkin]
     );
     res.status(201).json(rows[0]);
   } catch { res.status(500).json({ error: "Не удалось сохранить товар" }); }
@@ -480,6 +484,9 @@ app.patch("/api/owner/products/:id", requireUser, requireOwner, rateLimit({ max:
     const v = text(body.image_url, 1000); if (v && !/^https:\/\//i.test(v)) return res.status(400).json({ error: "Изображение должно иметь HTTPS-ссылку" }); add("image_url", v);
   }
   if ("category" in body) add("category", text(body.category, 80));
+  if ("reward_type" in body) { const v=String(body.reward_type); if(!["none","coins","tickets","xp","skin"].includes(v))return res.status(400).json({error:"Тип награды недопустим"}); add("reward_type",v); }
+  if ("reward_amount" in body) { const v=Number(body.reward_amount); if(!Number.isSafeInteger(v)||v<0||v>1000000)return res.status(400).json({error:"Некорректное количество награды"}); add("reward_amount",v); }
+  if ("reward_skin_id" in body) add("reward_skin_id",text(body.reward_skin_id,48)||null);
   if ("is_published" in body) {
     if (typeof body.is_published !== "boolean") return res.status(400).json({ error: "Некорректный статус публикации" });
     add("is_published", body.is_published);
@@ -682,27 +689,45 @@ app.post("/api/telegram-webhook", async (req, res) => {
     }
     const payment = update.message?.successful_payment;
     if (payment) {
-      const result = await pool.query(
-        `UPDATE orders SET status='paid',telegram_payment_charge_id=$1,paid_at=NOW()
-         WHERE invoice_payload=$2 AND status='pending' AND total_stars=$3
-           AND $4='XTR' AND telegram_user_id=$5 AND telegram_payment_charge_id IS NULL
-         RETURNING id,telegram_user_id`,
-        [payment.telegram_payment_charge_id, payment.invoice_payload, payment.total_amount, payment.currency, update.message.from?.id]
-      );
-      if (!result.rowCount) {
-        const duplicate = await pool.query("SELECT id FROM orders WHERE telegram_payment_charge_id=$1", [payment.telegram_payment_charge_id]);
-        if (!duplicate.rowCount) {
-          console.error("Successful Telegram payment did not match a pending NEXORA order");
-          return res.sendStatus(500);
+      const client=await pool.connect();
+      try {
+        await client.query("BEGIN");
+        const q=await client.query("SELECT id,telegram_user_id,product_id,quantity,total_stars,status,telegram_payment_charge_id,fulfilled_at FROM orders WHERE invoice_payload=$1 FOR UPDATE",[payment.invoice_payload]);
+        if(!q.rowCount) throw new Error("Unknown payment payload");
+        const order=q.rows[0];
+        if(String(order.telegram_user_id)!==String(update.message.from?.id)||Number(order.total_stars)!==Number(payment.total_amount)||payment.currency!=="XTR") throw new Error("Payment validation failed");
+        if(order.status==="pending") {
+          await client.query("UPDATE orders SET status='paid',telegram_payment_charge_id=$2,paid_at=NOW() WHERE id=$1",[order.id,payment.telegram_payment_charge_id]);
+        } else if(order.status!=="paid"||order.telegram_payment_charge_id!==payment.telegram_payment_charge_id) {
+          throw new Error("Payment order state mismatch");
         }
-      }
-      if (result.rowCount) {
+        if(!order.fulfilled_at) {
+          const product=await client.query("SELECT reward_type,reward_amount,reward_skin_id,title FROM products WHERE id=$1",[order.product_id]);
+          if(product.rowCount) {
+            const item=product.rows[0],qty=Number(order.quantity),amount=Number(item.reward_amount)*qty;
+            await client.query("INSERT INTO game_players(telegram_user_id,nickname) VALUES($1,'Игрок') ON CONFLICT DO NOTHING",[String(order.telegram_user_id)]);
+            if(["coins","tickets","xp"].includes(item.reward_type)) {
+              const col={coins:"coins",tickets:"spin_tickets",xp:"xp"}[item.reward_type];
+              await client.query(`UPDATE game_players SET ${col}=${col}+$2,updated_at=NOW() WHERE telegram_user_id=$1`,[String(order.telegram_user_id),amount]);
+            } else if(item.reward_type==="skin") {
+              const skin=await client.query("SELECT id FROM game_skins WHERE id=$1",[item.reward_skin_id]);
+              if(!skin.rowCount) throw new Error("Purchased skin reward is not configured");
+              await client.query("INSERT INTO game_inventory(telegram_user_id,skin_id,quantity) VALUES($1,$2,$3) ON CONFLICT(telegram_user_id,skin_id) DO UPDATE SET quantity=game_inventory.quantity+EXCLUDED.quantity",[String(order.telegram_user_id),item.reward_skin_id,qty]);
+            }
+          }
+          await client.query("UPDATE orders SET fulfilled_at=NOW(),fulfillment_error=NULL WHERE id=$1",[order.id]);
+        }
+        await client.query("COMMIT");
         await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
           method: "POST", headers: { "content-type": "application/json" },
-          body: JSON.stringify({ chat_id: result.rows[0].telegram_user_id, text: "Оплата NEXORA получена. Спасибо за покупку!" }),
+          body: JSON.stringify({ chat_id: order.telegram_user_id, text: "✨ Оплата подтверждена! Покупка NEXORA зачислена в твой игровой профиль. Спасибо за поддержку проекта.", reply_markup: {inline_keyboard:[[ {text:"Открыть коллекцию",web_app:{url:"https://nexora-v06c.onrender.com/"}} ]]}}),
           signal: AbortSignal.timeout(10000)
-        }).catch(() => {});
-      }
+        }).catch(()=>{});
+      } catch(e) {
+        await client.query("ROLLBACK").catch(()=>{});
+        console.error("NEXORA payment fulfillment failed:",e.message);
+        return res.sendStatus(500);
+      } finally { client.release(); }
     }
     res.sendStatus(200);
   } catch {
