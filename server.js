@@ -120,7 +120,16 @@ async function ensureDb() {
       last_daily DATE,
       equipped_skin TEXT NOT NULL DEFAULT 'block_default',
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      resources JSONB NOT NULL DEFAULT '{"wood":0,"stone":0,"coal":0,"iron":0,"crystal":0}'::jsonb,
+      last_mine_at TIMESTAMPTZ
+    );
+    ALTER TABLE game_players ADD COLUMN IF NOT EXISTS resources JSONB NOT NULL DEFAULT '{"wood":0,"stone":0,"coal":0,"iron":0,"crystal":0}'::jsonb;
+    ALTER TABLE game_players ADD COLUMN IF NOT EXISTS last_mine_at TIMESTAMPTZ;
+    CREATE TABLE IF NOT EXISTS game_case_claims (
+      telegram_user_id BIGINT NOT NULL REFERENCES game_players(telegram_user_id),
+      claim_date DATE NOT NULL DEFAULT CURRENT_DATE, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY(telegram_user_id, claim_date)
     );
     CREATE TABLE IF NOT EXISTS game_skins (
       id TEXT PRIMARY KEY, name TEXT NOT NULL, rarity TEXT NOT NULL,
@@ -160,7 +169,7 @@ app.get("/api/game/profile", requireUser, rateLimit({ max: 60 }), async (req,res
     const id=String(req.telegramUser.id);
     await pool.query("INSERT INTO game_players(telegram_user_id,nickname) VALUES($1,$2) ON CONFLICT DO NOTHING",[id,text(req.telegramUser.first_name,32)||"Новичок"]);
     await pool.query("INSERT INTO game_inventory(telegram_user_id,skin_id) VALUES($1,'block_default') ON CONFLICT DO NOTHING",[id]);
-    const p=await pool.query("SELECT telegram_user_id,nickname,level,xp,coins,spin_tickets,equipped_skin,last_daily FROM game_players WHERE telegram_user_id=$1",[id]);
+    const p=await pool.query("SELECT telegram_user_id,nickname,level,xp,coins,spin_tickets,equipped_skin,last_daily,resources FROM game_players WHERE telegram_user_id=$1",[id]);
     const inv=await pool.query("SELECT s.id,s.name,s.rarity,s.color,s.description,i.quantity,i.obtained_at FROM game_inventory i JOIN game_skins s ON s.id=i.skin_id WHERE i.telegram_user_id=$1 ORDER BY s.weight ASC",[id]);
     const skins=await pool.query("SELECT id,name,rarity,color,description FROM game_skins ORDER BY weight DESC");
     const recent=await pool.query("SELECT h.created_at,s.name,s.rarity,s.color FROM game_spin_history h JOIN game_skins s ON s.id=h.skin_id WHERE h.telegram_user_id=$1 ORDER BY h.id DESC LIMIT 8",[id]);
@@ -205,6 +214,20 @@ app.post("/api/game/spin", requireUser, rateLimit({ max: 8 }), async (req,res) =
     res.json({ok:true,skin:{id:chosen.id,name:chosen.name,rarity:chosen.rarity,color:chosen.color},duplicate,coins_awarded:coins,player:updated.rows[0]});
   } catch {await client.query("ROLLBACK").catch(()=>{});res.status(500).json({error:"Колесо временно остановлено"});}
   finally{client.release();}
+});
+
+app.post("/api/game/mine", requireUser, rateLimit({ max: 90 }), async (req,res) => {
+  const allowed={wood:1,stone:1,coal:2,iron:3,crystal:5};
+  const resource=String(req.body?.resource||"");
+  if(!Object.hasOwn(allowed,resource)) return res.status(400).json({error:"Неизвестный блок"});
+  try {
+    const result=await pool.query(
+      "UPDATE game_players SET resources=jsonb_set(resources,ARRAY[$2],to_jsonb(COALESCE((resources->>$2)::int,0)+1),true),xp=xp+2,last_mine_at=NOW(),updated_at=NOW() WHERE telegram_user_id=$1 AND (last_mine_at IS NULL OR last_mine_at < NOW()-INTERVAL '650 milliseconds') RETURNING resources,xp,level",
+      [req.telegramUser.id,resource]
+    );
+    if(!result.rowCount) return res.status(429).json({error:"Подожди немного перед следующей добычей"});
+    res.json({ok:true,resources:result.rows[0].resources,xp:result.rows[0].xp,level:result.rows[0].level});
+  } catch { res.status(500).json({error:"Не удалось добыть ресурс"}); }
 });
 
 app.post("/api/game/equip", requireUser, rateLimit({ max: 20 }), async (req,res) => {
