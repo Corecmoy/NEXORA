@@ -153,6 +153,31 @@ async function ensureDb() {
       claim_date DATE NOT NULL DEFAULT CURRENT_DATE, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       PRIMARY KEY(telegram_user_id, claim_date)
     );
+    CREATE TABLE IF NOT EXISTS promo_codes (
+      id BIGSERIAL PRIMARY KEY, code TEXT NOT NULL UNIQUE,
+      reward_type TEXT NOT NULL CHECK(reward_type IN ('coins','tickets','xp')),
+      reward_amount INTEGER NOT NULL CHECK(reward_amount BETWEEN 1 AND 1000000),
+      max_uses INTEGER NOT NULL DEFAULT 0 CHECK(max_uses>=0), uses INTEGER NOT NULL DEFAULT 0 CHECK(uses>=0),
+      expires_at TIMESTAMPTZ, active BOOLEAN NOT NULL DEFAULT TRUE, created_by BIGINT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE TABLE IF NOT EXISTS promo_redemptions (
+      promo_id BIGINT NOT NULL REFERENCES promo_codes(id), telegram_user_id BIGINT NOT NULL REFERENCES game_players(telegram_user_id),
+      redeemed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), PRIMARY KEY(promo_id,telegram_user_id)
+    );
+    CREATE TABLE IF NOT EXISTS game_events (
+      id BIGSERIAL PRIMARY KEY, title TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
+      starts_at TIMESTAMPTZ NOT NULL, ends_at TIMESTAMPTZ NOT NULL,
+      reward_type TEXT NOT NULL DEFAULT 'coins' CHECK(reward_type IN ('coins','tickets','xp')),
+      reward_amount INTEGER NOT NULL DEFAULT 0 CHECK(reward_amount BETWEEN 0 AND 1000000),
+      active BOOLEAN NOT NULL DEFAULT TRUE, created_by BIGINT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), CHECK(ends_at>starts_at)
+    );
+    CREATE TABLE IF NOT EXISTS admin_audit_log (
+      id BIGSERIAL PRIMARY KEY, admin_telegram_id BIGINT NOT NULL, action TEXT NOT NULL,
+      details JSONB NOT NULL DEFAULT '{}'::jsonb, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS promo_redemptions_user_idx ON promo_redemptions(telegram_user_id,redeemed_at DESC);
+    CREATE INDEX IF NOT EXISTS game_events_active_idx ON game_events(active,starts_at,ends_at);
+
     INSERT INTO game_skins(id,name,rarity,color,description,weight,duplicate_coins) VALUES
       ('block_default','Исследователь','Обычный','#91a78a','Классический кубический стиль',4200,40),
       ('moss_guard','Мшистый страж','Обычный','#78966a','Страж древнего леса',3000,40),
@@ -270,6 +295,49 @@ app.post("/api/game/equip", requireUser, rateLimit({ max: 20 }), async (req,res)
     if(!result.rowCount)return res.status(400).json({error:"Этот скин ещё не открыт"});
     res.json({ok:true,equipped_skin:result.rows[0].equipped_skin});
   }catch{res.status(500).json({error:"Не удалось надеть скин"});}
+});
+
+
+app.get("/api/owner/dashboard",requireUser,requireOwner,rateLimit({max:30}),async(_req,res)=>{
+ try{const [p,o,stars,pc,ev,recent]=await Promise.all([
+ pool.query("SELECT COUNT(*)::int total,COUNT(*) FILTER(WHERE updated_at>NOW()-INTERVAL '24 hours')::int active_24h FROM game_players"),
+ pool.query("SELECT COUNT(*)::int total FROM orders"),pool.query("SELECT COALESCE(SUM(total_stars),0)::bigint total FROM orders WHERE status='paid'"),
+ pool.query("SELECT COUNT(*)::int total,COUNT(*) FILTER(WHERE active)::int active FROM promo_codes"),
+ pool.query("SELECT COUNT(*)::int total,COUNT(*) FILTER(WHERE active AND starts_at<=NOW() AND ends_at>NOW())::int live FROM game_events"),
+ pool.query("SELECT telegram_user_id,nickname,level,coins,spin_tickets,updated_at FROM game_players ORDER BY updated_at DESC LIMIT 20")]);
+ res.setHeader("Cache-Control","no-store");res.json({stats:{players:p.rows[0].total,active_24h:p.rows[0].active_24h,orders:o.rows[0].total,paid_stars:String(stars.rows[0].total),promos:pc.rows[0],events:ev.rows[0]},players:recent.rows});
+ }catch{res.status(503).json({error:"Не удалось загрузить панель администратора"});}
+});
+app.get("/api/owner/promos",requireUser,requireOwner,async(_req,res)=>{try{res.json((await pool.query("SELECT id,code,reward_type,reward_amount,max_uses,uses,expires_at,active,created_at FROM promo_codes ORDER BY id DESC LIMIT 100")).rows)}catch{res.status(503).json({error:"Не удалось загрузить промокоды"});}});
+app.post("/api/owner/promos",requireUser,requireOwner,rateLimit({max:20}),async(req,res)=>{
+ const code=text(req.body?.code,32).toUpperCase(),type=String(req.body?.reward_type||""),amount=Number(req.body?.reward_amount),max=Number(req.body?.max_uses||0),expires=text(req.body?.expires_at,40);
+ if(!/^[A-Z0-9_-]{3,32}$/.test(code)||!["coins","tickets","xp"].includes(type)||!Number.isSafeInteger(amount)||amount<1||amount>1000000||!Number.isSafeInteger(max)||max<0||max>1000000)return res.status(400).json({error:"Проверь код, награду и лимит активаций"});
+ try{const q=await pool.query("INSERT INTO promo_codes(code,reward_type,reward_amount,max_uses,expires_at,created_by) VALUES($1,$2,$3,$4,$5,$6) RETURNING id,code,reward_type,reward_amount,max_uses,uses,expires_at,active,created_at",[code,type,amount,max,expires||null,req.telegramUser.id]);await pool.query("INSERT INTO admin_audit_log(admin_telegram_id,action,details) VALUES($1,'promo_created',$2::jsonb)",[req.telegramUser.id,JSON.stringify({code,type,amount,max})]);res.status(201).json(q.rows[0])}
+ catch(e){res.status(e.code==="23505"?409:400).json({error:e.code==="23505"?"Такой промокод уже существует":"Не удалось создать промокод"});}
+});
+app.patch("/api/owner/promos/:id",requireUser,requireOwner,async(req,res)=>{const id=validId(req.params.id);if(!id)return res.status(400).json({error:"Некорректный ID"});if(typeof req.body?.active!=="boolean")return res.status(400).json({error:"Укажи active"});try{const q=await pool.query("UPDATE promo_codes SET active=$2 WHERE id=$1 RETURNING id,code,active",[id,req.body.active]);if(!q.rowCount)return res.sendStatus(404);res.json(q.rows[0])}catch{res.status(500).json({error:"Не удалось изменить промокод"});}});
+app.get("/api/owner/events",requireUser,requireOwner,async(_req,res)=>{try{res.json((await pool.query("SELECT id,title,description,starts_at,ends_at,reward_type,reward_amount,active,created_at FROM game_events ORDER BY id DESC LIMIT 100")).rows)}catch{res.status(503).json({error:"Не удалось загрузить события"});}});
+app.post("/api/owner/events",requireUser,requireOwner,rateLimit({max:15}),async(req,res)=>{
+ const title=text(req.body?.title,100),description=text(req.body?.description,1000),start=new Date(req.body?.starts_at),end=new Date(req.body?.ends_at),type=String(req.body?.reward_type||"coins"),amount=Number(req.body?.reward_amount||0);
+ if(!title||!Number.isFinite(start.getTime())||!Number.isFinite(end.getTime())||end<=start||!["coins","tickets","xp"].includes(type)||!Number.isSafeInteger(amount)||amount<0||amount>1000000)return res.status(400).json({error:"Проверь название, даты и награду события"});
+ try{const q=await pool.query("INSERT INTO game_events(title,description,starts_at,ends_at,reward_type,reward_amount,created_by) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING *",[title,description,start.toISOString(),end.toISOString(),type,amount,req.telegramUser.id]);await pool.query("INSERT INTO admin_audit_log(admin_telegram_id,action,details) VALUES($1,'event_created',$2::jsonb)",[req.telegramUser.id,JSON.stringify({id:q.rows[0].id,title})]);res.status(201).json(q.rows[0])}
+ catch{res.status(500).json({error:"Не удалось создать событие"});}
+});
+app.patch("/api/owner/events/:id",requireUser,requireOwner,async(req,res)=>{const id=validId(req.params.id);if(!id)return res.status(400).json({error:"Некорректный ID"});if(typeof req.body?.active!=="boolean")return res.status(400).json({error:"Укажи active"});try{const q=await pool.query("UPDATE game_events SET active=$2 WHERE id=$1 RETURNING id,title,active",[id,req.body.active]);if(!q.rowCount)return res.sendStatus(404);res.json(q.rows[0])}catch{res.status(500).json({error:"Не удалось изменить событие"});}});
+app.post("/api/owner/grant",requireUser,requireOwner,rateLimit({max:30}),async(req,res)=>{
+ const userId=validId(req.body?.telegram_user_id),type=String(req.body?.reward_type||""),amount=Number(req.body?.amount),columns={coins:"coins",tickets:"spin_tickets",xp:"xp"};
+ if(!userId||!columns[type]||!Number.isSafeInteger(amount)||amount<1||amount>1000000)return res.status(400).json({error:"Проверь Telegram ID, тип и количество"});
+ try{await pool.query("INSERT INTO game_players(telegram_user_id,nickname) VALUES($1,'Игрок') ON CONFLICT DO NOTHING",[userId]);const q=await pool.query(`UPDATE game_players SET ${columns[type]}=${columns[type]}+$2,updated_at=NOW() WHERE telegram_user_id=$1 RETURNING telegram_user_id,coins,spin_tickets,xp`,[userId,amount]);await pool.query("INSERT INTO admin_audit_log(admin_telegram_id,action,details) VALUES($1,'reward_granted',$2::jsonb)",[req.telegramUser.id,JSON.stringify({userId,type,amount})]);res.json({ok:true,player:q.rows[0]})}
+ catch{res.status(500).json({error:"Не удалось выдать награду"});}
+});
+app.get("/api/owner/audit",requireUser,requireOwner,async(_req,res)=>{try{res.json((await pool.query("SELECT id,action,details,created_at FROM admin_audit_log ORDER BY id DESC LIMIT 100")).rows)}catch{res.status(503).json({error:"Не удалось загрузить журнал"});}});
+app.post("/api/game/redeem",requireUser,rateLimit({max:8}),async(req,res)=>{
+ const code=text(req.body?.code,32).toUpperCase();if(!/^[A-Z0-9_-]{3,32}$/.test(code))return res.status(400).json({error:"Проверь промокод"});const client=await pool.connect();
+ try{await client.query("BEGIN");await client.query("INSERT INTO game_players(telegram_user_id,nickname) VALUES($1,$2) ON CONFLICT DO NOTHING",[req.telegramUser.id,text(req.telegramUser.first_name,32)||"Новичок"]);const q=await client.query("SELECT * FROM promo_codes WHERE code=$1 FOR UPDATE",[code]);
+ if(!q.rowCount||!q.rows[0].active||(q.rows[0].expires_at&&new Date(q.rows[0].expires_at)<=new Date())||(q.rows[0].max_uses>0&&q.rows[0].uses>=q.rows[0].max_uses))throw Error("Промокод недействителен или закончились активации");
+ const p=q.rows[0],used=await client.query("INSERT INTO promo_redemptions(promo_id,telegram_user_id) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING promo_id",[p.id,req.telegramUser.id]);if(!used.rowCount)throw Error("Ты уже активировал этот промокод");
+ const col={coins:"coins",tickets:"spin_tickets",xp:"xp"}[p.reward_type];await client.query(`UPDATE game_players SET ${col}=${col}+$2,updated_at=NOW() WHERE telegram_user_id=$1`,[req.telegramUser.id,p.reward_amount]);await client.query("UPDATE promo_codes SET uses=uses+1 WHERE id=$1",[p.id]);await client.query("COMMIT");res.json({ok:true,reward_type:p.reward_type,reward_amount:p.reward_amount});
+ }catch(e){await client.query("ROLLBACK").catch(()=>{});res.status(400).json({error:e.message||"Не удалось активировать промокод"});}finally{client.release();}
 });
 
 app.get("/api/health", async (_req, res) => {
