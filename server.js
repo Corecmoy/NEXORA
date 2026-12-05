@@ -298,6 +298,10 @@ app.post("/api/game/equip", requireUser, rateLimit({ max: 20 }), async (req,res)
 });
 
 
+app.get("/api/game/events",requireUser,async(_req,res)=>{
+ try{const q=await pool.query("SELECT id,title,description,starts_at,ends_at,reward_type,reward_amount FROM game_events WHERE active=TRUE AND starts_at<=NOW() AND ends_at>NOW() ORDER BY starts_at ASC LIMIT 20");res.setHeader("Cache-Control","no-store");res.json(q.rows)}
+ catch{res.status(503).json({error:"Не удалось загрузить события"});}
+});
 app.get("/api/owner/dashboard",requireUser,requireOwner,rateLimit({max:30}),async(_req,res)=>{
  try{const [p,o,stars,pc,ev,recent]=await Promise.all([
  pool.query("SELECT COUNT(*)::int total,COUNT(*) FILTER(WHERE updated_at>NOW()-INTERVAL '24 hours')::int active_24h FROM game_players"),
