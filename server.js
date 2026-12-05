@@ -695,7 +695,11 @@ app.post("/api/telegram-webhook", async (req, res) => {
       await ensurePlayer(message.from);
       const firstName = String(message.from?.first_name || "путник").replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
       const welcome = "🌌 <b>NEXORA</b>\\n<i>Твой мир. Твои решения. Твоя легенда.</i>\\n\\nПривет, <b>" + firstName + "</b>! Добро пожаловать в мир, где каждое решение меняет историю.\\n\\n🗺 <b>ИССЛЕДУЙ</b> — открывай локации и проходи историю из 100 глав.\\n⚔️ <b>РАЗВИВАЙСЯ</b> — прокачивай навыки, собирай ресурсы и создавай свой путь.\\n🎭 <b>СОБИРАЙ</b> — открывай скины и пополняй коллекцию.\\n🎁 <b>ПОЛУЧАЙ</b> — забирай ежедневные награды и участвуй в событиях.\\n\\n<i>Твой прогресс сохраняется за Telegram-аккаунтом.</i>\\n\\n👇 <b>Начни приключение:</b>";
-      const sent = await sendBot(welcome, mainKeyboard);
+      const sent = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+        method:"POST", headers:{"content-type":"application/json"},
+        body:JSON.stringify({chat_id:chatId,text:welcome,parse_mode:"HTML",reply_markup:mainKeyboard,disable_web_page_preview:true}),
+        signal:AbortSignal.timeout(10000)
+      });
       if (!sent.ok) console.error("[NEXORA] Telegram /start send failed:", await sent.text());
       return res.sendStatus(200);
     }
