@@ -318,13 +318,21 @@ app.post("/api/game/story-action",requireUser,rateLimit({max:30}),async(req,res)
  const action=String(req.body?.action||"");if(!["forest","merchant","ruins"].includes(action))return res.status(400).json({error:"Неизвестный выбор"});
  const id=String(req.telegramUser.id),c=await pool.connect();
  try{await c.query("BEGIN");const q=await c.query("SELECT game_state FROM game_players WHERE telegram_user_id=$1 FOR UPDATE",[id]);if(!q.rowCount)throw Error("Профиль не найден");
- const st=q.rows[0].game_state||{},step=Math.min(30,Number(st.story_step||0)),sk=st.skills||{};
+ const st=q.rows[0].game_state||{},step=Math.min(100,Number(st.story_step||0)),sk=st.skills||{};
+ if(step>=100)throw Error("Ты завершил все 100 глав. Финал уже записан в летопись героя.");
+ const flags={clues:0,allies:0,seals:0,villain_awareness:0,...(st.story_flags||{})};
+ if(action==="forest"){flags.clues++;flags.villain_awareness++;}
+ if(action==="merchant"){flags.allies++;flags.villain_awareness=Math.max(0,flags.villain_awareness-1);}
+ if(action==="ruins"){flags.seals++;flags.villain_awareness+=2;}
+ const chapter=step+1,act=Math.ceil(chapter/10);
  const xp=Math.round((24+step*4)*(1+Number(sk.scout||0)*.1)),coins=Math.round((28+step*5)*(1+Number(sk.trade||0)*.1)),loreEvery=Math.max(1,3-Number(sk.lore||0)),skillPointReward=step%loreEvery===loreEvery-1?1:0;
- const next={...st,story_step:step+1,current_location:action==="merchant"?"outpost":action==="ruins"?"ruins":"forest",last_choice:action,story_path:[...(st.story_path||[]),action].slice(-30)};
+ const villain={name:"Моррак, Пожиратель Рассвета",awareness:flags.villain_awareness,seal_strength:flags.seals,allied_factions:flags.allies,known_clues:flags.clues};
+ const next={...st,story_step:chapter,current_location:action==="merchant"?"outpost":action==="ruins"?"ruins":"forest",last_choice:action,story_path:[...(st.story_path||[]),action].slice(-100),story_flags:flags,villain,story_act:act,story_finished:chapter===100};
  const p=await c.query("UPDATE game_players SET game_state=$2::jsonb,xp=xp+$3,coins=coins+$4,skill_points=skill_points+$6,updated_at=NOW() WHERE telegram_user_id=$1 RETURNING game_state,xp,coins,skill_points",[id,JSON.stringify(next),xp,coins,step,skillPointReward]);
  await c.query("COMMIT");res.json({ok:true,state:p.rows[0].game_state,reward:{xp,coins,skill_points:skillPointReward},player:p.rows[0]});
  }catch(e){await c.query("ROLLBACK").catch(()=>{});res.status(400).json({error:e.message||"Не удалось сохранить выбор"});}finally{c.release();}
 });
+
 app.post("/api/game/location/unlock",requireUser,rateLimit({max:10}),async(req,res)=>{
  const costs={glacier:300,ember:600,void:1000},loc=String(req.body?.location||""),cost=costs[loc];if(!cost)return res.status(400).json({error:"Неизвестная локация"});
  const id=String(req.telegramUser.id),c=await pool.connect();try{await c.query("BEGIN");const q=await c.query("SELECT coins,game_state FROM game_players WHERE telegram_user_id=$1 FOR UPDATE",[id]);if(!q.rowCount)throw Error("Профиль не найден");
