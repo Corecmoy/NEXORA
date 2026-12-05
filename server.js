@@ -595,11 +595,11 @@ app.post("/api/telegram-webhook", async (req, res) => {
       await sendBot("🎨 ТВОЯ КОЛЛЕКЦИЯ\n\n"+body,mainKeyboard,targetChat);
     };
     if (message && command === "/start") {
-      await sendBot("🌌 ДОБРО ПОЖАЛОВАТЬ В NEXORA\n\nЭто твой портал в мир приключений, коллекций и редких находок. Забирай ежедневные награды, развивай персонажа, открывай скины и участвуй в событиях.\n\nЧасть возможностей доступна прямо здесь, в чате. Для исследования мира открой Mini App.", mainKeyboard);
+      await sendBot("🌌 NEXORA — твой мир начинается здесь.\n\nЗабирай награду дня, собирай редкие образы, участвуй в событиях и следи за прогрессом прямо в Telegram. В магазине доступны цифровые предметы за Stars.\n\nДля исследования и развития собственного мира нажми «Открыть NEXORA». Часть игровых функций уже работает прямо в чате.", mainKeyboard);
       return res.sendStatus(200);
     }
     if (message && ["/help","/menu"].includes(command)) {
-      await sendBot("КОМАНДЫ NEXORA\n\n/profile — профиль и баланс\n/daily — награда дня\n/promo КОД — активировать промокод\n/events — игровые события\n/top — рейтинг игроков\n/shop — магазин за Telegram Stars\\n/orders — история покупок\n/world — открыть игровой мир\n/terms — документы\n/support — поддержка\n/paysupport — помощь с оплатой", mainKeyboard);
+      await sendBot("КОМАНДЫ NEXORA\n\n/profile — профиль и баланс\n/collection — твои скины\n/daily — награда дня\n/promo КОД — активировать промокод\n/events — игровые события\n/top — рейтинг игроков\n/shop — магазин за Telegram Stars\\n/orders — история покупок\n/world — открыть игровой мир\n/terms — документы\n/support — поддержка\n/paysupport — помощь с оплатой", mainKeyboard);
       return res.sendStatus(200);
     }
     if (message && command === "/collection") { await showCollection(message.from); return res.sendStatus(200); }
