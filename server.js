@@ -565,7 +565,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
     const chatId = message?.chat?.id;
     const rawText = typeof message?.text === "string" ? message.text.trim() : "";
     const command = rawText.split(/\s+/)[0].split("@")[0].toLowerCase();
-    const args = rawText.split(/\\s+/).slice(1);
+    const args = rawText.split(/\s+/).slice(1);
     const sendBot = async (textValue, reply_markup, targetChat=chatId) => fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
       method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ chat_id: targetChat, text: textValue, ...(reply_markup ? { reply_markup } : {}), disable_web_page_preview: true }),
@@ -787,8 +787,26 @@ app.post("/api/telegram-webhook", async (req, res) => {
   }
 });
 
-ensureDb().then(() => app.listen(PORT, () => console.log(`NEXORA listening on ${PORT}`)))
-  .catch(err => { console.error("Database initialization failed:", err.message); process.exit(1); });
+ensureDb().then(async () => {
+  if (BOT_TOKEN && WEBHOOK_SECRET) {
+    const response = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/setWebhook`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        url: "https://nexora-v06c.onrender.com/api/telegram-webhook",
+        secret_token: WEBHOOK_SECRET,
+        allowed_updates: ["message", "callback_query", "pre_checkout_query"]
+      }),
+      signal: AbortSignal.timeout(15000)
+    });
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error("Telegram webhook setup failed: " + (result.description || response.status));
+    console.log("Telegram webhook configured");
+  } else {
+    console.error("Telegram webhook not configured: BOT_TOKEN or TELEGRAM_WEBHOOK_SECRET is missing");
+  }
+  app.listen(PORT, () => console.log(`NEXORA listening on ${PORT}`));
+}).catch(err => { console.error("Startup failed:", err.message); process.exit(1); });
 
 process.on("SIGTERM", async () => {
   await pool?.end().catch(() => {});
