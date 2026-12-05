@@ -575,6 +575,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
       [{ text: "🌌 Открыть NEXORA", web_app: { url: "https://nexora-v06c.onrender.com/" } }],
       [{ text: "👤 Профиль", callback_data: "bot_profile" }, { text: "🎁 Забрать награду", callback_data: "bot_daily" }],
       [{ text: "🛍 Магазин Stars", callback_data: "bot_shop" }, { text: "🏆 Рейтинг", callback_data: "bot_top" }],
+      [{ text: "🎨 Коллекция", callback_data: "bot_collection" }, { text: "🎯 События", callback_data: "bot_events" }],
       [{ text: "📜 Правила", url: "https://nexora-v06c.onrender.com/legal.html" }, { text: "🆘 Поддержка", callback_data: "bot_support" }]
     ] };
     const ensurePlayer = async (u) => {
@@ -586,6 +587,13 @@ app.post("/api/telegram-webhook", async (req, res) => {
       const p=q.rows[0];
       await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({chat_id:targetChat,text:`👤 ПРОФИЛЬ NEXORA\n\n${p.nickname}\nУровень: ${p.level} · XP: ${p.xp}\n🪙 Монеты: ${p.coins}\n🎟 Билеты: ${p.spin_tickets}\n\nТвой прогресс сохраняется в аккаунте Telegram.`,reply_markup:mainKeyboard}),signal:AbortSignal.timeout(10000)});
     };
+    const showCollection = async (u,targetChat=chatId) => {
+      await ensurePlayer(u);
+      await pool.query("INSERT INTO game_inventory(telegram_user_id,skin_id) VALUES($1,'block_default') ON CONFLICT DO NOTHING",[String(u.id)]);
+      const q=await pool.query("SELECT s.name,s.rarity,i.quantity FROM game_inventory i JOIN game_skins s ON s.id=i.skin_id WHERE i.telegram_user_id=$1 ORDER BY s.weight ASC,s.name",[String(u.id)]);
+      const body=q.rows.length?q.rows.map(x=>"• "+x.name+" — "+x.rarity+(x.quantity>1?" × "+x.quantity:"")).join("\n"):"Коллекция пока пуста.";
+      await sendBot("🎨 ТВОЯ КОЛЛЕКЦИЯ\n\n"+body,mainKeyboard,targetChat);
+    };
     if (message && command === "/start") {
       await sendBot("🌌 ДОБРО ПОЖАЛОВАТЬ В NEXORA\n\nЭто твой портал в мир приключений, коллекций и редких находок. Забирай ежедневные награды, развивай персонажа, открывай скины и участвуй в событиях.\n\nЧасть возможностей доступна прямо здесь, в чате. Для исследования мира открой Mini App.", mainKeyboard);
       return res.sendStatus(200);
@@ -594,6 +602,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
       await sendBot("КОМАНДЫ NEXORA\n\n/profile — профиль и баланс\n/daily — награда дня\n/promo КОД — активировать промокод\n/events — игровые события\n/top — рейтинг игроков\n/shop — магазин за Telegram Stars\\n/orders — история покупок\n/world — открыть игровой мир\n/terms — документы\n/support — поддержка\n/paysupport — помощь с оплатой", mainKeyboard);
       return res.sendStatus(200);
     }
+    if (message && command === "/collection") { await showCollection(message.from); return res.sendStatus(200); }
     if (message && command === "/profile") { await showProfile(message.from); return res.sendStatus(200); }
     if (message && command === "/world") {
       await sendBot("🌍 Твой мир NEXORA ждёт. Прогресс привязан к Telegram-аккаунту.", {inline_keyboard:[[ {text:"Открыть игровой мир",web_app:{url:"https://nexora-v06c.onrender.com/"}} ]]});
@@ -690,6 +699,8 @@ app.post("/api/telegram-webhook", async (req, res) => {
         await sendBot("🏆 ТОП ИГРОКОВ\n\n"+body,mainKeyboard,q.message.chat.id);
       }
       if(q.data==="bot_shop") await showShop(q.message.chat.id);
+      if(q.data==="bot_collection") await showCollection(q.from,q.message.chat.id);
+      if(q.data==="bot_events") { const ev=await pool.query("SELECT title,description,ends_at FROM game_events WHERE active AND starts_at<=NOW() AND ends_at>NOW() ORDER BY ends_at LIMIT 8"); const body=ev.rows.length?ev.rows.map((e,i)=>(i+1)+". "+e.title+"\n"+e.description+"\nДо: "+new Date(e.ends_at).toLocaleString("ru-RU")).join("\n\n"):"Сейчас активных событий нет. Загляни позже!"; await sendBot("🎯 СОБЫТИЯ NEXORA\n\n"+body,mainKeyboard,q.message.chat.id); }
       if(q.data==="bot_support") await sendBot("🆘 Опиши проблему одним сообщением. По платежам используй /paysupport.",mainKeyboard,q.message.chat.id);
       if(q.data.startsWith("buy_product_")) {
         const productId=validId(q.data.slice("buy_product_".length));
