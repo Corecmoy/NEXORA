@@ -148,6 +148,55 @@ app.get("/api/me/orders", requireUser, rateLimit({ max: 30 }), async (req, res) 
   } catch { res.status(503).json({ error: "История заказов временно недоступна" }); }
 });
 
+app.get("/api/owner/orders", requireUser, requireOwner, rateLimit({ max: 30 }), async (_req, res) => {
+  try {
+    const { rows } = await pool.query(
+      `SELECT o.id,o.telegram_user_id,o.product_id,o.quantity,o.total_stars,o.status,
+              o.telegram_payment_charge_id,o.created_at,o.paid_at,p.title,c.username,c.first_name
+       FROM orders o LEFT JOIN products p ON p.id=o.product_id
+       LEFT JOIN customers c ON c.telegram_user_id=o.telegram_user_id
+       ORDER BY o.created_at DESC LIMIT 200`
+    );
+    res.json(rows);
+  } catch { res.status(503).json({ error: "Не удалось загрузить заказы" }); }
+});
+
+app.post("/api/owner/orders/:id/refund", requireUser, requireOwner, rateLimit({ max: 5 }), async (req, res) => {
+  const id = validId(req.params.id);
+  if (!id) return res.status(400).json({ error: "Некорректный ID заказа" });
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const q = await client.query(
+      "SELECT id,telegram_user_id,telegram_payment_charge_id,status FROM orders WHERE id=$1 FOR UPDATE",
+      [id]
+    );
+    if (!q.rowCount) { await client.query("ROLLBACK"); return res.sendStatus(404); }
+    const order = q.rows[0];
+    if (order.status === "refunded") { await client.query("COMMIT"); return res.json({ ok: true, status: "refunded" }); }
+    if (order.status !== "paid" || !order.telegram_payment_charge_id) {
+      await client.query("ROLLBACK");
+      return res.status(409).json({ error: "Возврат доступен только для оплаченного заказа" });
+    }
+    const tg = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/refundStarPayment`, {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ user_id: String(order.telegram_user_id), telegram_payment_charge_id: order.telegram_payment_charge_id }),
+      signal: AbortSignal.timeout(12000)
+    });
+    const data = await tg.json();
+    if (!tg.ok || !data.ok) {
+      await client.query("ROLLBACK");
+      return res.status(502).json({ error: "Telegram не подтвердил возврат. Статус заказа не изменён." });
+    }
+    await client.query("UPDATE orders SET status='refunded' WHERE id=$1 AND status='paid'", [id]);
+    await client.query("COMMIT");
+    res.json({ ok: true, status: "refunded" });
+  } catch {
+    await client.query("ROLLBACK").catch(() => {});
+    res.status(500).json({ error: "Не удалось выполнить возврат" });
+  } finally { client.release(); }
+});
+
 app.get("/api/owner/products", requireUser, requireOwner, async (_req, res) => {
   try {
     const { rows } = await pool.query("SELECT * FROM products ORDER BY created_at DESC LIMIT 200");
@@ -264,6 +313,15 @@ app.post("/api/telegram-webhook", async (req, res) => {
   if (!pool || !BOT_TOKEN) return res.sendStatus(503);
   try {
     const update = req.body || {};
+    const message = update.message;
+    if (message?.text === "/paysupport" || message?.text?.startsWith("/paysupport@")) {
+      await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ chat_id: message.chat.id, text: "Поддержка NEXORA по оплатам: напишите сюда номер заказа и кратко опишите проблему. Не отправляйте пароли, коды входа или платёжные данные." }),
+        signal: AbortSignal.timeout(10000)
+      });
+      return res.sendStatus(200);
+    }
     if (update.pre_checkout_query) {
       const q = update.pre_checkout_query;
       const check = await pool.query(
@@ -288,6 +346,13 @@ app.post("/api/telegram-webhook", async (req, res) => {
          RETURNING id,telegram_user_id`,
         [payment.telegram_payment_charge_id, payment.invoice_payload, payment.total_amount, payment.currency, update.message.from?.id]
       );
+      if (!result.rowCount) {
+        const duplicate = await pool.query("SELECT id FROM orders WHERE telegram_payment_charge_id=$1", [payment.telegram_payment_charge_id]);
+        if (!duplicate.rowCount) {
+          console.error("Successful Telegram payment did not match a pending NEXORA order");
+          return res.sendStatus(500);
+        }
+      }
       if (result.rowCount) {
         await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
           method: "POST", headers: { "content-type": "application/json" },
