@@ -145,6 +145,7 @@ async function ensureDb() {
       quantity INTEGER NOT NULL DEFAULT 0 CHECK(quantity>=0), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       PRIMARY KEY(telegram_user_id,case_id)
     );
+    ALTER TABLE game_case_inventory DROP CONSTRAINT IF EXISTS game_case_inventory_case_id_check;
     CREATE TABLE IF NOT EXISTS game_case_claims (
       telegram_user_id BIGINT NOT NULL REFERENCES game_players(telegram_user_id),
       claim_date DATE NOT NULL DEFAULT CURRENT_DATE, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -668,11 +669,11 @@ app.post("/api/telegram-webhook", async (req, res) => {
       signal: AbortSignal.timeout(10000)
     });
     const mainKeyboard = { inline_keyboard: [
-      [{ text: "🌌 Открыть NEXORA", web_app: { url: "https://nexora-v06c.onrender.com/" } }],
-      [{ text: "👤 Профиль", callback_data: "bot_profile" }, { text: "🎁 Забрать награду", callback_data: "bot_daily" }],
-      [{ text: "🛍 Магазин Stars", callback_data: "bot_shop" }, { text: "🏆 Рейтинг", callback_data: "bot_top" }],
+      [{ text: "🌌 ИГРАТЬ В NEXORA", style: "primary", web_app: { url: "https://nexora-v06c.onrender.com/" } }],
+      [{ text: "🎁 Награда дня", style: "success", callback_data: "bot_daily" }, { text: "👤 Профиль", style: "primary", callback_data: "bot_profile" }],
+      [{ text: "🛍 Магазин Stars", style: "primary", callback_data: "bot_shop" }, { text: "🏆 Рейтинг", callback_data: "bot_top" }],
       [{ text: "🎨 Коллекция", callback_data: "bot_collection" }, { text: "🎯 События", callback_data: "bot_events" }],
-      [{ text: "📜 Правила", url: "https://nexora-v06c.onrender.com/legal.html" }, { text: "🆘 Поддержка", callback_data: "bot_support" }]
+      [{ text: "📜 Правила", style: "danger", url: "https://nexora-v06c.onrender.com/legal.html" }, { text: "🆘 Поддержка", callback_data: "bot_support" }]
     ] };
     const ensurePlayer = async (u) => {
       await pool.query("INSERT INTO game_players(telegram_user_id,nickname) VALUES($1,$2) ON CONFLICT DO NOTHING", [String(u.id), text(u.first_name,32)||"Игрок"]);
@@ -691,7 +692,11 @@ app.post("/api/telegram-webhook", async (req, res) => {
       await sendBot("🎨 ТВОЯ КОЛЛЕКЦИЯ\n\n"+body,mainKeyboard,targetChat);
     };
     if (message && command === "/start") {
-      await sendBot("🌌 NEXORA — твой мир начинается здесь.\n\nЗабирай награду дня, собирай редкие образы, участвуй в событиях и следи за прогрессом прямо в Telegram. В магазине доступны цифровые предметы за Stars.\n\nДля исследования и развития собственного мира нажми «Открыть NEXORA». Часть игровых функций уже работает прямо в чате.", mainKeyboard);
+      await ensurePlayer(message.from);
+      const firstName = String(message.from?.first_name || "путник").replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
+      const welcome = "🌌 <b>NEXORA</b>\\n<i>Твой мир. Твои решения. Твоя легенда.</i>\\n\\nПривет, <b>" + firstName + "</b>! Добро пожаловать в мир, где каждое решение меняет историю.\\n\\n🗺 <b>ИССЛЕДУЙ</b> — открывай локации и проходи историю из 100 глав.\\n⚔️ <b>РАЗВИВАЙСЯ</b> — прокачивай навыки, собирай ресурсы и создавай свой путь.\\n🎭 <b>СОБИРАЙ</b> — открывай скины и пополняй коллекцию.\\n🎁 <b>ПОЛУЧАЙ</b> — забирай ежедневные награды и участвуй в событиях.\\n\\n<i>Твой прогресс сохраняется за Telegram-аккаунтом.</i>\\n\\n👇 <b>Начни приключение:</b>";
+      const sent = await sendBot(welcome, mainKeyboard);
+      if (!sent.ok) console.error("[NEXORA] Telegram /start send failed:", await sent.text());
       return res.sendStatus(200);
     }
     if (message && ["/help","/menu"].includes(command)) {
@@ -889,7 +894,8 @@ app.post("/api/telegram-webhook", async (req, res) => {
       } finally { client.release(); }
     }
     res.sendStatus(200);
-  } catch {
+  } catch (error) {
+    console.error("[NEXORA] Telegram webhook processing failed:", error?.stack || error);
     res.sendStatus(500);
   }
 });
@@ -909,6 +915,36 @@ ensureDb().then(async () => {
     const result = await response.json();
     if (!response.ok || !result.ok) throw new Error("Telegram webhook setup failed: " + (result.description || response.status));
     console.log("Telegram webhook configured");
+    const commands = [
+      {command:"start",description:"Открыть главное меню NEXORA"},
+      {command:"world",description:"Открыть игровой мир"},
+      {command:"profile",description:"Профиль и баланс"},
+      {command:"daily",description:"Забрать награду дня"},
+      {command:"shop",description:"Магазин за Telegram Stars"},
+      {command:"collection",description:"Моя коллекция скинов"},
+      {command:"top",description:"Рейтинг игроков"},
+      {command:"events",description:"Активные события"},
+      {command:"promo",description:"Активировать промокод"},
+      {command:"orders",description:"История покупок"},
+      {command:"help",description:"Все команды и помощь"},
+      {command:"support",description:"Поддержка проекта"},
+      {command:"paysupport",description:"Помощь с оплатой"},
+      {command:"terms",description:"Правила и документы"}
+    ];
+    const commandResult = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/setMyCommands`, {
+      method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify({commands}),
+      signal:AbortSignal.timeout(10000)
+    });
+    const commandJson = await commandResult.json();
+    if (!commandResult.ok || !commandJson.ok) console.error("[NEXORA] setMyCommands failed:", commandJson.description || commandResult.status);
+    const menuResult = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/setChatMenuButton`, {
+      method:"POST", headers:{"content-type":"application/json"},
+      body:JSON.stringify({menu_button:{type:"web_app",text:"Играть",web_app:{url:"https://nexora-v06c.onrender.com/"}}}),
+      signal:AbortSignal.timeout(10000)
+    });
+    const menuJson = await menuResult.json();
+    if (!menuResult.ok || !menuJson.ok) console.error("[NEXORA] setChatMenuButton failed:", menuJson.description || menuResult.status);
+    else console.log("Telegram menu button configured");
   } else {
     console.error("Telegram webhook not configured: BOT_TOKEN or TELEGRAM_WEBHOOK_SECRET is missing");
   }
