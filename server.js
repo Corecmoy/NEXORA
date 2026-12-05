@@ -573,8 +573,8 @@ app.post("/api/telegram-webhook", async (req, res) => {
     });
     const mainKeyboard = { inline_keyboard: [
       [{ text: "🌌 Открыть NEXORA", web_app: { url: "https://nexora-v06c.onrender.com/" } }],
-      [{ text: "👤 Профиль", callback_data: "bot_profile" }, { text: "🎁 Награда дня", callback_data: "bot_daily" }],
-      [{ text: "🛍 Магазин", web_app: { url: "https://nexora-v06c.onrender.com/" } }, { text: "🏆 Рейтинг", callback_data: "bot_top" }],
+      [{ text: "👤 Профиль", callback_data: "bot_profile" }, { text: "🎁 Забрать награду", callback_data: "bot_daily" }],
+      [{ text: "🛍 Магазин Stars", callback_data: "bot_shop" }, { text: "🏆 Рейтинг", callback_data: "bot_top" }],
       [{ text: "📜 Правила", url: "https://nexora-v06c.onrender.com/legal.html" }, { text: "🆘 Поддержка", callback_data: "bot_support" }]
     ] };
     const ensurePlayer = async (u) => {
@@ -599,9 +599,19 @@ app.post("/api/telegram-webhook", async (req, res) => {
       await sendBot("🌍 Твой мир NEXORA ждёт. Прогресс привязан к Telegram-аккаунту.", {inline_keyboard:[[ {text:"Открыть игровой мир",web_app:{url:"https://nexora-v06c.onrender.com/"}} ]]});
       return res.sendStatus(200);
     }
-    if (message && command === "/shop") {
-      await sendBot("🛍 МАГАЗИН NEXORA\\n\\nВитрина цифровых игровых товаров оплачивается только Telegram Stars (XTR). Перед покупкой прочитай правила и условия. Выдача предметов должна происходить автоматически после подтверждения Telegram.", {inline_keyboard:[[ {text:"Открыть магазин",web_app:{url:"https://nexora-v06c.onrender.com/"}} ],[{text:"Условия и возвраты",url:"https://nexora-v06c.onrender.com/legal.html"}]]});
-      return res.sendStatus(200);
+    const showShop = async (targetChat=chatId) => {
+      const q=await pool.query("SELECT id,title,description,price_stars FROM products WHERE is_published=TRUE ORDER BY created_at DESC LIMIT 10");
+      const rows=q.rows;
+      const keyboard=rows.map(p=>[{text:p.title.slice(0,35)+" · "+p.price_stars+" ⭐",callback_data:"buy_product_"+p.id}]);
+      keyboard.push([{text:"📜 Условия и возвраты",url:"https://nexora-v06c.onrender.com/legal.html"}]);
+      await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendMessage",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({chat_id:targetChat,text:rows.length?"🛍 МАГАЗИН NEXORA\\n\\nВыбери товар — Telegram откроет защищённый счёт в Stars. После подтверждения покупки награда автоматически поступит в профиль.":"🛍 Магазин NEXORA пока пополняется. Загляни позже.",reply_markup:{inline_keyboard:keyboard},disable_web_page_preview:true}),signal:AbortSignal.timeout(10000)});
+    };
+    if (message && command === "/shop") { await showShop(); return res.sendStatus(200); }
+    if (message && command === "/orders") {
+      const q=await pool.query("SELECT o.id,o.total_stars,o.status,p.title FROM orders o LEFT JOIN products p ON p.id=o.product_id WHERE o.telegram_user_id=$1 ORDER BY o.created_at DESC LIMIT 10",[String(message.from.id)]);
+      const labels={pending:"ожидает оплаты",paid:"оплачен",refunded:"возвращён",cancelled:"отменён"};
+      const body=q.rows.length?q.rows.map(o=>"#"+o.id+" · "+(o.title||"Товар")+" · "+o.total_stars+" ⭐ · "+(labels[o.status]||o.status)).join("\\n"):"У тебя пока нет заказов.";
+      await sendBot("📦 ИСТОРИЯ ПОКУПОК\\n\\n"+body,mainKeyboard); return res.sendStatus(200);
     }
     if (message && command === "/daily") {
       await ensurePlayer(message.from);
@@ -665,10 +675,35 @@ app.post("/api/telegram-webhook", async (req, res) => {
       const q=update.callback_query;
       if(q.data==="bot_profile") await showProfile(q.from,q.message.chat.id);
       if(q.data==="bot_daily") {
-        await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({chat_id:q.message.chat.id,text:"Чтобы забрать награду, отправь команду /daily."}),signal:AbortSignal.timeout(10000)});
+        await ensurePlayer(q.from);
+        const client=await pool.connect();
+        try {
+          await client.query("BEGIN");
+          const claim=await client.query("INSERT INTO game_daily_claims(telegram_user_id,claim_date) VALUES($1,CURRENT_DATE) ON CONFLICT DO NOTHING RETURNING telegram_user_id",[String(q.from.id)]);
+          if(!claim.rowCount){await client.query("ROLLBACK");await sendBot("⏳ Награда дня уже получена. Возвращайся завтра!",mainKeyboard,q.message.chat.id)}
+          else {const p=await client.query("UPDATE game_players SET spin_tickets=spin_tickets+1,coins=coins+75,updated_at=NOW() WHERE telegram_user_id=$1 RETURNING coins,spin_tickets",[String(q.from.id)]);await client.query("COMMIT");await sendBot("🎁 НАГРАДА ПОЛУЧЕНА\\n\\n+75 монет\\n+1 билет колеса\\nБаланс: "+p.rows[0].coins+" монет · "+p.rows[0].spin_tickets+" билетов",mainKeyboard,q.message.chat.id)}
+        } catch(e){await client.query("ROLLBACK").catch(()=>{});throw e} finally{client.release()}
       }
-      if(q.data==="bot_top") await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({chat_id:q.message.chat.id,text:"Отправь /top, чтобы увидеть рейтинг."}),signal:AbortSignal.timeout(10000)});
-      if(q.data==="bot_support") await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({chat_id:q.message.chat.id,text:"Опиши проблему одним сообщением. По платежам используй /paysupport."}),signal:AbortSignal.timeout(10000)});
+      if(q.data==="bot_top") {
+        const top=await pool.query("SELECT nickname,level,xp FROM game_players ORDER BY level DESC,xp DESC LIMIT 10");
+        const body=top.rows.length?top.rows.map((p,i)=>(i+1)+". "+p.nickname+" — ур. "+p.level+" ("+p.xp+" XP)").join("\\n"):"Рейтинг пока пуст.";
+        await sendBot("🏆 ТОП ИГРОКОВ\\n\\n"+body,mainKeyboard,q.message.chat.id);
+      }
+      if(q.data==="bot_shop") await showShop(q.message.chat.id);
+      if(q.data==="bot_support") await sendBot("🆘 Опиши проблему одним сообщением. По платежам используй /paysupport.",mainKeyboard,q.message.chat.id);
+      if(q.data.startsWith("buy_product_")) {
+        const productId=validId(q.data.slice("buy_product_".length));
+        const p=productId?await pool.query("SELECT id,title,description,price_stars FROM products WHERE id=$1 AND is_published=TRUE",[productId]):{rowCount:0};
+        if(!p.rowCount) await sendBot("Этот товар больше недоступен. Обнови каталог командой /shop.",mainKeyboard,q.message.chat.id);
+        else {
+          const item=p.rows[0],payload=crypto.randomUUID();
+          await pool.query("INSERT INTO customers(telegram_user_id,username,first_name) VALUES($1,$2,$3) ON CONFLICT(telegram_user_id) DO UPDATE SET username=EXCLUDED.username,first_name=EXCLUDED.first_name,updated_at=NOW()",[String(q.from.id),q.from.username||null,q.from.first_name||null]);
+          await pool.query("INSERT INTO orders(telegram_user_id,product_id,quantity,total_stars,invoice_payload,terms_version,terms_accepted_at) VALUES($1,$2,1,$3,$4,$5,NOW())",[String(q.from.id),item.id,item.price_stars,payload,TERMS_VERSION]);
+          const invoice=await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendInvoice",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({chat_id:q.message.chat.id,title:item.title.slice(0,32),description:(item.description||item.title).slice(0,255),payload:payload,provider_token:"",currency:"XTR",prices:[{label:item.title.slice(0,32),amount:item.price_stars}]}),signal:AbortSignal.timeout(12000)});
+          const result=await invoice.json();
+          if(!invoice.ok||!result.ok){await pool.query("UPDATE orders SET status='cancelled' WHERE invoice_payload=$1 AND status='pending'",[payload]);await sendBot("Не удалось создать счёт Telegram. Попробуй ещё раз позже.",mainKeyboard,q.message.chat.id)}
+        }
+      }
       await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/answerCallbackQuery`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({callback_query_id:q.id}),signal:AbortSignal.timeout(10000)}).catch(()=>{});
       return res.sendStatus(200);
     }
