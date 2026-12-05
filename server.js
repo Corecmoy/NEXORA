@@ -108,7 +108,9 @@ async function ensureDb() {
     );
     ALTER TABLE orders ADD COLUMN IF NOT EXISTS terms_version TEXT;
     ALTER TABLE orders ADD COLUMN IF NOT EXISTS terms_accepted_at TIMESTAMPTZ;
-    ALTER TABLE products ADD COLUMN IF NOT EXISTS reward_type TEXT NOT NULL DEFAULT 'none' CHECK(reward_type IN ('none','coins','tickets','xp','skin'));
+    ALTER TABLE products ADD COLUMN IF NOT EXISTS reward_type TEXT NOT NULL DEFAULT 'none';
+    ALTER TABLE products DROP CONSTRAINT IF EXISTS products_reward_type_check;
+    ALTER TABLE products ADD CONSTRAINT products_reward_type_check CHECK(reward_type IN ('none','coins','tickets','xp','skin','vip_days'));
     ALTER TABLE products ADD COLUMN IF NOT EXISTS reward_amount INTEGER NOT NULL DEFAULT 0 CHECK(reward_amount>=0);
     ALTER TABLE products ADD COLUMN IF NOT EXISTS reward_skin_id TEXT;
     ALTER TABLE orders ADD COLUMN IF NOT EXISTS fulfilled_at TIMESTAMPTZ;
@@ -134,6 +136,7 @@ async function ensureDb() {
     ALTER TABLE game_players ADD COLUMN IF NOT EXISTS craft_items JSONB NOT NULL DEFAULT '{}'::jsonb;
     ALTER TABLE game_players ADD COLUMN IF NOT EXISTS base_level INTEGER NOT NULL DEFAULT 1;
     ALTER TABLE game_players ADD COLUMN IF NOT EXISTS pickaxe_level INTEGER NOT NULL DEFAULT 1;
+    ALTER TABLE game_players ADD COLUMN IF NOT EXISTS vip_until TIMESTAMPTZ;
     CREATE TABLE IF NOT EXISTS game_case_claims (
       telegram_user_id BIGINT NOT NULL REFERENCES game_players(telegram_user_id),
       claim_date DATE NOT NULL DEFAULT CURRENT_DATE, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -202,7 +205,7 @@ app.get("/api/game/profile", requireUser, rateLimit({ max: 60 }), async (req,res
     const id=String(req.telegramUser.id);
     await pool.query("INSERT INTO game_players(telegram_user_id,nickname) VALUES($1,$2) ON CONFLICT DO NOTHING",[id,text(req.telegramUser.first_name,32)||"Новичок"]);
     await pool.query("INSERT INTO game_inventory(telegram_user_id,skin_id) VALUES($1,'block_default') ON CONFLICT DO NOTHING",[id]);
-    const p=await pool.query("SELECT telegram_user_id,nickname,level,xp,coins,spin_tickets,equipped_skin,last_daily,resources,craft_items,base_level,pickaxe_level FROM game_players WHERE telegram_user_id=$1",[id]);
+    const p=await pool.query("SELECT telegram_user_id,nickname,level,xp,coins,spin_tickets,equipped_skin,last_daily,resources,craft_items,base_level,pickaxe_level,vip_until FROM game_players WHERE telegram_user_id=$1",[id]);
     const inv=await pool.query("SELECT s.id,s.name,s.rarity,s.color,s.description,i.quantity,i.obtained_at FROM game_inventory i JOIN game_skins s ON s.id=i.skin_id WHERE i.telegram_user_id=$1 ORDER BY s.weight ASC",[id]);
     const skins=await pool.query("SELECT id,name,rarity,color,description FROM game_skins ORDER BY weight DESC");
     const recent=await pool.query("SELECT h.created_at,s.name,s.rarity,s.color FROM game_spin_history h JOIN game_skins s ON s.id=h.skin_id WHERE h.telegram_user_id=$1 ORDER BY h.id DESC LIMIT 8",[id]);
@@ -453,7 +456,7 @@ app.post("/api/owner/products", requireUser, requireOwner, rateLimit({ max: 20 }
   const rewardType = String(req.body?.reward_type || "none");
   const rewardAmount = Number(req.body?.reward_amount || 0);
   const rewardSkin = text(req.body?.reward_skin_id,48) || null;
-  if (!["none","coins","tickets","xp","skin"].includes(rewardType) || !Number.isSafeInteger(rewardAmount) || rewardAmount < 0 || rewardAmount > 1000000 || (["coins","tickets","xp"].includes(rewardType) && rewardAmount < 1) || (rewardType==="skin" && !rewardSkin)) return res.status(400).json({error:"Настрой корректную игровую награду"});
+  if (!["none","coins","tickets","xp","skin","vip_days"].includes(rewardType) || !Number.isSafeInteger(rewardAmount) || rewardAmount < 0 || rewardAmount > 1000000 || (["coins","tickets","xp","vip_days"].includes(rewardType) && rewardAmount < 1) || (rewardType==="skin" && !rewardSkin)) return res.status(400).json({error:"Настрой корректную игровую награду"});
   if (!title || !Number.isSafeInteger(price) || price < 1 || price > 100000000)
     return res.status(400).json({ error: "Укажите название и корректную цену в Stars" });
   if (image && !/^https:\/\//i.test(image)) return res.status(400).json({ error: "Ссылка на изображение должна начинаться с https://" });
@@ -761,6 +764,8 @@ app.post("/api/telegram-webhook", async (req, res) => {
             if(["coins","tickets","xp"].includes(item.reward_type)) {
               const col={coins:"coins",tickets:"spin_tickets",xp:"xp"}[item.reward_type];
               await client.query(`UPDATE game_players SET ${col}=${col}+$2,updated_at=NOW() WHERE telegram_user_id=$1`,[String(order.telegram_user_id),amount]);
+            } else if(item.reward_type==="vip_days") {
+              await client.query("UPDATE game_players SET vip_until=GREATEST(COALESCE(vip_until,NOW()),NOW()) + ($2 * INTERVAL '1 day'),updated_at=NOW() WHERE telegram_user_id=$1",[String(order.telegram_user_id),amount]);
             } else if(item.reward_type==="skin") {
               const skin=await client.query("SELECT id FROM game_skins WHERE id=$1",[item.reward_skin_id]);
               if(!skin.rowCount) throw new Error("Purchased skin reward is not configured");
