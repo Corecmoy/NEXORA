@@ -92,7 +92,7 @@ const tg=window.Telegram?.WebApp;tg?.ready();tg?.expand();
 const initData=tg?.initData||"";let game=null;let spinning=false;let worldStarted=false;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-async function api(url,options={}){const r=await fetch(url,{...options,signal:options.signal||AbortSignal.timeout(12000),headers:{"content-type":"application/json","x-telegram-init-data":initData,...(options.headers||{})}});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"Ошибка запроса");return d}
+async function api(url,options={}){const r=await fetch(url,{...options,signal:options.signal||(typeof AbortSignal!=="undefined"&&typeof AbortSignal.timeout==="function"?AbortSignal.timeout(12000):undefined),headers:{"content-type":"application/json","x-telegram-init-data":initData,...(options.headers||{})}});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"Ошибка запроса");return d}
 function go(name){$$(".page").forEach(x=>x.classList.toggle("active",x.id===name));$$("[data-page]").forEach(x=>x.classList.toggle("active",x.dataset.page===name));if(name==="skins")renderSkins();if(name==="cases")loadShop()}
 $$("[data-page]").forEach(b=>b.onclick=()=>go(b.dataset.page));
 
