@@ -159,6 +159,7 @@ app.get("/api/game/profile", requireUser, rateLimit({ max: 60 }), async (req,res
   try {
     const id=String(req.telegramUser.id);
     await pool.query("INSERT INTO game_players(telegram_user_id,nickname) VALUES($1,$2) ON CONFLICT DO NOTHING",[id,text(req.telegramUser.first_name,32)||"Новичок"]);
+    await pool.query("INSERT INTO game_inventory(telegram_user_id,skin_id) VALUES($1,'block_default') ON CONFLICT DO NOTHING",[id]);
     const p=await pool.query("SELECT telegram_user_id,nickname,level,xp,coins,spin_tickets,equipped_skin,last_daily FROM game_players WHERE telegram_user_id=$1",[id]);
     const inv=await pool.query("SELECT s.id,s.name,s.rarity,s.color,s.description,i.quantity,i.obtained_at FROM game_inventory i JOIN game_skins s ON s.id=i.skin_id WHERE i.telegram_user_id=$1 ORDER BY s.weight ASC",[id]);
     const skins=await pool.query("SELECT id,name,rarity,color,description FROM game_skins ORDER BY weight DESC");
