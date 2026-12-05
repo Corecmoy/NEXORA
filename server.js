@@ -212,7 +212,7 @@ app.get("/api/game/profile", requireUser, rateLimit({ max: 60 }), async (req,res
     const daily=await pool.query("SELECT EXISTS(SELECT 1 FROM game_daily_claims WHERE telegram_user_id=$1 AND claim_date=CURRENT_DATE) AS claimed",[id]);
     res.setHeader("Cache-Control","no-store");
     res.json({player:p.rows[0],inventory:inv.rows,skins:skins.rows,recent:recent.rows,daily_claimed_today:daily.rows[0].claimed});
-  } catch { res.status(503).json({error:"Игровой мир временно недоступен"}); }
+  } catch (error) { console.error("[NEXORA] /api/game/profile failed:", error); res.status(503).json({error:"Игровой мир временно недоступен"}); }
 });
 
 app.post("/api/game/daily", requireUser, rateLimit({ max: 5 }), async (req,res) => {
