@@ -120,6 +120,11 @@ app.get("/api/health", async (_req, res) => {
   }
 });
 
+app.get("/api/me", requireUser, async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  res.json({ id: String(req.telegramUser.id), first_name: text(req.telegramUser.first_name, 64), username: text(req.telegramUser.username, 64), is_owner: Boolean(OWNER_ID && String(req.telegramUser.id) === OWNER_ID) });
+});
+
 app.get("/api/products", rateLimit({ max: 120 }), async (_req, res) => {
   try {
     const { rows } = await pool.query(
