@@ -126,6 +126,9 @@ async function ensureDb() {
     );
     ALTER TABLE game_players ADD COLUMN IF NOT EXISTS resources JSONB NOT NULL DEFAULT '{"wood":0,"stone":0,"coal":0,"iron":0,"crystal":0}'::jsonb;
     ALTER TABLE game_players ADD COLUMN IF NOT EXISTS last_mine_at TIMESTAMPTZ;
+    ALTER TABLE game_players ADD COLUMN IF NOT EXISTS craft_items JSONB NOT NULL DEFAULT '{}'::jsonb;
+    ALTER TABLE game_players ADD COLUMN IF NOT EXISTS base_level INTEGER NOT NULL DEFAULT 1;
+    ALTER TABLE game_players ADD COLUMN IF NOT EXISTS pickaxe_level INTEGER NOT NULL DEFAULT 1;
     CREATE TABLE IF NOT EXISTS game_case_claims (
       telegram_user_id BIGINT NOT NULL REFERENCES game_players(telegram_user_id),
       claim_date DATE NOT NULL DEFAULT CURRENT_DATE, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -228,6 +231,36 @@ app.post("/api/game/mine", requireUser, rateLimit({ max: 90 }), async (req,res) 
     if(!result.rowCount) return res.status(429).json({error:"Подожди немного перед следующей добычей"});
     res.json({ok:true,resources:result.rows[0].resources,xp:result.rows[0].xp,level:result.rows[0].level});
   } catch { res.status(500).json({error:"Не удалось добыть ресурс"}); }
+});
+
+app.post("/api/game/craft", requireUser, rateLimit({ max: 20 }), async (req,res) => {
+  const recipes = {
+    wooden_pickaxe: {name:"Деревянная кирка",cost:{wood:8,stone:0,coal:0,iron:0,crystal:0},kind:"tool"},
+    iron_pickaxe: {name:"Железная кирка",cost:{wood:5,stone:10,coal:4,iron:8,crystal:0},kind:"tool"},
+    crystal_lantern: {name:"Кристальный фонарь",cost:{wood:3,stone:4,coal:2,iron:0,crystal:5},kind:"decor"}
+  };
+  const id=String(req.body?.recipe||"");
+  const recipe=recipes[id];
+  if(!recipe) return res.status(400).json({error:"Неизвестный рецепт"});
+  const client=await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const q=await client.query("SELECT resources,craft_items,pickaxe_level FROM game_players WHERE telegram_user_id=$1 FOR UPDATE",[req.telegramUser.id]);
+    if(!q.rowCount) throw new Error("Профиль не найден");
+    const row=q.rows[0], resources=row.resources||{}, items=row.craft_items||{};
+    if(id==="wooden_pickaxe" && Number(row.pickaxe_level)>1) throw new Error("У тебя уже есть кирка лучше");
+    if(id==="iron_pickaxe" && Number(row.pickaxe_level)>=2) throw new Error("Железная кирка уже создана");
+    for(const [key,amount] of Object.entries(recipe.cost)) if(Number(resources[key]||0)<amount) throw new Error("Не хватает ресурсов для: "+recipe.name);
+    for(const [key,amount] of Object.entries(recipe.cost)) resources[key]=Number(resources[key]||0)-amount;
+    items[id]=Number(items[id]||0)+1;
+    const pickaxe=id==="iron_pickaxe"?2:id==="wooden_pickaxe"?1:Number(row.pickaxe_level);
+    await client.query("UPDATE game_players SET resources=$2::jsonb,craft_items=$3::jsonb,pickaxe_level=$4,updated_at=NOW() WHERE telegram_user_id=$1",[req.telegramUser.id,JSON.stringify(resources),JSON.stringify(items),pickaxe]);
+    await client.query("COMMIT");
+    res.json({ok:true,resources,items,pickaxe_level:pickaxe,crafted:recipe.name});
+  } catch(e) {
+    await client.query("ROLLBACK");
+    res.status(400).json({error:e.message||"Не удалось создать предмет"});
+  } finally { client.release(); }
 });
 
 app.post("/api/game/equip", requireUser, rateLimit({ max: 20 }), async (req,res) => {
