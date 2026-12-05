@@ -110,8 +110,109 @@ async function ensureDb() {
     ALTER TABLE orders ADD COLUMN IF NOT EXISTS terms_accepted_at TIMESTAMPTZ;
     CREATE INDEX IF NOT EXISTS orders_user_created_idx ON orders(telegram_user_id, created_at DESC);
     CREATE INDEX IF NOT EXISTS products_published_created_idx ON products(is_published, created_at DESC);
+    CREATE TABLE IF NOT EXISTS game_players (
+      telegram_user_id BIGINT PRIMARY KEY,
+      nickname TEXT NOT NULL DEFAULT 'Новичок',
+      level INTEGER NOT NULL DEFAULT 1 CHECK(level BETWEEN 1 AND 1000),
+      xp INTEGER NOT NULL DEFAULT 0 CHECK(xp >= 0),
+      coins INTEGER NOT NULL DEFAULT 250 CHECK(coins >= 0),
+      spin_tickets INTEGER NOT NULL DEFAULT 1 CHECK(spin_tickets >= 0),
+      last_daily DATE,
+      equipped_skin TEXT NOT NULL DEFAULT 'block_default',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE TABLE IF NOT EXISTS game_skins (
+      id TEXT PRIMARY KEY, name TEXT NOT NULL, rarity TEXT NOT NULL,
+      color TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
+      weight INTEGER NOT NULL CHECK(weight > 0), duplicate_coins INTEGER NOT NULL DEFAULT 50
+    );
+    CREATE TABLE IF NOT EXISTS game_inventory (
+      telegram_user_id BIGINT NOT NULL REFERENCES game_players(telegram_user_id) ON DELETE CASCADE,
+      skin_id TEXT NOT NULL REFERENCES game_skins(id), quantity INTEGER NOT NULL DEFAULT 1 CHECK(quantity > 0),
+      obtained_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), PRIMARY KEY(telegram_user_id, skin_id)
+    );
+    CREATE TABLE IF NOT EXISTS game_spin_history (
+      id BIGSERIAL PRIMARY KEY, telegram_user_id BIGINT NOT NULL REFERENCES game_players(telegram_user_id),
+      skin_id TEXT NOT NULL REFERENCES game_skins(id), created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE TABLE IF NOT EXISTS game_daily_claims (
+      telegram_user_id BIGINT NOT NULL REFERENCES game_players(telegram_user_id),
+      claim_date DATE NOT NULL DEFAULT CURRENT_DATE, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY(telegram_user_id, claim_date)
+    );
+    INSERT INTO game_skins(id,name,rarity,color,description,weight,duplicate_coins) VALUES
+      ('block_default','Исследователь','Обычный','#91a78a','Классический кубический стиль',4200,40),
+      ('moss_guard','Мшистый страж','Обычный','#78966a','Страж древнего леса',3000,40),
+      ('copper_miner','Медный шахтёр','Необычный','#c47b4b','Следы шахтёрских экспедиций',1600,80),
+      ('ice_wanderer','Ледяной странник','Редкий','#72c8df','Холодный блеск северных земель',750,140),
+      ('ember_knight','Рыцарь пепла','Эпический','#e47742','Доспехи из глубин лавовых пещер',350,260),
+      ('ender_sentinel','Страж Края','Легендарный','#a77bdf','Фиолетовое сияние измерения',90,600),
+      ('void_crown','Корона пустоты','Мифический','#f2d47b','Артефакт из забытого мира',10,1500)
+    ON CONFLICT(id) DO NOTHING;
   `);
 }
+
+
+// NEXORA game API: all rewards and inventory changes are server-authoritative.
+app.get("/api/game/profile", requireUser, rateLimit({ max: 60 }), async (req,res) => {
+  try {
+    const id=String(req.telegramUser.id);
+    await pool.query("INSERT INTO game_players(telegram_user_id,nickname) VALUES($1,$2) ON CONFLICT DO NOTHING",[id,text(req.telegramUser.first_name,32)||"Новичок"]);
+    const p=await pool.query("SELECT telegram_user_id,nickname,level,xp,coins,spin_tickets,equipped_skin,last_daily FROM game_players WHERE telegram_user_id=$1",[id]);
+    const inv=await pool.query("SELECT s.id,s.name,s.rarity,s.color,s.description,i.quantity,i.obtained_at FROM game_inventory i JOIN game_skins s ON s.id=i.skin_id WHERE i.telegram_user_id=$1 ORDER BY s.weight ASC",[id]);
+    const skins=await pool.query("SELECT id,name,rarity,color,description FROM game_skins ORDER BY weight DESC");
+    const recent=await pool.query("SELECT h.created_at,s.name,s.rarity,s.color FROM game_spin_history h JOIN game_skins s ON s.id=h.skin_id WHERE h.telegram_user_id=$1 ORDER BY h.id DESC LIMIT 8",[id]);
+    res.setHeader("Cache-Control","no-store");
+    res.json({player:p.rows[0],inventory:inv.rows,skins:skins.rows,recent:recent.rows});
+  } catch { res.status(503).json({error:"Игровой мир временно недоступен"}); }
+});
+
+app.post("/api/game/daily", requireUser, rateLimit({ max: 5 }), async (req,res) => {
+  const id=String(req.telegramUser.id), client=await pool.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query("INSERT INTO game_players(telegram_user_id,nickname) VALUES($1,$2) ON CONFLICT DO NOTHING",[id,text(req.telegramUser.first_name,32)||"Новичок"]);
+    const claim=await client.query("INSERT INTO game_daily_claims(telegram_user_id,claim_date) VALUES($1,CURRENT_DATE) ON CONFLICT DO NOTHING RETURNING telegram_user_id",[id]);
+    if(!claim.rowCount){await client.query("ROLLBACK");return res.status(409).json({error:"Ежедневная награда уже получена"});}
+    const p=await client.query("UPDATE game_players SET spin_tickets=spin_tickets+1,coins=coins+75,updated_at=NOW() WHERE telegram_user_id=$1 RETURNING spin_tickets,coins",[id]);
+    await client.query("COMMIT");res.json({ok:true,reward:{tickets:1,coins:75},player:p.rows[0]});
+  } catch {await client.query("ROLLBACK").catch(()=>{});res.status(500).json({error:"Не удалось получить награду"});}
+  finally{client.release();}
+});
+
+app.post("/api/game/spin", requireUser, rateLimit({ max: 8 }), async (req,res) => {
+  const id=String(req.telegramUser.id), client=await pool.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query("INSERT INTO game_players(telegram_user_id,nickname) VALUES($1,$2) ON CONFLICT DO NOTHING",[id,text(req.telegramUser.first_name,32)||"Новичок"]);
+    const p=await client.query("SELECT spin_tickets FROM game_players WHERE telegram_user_id=$1 FOR UPDATE",[id]);
+    if(Number(p.rows[0].spin_tickets)<1){await client.query("ROLLBACK");return res.status(409).json({error:"Нет билетов. Заберите ежедневную награду."});}
+    const q=await client.query("SELECT id,name,rarity,color,weight,duplicate_coins FROM game_skins ORDER BY id");
+    const total=q.rows.reduce((a,x)=>a+Number(x.weight),0);
+    let roll=crypto.randomInt(total), chosen=q.rows[q.rows.length-1];
+    for(const item of q.rows){roll-=Number(item.weight);if(roll<0){chosen=item;break;}}
+    const owned=await client.query("SELECT quantity FROM game_inventory WHERE telegram_user_id=$1 AND skin_id=$2 FOR UPDATE",[id,chosen.id]);
+    let duplicate=false,coins=0;
+    if(owned.rowCount){duplicate=true;coins=Number(chosen.duplicate_coins);await client.query("UPDATE game_inventory SET quantity=quantity+1 WHERE telegram_user_id=$1 AND skin_id=$2",[id,chosen.id]);await client.query("UPDATE game_players SET coins=coins+$2 WHERE telegram_user_id=$1",[id,coins]);}
+    else await client.query("INSERT INTO game_inventory(telegram_user_id,skin_id) VALUES($1,$2)",[id,chosen.id]);
+    await client.query("UPDATE game_players SET spin_tickets=spin_tickets-1,updated_at=NOW() WHERE telegram_user_id=$1",[id]);
+    await client.query("INSERT INTO game_spin_history(telegram_user_id,skin_id) VALUES($1,$2)",[id,chosen.id]);
+    const updated=await client.query("SELECT level,xp,coins,spin_tickets FROM game_players WHERE telegram_user_id=$1",[id]);
+    await client.query("COMMIT");
+    res.json({ok:true,skin:{id:chosen.id,name:chosen.name,rarity:chosen.rarity,color:chosen.color},duplicate,coins_awarded:coins,player:updated.rows[0]});
+  } catch {await client.query("ROLLBACK").catch(()=>{});res.status(500).json({error:"Колесо временно остановлено"});}
+  finally{client.release();}
+});
+
+app.post("/api/game/equip", requireUser, rateLimit({ max: 20 }), async (req,res) => {
+  const skinId=text(req.body?.skin_id,48);
+  try{
+    const result=await pool.query("UPDATE game_players SET equipped_skin=$2,updated_at=NOW() WHERE telegram_user_id=$1 AND EXISTS(SELECT 1 FROM game_inventory WHERE telegram_user_id=$1 AND skin_id=$2) RETURNING equipped_skin",[req.telegramUser.id,skinId]);
+    if(!result.rowCount)return res.status(400).json({error:"Этот скин ещё не открыт"});
+    res.json({ok:true,equipped_skin:result.rows[0].equipped_skin});
+  }catch{res.status(500).json({error:"Не удалось надеть скин"});}
+});
 
 app.get("/api/health", async (_req, res) => {
   try {
