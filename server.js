@@ -110,7 +110,7 @@ async function ensureDb() {
     ALTER TABLE orders ADD COLUMN IF NOT EXISTS terms_accepted_at TIMESTAMPTZ;
     ALTER TABLE products ADD COLUMN IF NOT EXISTS reward_type TEXT NOT NULL DEFAULT 'none';
     ALTER TABLE products DROP CONSTRAINT IF EXISTS products_reward_type_check;
-    ALTER TABLE products ADD CONSTRAINT products_reward_type_check CHECK(reward_type IN ('none','coins','tickets','xp','skin','vip_days','location','skill_points'));
+    ALTER TABLE products ADD CONSTRAINT products_reward_type_check CHECK(reward_type IN ('none','coins','tickets','xp','skin','vip_days','location','skill_points','case'));
     ALTER TABLE products ADD COLUMN IF NOT EXISTS reward_amount INTEGER NOT NULL DEFAULT 0 CHECK(reward_amount>=0);
     ALTER TABLE products ADD COLUMN IF NOT EXISTS reward_skin_id TEXT;
     ALTER TABLE orders ADD COLUMN IF NOT EXISTS fulfilled_at TIMESTAMPTZ;
@@ -139,6 +139,12 @@ async function ensureDb() {
     ALTER TABLE game_players ADD COLUMN IF NOT EXISTS vip_until TIMESTAMPTZ;
     ALTER TABLE game_players ADD COLUMN IF NOT EXISTS game_state JSONB NOT NULL DEFAULT '{"story_step":0,"current_location":"forest","unlocked_locations":["forest"],"skills":{"scout":0,"trade":0,"lore":0},"story_path":[]}'::jsonb;
     ALTER TABLE game_players ADD COLUMN IF NOT EXISTS skill_points INTEGER NOT NULL DEFAULT 0 CHECK(skill_points>=0);
+    CREATE TABLE IF NOT EXISTS game_case_inventory (
+      telegram_user_id BIGINT NOT NULL REFERENCES game_players(telegram_user_id) ON DELETE CASCADE,
+      case_id TEXT NOT NULL CHECK(case_id IN ('supporter','royal','mythic')),
+      quantity INTEGER NOT NULL DEFAULT 0 CHECK(quantity>=0), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY(telegram_user_id,case_id)
+    );
     CREATE TABLE IF NOT EXISTS game_case_claims (
       telegram_user_id BIGINT NOT NULL REFERENCES game_players(telegram_user_id),
       claim_date DATE NOT NULL DEFAULT CURRENT_DATE, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -242,6 +248,44 @@ app.post("/api/game/daily", requireUser, rateLimit({ max: 5 }), async (req,res) 
     const p=await client.query("UPDATE game_players SET spin_tickets=spin_tickets+1,coins=coins+75,updated_at=NOW() WHERE telegram_user_id=$1 RETURNING spin_tickets,coins",[id]);
     await client.query("COMMIT");res.json({ok:true,reward:{tickets:1,coins:75},player:p.rows[0]});
   } catch {await client.query("ROLLBACK").catch(()=>{});res.status(500).json({error:"Не удалось получить награду"});}
+  finally{client.release();}
+});
+
+app.get("/api/game/cases", requireUser, rateLimit({ max: 60 }), async (req,res) => {
+  try {
+    const {rows}=await pool.query("SELECT case_id,quantity FROM game_case_inventory WHERE telegram_user_id=$1 ORDER BY case_id",[String(req.telegramUser.id)]);
+    res.setHeader("Cache-Control","no-store");res.json(rows);
+  } catch { res.status(503).json({error:"Инвентарь кейсов временно недоступен"}); }
+});
+
+app.post("/api/game/cases/open", requireUser, rateLimit({ max: 8 }), async (req,res) => {
+  const id=String(req.telegramUser.id),caseId=text(req.body?.case_id,24);
+  const rewards={
+    supporter:{coins:500,tickets:2,xp:250,skins:["moss_guard"]},
+    royal:{coins:1500,tickets:5,xp:1000,skins:["ice_wanderer","copper_miner"]},
+    mythic:{coins:3000,tickets:10,xp:2500,skins:["ember_knight","ender_sentinel"]}
+  };
+  if(!Object.hasOwn(rewards,caseId))return res.status(400).json({error:"Неизвестный тип кейса"});
+  const client=await pool.connect();
+  try{
+    await client.query("BEGIN");
+    const balance=await client.query("SELECT quantity FROM game_case_inventory WHERE telegram_user_id=$1 AND case_id=$2 FOR UPDATE",[id,caseId]);
+    if(!balance.rowCount||Number(balance.rows[0].quantity)<1){await client.query("ROLLBACK");return res.status(409).json({error:"Такого кейса нет в инвентаре. Сначала приобрети его в магазине."});}
+    await client.query("UPDATE game_case_inventory SET quantity=quantity-1,updated_at=NOW() WHERE telegram_user_id=$1 AND case_id=$2",[id,caseId]);
+    const reward=rewards[caseId];
+    await client.query("UPDATE game_players SET coins=coins+$2,spin_tickets=spin_tickets+$3,xp=xp+$4,updated_at=NOW() WHERE telegram_user_id=$1",[id,reward.coins,reward.tickets,reward.xp]);
+    const skins=[];
+    for(const skinId of reward.skins){
+      const skin=await client.query("SELECT id,name,rarity,color FROM game_skins WHERE id=$1",[skinId]);
+      if(!skin.rowCount)throw new Error("Case skin reward is not configured: "+skinId);
+      await client.query("INSERT INTO game_inventory(telegram_user_id,skin_id,quantity) VALUES($1,$2,1) ON CONFLICT(telegram_user_id,skin_id) DO UPDATE SET quantity=game_inventory.quantity+1",[id,skinId]);
+      await client.query("INSERT INTO game_spin_history(telegram_user_id,skin_id) VALUES($1,$2)",[id,skinId]);
+      skins.push(skin.rows[0]);
+    }
+    const p=await client.query("SELECT coins,spin_tickets,xp FROM game_players WHERE telegram_user_id=$1",[id]);
+    await client.query("COMMIT");
+    res.json({ok:true,case_id:caseId,reward:{...reward,skins},player:p.rows[0]});
+  }catch(e){await client.query("ROLLBACK").catch(()=>{});console.error("[NEXORA] case open failed:",e.message);res.status(500).json({error:"Не удалось открыть кейс"});}
   finally{client.release();}
 });
 
@@ -825,6 +869,10 @@ app.post("/api/telegram-webhook", async (req, res) => {
               await client.query("INSERT INTO game_inventory(telegram_user_id,skin_id,quantity) VALUES($1,$2,$3) ON CONFLICT(telegram_user_id,skin_id) DO UPDATE SET quantity=game_inventory.quantity+EXCLUDED.quantity",[String(order.telegram_user_id),item.reward_skin_id,qty]);
             } else if(item.reward_type==="skill_points") {
               await client.query("UPDATE game_players SET skill_points=skill_points+$2,updated_at=NOW() WHERE telegram_user_id=$1",[String(order.telegram_user_id),amount]);
+            } else if(item.reward_type==="case") {
+              const allowed=["supporter","royal","mythic"];
+              if(!allowed.includes(item.reward_skin_id)) throw new Error("Purchased case reward is not configured");
+              await client.query("INSERT INTO game_case_inventory(telegram_user_id,case_id,quantity) VALUES($1,$2,$3) ON CONFLICT(telegram_user_id,case_id) DO UPDATE SET quantity=game_case_inventory.quantity+EXCLUDED.quantity,updated_at=NOW()",[String(order.telegram_user_id),item.reward_skin_id,amount]);
             } else if(item.reward_type==="location") {
               const allowed=["glacier","ember","void"];
               if(!allowed.includes(item.reward_skin_id)) throw new Error("Purchased location reward is not configured");
