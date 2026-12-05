@@ -564,11 +564,11 @@ app.post("/api/telegram-webhook", async (req, res) => {
     const message = update.message;
     const chatId = message?.chat?.id;
     const rawText = typeof message?.text === "string" ? message.text.trim() : "";
-    const command = rawText.split(/\\s+/)[0].split("@")[0].toLowerCase();
+    const command = rawText.split(/\s+/)[0].split("@")[0].toLowerCase();
     const args = rawText.split(/\\s+/).slice(1);
-    const sendBot = async (textValue, reply_markup) => fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+    const sendBot = async (textValue, reply_markup, targetChat=chatId) => fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
       method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ chat_id: chatId, text: textValue, ...(reply_markup ? { reply_markup } : {}), disable_web_page_preview: true }),
+      body: JSON.stringify({ chat_id: targetChat, text: textValue, ...(reply_markup ? { reply_markup } : {}), disable_web_page_preview: true }),
       signal: AbortSignal.timeout(10000)
     });
     const mainKeyboard = { inline_keyboard: [
