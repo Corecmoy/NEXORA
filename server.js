@@ -148,7 +148,7 @@ async function ensureDb() {
       ('ice_wanderer','Ледяной странник','Редкий','#72c8df','Холодный блеск северных земель',750,140),
       ('ember_knight','Рыцарь пепла','Эпический','#e47742','Доспехи из глубин лавовых пещер',350,260),
       ('ender_sentinel','Страж Края','Легендарный','#a77bdf','Фиолетовое сияние измерения',90,600),
-      ('void_crown','Корона пустоты','Мифический','#f2d47b','Артефакт из забытого мира',10,1500)
+      ('void_crown','Корона пустоты','Артефакт','#f2f0dc','Артефакт из забытого мира',10,1500)
     ON CONFLICT(id) DO NOTHING;
   `);
 }
@@ -164,8 +164,9 @@ app.get("/api/game/profile", requireUser, rateLimit({ max: 60 }), async (req,res
     const inv=await pool.query("SELECT s.id,s.name,s.rarity,s.color,s.description,i.quantity,i.obtained_at FROM game_inventory i JOIN game_skins s ON s.id=i.skin_id WHERE i.telegram_user_id=$1 ORDER BY s.weight ASC",[id]);
     const skins=await pool.query("SELECT id,name,rarity,color,description FROM game_skins ORDER BY weight DESC");
     const recent=await pool.query("SELECT h.created_at,s.name,s.rarity,s.color FROM game_spin_history h JOIN game_skins s ON s.id=h.skin_id WHERE h.telegram_user_id=$1 ORDER BY h.id DESC LIMIT 8",[id]);
+    const daily=await pool.query("SELECT EXISTS(SELECT 1 FROM game_daily_claims WHERE telegram_user_id=$1 AND claim_date=CURRENT_DATE) AS claimed",[id]);
     res.setHeader("Cache-Control","no-store");
-    res.json({player:p.rows[0],inventory:inv.rows,skins:skins.rows,recent:recent.rows});
+    res.json({player:p.rows[0],inventory:inv.rows,skins:skins.rows,recent:recent.rows,daily_claimed_today:daily.rows[0].claimed});
   } catch { res.status(503).json({error:"Игровой мир временно недоступен"}); }
 });
 
