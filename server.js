@@ -128,12 +128,12 @@ app.get("/api/me", requireUser, async (req, res) => {
   res.json({ id: String(req.telegramUser.id), first_name: text(req.telegramUser.first_name, 64), username: text(req.telegramUser.username, 64), is_owner: Boolean(OWNER_ID && String(req.telegramUser.id) === OWNER_ID) });
 });
 
-app.get("/api/products", rateLimit({ max: 120 }), async (_req, res) => {
+app.get("/api/products", requireUser, rateLimit({ max: 120 }), async (_req, res) => {
   try {
     const { rows } = await pool.query(
       "SELECT id,title,description,price_stars,image_url,category FROM products WHERE is_published=TRUE ORDER BY created_at DESC"
     );
-    res.setHeader("Cache-Control", "public, max-age=15, stale-while-revalidate=30");
+    res.setHeader("Cache-Control", "no-store");
     res.json(rows);
   } catch { res.status(503).json({ error: "Каталог временно недоступен" }); }
 });
