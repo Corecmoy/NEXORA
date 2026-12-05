@@ -369,7 +369,7 @@ app.post("/api/game/story-action",requireUser,rateLimit({max:30}),async(req,res)
  const xp=Math.round((24+step*4)*(1+Number(sk.scout||0)*.1)),coins=Math.round((28+step*5)*(1+Number(sk.trade||0)*.1)),loreEvery=Math.max(1,3-Number(sk.lore||0)),skillPointReward=step%loreEvery===loreEvery-1?1:0;
  const villain={name:"Моррак, Пожиратель Рассвета",awareness:flags.villain_awareness,seal_strength:flags.seals,allied_factions:flags.allies,known_clues:flags.clues};
  const next={...st,story_step:chapter,current_location:action==="merchant"?"outpost":action==="ruins"?"ruins":"forest",last_choice:action,story_path:[...(st.story_path||[]),action].slice(-100),story_flags:flags,villain,story_act:act,story_finished:chapter===100};
- const p=await c.query("UPDATE game_players SET game_state=$2::jsonb,xp=xp+$3,coins=coins+$4,skill_points=skill_points+$6,updated_at=NOW() WHERE telegram_user_id=$1 RETURNING game_state,xp,coins,skill_points",[id,JSON.stringify(next),xp,coins,step,skillPointReward]);
+ const p=await c.query("UPDATE game_players SET game_state=$2::jsonb,xp=xp+$3,coins=coins+$4,skill_points=skill_points+$5,updated_at=NOW() WHERE telegram_user_id=$1 RETURNING game_state,xp,coins,skill_points",[id,JSON.stringify(next),xp,coins,skillPointReward]);
  await c.query("COMMIT");res.json({ok:true,state:p.rows[0].game_state,reward:{xp,coins,skill_points:skillPointReward},player:p.rows[0]});
  }catch(e){await c.query("ROLLBACK").catch(()=>{});res.status(400).json({error:e.message||"Не удалось сохранить выбор"});}finally{c.release();}
 });
