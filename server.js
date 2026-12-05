@@ -7,6 +7,7 @@ const PORT = Number(process.env.PORT || 3000);
 const BOT_TOKEN = process.env.BOT_TOKEN || "";
 const WEBHOOK_SECRET = process.env.TELEGRAM_WEBHOOK_SECRET || "";
 const OWNER_ID = String(process.env.OWNER_TELEGRAM_ID || "");
+const TERMS_VERSION = "2026-12-05";
 const pool = process.env.DATABASE_URL ? new pg.Pool({
   connectionString: process.env.DATABASE_URL,
   ssl: process.env.DATABASE_URL.includes("localhost") ? false : { rejectUnauthorized: false },
@@ -105,6 +106,8 @@ async function ensureDb() {
         CHECK(status IN ('pending','paid','refunded','cancelled')),
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), paid_at TIMESTAMPTZ
     );
+    ALTER TABLE orders ADD COLUMN IF NOT EXISTS terms_version TEXT;
+    ALTER TABLE orders ADD COLUMN IF NOT EXISTS terms_accepted_at TIMESTAMPTZ;
     CREATE INDEX IF NOT EXISTS orders_user_created_idx ON orders(telegram_user_id, created_at DESC);
     CREATE INDEX IF NOT EXISTS products_published_created_idx ON products(is_published, created_at DESC);
   `);
@@ -271,6 +274,8 @@ app.post("/api/checkout", requireUser, rateLimit({ max: 8 }), async (req, res) =
   if (!pool || !BOT_TOKEN) return res.status(503).json({ error: "Оплата пока не настроена" });
   const productId = validId(req.body?.product_id);
   const quantity = Number(req.body?.quantity ?? 1);
+  if (req.body?.accepted_terms !== true || req.body?.terms_version !== TERMS_VERSION)
+    return res.status(400).json({ error: "Подтвердите согласие с актуальными документами NEXORA" });
   if (!productId || !Number.isInteger(quantity) || quantity < 1 || quantity > 10)
     return res.status(400).json({ error: "Некорректный товар или количество" });
   const client = await pool.connect();
@@ -286,8 +291,8 @@ app.post("/api/checkout", requireUser, rateLimit({ max: 8 }), async (req, res) =
       [req.telegramUser.id, req.telegramUser.username || null, req.telegramUser.first_name || null]
     );
     await client.query(
-      "INSERT INTO orders(telegram_user_id,product_id,quantity,total_stars,invoice_payload) VALUES($1,$2,$3,$4,$5)",
-      [req.telegramUser.id, productId, quantity, total, payload]
+      "INSERT INTO orders(telegram_user_id,product_id,quantity,total_stars,invoice_payload,terms_version,terms_accepted_at) VALUES($1,$2,$3,$4,$5,$6,NOW())",
+      [req.telegramUser.id, productId, quantity, total, payload, TERMS_VERSION]
     );
     const tg = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/createInvoiceLink`, {
       method: "POST", headers: { "content-type": "application/json" },
