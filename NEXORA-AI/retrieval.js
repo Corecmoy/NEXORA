@@ -1,4 +1,20 @@
 import { readFileSync } from "node:fs";
+import pg from "pg";
+
+const { Pool } = pg;
+let knowledgePool;
+function getKnowledgePool() {
+  const connectionString = process.env.DATABASE_URL || "";
+  if (!connectionString) return null;
+  if (!knowledgePool) knowledgePool = new Pool({
+    connectionString,
+    ssl: connectionString.includes("localhost") ? false : { rejectUnauthorized: false },
+    max: 1,
+    idleTimeoutMillis: 10000,
+    connectionTimeoutMillis: 3000
+  });
+  return knowledgePool;
+}
 
 const seedFiles = [
   new URL("./data/knowledge_seed.jsonl", import.meta.url),
@@ -25,7 +41,7 @@ const normalize = value => String(value || "").toLowerCase()
   .replace(/[^\p{L}\p{N}\s]/gu, " ")
   .split(/\s+/).filter(word => word.length > 2);
 
-function findKnowledge(query, limit = 3) {
+function findKnowledgeInFiles(query, limit = 3) {
   const terms = [...new Set(normalize(query))];
   if (!terms.length) return [];
   return loadApprovedKnowledge().map(item => {
@@ -33,6 +49,35 @@ function findKnowledge(query, limit = 3) {
     const score = terms.reduce((sum, term) => sum + (haystack.includes(term) ? (item.title.toLowerCase().includes(term) ? 3 : 1) : 0), 0);
     return { item, score };
   }).filter(entry => entry.score > 0).sort((a,b) => b.score-a.score).slice(0,limit).map(entry => entry.item);
+}
+
+async function findKnowledge(query, limit = 3) {
+  const pool = getKnowledgePool();
+  if (pool) {
+    try {
+      const result = await pool.query(
+        `WITH query AS (SELECT plainto_tsquery('simple', $1) AS terms)
+         SELECT k.id,k.topic,k.subtopic,k.title,k.content,k.language,k.item_type,k.confidence,k.tags,
+                s.url AS source_url,
+                ts_rank(to_tsvector('simple', concat_ws(' ',k.topic,k.subtopic,k.title,k.content,k.tags::text)),query.terms) AS score
+         FROM nexora_approved_knowledge k
+         LEFT JOIN nexora_sources s ON s.id=k.source_id
+         CROSS JOIN query
+         WHERE to_tsvector('simple', concat_ws(' ',k.topic,k.subtopic,k.title,k.content,k.tags::text)) @@ query.terms
+         ORDER BY score DESC,k.confidence DESC
+         LIMIT $2`,
+        [String(query || "").slice(0,1200), limit]
+      );
+      if (result.rows.length) return result.rows.map(row => ({
+        ...row,
+        tags: Array.isArray(row.tags) ? row.tags : [],
+        source: row.source_url ? { url: row.source_url } : null
+      }));
+    } catch (error) {
+      console.warn("[NEXORA-AI] PostgreSQL knowledge retrieval unavailable; using local reviewed seed:", String(error?.message || error).slice(0,180));
+    }
+  }
+  return findKnowledgeInFiles(query, limit);
 }
 
 function shouldSearchWeb(query) {
@@ -78,7 +123,7 @@ export async function getNexoraContext(query, userSettings = {}) {
   const isAllowed = userSettings.is_nexora_owner === true || (userId && testerIds.has(userId));
   if (!isAllowed) return "";
 
-  const knowledge = findKnowledge(query);
+  const knowledge = await findKnowledge(query);
   let web = [];
   try { web = await searchWeb(query); }
   catch (error) { console.warn("[NEXORA-AI] Search error:", String(error?.message || error).slice(0,180)); }
