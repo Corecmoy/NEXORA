@@ -37,7 +37,16 @@ jobs:
           counts = {name: sum(1 for line in (root / f'{name}.jsonl').read_text(encoding='utf-8').splitlines() if line.strip()) for name in ('train', 'validation', 'test')}
           assert all(count > 0 for count in counts.values()), counts
           assert (root / 'OASST1-LICENSE').is_file()
-          print(json.dumps(counts, ensure_ascii=False))
+          assert (root / 'CC0-DATASET-CARD.md').is_file()
+          source_counts = {}
+          for split in ('train', 'validation', 'test'):
+              for line in (root / f'{split}.jsonl').read_text(encoding='utf-8').splitlines():
+                  if line.strip():
+                      row = json.loads(line)
+                      source_counts[row['source']] = source_counts.get(row['source'], 0) + 1
+          assert source_counts.get('OpenAssistant/oasst1', 0) > 0, source_counts
+          assert source_counts.get('SonexaAI/ru_eng-humanity-dataset', 0) > 0, source_counts
+          print(json.dumps({'splits': counts, 'sources': source_counts}, ensure_ascii=False))
           PY
       - name: Run architecture and tokenizer tests
         run: python -m unittest discover -s NEXORA-AI/own-model/tests -v && python -m unittest discover -s NEXORA-AI/training/tests -v
