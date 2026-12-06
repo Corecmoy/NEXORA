@@ -1778,6 +1778,16 @@ app.post("/api/telegram-webhook", async (req, res) => {
 
 ensureDb().then(async () => {
   if (BOT_TOKEN && WEBHOOK_SECRET) {
+    // Cancel legacy Telegram auto-renewals during migration to wallet-only plans.
+    const legacyPlans=await pool.query("SELECT telegram_user_id,telegram_payment_charge_id FROM plan_subscriptions WHERE telegram_payment_charge_id IS NOT NULL AND is_cancelled=FALSE");
+    for(const legacy of legacyPlans.rows){
+      try{
+        const cancelled=await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/editUserStarSubscription",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({user_id:Number(legacy.telegram_user_id),telegram_payment_charge_id:legacy.telegram_payment_charge_id,is_canceled:true}),signal:AbortSignal.timeout(12000)});
+        const result=await cancelled.json().catch(()=>({}));
+        if(cancelled.ok&&result.ok)await pool.query("UPDATE plan_subscriptions SET is_cancelled=TRUE,updated_at=NOW() WHERE telegram_user_id=$1 AND telegram_payment_charge_id=$2",[String(legacy.telegram_user_id),legacy.telegram_payment_charge_id]);
+        else console.error("[NEXORA] Legacy subscription cancellation failed:",String(result.description||cancelled.status).slice(0,180));
+      }catch(error){console.error("[NEXORA] Legacy subscription cancellation request failed:",String(error.message||error).slice(0,180));}
+    }
     const response = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/setWebhook`, {
       method: "POST",
       headers: { "content-type": "application/json" },
