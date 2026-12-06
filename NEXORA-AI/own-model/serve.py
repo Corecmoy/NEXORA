@@ -49,6 +49,40 @@ def load_vision_checkpoint(path: str | None, device: str):
 
 
 
+def _fit_text_prefix(tokenizer, text: str, budget: int, add_bos: bool = False):
+    if budget <= 0 or not text:
+        return []
+    encode = lambda value: tokenizer.encode(value, add_bos=add_bos, add_eos=False)
+    if len(encode(text)) <= budget:
+        return encode(text)
+    low, high = 0, len(text)
+    while low < high:
+        middle = (low + high + 1) // 2
+        if len(encode(text[:middle])) <= budget:
+            low = middle
+        else:
+            high = middle - 1
+    while low > 0 and len(encode(text[:low])) > budget:
+        low -= 1
+    return encode(text[:low])
+
+def _fit_text_suffix(tokenizer, text: str, budget: int):
+    if budget <= 0 or not text:
+        return []
+    encode = lambda value: tokenizer.encode(value, add_bos=False, add_eos=False)
+    if len(encode(text)) <= budget:
+        return encode(text)
+    low, high = 0, len(text)
+    while low < high:
+        middle = (low + high + 1) // 2
+        if len(encode(text[len(text) - middle:])) <= budget:
+            low = middle
+        else:
+            high = middle - 1
+    while low > 0 and len(encode(text[len(text) - low:])) > budget:
+        low -= 1
+    return encode(text[len(text) - low:])
+
 def build_prompt_ids(tokenizer, messages, context_length: int) -> list[int]:
     """Fit system instructions, recent history, and the latest turn into the model context."""
     system_parts = []
@@ -77,9 +111,7 @@ def build_prompt_ids(tokenizer, messages, context_length: int) -> list[int]:
     latest_text = dialogue_parts[-1] + "\nРИН: "
     history_text = "\n".join(dialogue_parts[:-1][-2:])
     system_ids = tokenizer.encode(system_text, add_bos=True, add_eos=False)
-    history_ids = tokenizer.encode(history_text, add_bos=False, add_eos=False) if history_text else []
     latest_ids = tokenizer.encode(latest_text, add_bos=False, add_eos=False)
-
     system_budget = min(len(system_ids), max(1, context_length // 2))
     latest_budget = min(len(latest_ids), max(1, context_length // 3))
     if system_budget + latest_budget > context_length:
@@ -88,16 +120,23 @@ def build_prompt_ids(tokenizer, messages, context_length: int) -> list[int]:
         system_budget = context_length - 1
         latest_budget = 1
     history_budget = max(0, context_length - system_budget - latest_budget)
-
-    history_slice = history_ids[-history_budget:] if history_budget else []
+    system_slice = _fit_text_prefix(tokenizer, system_text, system_budget, add_bos=True)
+    history_slice = _fit_text_suffix(tokenizer, history_text, history_budget)
     if len(latest_ids) > latest_budget:
-        head_count = max(1, latest_budget // 2)
-        tail_count = latest_budget - head_count
-        tail_slice = latest_ids[-tail_count:] if tail_count else []
-        latest_slice = latest_ids[:head_count] + tail_slice
+        separator = tokenizer.encode(" … ", add_bos=False, add_eos=False)
+        if len(separator) >= latest_budget:
+            separator = []
+        available = max(1, latest_budget - len(separator))
+        head_budget = max(1, available * 4 // 5)
+        tail_budget = max(0, available - head_budget)
+        latest_slice = (
+            _fit_text_prefix(tokenizer, latest_text, head_budget)
+            + separator
+            + _fit_text_suffix(tokenizer, latest_text, tail_budget)
+        )
     else:
         latest_slice = latest_ids
-    prompt_ids = system_ids[:system_budget] + history_slice + latest_slice
+    prompt_ids = system_slice + history_slice + latest_slice
     return prompt_ids[-context_length:]
 
 def format_structured_output(answer: str, mode: str, messages=None) -> str:
