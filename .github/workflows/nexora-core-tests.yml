@@ -51,7 +51,7 @@ jobs:
           print(json.dumps({'splits': counts, 'sources': source_counts}, ensure_ascii=False))
           PY
       - name: Build Render model image (short CI training smoke test)
-        run: docker build --build-arg NEXORA_BUILD_TRAIN_STEPS=2 -f NEXORA-AI/own-model/Dockerfile -t nexora-core-ci .
+        run: docker build --build-arg NEXORA_BUILD_TRAIN_STEPS=2 --build-arg NEXORA_BUILD_VISION_SMOKE=1 -f NEXORA-AI/own-model/Dockerfile -t nexora-core-ci .
       - name: Run architecture and tokenizer tests
         run: python -m unittest discover -s NEXORA-AI/own-model/tests -v && python -m unittest discover -s NEXORA-AI/training/tests -v
       - name: Test background candidate promotion and held-out audit
