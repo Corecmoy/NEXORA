@@ -1,6 +1,7 @@
 import express from "express";
 import crypto from "node:crypto";
 import pg from "pg";
+import { buildBedrockTexturePack } from "./minecraft.js";
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -25,6 +26,7 @@ app.use((req, res, next) => {
   next();
 });
 app.use(express.json({ limit: "100kb", strict: true }));
+app.get(["/","/index.html"], (_req,res) => res.redirect(302, "https://t.me/NexOraGame7Bot"));
 app.use(express.static("public", { extensions: ["html"] }));
 
 const rateBuckets = new Map();
@@ -669,11 +671,9 @@ app.post("/api/telegram-webhook", async (req, res) => {
       signal: AbortSignal.timeout(10000)
     });
     const mainKeyboard = { inline_keyboard: [
-      [{ text: "🌌 ИГРАТЬ В NEXORA", style: "primary", web_app: { url: "https://nexora-v06c.onrender.com/" } }],
-      [{ text: "🎁 Награда дня", style: "success", callback_data: "bot_daily" }, { text: "👤 Профиль", style: "primary", callback_data: "bot_profile" }],
-      [{ text: "🛍 Магазин Stars", style: "primary", callback_data: "bot_shop" }, { text: "🏆 Рейтинг", callback_data: "bot_top" }],
-      [{ text: "🎨 Коллекция", callback_data: "bot_collection" }, { text: "🎯 События", callback_data: "bot_events" }],
-      [{ text: "📜 Правила", style: "danger", url: "https://nexora-v06c.onrender.com/legal.html" }, { text: "🆘 Поддержка", callback_data: "bot_support" }]
+      [{ text: "📦 Конвертировать ZIP/JAR", callback_data: "mc_convert_help", style: "primary" }],
+      [{ text: "🧩 Как это работает", callback_data: "mc_features" }, { text: "⭐ Тарифы", callback_data: "mc_premium" }],
+      [{ text: "🆘 Поддержка", callback_data: "bot_support" }]
     ] };
     const ensurePlayer = async (u) => {
       await pool.query("INSERT INTO game_players(telegram_user_id,nickname) VALUES($1,$2) ON CONFLICT DO NOTHING", [String(u.id), text(u.first_name,32)||"Игрок"]);
@@ -691,26 +691,60 @@ app.post("/api/telegram-webhook", async (req, res) => {
       const body=q.rows.length?q.rows.map(x=>"• "+x.name+" — "+x.rarity+(x.quantity>1?" × "+x.quantity:"")).join("\n"):"Коллекция пока пуста.";
       await sendBot("🎨 ТВОЯ КОЛЛЕКЦИЯ\n\n"+body,mainKeyboard,targetChat);
     };
+    if (message?.document) {
+      const doc = message.document, name = String(doc.file_name || "minecraft-mod.zip");
+      const ext = name.toLowerCase().split(".").pop();
+      if (!["zip","jar"].includes(ext)) {
+        await sendBot("Пока принимаю ZIP и JAR. Отправь архив Java-мода или Java resource pack как файл (не как фото).", mainKeyboard);
+        return res.sendStatus(200);
+      }
+      if (Number(doc.file_size || 0) > 18 * 1024 * 1024) {
+        await sendBot("Файл слишком большой. Лимит загрузки — 18 МБ.", mainKeyboard);
+        return res.sendStatus(200);
+      }
+      await sendBot("🔎 Проверяю архив и ищу PNG-текстуры. Это может занять несколько секунд…");
+      try {
+        const fileInfoResponse = await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/getFile?file_id="+encodeURIComponent(doc.file_id), {signal:AbortSignal.timeout(10000)});
+        const fileInfo = await fileInfoResponse.json();
+        if (!fileInfoResponse.ok || !fileInfo.ok || !fileInfo.result?.file_path) throw new Error("Telegram не смог получить файл.");
+        const download = await fetch("https://api.telegram.org/file/bot"+BOT_TOKEN+"/"+fileInfo.result.file_path, {signal:AbortSignal.timeout(20000)});
+        if (!download.ok) throw new Error("Не удалось скачать архив из Telegram.");
+        const bytes = Buffer.from(await download.arrayBuffer());
+        const converted = buildBedrockTexturePack(bytes, name);
+        const form = new FormData();
+        form.append("chat_id", String(chatId));
+        form.append("document", new Blob([converted.buffer], {type:"application/zip"}), converted.fileName);
+        form.append("caption", "✅ Bedrock resource pack готов.\n"+converted.report);
+        const sent = await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendDocument", {method:"POST",body:form,signal:AbortSignal.timeout(30000)});
+        const sentData = await sent.json();
+        if (!sent.ok || !sentData.ok) throw new Error("Telegram не смог отправить готовый файл.");
+      } catch (error) {
+        await sendBot("⚠️ Не получилось собрать пак.\n\n"+String(error?.message || "Ошибка обработки архива").slice(0,700)+"\n\nВажно: Java-код Forge/Fabric не конвертируется автоматически. Сейчас переносим найденные PNG-текстуры в Bedrock resource pack.", mainKeyboard);
+      }
+      return res.sendStatus(200);
+    }
     if (message && command === "/start") {
-      await ensurePlayer(message.from);
-      const firstName = String(message.from?.first_name || "путник").replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
-      const welcome = "🌌 <b>NEXORA</b>\n<i>Твой мир. Твои решения. Твоя легенда.</i>\n\nПривет, <b>" + firstName + "</b>! Добро пожаловать в мир, где каждое решение меняет историю.\n\n🗺 <b>ИССЛЕДУЙ</b> — открывай локации и проходи историю из 100 глав.\n⚔️ <b>РАЗВИВАЙСЯ</b> — прокачивай навыки, собирай ресурсы и создавай свой путь.\n🎭 <b>СОБИРАЙ</b> — открывай скины и пополняй коллекцию.\n🎁 <b>ПОЛУЧАЙ</b> — забирай ежедневные награды и участвуй в событиях.\n\n<i>Твой прогресс сохраняется за Telegram-аккаунтом.</i>\n\n👇 <b>Начни приключение:</b>";
-      const sent = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
-        method:"POST", headers:{"content-type":"application/json"},
-        body:JSON.stringify({chat_id:chatId,text:welcome,parse_mode:"HTML",reply_markup:mainKeyboard,disable_web_page_preview:true}),
-        signal:AbortSignal.timeout(10000)
-      });
-      if (!sent.ok) console.error("[NEXORA] Telegram /start send failed:", await sent.text());
+      const firstName = String(message.from?.first_name || "игрок").replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
+      const welcome = "🧱 <b>NEXORA PACK LAB</b>\n<i>Java → Bedrock • ZIP/JAR → MCpack</i>\n\nПривет, <b>" + firstName + "</b>! Я проверяю архивы Minecraft, нахожу PNG-текстуры и собираю из них Bedrock resource pack (.mcpack).\n\n📦 Отправь ZIP или JAR файлом.\n🧩 Для Java-модов переношу найденные текстуры; код Forge/Fabric, рецепты и поведение блоков автоматически не переписываются.\n\nНажми «Конвертировать», чтобы увидеть инструкцию.";
+      await sendBot(welcome, mainKeyboard);
       return res.sendStatus(200);
     }
     if (message && ["/help","/menu"].includes(command)) {
-      await sendBot("КОМАНДЫ NEXORA\n\n/profile — профиль и баланс\n/collection — твои скины\n/daily — награда дня\n/promo КОД — активировать промокод\n/events — игровые события\n/top — рейтинг игроков\n/shop — магазин за Telegram Stars\\n/orders — история покупок\n/world — открыть игровой мир\n/terms — документы\n/support — поддержка\n/paysupport — помощь с оплатой", mainKeyboard);
+      await sendBot("🧱 NEXORA PACK LAB\n\n/convert — как конвертировать архив\n/formats — поддерживаемые форматы\n/premium — будущие платные функции\n/support — поддержка\n\nОтправь ZIP/JAR файлом, чтобы собрать Bedrock resource pack.", mainKeyboard);
       return res.sendStatus(200);
     }
     if (message && command === "/collection") { await showCollection(message.from); return res.sendStatus(200); }
     if (message && command === "/profile") { await showProfile(message.from); return res.sendStatus(200); }
-    if (message && command === "/world") {
-      await sendBot("🌍 Твой мир NEXORA ждёт. Прогресс привязан к Telegram-аккаунту.", {inline_keyboard:[[ {text:"Открыть игровой мир",web_app:{url:"https://nexora-v06c.onrender.com/"}} ]]});
+    if (message && ["/convert","/formats"].includes(command)) {
+      await sendBot("📦 КОНВЕРТАЦИЯ В BEDROCK\n\n1. Пришли ZIP или JAR файлом.\n2. Я проверю архив и извлеку PNG из assets/<namespace>/textures/.\n3. Соберу .mcpack с manifest.json и отчётом.\n\nПоддержка: Java resource packs и мод-архивы, в которых есть стандартные PNG-текстуры. Java-код, Forge/Fabric API, рецепты, сущности и поведение блоков не конвертируются автоматически.", mainKeyboard);
+      return res.sendStatus(200);
+    }
+    if (message && command === "/premium") {
+      await sendBot("⭐ ПЛАНЫ PACK LAB\n\nВ разработке: пакетная конвертация нескольких архивов, расширенный отчёт о совместимости, приоритетная очередь, шаблоны аддонов и ручная адаптация текстур.\n\nПлатёжные функции пока отключены — сначала нужно завершить проверку качества и настроить оплату по правилам платформы.", mainKeyboard);
+      return res.sendStatus(200);
+    }
+    if (message && rawText && !rawText.startsWith("/")) {
+      await sendBot("🎨 Чтобы собрать пак, отправь ZIP/JAR архив файлом. Текстовое описание можно прислать вместе с архивом — пока оно используется как пожелание к структуре, но генерация новых PNG по промпту ещё не подключена.", mainKeyboard);
       return res.sendStatus(200);
     }
     const showShop = async (targetChat=chatId) => {
@@ -787,6 +821,9 @@ app.post("/api/telegram-webhook", async (req, res) => {
     }
     if (update.callback_query) {
       const q=update.callback_query;
+      if(q.data==="mc_convert_help") await sendBot("📦 Отправь ZIP или JAR файлом. Я извлеку подходящие PNG-текстуры и соберу .mcpack. Java-код мода не переносится автоматически.",mainKeyboard,q.message.chat.id);
+      if(q.data==="mc_features") await sendBot("🧩 Сейчас: проверка ZIP/JAR, поиск Minecraft PNG-текстур, сборка Bedrock manifest и .mcpack. Следующий этап: отчёт по блокам/предметам, шаблоны поведения и мастер создания паков.",mainKeyboard,q.message.chat.id);
+      if(q.data==="mc_premium") await sendBot("⭐ В планах: пакетная обработка, приоритетная очередь, расширенные отчёты, шаблоны аддонов и ручная адаптация. Платёжная часть пока не включена.",mainKeyboard,q.message.chat.id);
       if(q.data==="bot_profile") await showProfile(q.from,q.message.chat.id);
       if(q.data==="bot_daily") {
         await ensurePlayer(q.from);
@@ -888,7 +925,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
         await client.query("COMMIT");
         await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
           method: "POST", headers: { "content-type": "application/json" },
-          body: JSON.stringify({ chat_id: order.telegram_user_id, text: "✨ Оплата подтверждена! Покупка NEXORA зачислена в твой игровой профиль. Спасибо за поддержку проекта.", reply_markup: {inline_keyboard:[[ {text:"Открыть коллекцию",web_app:{url:"https://nexora-v06c.onrender.com/"}} ]]}}),
+          body: JSON.stringify({ chat_id: order.telegram_user_id, text: "✨ Платёж подтверждён. Спасибо за поддержку проекта."}),
           signal: AbortSignal.timeout(10000)
         }).catch(()=>{});
       } catch(e) {
