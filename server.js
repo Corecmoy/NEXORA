@@ -819,10 +819,6 @@ app.post("/api/telegram-webhook", async (req, res) => {
       await sendBot("🎨 ТВОЯ КОЛЛЕКЦИЯ\n\n"+body,mainKeyboard,targetChat);
     };
     if (message?.document) {
-      if (currentMode() !== "convert") {
-        await sendBot("📦 Чтобы файл попал именно в конвертер, сначала выбери «КОНВЕРТЕР ZIP → MCADDON» в меню. Режимы не смешиваются.", mainKeyboard);
-        return res.sendStatus(200);
-      }
       const doc = message.document, name = String(doc.file_name || "minecraft-mod.zip");
       const ext = name.toLowerCase().split(".").pop();
       if (!["zip","jar","mcaddon","mcpack"].includes(ext)) {
@@ -860,7 +856,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
       return res.sendStatus(200);
     }
     if (message && command === "/start") {
-      botModes.set(modeKey, "home");
+      botModes.set(modeKey, "nexus");
       const firstName = String(message.from?.first_name || "игрок").replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
       const welcome = `🤖 NEXORA — РИН\n\nПривет, ${firstName}! Я РИН. Пиши обычным сообщением — отвечу, помогу с кодом или файлами. Без лишних режимов и меню.\n\n⭐ Подписки дают больше дневных лимитов.\n🎁 Можно отправить Telegram-подарок с фирменной подписью РИН.`;
       await sendBot(welcome, mainKeyboard);
@@ -1078,11 +1074,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
         }
         return res.sendStatus(200);
       }
-      if (currentMode() === "convert") {
-        await sendBot("📦 Режим конвертера активен. Пришли ZIP, JAR, MCADDON или MCPACK как документ.", mainKeyboard);
-        return res.sendStatus(200);
-      }
-      await sendBot("Выбери отдельный режим в меню ниже: РИН, AI-генератор или конвертер. Сообщение не будет отправлено не в ту вкладку.", mainKeyboard);
+      await sendBot("Я здесь. Напиши, что нужно сделать, обычным сообщением.", mainKeyboard);
       return res.sendStatus(200);
     }
     const showShop = async (targetChat=chatId) => {
