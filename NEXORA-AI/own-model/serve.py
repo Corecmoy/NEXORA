@@ -158,7 +158,7 @@ def format_structured_output(answer: str, mode: str, messages=None) -> str:
         if filename != "nexora-output":
             break
     requested_language = aliases.get(requested_language, requested_language)
-    if language == "text" and requested_language in allowed:
+    if requested_language in allowed:
         language = requested_language
     payload = {
         "mode": "code",
