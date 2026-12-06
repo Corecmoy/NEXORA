@@ -28,8 +28,8 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
     ...(process.env.VISION_API_KEY2 ? [{
       name: "Moondream",
       apiKey: process.env.VISION_API_KEY2,
-      model: process.env.VISION_MODEL2 || "moondream3.1-9B-A2B",
-      base: (process.env.VISION_BASE_URL2 || "https://api.moondream.ai/v1").replace(/\/+$/, "")
+      model: process.env.VISION_MODEL2 || process.env.MOONDREAM_MODEL || "moondream3.1-9B-A2B",
+      base: (process.env.VISION_BASE_URL2 || process.env.MOONDREAM_BASE_URL || "https://api.moondream.ai/v1").replace(/\/+$/, "")
     }] : []),
     ...(process.env.VISION_API_KEY ? [{
       name: "Groq",
@@ -140,8 +140,10 @@ const voiceRules = "Ты парень. Всегда используй мужс�
         throw lastProviderError;
       }
     } catch (error) {
-      if (!isVisionRequest || providerIndex === visionProviders.length - 1) throw error;
-      lastProviderError = error;
+      const causeCode = error?.cause?.code ? " (" + error.cause.code + ")" : "";
+      lastProviderError = new Error(provider.name + ": ошибка соединения или ответа — " + String(error?.message || error).slice(0,180) + causeCode);
+      console.error("[NEXORA] Vision provider failed:", provider.name, error?.cause?.code || error?.name || "unknown", String(error?.message || error).slice(0,180));
+      if (!isVisionRequest || providerIndex === visionProviders.length - 1) throw lastProviderError;
     }
   }
   if (!response?.ok) throw lastProviderError || new Error("Все Vision-провайдеры недоступны.");
