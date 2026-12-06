@@ -1,4 +1,4 @@
-# NEXORA
+# CRAFTORYX
 
 Node.js + Express storefront for Render and Neon PostgreSQL.
 
