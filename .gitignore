@@ -2,3 +2,12 @@ node_modules/
 .env
 .DS_Store
 npm-debug.log*
+
+# Local datasets, databases, and model checkpoints
+NEXORA-AI/data/exported-training/
+NEXORA-AI/nexora_knowledge.db
+NEXORA-AI/own-model/checkpoints/
+checkpoints/
+*.pt
+__pycache__/
+*.py[cod]
