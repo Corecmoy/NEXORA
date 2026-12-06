@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from model import BpeTokenizer, ModelConfig, NexoraCore
 from vision_model import ConditionedShapeGenerator, ShapeVisionClassifier, parse_prompt
-from serve import load_checkpoint, make_handler
+from serve import load_checkpoint, make_handler, build_prompt_ids
 from train import load_text, make_batches
 
 
@@ -55,6 +55,20 @@ class TrainingPipelineTests(unittest.TestCase):
             self.assertEqual(restored.config_dict(), model.config_dict())
             sample = "РИН — NEXORA 🌌"
             self.assertEqual(restored_tokenizer.decode(restored_tokenizer.encode(sample)), sample)
+
+    def test_prompt_builder_preserves_instructions_and_latest_turn_within_context(self):
+        tokenizer = BpeTokenizer.train("Ты РИН правило NEXORA запрос " * 20, vocab_size=320)
+        messages = [
+            {"role": "system", "content": "Ты РИН. " + "соблюдай правило " * 100},
+            {"role": "user", "content": "старый вопрос " * 30},
+            {"role": "assistant", "content": "старый ответ " * 30},
+            {"role": "user", "content": "лишний текст " * 30 + "NEXORA-LAST-QUERY"},
+        ]
+        ids = build_prompt_ids(tokenizer, messages, context_length=32)
+        decoded = tokenizer.decode(ids)
+        self.assertLessEqual(len(ids), 32)
+        self.assertIn("Ты РИН", decoded)
+        self.assertIn("NEXORA-LAST-QUERY", decoded)
 
     def test_batch_targets_are_shifted_one_token(self):
         tokens = torch.arange(80)
