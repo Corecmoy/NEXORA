@@ -1058,7 +1058,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
       return res.sendStatus(200);
     }
     if (message && command === "/payreply") {
-      if (!OWNER_ID || String(message.from.id)!==OWNER_ID) { await sendBot("⛔ Команда доступна только администратору."); return res.sendStatus(200); }
+      if (!(await isBotAdmin(message.from.id))) { await sendBot("⛔ Команда доступна только администратору."); return res.sendStatus(200); }
       const caseId=validId(args[0]), replyText=args.slice(1).join(" ").trim().slice(0,1200);
       if (!caseId || replyText.length<2) { await sendBot("Формат: /payreply ID текст ответа"); return res.sendStatus(200); }
       const updated=await pool.query("UPDATE payment_support_cases SET admin_reply=$2,status='reviewing',updated_at=NOW() WHERE id=$1 RETURNING telegram_user_id",[caseId,replyText]);
@@ -1070,7 +1070,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
       return res.sendStatus(200);
     }
     if (message && command === "/payresolve") {
-      if (!OWNER_ID || String(message.from.id)!==OWNER_ID) { await sendBot("⛔ Команда доступна только администратору."); return res.sendStatus(200); }
+      if (!(await isBotAdmin(message.from.id))) { await sendBot("⛔ Команда доступна только администратору."); return res.sendStatus(200); }
       const caseId=validId(args[0]);
       const updated=caseId?await pool.query("UPDATE payment_support_cases SET status='resolved',updated_at=NOW() WHERE id=$1 RETURNING telegram_user_id",[caseId]):{rowCount:0};
       if (!updated.rowCount) await sendBot("Обращение не найдено.");
