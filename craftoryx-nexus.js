@@ -37,7 +37,7 @@ function generateLocalBasicReply(chatId, prompt, mode = "chat", rinSettings = {}
     return { mode: "chat", text: answer, stickerEmoji: "" };
   };
   if (savedMemoryItems.length && /(что ты помнишь обо мне|что знаешь обо мне|что сохранено|мои сохранённые записи|мои предпочтения)/i.test(q)) {
-    return remember("Вот что ты сам попросил сохранить:\\n" + savedMemoryItems.map((item,index)=>(index+1)+". "+item).join("\\n"));
+    return remember("Вот что ты сам попросил сохранить:\n" + savedMemoryItems.map((item,index)=>(index+1)+". "+item).join("\n"));
   }
   if (mode === "chat") {
     try {
