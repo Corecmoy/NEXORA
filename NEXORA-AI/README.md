@@ -37,11 +37,15 @@ Foundation only. No model has been trained or deployed yet. The initial data is 
 - Back up data before migrations and keep the existing NEXORA bot untouched until a tested integration is approved.
 
 
+## Self-hosted language model
+
+A deployable llama.cpp server configuration is provided in `model-server/`. It runs the open-weight Qwen3-4B GGUF model behind an API key and exposes an OpenAI-compatible endpoint. Follow `model-server/README.md` to deploy it, then set `NEXORA_LOCAL_AI_URL`, `NEXORA_LOCAL_AI_MODEL`, and `NEXORA_LOCAL_AI_KEY` on the Telegram bot service. The model weights are downloaded to the model host; the bot does not call a third-party inference API. This is a ready-to-deploy configuration, not a model already running: a separate host with several GB of RAM is still required.
+
 ## Runtime identity, languages, vision, and image generation
 
 Runtime capability reporting describes only self-hosted NEXORA models and local tools. No third-party AI inference providers are supported.
 
-- `NEXORA_LOCAL_AI_URL` + `NEXORA_LOCAL_AI_MODEL`: self-hosted OpenAI-compatible chat-completions endpoint and text model.
+- `NEXORA_LOCAL_AI_URL` + `NEXORA_LOCAL_AI_MODEL` + optional `NEXORA_LOCAL_AI_KEY`: self-hosted OpenAI-compatible chat-completions endpoint, text model, and bearer authentication.
 - `NEXORA_LOCAL_VISION_MODEL`: explicitly names the local multimodal model used for photo analysis at the same local endpoint. Set it only if that model accepts image inputs.
 - `NEXORA_LOCAL_IMAGE_URL`: local AUTOMATIC1111-compatible Stable Diffusion WebUI endpoint for `/image`.
 - External text, vision, translation, and image-generation providers have been removed from the runtime path. Only self-hosted endpoints are supported.
