@@ -90,7 +90,12 @@ def build_prompt_ids(tokenizer, messages, context_length: int) -> list[int]:
     history_budget = max(0, context_length - system_budget - latest_budget)
 
     history_slice = history_ids[-history_budget:] if history_budget else []
-    latest_slice = latest_ids[-latest_budget:]
+    if len(latest_ids) > latest_budget:
+        head_count = max(1, latest_budget // 3)
+        tail_count = latest_budget - head_count
+        latest_slice = latest_ids[:head_count] + latest_ids[-tail_count:]
+    else:
+        latest_slice = latest_ids
     prompt_ids = system_ids[:system_budget] + history_slice + latest_slice
     return prompt_ids[-context_length:]
 
