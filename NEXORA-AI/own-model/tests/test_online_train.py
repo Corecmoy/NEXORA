@@ -14,6 +14,21 @@ from model import ModelConfig, NexoraCore, ByteTokenizer
 
 
 class OnlineTrainerTests(unittest.TestCase):
+    def test_unchanged_reviewed_corpus_does_not_consume_cpu(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            paths = [root / name for name in ("train.jsonl", "validation.jsonl", "test.jsonl")]
+            for path in paths:
+                path.write_text('{"text":"approved sample","review_status":"approved","license_reviewed":true,"privacy_reviewed":true}\\n', encoding="utf-8")
+            args = SimpleNamespace(
+                train=str(paths[0]), validation=str(paths[1]), test=str(paths[2]),
+                active=str(root / "active.pt"), candidate=str(root / "candidate.pt"),
+            )
+            previous_digest = "".join(online_train.digest(path) for path in paths)
+            result = online_train.run_cycle(args, previous_digest)
+            self.assertEqual(result, previous_digest)
+            self.assertFalse(Path(args.candidate).exists())
+
     def test_candidate_uses_validation_gate_and_keeps_test_report(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
