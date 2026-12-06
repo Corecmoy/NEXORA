@@ -834,11 +834,11 @@ async function generateRinImage(prompt) {
     if(!Array.isArray(data.images)||!data.images[0]) throw new Error("Локальный генератор не вернул изображение.");
     return Buffer.from(String(data.images[0]).replace(/^data:image\/[^;]+;base64,/,""),"base64");
   }
-  const apiKey=process.env.IMAGE_API_KEY || "";
+  const apiKey=process.env.NEXORA_ENABLE_EXTERNAL_IMAGE === "true" ? (process.env.IMAGE_API_KEY || "") : "";
   let base=process.env.IMAGE_BASE_URL || "https://api.openai.com/v1";
   while(base.endsWith("/")) base=base.slice(0,-1);
   const model=process.env.IMAGE_MODEL || "gpt-image-1";
-  if(!apiKey) throw new Error("Локальный генератор изображений не подключён. Нужен NEXORA_LOCAL_IMAGE_URL с API-совместимым Stable Diffusion WebUI.");
+  if(!apiKey) throw new Error("Локальный генератор изображений не подключён. Настрой NEXORA_LOCAL_IMAGE_URL с API-совместимым Stable Diffusion WebUI. Внешняя генерация выключена по умолчанию.");
   const response=await fetch(base+"/images/generations",{
     method:"POST",
     headers:{"content-type":"application/json","authorization":"Bearer "+apiKey},
