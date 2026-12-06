@@ -132,6 +132,8 @@ async function ensureDb() {
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
     CREATE INDEX IF NOT EXISTS plan_subscriptions_expiry_idx ON plan_subscriptions(expires_at);
+    CREATE TABLE IF NOT EXISTS rin_user_settings (telegram_user_id BIGINT PRIMARY KEY, personality TEXT NOT NULL DEFAULT 'standard', custom_personality TEXT NOT NULL DEFAULT '', updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
+    CREATE TABLE IF NOT EXISTS rin_saved_stickers (telegram_user_id BIGINT NOT NULL, file_id TEXT NOT NULL, file_unique_id TEXT NOT NULL, emoji TEXT NOT NULL DEFAULT '', set_name TEXT NOT NULL DEFAULT '', is_animated BOOLEAN NOT NULL DEFAULT FALSE, is_video BOOLEAN NOT NULL DEFAULT FALSE, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), PRIMARY KEY(telegram_user_id,file_unique_id));
     CREATE TABLE IF NOT EXISTS plan_invoice_payloads (
       invoice_payload TEXT PRIMARY KEY,
       telegram_user_id BIGINT NOT NULL,
@@ -766,7 +768,8 @@ app.post("/api/telegram-webhook", async (req, res) => {
     const modeKey = String(chatId || "");
     const currentMode = () => botModes.get(modeKey) || "nexus";
     const mainKeyboard = { inline_keyboard: [
-      [{ text: "🤖 ИИ NEXUS", callback_data: "mode_nexus", style: "primary" }],
+      [{ text: "🤖 ИИ РИН", callback_data: "mode_nexus", style: "primary" }],
+      [{ text: "🎭 Характер Рина", callback_data: "rin_settings" }],
       [{ text: "⭐ Купить подписку", callback_data: "mc_premium", style: "success" }],
       [{ text: "🆘 Поддержка", callback_data: "bot_support" }, { text: "❔ Help", callback_data: "nexus_chat_help" }]
     ] };
@@ -841,7 +844,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
     if (message && command === "/start") {
       botModes.set(modeKey, "home");
       const firstName = String(message.from?.first_name || "игрок").replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
-      const welcome = `🤖 NEXORA — ИИ-ПОМОЩНИК\n\nПривет, ${firstName}! Я NEXUS. Просто напиши, что нужно сделать: ответить на вопрос, создать файл или код, собрать Add-On, конвертировать архив или помочь с другими функциями проекта.\n\nВсе задачи выполняются через обычный диалог. Файлы можешь просто прикрепить к сообщению.\n\n⭐ Подписка — кнопка ниже. Поддержка и помощь тоже в меню.`;
+      const welcome = `🤖 NEXORA — ИИ-ПОМОЩНИК\n\nПривет, ${firstName}! Я РИН. Просто напиши, что нужно сделать: ответить на вопрос, создать файл или код, собрать Add-On, конвертировать архив или помочь с другими функциями проекта.\n\nВсе задачи выполняются через обычный диалог. Файлы можешь просто прикрепить к сообщению.\n\n⭐ Подписка — кнопка ниже. Поддержка и помощь тоже в меню.`;
       await sendBot(welcome, mainKeyboard);
       return res.sendStatus(200);
     }
@@ -866,7 +869,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
         if(!quota.ok){await sendBot(quota.message);return res.sendStatus(200);}
         try {
           const result=await generateNexusReply(String(chatId)+":"+String(message.from?.id),prompt,"chat");
-          await sendBot("🤖 NEXUS\n\n"+result.text);
+          await sendBot("🤖 РИН\n\n"+result.text);
           if(result.buffer){const form=new FormData();form.append("chat_id",String(chatId));form.append("document",new Blob([result.buffer],{type:"application/octet-stream"}),result.filename||"nexora-file.txt");await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendDocument",{method:"POST",body:form,signal:AbortSignal.timeout(30000)});}
         } catch(error){await sendBot("⚠️ NEXUS не смог выполнить запрос: "+String(error?.message||"ошибка").slice(0,350));}
       } else await sendBot("🤖 NEXUS активен. Напиши, что нужно сделать, обычным сообщением.",mainKeyboard);
@@ -1199,7 +1202,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
       const q=update.callback_query;
       if (q.data === "mode_nexus") {
         botModes.set(String(q.message.chat.id), "nexus");
-        await sendBot("🤖 NEXUS готов. Напиши задачу обычным сообщением — отдельные режимы выбирать не нужно.", mainKeyboard, q.message.chat.id);
+        await sendBot("🤖 РИН готов. Напиши задачу обычным сообщением — отдельные режимы выбирать не нужно.", mainKeyboard, q.message.chat.id);
       }
       if (q.data === "mode_addon") {
         botModes.set(String(q.message.chat.id), "addon");
