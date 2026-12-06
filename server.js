@@ -122,6 +122,31 @@ async function ensureDb() {
       added_by BIGINT NOT NULL,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+    CREATE TABLE IF NOT EXISTS plan_subscriptions (
+      telegram_user_id BIGINT PRIMARY KEY,
+      plan_key TEXT NOT NULL CHECK(plan_key IN ('CREATOR','PRO FORGE','STUDIO')),
+      invoice_payload TEXT NOT NULL UNIQUE,
+      telegram_payment_charge_id TEXT NOT NULL UNIQUE,
+      expires_at TIMESTAMPTZ NOT NULL,
+      is_cancelled BOOLEAN NOT NULL DEFAULT FALSE,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS plan_subscriptions_expiry_idx ON plan_subscriptions(expires_at);
+    CREATE TABLE IF NOT EXISTS plan_invoice_payloads (
+      invoice_payload TEXT PRIMARY KEY,
+      telegram_user_id BIGINT NOT NULL,
+      plan_key TEXT NOT NULL CHECK(plan_key IN ('CREATOR','PRO FORGE','STUDIO')),
+      amount_stars INTEGER NOT NULL CHECK(amount_stars > 0),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE TABLE IF NOT EXISTS plan_payment_events (
+      telegram_payment_charge_id TEXT PRIMARY KEY,
+      telegram_user_id BIGINT NOT NULL,
+      plan_key TEXT NOT NULL,
+      amount_stars INTEGER NOT NULL,
+      expires_at TIMESTAMPTZ NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
     CREATE INDEX IF NOT EXISTS payment_support_open_idx ON payment_support_cases(status,created_at DESC);
     CREATE TABLE IF NOT EXISTS orders (
       id BIGSERIAL PRIMARY KEY, telegram_user_id BIGINT NOT NULL REFERENCES customers(telegram_user_id),
@@ -709,6 +734,31 @@ app.post("/api/telegram-webhook", async (req, res) => {
         signal: AbortSignal.timeout(10000)
       });
     };
+    const sendDirect = async (targetChat, textValue, reply_markup) => fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+      method:"POST", headers:{"content-type":"application/json"},
+      body:JSON.stringify({chat_id:targetChat,text:textValue,reply_markup,disable_web_page_preview:true}),
+      signal:AbortSignal.timeout(10000)
+    });
+    const PLAN_CATALOG = {
+      CREATOR: { title:"CREATOR", price:299, chat:40, code:12, addon:8 },
+      "PRO FORGE": { title:"PRO FORGE", price:699, chat:120, code:40, addon:25 },
+      STUDIO: { title:"STUDIO", price:1499, chat:250, code:80, addon:50 }
+    };
+    const createPlanInvoice = async (userId, planKey) => {
+      const plan=PLAN_CATALOG[planKey];
+      if(!plan) throw new Error("Неизвестный тариф");
+      const payload="nxplan_"+planKey.toLowerCase().replace(/[^a-z]+/g,"_")+"_"+crypto.randomUUID();
+      // Each invoice has a durable payload record; active access is granted only after Telegram confirms payment.
+      await pool.query("INSERT INTO plan_invoice_payloads(invoice_payload,telegram_user_id,plan_key,amount_stars) VALUES($1,$2,$3,$4)",[payload,String(userId),planKey,plan.price]);
+      const response=await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/createInvoiceLink`,{
+        method:"POST",headers:{"content-type":"application/json"},
+        body:JSON.stringify({title:"NEXORA "+plan.title,description:"Подписка на 30 дней. Автоматическое продление каждые 30 дней.",payload,provider_token:"",currency:"XTR",prices:[{label:plan.title,amount:plan.price}],subscription_period:2592000}),
+        signal:AbortSignal.timeout(12000)
+      });
+      const data=await response.json();
+      if(!response.ok||!data.ok||!data.result) throw new Error(data.description||"Telegram не создал счёт");
+      return data.result;
+    };
     const clearLastBotMessage = async (targetChat=chatId) => {
       const previous = botLastMessages.get(String(targetChat));
       if (previous) { await deleteBotMessage(targetChat, previous); botLastMessages.delete(String(targetChat)); }
@@ -808,9 +858,29 @@ app.post("/api/telegram-webhook", async (req, res) => {
       await sendBot("📦 КОНВЕРТАЦИЯ В BEDROCK\n\n• ZIP с Bedrock manifest.json → .mcaddon (Behavior/Resource Pack).\n• ZIP/JAR с Java PNG в assets/<namespace>/textures/ → .mcpack.\n• /generate описание → AI-генерация .mcaddon с Behavior Pack + Resource Pack.\n\nПоддержка: Java resource packs и мод-архивы, в которых есть стандартные PNG-текстуры. Java-код, Forge/Fabric API, рецепты, сущности и поведение блоков не конвертируются автоматически.", mainKeyboard);
       return res.sendStatus(200);
     }
-    if (message && ["/plan","/premium"].includes(command)) {
-      const plan = getPlan(message.from?.id);
-      await sendBot(planSummary(plan), mainKeyboard);
+    if (message && command === "/premium") {
+      const rows=await pool.query("SELECT plan_key,expires_at FROM plan_subscriptions WHERE telegram_user_id=$1 AND expires_at>NOW() AND is_cancelled=FALSE",[String(message.from.id)]);
+      const active=rows.rows[0];
+      const lines=["⭐ NEXORA — ПЛАТНЫЕ ПОДПИСКИ","Все тарифы оплачиваются Telegram Stars и автоматически продлеваются каждые 30 дней.","",
+        "✨ CREATOR — 299 ⭐ / 30 дней","40 диалогов · 12 файлов · 8 Add-On в сутки",
+        "⚡ PRO FORGE — 699 ⭐ / 30 дней","120 диалогов · 40 файлов · 25 Add-On в сутки",
+        "🏢 STUDIO — 1499 ⭐ / 30 дней","250 диалогов · 80 файлов · 50 Add-On в сутки","",
+        active ? ("Текущий тариф: "+active.plan_key+" до "+new Date(active.expires_at).toLocaleDateString("ru-RU")) : "Сейчас активного платного тарифа нет.",
+        "Нажми кнопку нужного тарифа — Telegram откроет защищённый счёт."];
+      const keyboard={inline_keyboard:[
+        [{text:"Купить CREATOR · 299 ⭐",callback_data:"buy_plan_CREATOR"}],
+        [{text:"Купить PRO FORGE · 699 ⭐",callback_data:"buy_plan_PRO_FORGE"}],
+        [{text:"Купить STUDIO · 1499 ⭐",callback_data:"buy_plan_STUDIO"}]
+      ]};
+      await sendDirect(chatId,lines.join("\\n"),keyboard);
+      return res.sendStatus(200);
+    }
+    if (message && command === "/plan") {
+      const rows=await pool.query("SELECT plan_key,expires_at,is_cancelled FROM plan_subscriptions WHERE telegram_user_id=$1 AND expires_at>NOW() AND is_cancelled=FALSE",[String(message.from.id)]);
+      const active=rows.rows[0];
+      const plan=active?.plan_key || getPlan(message.from?.id);
+      const summary=planSummary(plan);
+      await sendBot(active ? summary.replace("Повышенные уровни сейчас доступны только для тестирования через настройки владельца сервера. Оплата и покупка уровней отключены.","Подписка оплачена и активна до "+new Date(active.expires_at).toLocaleString("ru-RU")+".") : summary,mainKeyboard);
       return res.sendStatus(200);
     }
     if (message && command === "/aboutai") {
@@ -1094,7 +1164,19 @@ app.post("/api/telegram-webhook", async (req, res) => {
       if(q.data==="mc_convert_help") { botModes.set(String(q.message.chat.id), "convert"); await sendBot("📦 Отправь ZIP с готовым Bedrock Add-On: я проверю manifest.json и соберу .mcaddon. Если ZIP содержит Java-текстуры, попробую собрать .mcpack. JAR поддерживает только перенос PNG-текстур — Java-код не конвертируется.",mainKeyboard,q.message.chat.id); }
       if(q.data==="mc_generate_help") { botModes.set(String(q.message.chat.id), "addon"); await sendBot("✨ Генератор аддонов по промту\n\nНапиши команду и описание идеи одной строкой:\n/generate магический кристалл, который светится в руке\n\nСейчас генератор создаёт стартовый аддон с пользовательским предметом, Behavior Pack, Resource Pack и текстурой-заглушкой. Сложные мобы и скриптовые механики пока требуют ручной доработки.",mainKeyboard,q.message.chat.id); }
       if(q.data==="mc_features") await sendBot("🧩 CRAFTORYX умеет: упаковывать готовые Bedrock Behavior/Resource Packs из ZIP в .mcaddon; создавать стартовый аддон-предмет по промту; извлекать PNG-текстуры из Java ZIP/JAR в .mcpack. Полная автоматическая конвертация Java-кода, AI-мобов и сложных скриптов не поддерживается.",mainKeyboard,q.message.chat.id);
-      if(q.data==="mc_premium") await sendBot("⭐ В планах: пакетная обработка, приоритетная очередь, расширенные отчёты, шаблоны аддонов и ручная адаптация. Платёжная часть пока не включена.",mainKeyboard,q.message.chat.id);
+      if(q.data==="mc_premium") {
+        const lines=["⭐ NEXORA — ПЛАТНЫЕ ПОДПИСКИ","","✨ CREATOR — 299 ⭐ / 30 дней · 40 диалогов / 12 файлов / 8 Add-On в сутки","⚡ PRO FORGE — 699 ⭐ / 30 дней · 120 / 40 / 25","🏢 STUDIO — 1499 ⭐ / 30 дней · 250 / 80 / 50","","Подписка автоматически продлевается раз в 30 дней. Для покупки выбери тариф:"];
+        await sendDirect(q.message.chat.id,lines.join("\\n"),{inline_keyboard:[[{text:"CREATOR · 299 ⭐",callback_data:"buy_plan_CREATOR"}],[{text:"PRO FORGE · 699 ⭐",callback_data:"buy_plan_PRO_FORGE"}],[{text:"STUDIO · 1499 ⭐",callback_data:"buy_plan_STUDIO"}]]});
+      }
+      if(q.data.startsWith("buy_plan_")) {
+        const planKey=q.data.slice("buy_plan_".length).replace(/_/g," ");
+        try {
+          const invoiceUrl=await createPlanInvoice(q.from.id,planKey);
+          await sendDirect(q.message.chat.id,"💳 Счёт на подписку "+planKey+" создан. После оплаты тариф включится автоматически.",{inline_keyboard:[[{text:"Оплатить в Telegram ⭐",url:invoiceUrl}]]});
+        } catch(error) {
+          await sendBot("Не удалось создать счёт: "+String(error.message||"ошибка").slice(0,250),null,q.message.chat.id);
+        }
+      }
       if(q.data==="bot_profile") await showProfile(q.from,q.message.chat.id);
       if(q.data==="bot_daily") {
         await ensurePlayer(q.from);
@@ -1140,12 +1222,12 @@ app.post("/api/telegram-webhook", async (req, res) => {
     if (update.pre_checkout_query) {
       const q = update.pre_checkout_query;
       const check = await pool.query(
-        "SELECT telegram_user_id,total_stars FROM orders WHERE invoice_payload=$1 AND status='pending'",
+        "SELECT telegram_user_id,total_stars AS amount FROM orders WHERE invoice_payload=$1 AND status='pending' UNION ALL SELECT telegram_user_id,amount_stars AS amount FROM plan_invoice_payloads WHERE invoice_payload=$1",
         [q.invoice_payload]
       );
       const valid = Boolean(check.rowCount &&
         String(check.rows[0].telegram_user_id) === String(q.from?.id) &&
-        Number(check.rows[0].total_stars) === Number(q.total_amount) && q.currency === "XTR");
+        Number(check.rows[0].amount) === Number(q.total_amount) && q.currency === "XTR");
       await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/answerPreCheckoutQuery`, {
         method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({ pre_checkout_query_id: q.id, ok: valid, ...(!valid ? { error_message: "Счёт недействителен или принадлежит другому пользователю" } : {}) }),
@@ -1154,6 +1236,25 @@ app.post("/api/telegram-webhook", async (req, res) => {
     }
     const payment = update.message?.successful_payment;
     if (payment) {
+      const sub=await pool.query("SELECT telegram_user_id,plan_key,amount_stars FROM plan_invoice_payloads WHERE invoice_payload=$1",[payment.invoice_payload]);
+      if(sub.rowCount) {
+        const record=sub.rows[0], charge=payment.telegram_payment_charge_id;
+        if(String(record.telegram_user_id)!==String(update.message.from?.id)||Number(record.amount_stars)!==Number(payment.total_amount)||payment.currency!=="XTR") throw new Error("Subscription payment validation failed");
+        const expiration=Number(payment.subscription_expiration_date||0);
+        const expiresAt=expiration>0?new Date(expiration*1000):new Date(Date.now()+2592000*1000);
+        const client=await pool.connect();
+        try {
+          await client.query("BEGIN");
+          const inserted=await client.query("INSERT INTO plan_payment_events(telegram_payment_charge_id,telegram_user_id,plan_key,amount_stars,expires_at) VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING RETURNING telegram_payment_charge_id",[charge,String(record.telegram_user_id),record.plan_key,record.amount_stars,expiresAt]);
+          if(inserted.rowCount) {
+            await client.query("INSERT INTO plan_subscriptions(telegram_user_id,plan_key,invoice_payload,telegram_payment_charge_id,expires_at,is_cancelled,updated_at) VALUES($1,$2,$3,$4,$5,FALSE,NOW()) ON CONFLICT(telegram_user_id) DO UPDATE SET plan_key=EXCLUDED.plan_key,invoice_payload=EXCLUDED.invoice_payload,telegram_payment_charge_id=EXCLUDED.telegram_payment_charge_id,expires_at=GREATEST(plan_subscriptions.expires_at,EXCLUDED.expires_at),is_cancelled=FALSE,updated_at=NOW()",[String(record.telegram_user_id),record.plan_key,payment.invoice_payload,charge,expiresAt]);
+          }
+          await client.query("COMMIT");
+        } catch(error) { await client.query("ROLLBACK").catch(()=>{}); throw error; }
+        finally { client.release(); }
+        await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({chat_id:record.telegram_user_id,text:"🎉 Подписка "+record.plan_key+" активирована до "+expiresAt.toLocaleString("ru-RU")+". Спасибо за оплату в Telegram Stars!"}),signal:AbortSignal.timeout(10000)}).catch(()=>{});
+        return res.sendStatus(200);
+      }
       const client=await pool.connect();
       try {
         await client.query("BEGIN");
