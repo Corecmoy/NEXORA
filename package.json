@@ -9,7 +9,8 @@
     "eval:safety": "node NEXORA-AI/safety/evaluate-model.js",
     "data:export": "node NEXORA-AI/scripts/export_training_data.js",
     "knowledge:seed": "node NEXORA-AI/scripts/import_knowledge_seed.js",
-    "knowledge:seed:ru": "node NEXORA-AI/scripts/import_knowledge_seed.js NEXORA-AI/data/knowledge_seed_ru.jsonl"
+    "knowledge:seed:ru": "node NEXORA-AI/scripts/import_knowledge_seed.js NEXORA-AI/data/knowledge_seed_ru.jsonl",
+    "model:train:background": "python NEXORA-AI/own-model/online_train.py"
   },
   "engines": {
     "node": ">=20"
