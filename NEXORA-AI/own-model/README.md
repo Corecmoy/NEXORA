@@ -60,7 +60,7 @@ Vision Lite is intentionally narrow rather than pretending to be a general image
 
 - vision_model.py defines a small CNN classifier and a conditional deconvolutional generator from scratch.
 - train_vision.py creates its own synthetic dataset of colored circles, squares, and triangles. No external images, pretrained weights, or model APIs are used.
-- vision_serve.py exposes /v1/chat/completions for limited geometric-image analysis and /v1/images/generations for simple prompt-conditioned geometric compositions.
+- serve.py exposes the text, geometric-image analysis, and geometric-image generation endpoints on one port; vision_serve.py remains an optional standalone development server.
 - Held-out classifier accuracy and generator pixel L1 loss must pass configured quality gates before the checkpoint is saved.
 - Ordinary photographs, people, text, complex scenes, and photorealistic image generation are outside this model's training scope.
 
