@@ -71,7 +71,7 @@ python NEXORA-AI/own-model/train_vision.py --out checkpoints/nexora-vision.pt --
 python NEXORA-AI/own-model/vision_serve.py --checkpoint checkpoints/nexora-vision.pt --host 127.0.0.1 --port 8089
 ~~~
 
-The Docker image trains this checkpoint during build and the Render startup script serves it separately from NEXORA Core.
+The production Docker image reuses a quality-gated Vision Lite checkpoint from `model-state` or trains one from scratch if none is available. The unified `serve.py` process loads both the text and vision checkpoints and exposes all three endpoints on port 8088.
 ## Background / incremental training
 
 The Render startup script launches three separate processes in one private service:
@@ -94,7 +94,7 @@ The default polling interval is 15 minutes. Keep the active checkpoint on persis
 
 ## Deploy on Render
 
-The repository root contains render.yaml, which defines a separate private Python model service and a 10 GB persistent disk. It does not replace the existing Node.js Telegram bot service.
+The repository root contains `render.yaml`, which defines an optional private Python model service and a 10 GB persistent disk. It does not replace the existing Node.js Telegram bot service.
 
 Read the Render deployment and bot-connection guide in RENDER.md before applying the Blueprint. The private service uses the 1 CPU / 2 GB plan and a persistent disk, so it is paid; committing the Blueprint does not create resources or incur charges. The existing bot connects using NEXORA_LOCAL_AI_URL and NEXORA_LOCAL_AI_MODEL.
 
@@ -111,7 +111,7 @@ Response contains choices[0].message.content. Set NEXORA_MODEL_API_KEY to requir
 ## Limitations and next milestones
 
 - A small model trained from scratch on 6,800 pairs will not behave like a large pretrained assistant. Expect incoherent or repetitive output until the architecture, data volume, and compute are substantially improved.
-- The earlier byte-token checkpoint is retained only for reproducibility. New candidates train a first-party BPE vocabulary (1,024 IDs by default) and use a 256-token context. Byte and BPE token-level losses are not comparable, so the first BPE migration is evaluated against an explicit quality ceiling before replacing the byte checkpoint.
+- The earlier byte-token checkpoint is retained only for reproducibility. New candidates target a first-party BPE vocabulary of up to 2,048 IDs and a 256-token context, with a 128-wide, 4-layer Transformer for the upgraded training profile. Byte and BPE token-level losses are not comparable, so the first BPE migration is evaluated against an explicit quality ceiling before replacing the byte checkpoint.
 - The CC0 supplement is synthetic and template-generated; it is capped and attributed, but still requires quality monitoring.
 - Perplexity/loss are language-modeling metrics, not proof of factual accuracy, safety, or conversational quality.
 - Before a public rollout, expand the rights-reviewed corpus, improve model capacity and context, evaluate hallucinations and safety, and run independent behavioral tests.
