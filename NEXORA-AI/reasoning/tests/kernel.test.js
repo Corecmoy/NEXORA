@@ -34,6 +34,10 @@ test("answers basic technical definitions in Russian", () => {
   assert.match(reasonLocally("Что такое Docker?"), /контейнер/);
 });
 
+test("explains the NEXORA project without claiming unsupported capabilities", () => {
+  assert.match(reasonLocally("Что такое NEXORA?"), /NEXORA Core/);
+  assert.match(reasonLocally("Что такое NEXORA?"), /геометрическими фигурами/);
+});
 test("answers first-party model identity and ownership accurately", () => {
   assert.match(reasonLocally("Кто ты?"), /РИН/);
   assert.match(reasonLocally("Используешь чужие модели?"), /собственные веса/);
