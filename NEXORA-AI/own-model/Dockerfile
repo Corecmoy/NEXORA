@@ -25,7 +25,7 @@ ARG NEXORA_BUILD_TRAIN_STEPS=1000
 # Reuse the accepted first-party text checkpoint when it exists; otherwise bootstrap from the reviewed corpus.
 RUN python - <<'PY'
 from pathlib import Path
-import subprocess, sys, urllib.request, torch
+import os, subprocess, sys, urllib.request, torch
 from model import ModelConfig, NexoraCore, tokenizer_from_metadata
 checkpoint = Path("/opt/nexora/bootstrap.pt")
 url = "https://raw.githubusercontent.com/Corecmoy/NEXORA/model-state/checkpoints/nexora-core.pt"
@@ -45,7 +45,7 @@ except Exception as error:
     subprocess.run([
         sys.executable, "train.py", "--data", "/opt/nexora/public-data/train.jsonl",
         "--validation-data", "/opt/nexora/public-data/validation.jsonl",
-        "--out", str(checkpoint), "--steps", str(\${NEXORA_BUILD_TRAIN_STEPS}),
+        "--out", str(checkpoint), "--steps", str(int(os.environ.get("NEXORA_BUILD_TRAIN_STEPS", "1000"))),
         "--batch-size", "4", "--context", "256", "--width", "32",
         "--layers", "2", "--heads", "4", "--tokenizer-vocab-size", "1024",
         "--eval-every", "200", "--device", "cpu",
