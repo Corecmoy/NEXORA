@@ -99,10 +99,17 @@ const voiceRules = "Ты парень. Всегда используй мужс�
   for (let providerIndex = 0; providerIndex < visionProviders.length; providerIndex++) {
     const provider = visionProviders[providerIndex];
     try {
-      response = await fetch(provider.base + "/chat/completions", {
+      const isMoondream = isVisionRequest && provider.name === "Moondream";
+      response = await fetch(provider.base + (isMoondream ? "/query" : "/chat/completions"), {
         method: "POST",
-        headers: { "content-type": "application/json", authorization: "Bearer " + provider.apiKey },
-        body: JSON.stringify({
+        headers: isMoondream
+          ? { "content-type": "application/json", "X-Moondream-Auth": provider.apiKey }
+          : { "content-type": "application/json", authorization: "Bearer " + provider.apiKey },
+        body: JSON.stringify(isMoondream ? {
+          model: provider.model,
+          image_url: imageDataUrl,
+          question: (clean || "Опиши изображение.").slice(0, 4000) + "\n\nОтветь по-русски естественно и грамотно. Опиши только видимое, без повторов и догадок."
+        } : {
           model: provider.model,
           temperature: isVisionRequest ? 0.2 : 0.72,
           max_completion_tokens: isVisionRequest ? 1200 : 7000,
@@ -149,7 +156,7 @@ const voiceRules = "Ты парень. Всегда используй мужс�
     }
   }
   if (!response?.ok) throw lastProviderError || new Error("Все Vision-провайдеры недоступны.");
-  const raw = body?.choices?.[0]?.message?.content;
+  const raw = body?.answer ?? body?.choices?.[0]?.message?.content;
   if (isVisionRequest) {
     const visionText = (typeof raw === "string" ? raw : Array.isArray(raw) ? raw.map(part => part?.text || "").join("\n") : "").trim();
     if (visionText.length < 8) throw new Error("Модель вернула пустое или слишком короткое описание фото. Попробуй отправить снимок чётче.");
