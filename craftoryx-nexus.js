@@ -26,28 +26,34 @@ const safeName = value => String(value || "nexus-code").toLowerCase()
 
 export async function generateNexusReply(chatId, prompt, mode = "chat", rinSettings = {}, imageDataUrl = "") {
   const isVisionRequest=Boolean(imageDataUrl);
-  const visionProviders = isVisionRequest ? [
+  const localBase = String(process.env.NEXORA_LOCAL_AI_URL || "").replace(/\\/+$/, "");
+  const localModel = String(process.env.NEXORA_LOCAL_AI_MODEL || "").trim();
+  const localProvider = localBase && localModel ? [{
+    name: isVisionRequest ? "NEXORA Local Vision" : "NEXORA Local",
+    apiKey: "", local: true, model: localModel, base: localBase
+  }] : [];
+  const externalProviders = isVisionRequest ? [
     ...(process.env.VISION_API_KEY2 ? [{
-      name: "Moondream",
-      apiKey: process.env.VISION_API_KEY2,
+      name: "Moondream", apiKey: process.env.VISION_API_KEY2,
       model: process.env.VISION_MODEL2 || process.env.MOONDREAM_MODEL || "moondream3.1-9B-A2B",
-      base: (process.env.VISION_BASE_URL2 || process.env.MOONDREAM_BASE_URL || "https://api.moondream.ai/v1").replace(/\/+$/, "")
+      base: (process.env.VISION_BASE_URL2 || process.env.MOONDREAM_BASE_URL || "https://api.moondream.ai/v1").replace(/\\/+$/, "")
     }] : []),
     ...(process.env.VISION_API_KEY ? [{
-      name: "Groq",
-      apiKey: process.env.VISION_API_KEY,
+      name: "Groq", apiKey: process.env.VISION_API_KEY,
       model: process.env.VISION_MODEL || "",
-      base: (process.env.VISION_BASE_URL || "https://api.groq.com/openai/v1").replace(/\/+$/, "")
+      base: (process.env.VISION_BASE_URL || "https://api.groq.com/openai/v1").replace(/\\/+$/, "")
     }] : [])
   ] : [{
-    name: "AI",
-    apiKey: process.env.AI_API_KEY || "",
+    name: "AI", apiKey: process.env.AI_API_KEY || "",
     model: process.env.AI_MODEL || "",
-    base: (process.env.AI_BASE_URL || "https://api.groq.com/openai/v1").replace(/\/+$/, "")
+    base: (process.env.AI_BASE_URL || "https://api.groq.com/openai/v1").replace(/\\/+$/, "")
   }];
-  if (!visionProviders.length || !visionProviders[0].apiKey || !visionProviders[0].model) {
-    if (isVisionRequest) throw new Error("Анализ фото временно недоступен: добавь VISION_API_KEY2 для Moondream или VISION_API_KEY для Groq в Render.");
-    throw new Error("РИН пока не подключён: проверь AI_API_KEY и AI_MODEL в Render.");
+  const allowExternalFallback = process.env.NEXORA_ALLOW_EXTERNAL_AI_FALLBACK === "true";
+  const visionProviders = localProvider.length
+    ? [...localProvider, ...(allowExternalFallback ? externalProviders : [])]
+    : externalProviders;
+  if (!visionProviders.length || !visionProviders[0].model || (!visionProviders[0].local && !visionProviders[0].apiKey)) {
+    throw new Error("Локальная модель NEXORA не подключена. Разверни собственный сервер модели и задай NEXORA_LOCAL_AI_URL и NEXORA_LOCAL_AI_MODEL.");
   }
   const clean = String(prompt || "").trim().slice(0, 8000);
   const nexoraContext = !isVisionRequest && mode === "chat" ? await getNexoraContext(clean, rinSettings) : "";
@@ -110,7 +116,7 @@ const voiceRules = "Ты парень. Всегда используй мужс�
         method: "POST",
         headers: isMoondream
           ? { "content-type": "application/json", "X-Moondream-Auth": provider.apiKey }
-          : { "content-type": "application/json", authorization: "Bearer " + provider.apiKey },
+          : { "content-type": "application/json", ...(provider.local ? {} : { authorization: "Bearer " + provider.apiKey }) },
         body: JSON.stringify(isMoondream ? {
           model: provider.model,
           image_url: imageDataUrl,
@@ -180,6 +186,11 @@ const voiceRules = "Ты парень. Всегда используй мужс�
     const visionText = (typeof raw === "string" ? raw : Array.isArray(raw) ? raw.map(part => part?.text || "").join("\n") : "").trim();
     if (visionText.length < 8) throw new Error("Модель вернула пустое или слишком короткое описание фото. Попробуй отправить снимок чётче.");
     const cleanVisionText = visionText.replace(/^\s*```(?:\\w+)?\s*/i, "").replace(/\s*```\s*$/, "").slice(0, 12000);
+    if (provider.local) {
+      const russianText = cleanVisionText.slice(0, 12000);
+      sessions.set(String(chatId), [{ role: "user", content: "[Пользователь прислал изображение для анализа]" }, { role: "assistant", content: russianText }]);
+      return { mode: "chat", text: russianText, stickerEmoji: "" };
+    }
     const translationKey = process.env.AI_API_KEY;
     const translationBase = (process.env.AI_BASE_URL || "https://api.groq.com/openai/v1").replace(/\/+$/, "");
     const translationModel = process.env.AI_MODEL;
