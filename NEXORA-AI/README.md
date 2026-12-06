@@ -22,6 +22,7 @@ NEXORA AI is a separate research and development project for building an indepen
 - `data/knowledge_seed.jsonl` — initial curated knowledge records.
 - `docs/KNOWLEDGE_BASE_GUIDE.md` — how to add, verify, retrieve, and maintain knowledge.
 - `training/README.md` — staged phone-first cloud training plan.
+- `docs/LEARNING_ROADMAP.md` — live milestone status, blockers, and release gates.
 - `evaluation/README.md` — quality and safety test plan.
 - `own-model/` — NEXORA Core Transformer, UTF-8 byte tokenizer, from-scratch trainer, local inference API, and tests.
 
