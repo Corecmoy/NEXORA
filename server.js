@@ -1009,6 +1009,8 @@ app.post("/api/telegram-webhook", async (req, res) => {
         return res.sendStatus(200);
       }
       if (currentMode() === "nexus") {
+        const rin=await getRinSettings(message.from.id);
+        if(rin.personality==="custom") { await pool.query("UPDATE rin_user_settings SET custom_personality=$2 WHERE telegram_user_id=$1",[String(message.from.id),rawText.slice(0,300)]); await sendBot("Твой характер Рина сохранён.",mainKeyboard); return res.sendStatus(200); }
         const addonIntent = /(?:создай|сделай|сгенерируй|собери|напиши)\\s+(?:мне\\s+)?(?:minecraft\\s+)?(?:bedrock\\s+)?(?:аддон|addon|мод для minecraft|mcaddon)|\\.mcaddon/i.test(rawText);
         const fileIntent = /(?:создай|сделай|сгенерируй|подготовь|сохрани)\\s+(?:мне\\s+)?(?:файл|документ|таблицу|конфиг|презентац|pdf|xlsx|csv|json)/i.test(rawText);
         const codeIntent = /(?:напиши|создай|сделай|сгенерируй)\\s+(?:мне\\s+)?(?:код|скрипт|программу|бота|сайт|приложение)/i.test(rawText);
@@ -1223,11 +1225,16 @@ app.post("/api/telegram-webhook", async (req, res) => {
       const q=update.callback_query;
       if(q.data==="rin_settings") await showRinSettings(q.message.chat.id,q.from.id);
       if(q.data.startsWith("rin_char_")) {
-        const key=q.data.slice(9),free=["standard","friendly","serious"];
-        if(!["standard","friendly","serious"].includes(key)) await sendBot("Платные характеры скоро появятся в продаже. Пока выбери один из бесплатных.",null,q.message.chat.id);
-        else { await pool.query("INSERT INTO rin_user_settings(telegram_user_id,personality) VALUES($1,$2) ON CONFLICT(telegram_user_id) DO UPDATE SET personality=EXCLUDED.personality,updated_at=NOW()",[String(q.from.id),key]); await sendBot("✅ Характер Рина изменён.",mainKeyboard,q.message.chat.id); }
+        const key=q.data.slice(9),plus=["sarcastic","anime","mentor"];
+        const tier=key==="custom"?"RIN_ULTRA":(plus.includes(key)?"RIN_PLUS":"");
+        let allowed=true;
+        if(tier) { const access=await pool.query("SELECT plan_key FROM rin_personality_access WHERE telegram_user_id=$1 AND expires_at>NOW()",[String(q.from.id)]); allowed=Boolean(access.rowCount && (tier==="RIN_PLUS" || access.rows[0].plan_key==="RIN_ULTRA")); }
+        if(!allowed) await sendBot("Этот характер откроется после покупки "+tier+".",mainKeyboard,q.message.chat.id);
+        else if(key==="custom") { await pool.query("INSERT INTO rin_user_settings(telegram_user_id,personality) VALUES($1,$2) ON CONFLICT(telegram_user_id) DO UPDATE SET personality=EXCLUDED.personality",[String(q.from.id),"custom"]); await sendBot("Опиши характер Рина следующим сообщением (до 300 символов).",mainKeyboard,q.message.chat.id); }
+        else if(["standard","friendly","serious","sarcastic","anime","mentor"].includes(key)) { await pool.query("INSERT INTO rin_user_settings(telegram_user_id,personality) VALUES($1,$2) ON CONFLICT(telegram_user_id) DO UPDATE SET personality=EXCLUDED.personality,updated_at=NOW()",[String(q.from.id),key]); await sendBot("Характер Рина изменён.",mainKeyboard,q.message.chat.id); }
+        else await sendBot("Неизвестный характер.",mainKeyboard,q.message.chat.id);
       }
-      if(q.data==="rin_buy_PLUS" || q.data==="rin_buy_ULTRA") {
+            if(q.data==="rin_buy_PLUS" || q.data==="rin_buy_ULTRA") {
         const tier=q.data.endsWith("PLUS")?"RIN_PLUS":"RIN_ULTRA",amount=tier==="RIN_PLUS"?99:249,payload="rin_"+tier.toLowerCase()+"_"+crypto.randomUUID();
         try {
           await pool.query("INSERT INTO rin_personality_invoices(invoice_payload,telegram_user_id,plan_key,amount_stars) VALUES($1,$2,$3,$4)",[payload,String(q.from.id),tier,amount]);
