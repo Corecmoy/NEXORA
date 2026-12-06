@@ -60,6 +60,19 @@ python NEXORA-AI/own-model/train.py \
 
 Keep the test split untouched for final evaluation. An empty export is expected until actual licensed and reviewed examples are added; do not fill it with private chat logs or unverified scraped text.
 
+Evaluate only after training, using the untouched test split:
+
+```sh
+python NEXORA-AI/own-model/evaluate.py \\
+  --checkpoint checkpoints/nexora-core.pt \\
+  --data ./prepared-corpus/test.txt \\
+  --out reports/nexora-core-test.json \\
+  --prompt "Объясни, что такое внимание в трансформере."
+```
+
+The report stores checkpoint/test-data hashes, held-out loss/perplexity, and optional qualitative samples. Perplexity is only a next-token metric; it does not establish conversational quality, factuality, or safety.
+
+
 ## Free GPU experiment notebook
 
 A Kaggle notebook template is available at [`kaggle_nexora_core.ipynb`](./kaggle_nexora_core.ipynb). It trains only NEXORA Core from random initialization, expects separate reviewed train/validation/test inputs, keeps the test split out of training, and can resume from a saved checkpoint. Kaggle GPU access is free when available but is quota- and queue-limited; it is not guaranteed continuous compute.
