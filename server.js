@@ -7,7 +7,7 @@ import pg from "pg";
 import { buildBedrockTexturePack, buildMcAddonFromZip } from "./minecraft.js";
 import { generateAiAddon } from "./craftoryx-ai.js";
 import { generateNexusReply, resetNexusSession } from "./craftoryx-nexus.js";
-import { getPlan, consumePlanUsage, planSummary } from "./craftoryx-plans.js";
+import { getPlan, consumePlanUsage, refundPlanUsage, planSummary } from "./craftoryx-plans.js";
 
 
 const WELCOME_IMAGE = Buffer.from(readFileSync(new URL("./public/nexora-welcome.jpg.base64", import.meta.url), "utf8").trim(), "base64");
@@ -998,7 +998,11 @@ app.post("/api/telegram-webhook", async (req, res) => {
         const result=await generateNexusReply(String(chatId)+":"+String(message.from?.id),prompt,"chat",{social_mode:await resolveRinMode(message.from.id),...rinPlayerContext(message.from)},imageDataUrl);
         await sendBot("🤖 РИН\n\n"+result.text,mainKeyboard);
         await sendMoodSticker(result.stickerEmoji);
-      } catch(error) { await sendBot("⚠️ Не получилось разобрать фото: "+String(error?.message||"ошибка обработки").slice(0,350)+"\n\nДля анализа фото нужна vision-совместимая AI-модель.",mainKeyboard); }
+      } catch(error) {
+        const quotaRefunded=refundPlanUsage(message.from?.id,"chat");
+        const detail=String(error?.message||"ошибка обработки").slice(0,350);
+        await sendBot("⚠️ Не получилось разобрать фото. "+detail+(quotaRefunded?"\n\n↩️ Попытка возвращена в дневной лимит — списания за неё не осталось.":"\n\nПроверь лимит тарифа и попробуй позже."),mainKeyboard);
+      }
       return res.sendStatus(200);
     }
     if (message?.document) {
