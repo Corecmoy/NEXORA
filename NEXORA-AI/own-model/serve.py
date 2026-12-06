@@ -4,6 +4,8 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import threading
+from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import torch
@@ -22,7 +24,33 @@ def load_checkpoint(path: str, device: str):
     return model, ByteTokenizer()
 
 
-def make_handler(model, tokenizer, device, api_key):
+def make_handler(checkpoint_path, device, api_key):
+    checkpoint = Path(checkpoint_path)
+    state_lock = threading.Lock()
+    initial_model, initial_tokenizer = load_checkpoint(str(checkpoint), device)
+    state = {"model": initial_model, "tokenizer": initial_tokenizer,
+             "signature": (checkpoint.stat().st_mtime_ns, checkpoint.stat().st_size)}
+
+    def current_model():
+        try:
+            stat = checkpoint.stat()
+            signature = (stat.st_mtime_ns, stat.st_size)
+        except OSError:
+            return state["model"], state["tokenizer"]
+        if signature != state["signature"]:
+            with state_lock:
+                if signature != state["signature"]:
+                    try:
+                        replacement_model, replacement_tokenizer = load_checkpoint(str(checkpoint), device)
+                    except Exception as exc:
+                        print(f"NEXORA checkpoint reload failed; keeping previous model: {exc}", flush=True)
+                    else:
+                        state["model"] = replacement_model
+                        state["tokenizer"] = replacement_tokenizer
+                        state["signature"] = signature
+                        print("NEXORA checkpoint hot-reloaded successfully", flush=True)
+        return state["model"], state["tokenizer"]
+
     class Handler(BaseHTTPRequestHandler):
         def _send(self, status, body):
             raw = json.dumps(body, ensure_ascii=False).encode("utf-8")
@@ -34,7 +62,10 @@ def make_handler(model, tokenizer, device, api_key):
 
         def do_GET(self):
             if self.path == "/health":
-                return self._send(200, {"status": "ok", "model": "nexora-core", "weights": "first-party-checkpoint"})
+                model, _ = current_model()
+                return self._send(200, {"status": "ok", "model": "nexora-core",
+                                        "weights": "first-party-checkpoint",
+                                        "parameters": sum(p.numel() for p in model.parameters())})
             return self._send(404, {"error": "not_found"})
 
         def do_POST(self):
@@ -63,6 +94,7 @@ def make_handler(model, tokenizer, device, api_key):
                     return self._send(400, {"error": "messages_required"})
                 max_tokens = max(1, min(int(request.get("max_tokens", 96)), 256))
                 temperature = max(0.0, min(float(request.get("temperature", 0.8)), 2.0))
+                model, tokenizer = current_model()
                 input_ids = torch.tensor([tokenizer.encode(prompt, add_eos=False)], dtype=torch.long, device=device)
                 with torch.inference_mode():
                     generated = model.generate(input_ids, max_new_tokens=max_tokens, temperature=temperature)
@@ -94,9 +126,9 @@ def main():
         device = "cuda" if torch.cuda.is_available() else ("mps" if torch.backends.mps.is_available() else "cpu")
     if device == "cuda" and not torch.cuda.is_available():
         parser.error("CUDA requested but unavailable")
-    model, tokenizer = load_checkpoint(args.checkpoint, device)
+    load_checkpoint(args.checkpoint, device)
     server = ThreadingHTTPServer((args.host, args.port),
-        make_handler(model, tokenizer, device, os.environ.get("NEXORA_MODEL_API_KEY", "")))
+        make_handler(args.checkpoint, device, os.environ.get("NEXORA_MODEL_API_KEY", "")))
     print(f"NEXORA Core serving on http://{args.host}:{args.port} ({device}); use /health")
     server.serve_forever()
 
