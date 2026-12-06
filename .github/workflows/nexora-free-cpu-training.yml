@@ -92,6 +92,22 @@ jobs:
             --width 64 --layers 2 --heads 4 --threads 4 \
             --max-windows 200 --device cpu --once --allow-initial
 
+      - name: Run held-out evaluation with real Russian prompts
+        env:
+          OMP_NUM_THREADS: "4"
+          MKL_NUM_THREADS: "4"
+          OPENBLAS_NUM_THREADS: "4"
+        run: |
+          python NEXORA-AI/own-model/evaluate.py \
+            --checkpoint checkpoints/nexora-core.pt \
+            --data /tmp/nexora-reviewed-corpus/test.jsonl \
+            --out checkpoints/nexora-core.test-evaluation.json \
+            --device cpu --max-windows 200 --max-new-tokens 100 \
+            --prompt "Пользователь: Привет! Как тебя зовут? РИН:" \
+            --prompt "Пользователь: Объясни простыми словами, что такое нейронная сеть. РИН:" \
+            --prompt "Пользователь: Сколько будет 17 умножить на 23? РИН:" \
+            --prompt "Пользователь: Напиши короткое дружелюбное приветствие. РИН:"
+
       - name: Preserve checkpoint and evaluation report
         run: |
           test -s checkpoints/nexora-core.pt
