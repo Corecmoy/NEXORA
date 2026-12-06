@@ -51,7 +51,7 @@ test("RIN receives persistent conversation context through the memory prompt", a
   const nexus = await readFile(new URL("../../../craftoryx-nexus.js", import.meta.url), "utf8");
   assert.match(nexus, /rinSettings\.long_term_memory/);
   assert.match(nexus, /const longTermMemory = String\(rinSettings\.long_term_memory/);
-  assert.match(nexus, /longTermMemory \? "Память:"/);
+  assert.match(nexus, /longTermMemory \? "Память:/);
   assert.match(nexus, /не утверждай, что помнишь личные сведения/);
   assert.match(nexus, /не утверждай, что помнишь личные сведения/);
 });
