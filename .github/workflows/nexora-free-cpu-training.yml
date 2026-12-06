@@ -41,6 +41,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.2,<3"
+          python -m pip install numpy "Pillow>=10,<13"
 
       - name: Import pinned, reviewed training corpus
         run: |
@@ -108,11 +109,29 @@ jobs:
             --prompt "Пользователь: Сколько будет 17 умножить на 23? РИН:" \
             --prompt "Пользователь: Напиши короткое дружелюбное приветствие. РИН:"
 
+      - name: Train first-party Vision Lite models from scratch
+        env:
+          OMP_NUM_THREADS: "4"
+          MKL_NUM_THREADS: "4"
+          OPENBLAS_NUM_THREADS: "4"
+        run: |
+          python NEXORA-AI/own-model/train_vision.py \
+            --out checkpoints/nexora-vision.pt \
+            --samples 12000 --epochs 8 --batch-size 64 --threads 4 --device cpu
+          python - <<'PY'
+          import json, torch
+          payload = torch.load("checkpoints/nexora-vision.pt", map_location="cpu", weights_only=True)
+          with open("checkpoints/nexora-vision.metrics.json", "w", encoding="utf-8") as handle:
+              json.dump(payload["metrics"], handle, ensure_ascii=False, indent=2)
+          PY
+
       - name: Preserve checkpoint and evaluation report
         run: |
           test -s checkpoints/nexora-core.pt
           mkdir -p /tmp/nexora-model-state/checkpoints
           cp checkpoints/nexora-core.pt /tmp/nexora-model-state/checkpoints/
+          cp checkpoints/nexora-vision.pt /tmp/nexora-model-state/checkpoints/
+          cp checkpoints/nexora-vision.metrics.json /tmp/nexora-model-state/checkpoints/
           if [ -s checkpoints/nexora-core.test-evaluation.json ]; then
             cp checkpoints/nexora-core.test-evaluation.json /tmp/nexora-model-state/checkpoints/
           fi
@@ -123,11 +142,11 @@ jobs:
           cat > /tmp/nexora-model-state/README.md <<'EOF'
           # NEXORA first-party model checkpoints
 
-          These weights are trained from random initialization by the public GitHub Actions CPU workflow.
+          Text and geometric vision weights are trained from random initialization by the public GitHub Actions CPU workflow.
           No third-party pretrained model weights or inference APIs are used.
-          Each candidate is evaluated on separate validation and held-out test splits; only a candidate
-          that does not regress validation loss is promoted. The model is experimental and is not
-          certified as a capable or safe general-purpose assistant.
+          Text candidates are evaluated on separate validation and held-out test splits; only a candidate
+          that does not regress validation loss is promoted. Vision Lite is limited to synthetic geometric
+          shapes and is not a general-purpose photo or photorealistic image model.
           EOF
 
       - name: Publish accepted weights to the persistent model-state branch
@@ -147,5 +166,5 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Update accepted NEXORA Core checkpoint"
+          git commit -m "Update first-party NEXORA text and vision checkpoints"
           git push origin model-state
