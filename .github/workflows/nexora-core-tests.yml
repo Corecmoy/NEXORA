@@ -1,4 +1,5 @@
 name: NEXORA Core model tests
+# Covers response-only training masks, versioned prompts, and unified text/vision serving.
 on:
   push:
     branches: [main]
