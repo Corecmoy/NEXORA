@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from model import BpeTokenizer, ByteTokenizer, ModelConfig, NexoraCore
 from vision_model import ConditionedShapeGenerator, ShapeVisionClassifier, parse_prompt
-from serve import load_checkpoint, make_handler, build_prompt_ids
+from serve import load_checkpoint, make_handler, build_prompt_ids, format_structured_output
 from train import load_text, make_batches, encode_examples, make_valid_starts
 
 
@@ -70,6 +70,24 @@ class TrainingPipelineTests(unittest.TestCase):
         self.assertIn("Ты РИН", decoded)
         self.assertIn("LAST-QUERY", decoded)
 
+    def test_code_mode_wraps_fenced_source_in_telegram_json_contract(self):
+        raw = "```python\nprint('hello')\n```"
+        payload = json.loads(format_structured_output(raw, "code"))
+        self.assertEqual(payload["mode"], "code")
+        self.assertEqual(payload["language"], "python")
+        self.assertEqual(payload["code"], "print('hello')")
+        self.assertEqual(payload["filename"], "nexora-output")
+
+    def test_chat_mode_keeps_plain_text_unchanged(self):
+        self.assertEqual(format_structured_output("Обычный ответ", "chat"), "Обычный ответ")
+
+    def test_code_mode_does_not_create_file_from_plain_prose(self):
+        self.assertEqual(format_structured_output("Это просто объяснение.", "code"), "Это просто объяснение.")
+
+    def test_file_mode_can_wrap_plain_text(self):
+        payload = json.loads(format_structured_output("Короткая заметка.", "file"))
+        self.assertEqual(payload["language"], "text")
+        self.assertEqual(payload["code"], "Короткая заметка.")
     def test_assistant_only_objective_masks_prompt_tokens(self):
         tokenizer = ByteTokenizer()
         tokens, mask = encode_examples(tokenizer, [("PROMPT", "ANSWER")])
