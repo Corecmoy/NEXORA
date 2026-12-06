@@ -1,4 +1,5 @@
 name: NEXORA free CPU model training
+# The importer, evaluator, and inference server share the same first-party RIN system prefix.
 
 on:
   push:
