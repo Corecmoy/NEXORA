@@ -48,6 +48,8 @@ jobs:
           assert source_counts.get('SonexaAI/ru_eng-humanity-dataset', 0) > 0, source_counts
           print(json.dumps({'splits': counts, 'sources': source_counts}, ensure_ascii=False))
           PY
+      - name: Build Render model image (short CI training smoke test)
+        run: docker build --build-arg NEXORA_BUILD_TRAIN_STEPS=2 -f NEXORA-AI/own-model/Dockerfile -t nexora-core-ci .
       - name: Run architecture and tokenizer tests
         run: python -m unittest discover -s NEXORA-AI/own-model/tests -v && python -m unittest discover -s NEXORA-AI/training/tests -v
       - name: Test background candidate promotion and held-out audit
