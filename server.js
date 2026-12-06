@@ -691,6 +691,10 @@ app.post("/api/telegram-webhook", async (req, res) => {
       if (response.ok && data?.ok && data.result?.message_id) botLastMessages.set(String(targetChat), data.result.message_id);
       return response;
     };
+    const clearLastBotMessage = async (targetChat=chatId) => {
+      const previous = botLastMessages.get(String(targetChat));
+      if (previous) { await deleteBotMessage(targetChat, previous); botLastMessages.delete(String(targetChat)); }
+    };
     // Remove the previous bot prompt/notice when the user continues the conversation.
     if (message && chatId) {
       const previous = botLastMessages.get(String(chatId));
@@ -753,6 +757,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
         form.append("chat_id", String(chatId));
         form.append("document", new Blob([converted.buffer], {type:"application/zip"}), converted.fileName);
         form.append("caption", "✅ Файл Minecraft готов.\n"+converted.report);
+        await clearLastBotMessage(chatId);
         const sent = await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendDocument", {method:"POST",body:form,signal:AbortSignal.timeout(30000)});
         const sentData = await sent.json();
         if (!sent.ok || !sentData.ok) throw new Error("Telegram не смог отправить готовый файл.");
