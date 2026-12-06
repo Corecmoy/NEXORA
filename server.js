@@ -819,7 +819,7 @@ async function generateRinImage(prompt) {
     method:"POST",
     headers:{
       "content-type":"application/json",
-      ...(process.env.NEXORA_LOCAL_IMAGE_KEY ? {authorization:"Bearer "+process.env.NEXORA_LOCAL_IMAGE_KEY} : {})
+      ...(process.env.NEXORA_LOCAL_VISION_KEY ? {authorization:"Bearer "+process.env.NEXORA_LOCAL_VISION_KEY} : {})
     },
     body:JSON.stringify({model:"nexora-vision-lite",prompt:String(prompt||"").slice(0,1200),size:"512x512",n:1}),
     signal:AbortSignal.timeout(90000)
