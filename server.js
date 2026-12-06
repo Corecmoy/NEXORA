@@ -145,6 +145,8 @@ async function ensureDb() {
       status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','sent','refunded','failed')),
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), sent_at TIMESTAMPTZ, error_text TEXT
     );
+    ALTER TABLE telegram_gift_purchases DROP CONSTRAINT IF EXISTS telegram_gift_purchases_status_check;
+    ALTER TABLE telegram_gift_purchases ADD CONSTRAINT telegram_gift_purchases_status_check CHECK(status IN ('pending','sending','sent','refunded','failed'));
     CREATE TABLE IF NOT EXISTS rin_user_settings (telegram_user_id BIGINT PRIMARY KEY, personality TEXT NOT NULL DEFAULT 'standard', custom_personality TEXT NOT NULL DEFAULT '', work_mode TEXT NOT NULL DEFAULT 'normal', updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
     ALTER TABLE rin_user_settings ADD COLUMN IF NOT EXISTS work_mode TEXT NOT NULL DEFAULT 'normal';
     CREATE TABLE IF NOT EXISTS rin_saved_stickers (telegram_user_id BIGINT NOT NULL, file_id TEXT NOT NULL, file_unique_id TEXT NOT NULL, emoji TEXT NOT NULL DEFAULT '', set_name TEXT NOT NULL DEFAULT '', is_animated BOOLEAN NOT NULL DEFAULT FALSE, is_video BOOLEAN NOT NULL DEFAULT FALSE, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), PRIMARY KEY(telegram_user_id,file_unique_id));
@@ -1353,6 +1355,8 @@ app.post("/api/telegram-webhook", async (req, res) => {
       if(giftPayment.rowCount) {
         const gift=giftPayment.rows[0];
         if(String(gift.buyer_telegram_user_id)!==String(update.message.from?.id)||Number(gift.amount_stars)!==Number(payment.total_amount)||payment.currency!=="XTR") throw new Error("Gift payment validation failed");
+        const claimed=await pool.query("UPDATE telegram_gift_purchases SET status='sending',telegram_payment_charge_id=$2 WHERE invoice_payload=$1 AND status='pending' RETURNING invoice_payload",[payment.invoice_payload,payment.telegram_payment_charge_id]);
+        if(!claimed.rowCount) return res.sendStatus(200);
         const signature="От РИН, ИИ NEXORA: маленький подарок для тебя ✦ @craftoryxbot";
         const sent=await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendGift",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({user_id:Number(gift.recipient_telegram_user_id),gift_id:gift.gift_id,text:signature}),signal:AbortSignal.timeout(15000)});
         const sentData=await sent.json();
