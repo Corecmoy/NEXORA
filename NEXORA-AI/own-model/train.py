@@ -38,6 +38,24 @@ def load_text(path: Path) -> str:
     return "\n\n".join(rows)
 
 
+def validate_corpus_manifest(manifest_path: Path, corpus_path: Path, split: str) -> dict:
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ValueError(f"Cannot read corpus manifest: {exc}") from exc
+    if manifest.get("format") != "nexora-corpus-manifest-v1" or manifest.get("rights_reviewed") is not True:
+        raise ValueError("Corpus manifest is missing or rights review is not confirmed")
+    if not manifest.get("source_name") or not manifest.get("source_url") or not manifest.get("license"):
+        raise ValueError("Corpus manifest must include source name, URL, and license")
+    if corpus_path.name != f"{split}.txt" or corpus_path.resolve().parent != manifest_path.resolve().parent:
+        raise ValueError(f"{split} corpus must be {split}.txt beside the supplied manifest")
+    expected = manifest.get("split_counts", {}).get(split, {}).get("sha256")
+    actual = hashlib.sha256(corpus_path.read_bytes()).hexdigest()
+    if not expected or actual != expected:
+        raise ValueError(f"{split} corpus SHA-256 does not match the reviewed manifest")
+    return manifest
+
+
 def make_batches(tokens: torch.Tensor, batch_size: int, context: int, device: str):
     max_start = len(tokens) - context - 1
     if max_start < 1:
@@ -52,6 +70,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", required=True, help="UTF-8 .txt or reviewed .jsonl training corpus")
     parser.add_argument("--validation-data", help="Optional separate reviewed validation corpus; prevents train/validation source leakage")
+    parser.add_argument("--manifest", help="Required provenance manifest for prepared .txt corpora (except the bundled smoke-test file)")
     parser.add_argument("--out", default="nexora-core.pt")
     parser.add_argument("--resume", help="Resume from a NEXORA Core checkpoint, including optimizer state when available")
     parser.add_argument("--steps", type=int, default=1000)
@@ -79,6 +98,22 @@ def main():
         parser.error("MPS requested but unavailable")
 
     tokenizer = ByteTokenizer()
+    manifest_path = Path(args.manifest) if args.manifest else None
+    bootstrap_path = (Path(__file__).resolve().parent / "data" / "bootstrap_ru.txt").resolve()
+    corpora_to_check = [(Path(args.data), "train")]
+    if args.validation_data:
+        corpora_to_check.append((Path(args.validation_data), "validation"))
+    for corpus_path, split_name in corpora_to_check:
+        if corpus_path.suffix.lower() not in {".txt", ".text"}:
+            continue
+        if corpus_path.resolve() == bootstrap_path:
+            continue
+        if manifest_path is None:
+            parser.error(f"--manifest is required for prepared {split_name}.txt corpora")
+        try:
+            validate_corpus_manifest(manifest_path, corpus_path, split_name)
+        except (OSError, ValueError) as error:
+            parser.error(str(error))
     checkpoint = None
     if args.resume:
         checkpoint = torch.load(args.resume, map_location=device, weights_only=True)
