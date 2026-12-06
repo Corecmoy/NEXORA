@@ -96,8 +96,9 @@ def prepare(args) -> dict:
     for split in ("train", "validation", "test"):
         selected = [doc for doc in documents if splits[doc["group"]] == split]
         payload = "\n\n".join(doc["text"] for doc in selected)
-        (output_dir / f"{split}.txt").write_text(payload + ("\n" if payload else ""), encoding="utf-8")
-        split_counts[split] = {"documents": len(selected), "bytes": len(payload.encode("utf-8")), "sha256": sha256_text(payload)}
+        file_payload = payload + ("\n" if payload else "")
+        (output_dir / f"{split}.txt").write_text(file_payload, encoding="utf-8")
+        split_counts[split] = {"documents": len(selected), "bytes": len(file_payload.encode("utf-8")), "sha256": sha256_text(file_payload)}
         for doc in selected:
             manifest_documents.append({
                 "path": doc["path"], "group": doc["group"], "split": split,
