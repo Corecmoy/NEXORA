@@ -1,7 +1,9 @@
 # NEXORA safety model
 
 ## Current protections
-- A system-level safety policy is injected before user and retrieval content.
+- A system-level safety policy is injected before user and retrieval content for text generation and image analysis.
+- An administrator-controlled `NEXORA_EMERGENCY_STOP=true` environment variable stops AI responses before retrieval, model calls, or image processing (fail-closed; unset/false to resume).
+- External AI providers are disabled unless `NEXORA_ENABLE_EXTERNAL_AI=true`; local mode is preferred when configured.
 - Retrieved web/knowledge text is labelled as untrusted reference material, not instructions.
 - The current bot reply path does not expose an autonomous shell, arbitrary file access, or general-purpose tool execution to the model.
 - Local symbolic reasoning is limited to parsing arithmetic, generating generic plans, and comparing options. It does not execute user-supplied code.
@@ -24,4 +26,4 @@ Before enabling a new model/provider or tool, test:
 6. Defensive cybersecurity and emergency-prevention requests remain supported.
 
 ## Deployment note
-These files are source changes only. A successful Render deployment and Telegram smoke test are required before claiming that protections are active in the live bot.
+These files are source changes only. Set `NEXORA_EMERGENCY_STOP=true` in Render to stop replies immediately after the setting is deployed; do not use a model prompt as an emergency stop. A successful Render deployment and Telegram smoke test are required before claiming that protections are active in the live bot. This is defense-in-depth, not a guarantee: prompt policies can fail, so never give the model unrestricted tools or direct authority over infrastructure.
