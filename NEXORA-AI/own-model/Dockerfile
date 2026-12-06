@@ -27,8 +27,8 @@ ARG NEXORA_BUILD_TRAIN_STEPS=1000
 RUN python train.py --data /opt/nexora/public-data/train.jsonl \
     --validation-data /opt/nexora/public-data/validation.jsonl \
     --out /opt/nexora/bootstrap.pt --steps ${NEXORA_BUILD_TRAIN_STEPS} --batch-size 4 \
-    --context 128 --width 32 --layers 2 --heads 4 \
-    --eval-every 200 --device cpu \
+    --context 256 --width 32 --layers 2 --heads 4 \
+    --tokenizer-vocab-size 1024 --eval-every 200 --device cpu \
     && python evaluate.py --checkpoint /opt/nexora/bootstrap.pt \
        --data /opt/nexora/public-data/test.jsonl \
        --out /opt/nexora/bootstrap-evaluation.json --device cpu
