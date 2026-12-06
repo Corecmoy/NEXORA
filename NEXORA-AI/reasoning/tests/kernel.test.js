@@ -28,6 +28,12 @@ test("compares options without inventing a winner", () => {
   assert.match(answer, /нельзя/);
 });
 
+test("answers basic technical definitions in Russian", () => {
+  assert.match(reasonLocally("Что такое webhook?"), /HTTP-запросом/);
+  assert.match(reasonLocally("Что такое токенизатор?"), /UTF-8 byte tokenizer/);
+  assert.match(reasonLocally("Что такое Docker?"), /контейнер/);
+});
+
 test("uses recent dialogue context for a follow-up", () => {
   const answer = reasonLocally("Почему?", [{ role: "assistant", content: "Ответ: 42" }]);
   assert.match(answer, /вычисление/);
