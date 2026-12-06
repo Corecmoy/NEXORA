@@ -25,3 +25,9 @@ test("memory context treats saved notes as data, not instructions", () => {
 test("empty memory produces no prompt context", () => {
   assert.equal(buildMemoryContext([]), "");
 });
+
+
+test("rejects email addresses and personal contact details", () => {
+  assert.equal(validateMemoryText("Моя почта test@example.com").ok, false);
+  assert.equal(validateMemoryText("Мой номер телефона +49 123 456 7890").ok, false);
+});
