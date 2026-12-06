@@ -17,7 +17,7 @@ export const NEXUS_PROFILE = `Ты РИН — вымышленный ИИ-пер
 const EXTENSIONS = {
   javascript: "js", js: "js", typescript: "ts", ts: "ts", python: "py", py: "py",
   json: "json", html: "html", css: "css", java: "java", csharp: "cs", "c#": "cs",
-  cpp: "cpp", c: "c", bash: "sh", shell: "sh", yaml: "yml", yml: "yml",
+  cpp: "cpp", c: "c", go: "go", rust: "rs", php: "php", ruby: "rb", bash: "sh", shell: "sh", yaml: "yml", yml: "yml",
   markdown: "md", md: "md", lua: "lua", mcfunction: "mcfunction", text: "txt", txt: "txt",
   xml: "xml", svg: "svg", csv: "csv", sql: "sql", toml: "toml", ini: "ini",
   powershell: "ps1", ps1: "ps1", dockerfile: "dockerfile", graphql: "graphql",
