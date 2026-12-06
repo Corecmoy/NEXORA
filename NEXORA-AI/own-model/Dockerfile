@@ -78,7 +78,7 @@ except Exception as error:
     print("No compatible accepted Vision Lite checkpoint; training a new one:", error)
     subprocess.run([
         sys.executable, "train_vision.py", "--out", str(checkpoint),
-        "--samples", "12000", "--epochs", "8", "--batch-size", "64",
+        "--samples", "12000", "--epochs", "8", "--classifier-epochs", "16", "--generator-epochs", "8", "--batch-size", "64",
         "--threads", "1", "--device", "cpu",
     ], check=True)
 PY
