@@ -1,3 +1,4 @@
+import hashlib
 import json
 import sys
 import tempfile
@@ -54,6 +55,9 @@ class CorpusPreparationTests(unittest.TestCase):
             self.assertTrue((output_dir / "test.txt").is_file())
             saved = json.loads((output_dir / "manifest.json").read_text(encoding="utf-8"))
             self.assertTrue(saved["rights_reviewed"])
+            for split in ("train", "validation", "test"):
+                actual = hashlib.sha256((output_dir / f"{split}.txt").read_bytes()).hexdigest()
+                self.assertEqual(saved["split_counts"][split]["sha256"], actual)
 
     def test_prepare_refuses_without_rights_confirmation(self):
         with tempfile.TemporaryDirectory() as directory:
