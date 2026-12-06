@@ -902,7 +902,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
       const q=await pool.query("SELECT id,title,description,price_stars FROM products WHERE is_published=TRUE ORDER BY created_at DESC LIMIT 10");
       const rows=q.rows;
       const keyboard=rows.map(p=>[{text:p.title.slice(0,35)+" · "+p.price_stars+" ⭐",callback_data:"buy_product_"+p.id}]);
-      keyboard.push([{text:"📜 Условия и возвраты",url:"https://CRAFTORYX-v06c.onrender.com/legal.html"}]);
+      keyboard.push([{text:"📜 Условия и возвраты",url:"https://nexora-v06c.onrender.com/legal.html"}]);
       await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendMessage",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({chat_id:targetChat,text:rows.length?"🛍 МАГАЗИН CRAFTORYX\n\nВыбери товар — Telegram откроет защищённый счёт в Stars. После подтверждения покупки награда автоматически поступит в профиль.":"🛍 Магазин CRAFTORYX пока пополняется. Загляни позже.",reply_markup:{inline_keyboard:keyboard},disable_web_page_preview:true}),signal:AbortSignal.timeout(10000)});
     };
     if (message && command === "/shop") { await showShop(); return res.sendStatus(200); }
@@ -959,7 +959,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
       return res.sendStatus(200);
     }
     if (message && command === "/terms") {
-      await sendBot("Документы CRAFTORYX: https://CRAFTORYX-v06c.onrender.com/legal.html\n\nПеред покупкой ознакомься с Пользовательским соглашением, Политикой конфиденциальности и правилами возврата Stars.");
+      await sendBot("Документы CRAFTORYX: https://nexora-v06c.onrender.com/legal.html\n\nПеред покупкой ознакомься с Пользовательским соглашением, Политикой конфиденциальности и правилами возврата Stars.");
       return res.sendStatus(200);
     }
     if (message && command === "/support") {
@@ -1065,7 +1065,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
         const productId=validId(q.data.slice("buy_product_".length));
         const preview=productId?await pool.query("SELECT id,title,price_stars FROM products WHERE id=$1 AND is_published=TRUE",[productId]):{rowCount:0};
         if(!preview.rowCount) await sendBot("Этот товар больше недоступен. Обнови каталог командой /shop.",mainKeyboard,q.message.chat.id);
-        else await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendMessage",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({chat_id:q.message.chat.id,text:"Подтверди покупку «"+preview.rows[0].title+"» за "+preview.rows[0].price_stars+" ⭐. Нажимая «Согласен и оплатить», ты подтверждаешь ознакомление с условиями и правилами возврата.",reply_markup:{inline_keyboard:[[{text:"Согласен и оплатить",callback_data:"confirm_product_"+preview.rows[0].id}],[{text:"Условия и возвраты",url:"https://CRAFTORYX-v06c.onrender.com/legal.html"}]]}}),signal:AbortSignal.timeout(10000)});
+        else await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendMessage",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({chat_id:q.message.chat.id,text:"Подтверди покупку «"+preview.rows[0].title+"» за "+preview.rows[0].price_stars+" ⭐. Нажимая «Согласен и оплатить», ты подтверждаешь ознакомление с условиями и правилами возврата.",reply_markup:{inline_keyboard:[[{text:"Согласен и оплатить",callback_data:"confirm_product_"+preview.rows[0].id}],[{text:"Условия и возвраты",url:"https://nexora-v06c.onrender.com/legal.html"}]]}}),signal:AbortSignal.timeout(10000)});
       }
       if(q.data.startsWith("confirm_product_")) {
         const productId=validId(q.data.slice("confirm_product_".length));
