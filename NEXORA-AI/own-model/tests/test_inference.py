@@ -70,6 +70,7 @@ class TrainingPipelineTests(unittest.TestCase):
         self.assertIn("Ты РИН", decoded)
         self.assertIn("лишний текст", decoded)
         self.assertIn("LAST-QUERY", decoded)
+        self.assertNotIn("�", decoded)
 
     def test_code_mode_wraps_fenced_source_in_telegram_json_contract(self):
         raw = "```python\nprint('hello')\n```"
