@@ -35,3 +35,20 @@ Foundation only. No model has been trained or deployed yet. The initial data is 
 - Mark uncertainty; do not turn guesses into facts.
 - Keep raw source material separate from normalized summaries and training examples.
 - Back up data before migrations and keep the existing NEXORA bot untouched until a tested integration is approved.
+
+
+## Runtime identity, languages, vision, and image generation
+
+The Telegram command `/model` reports the active text engine and separately reports whether vision and image generation are configured. It never prints credentials.
+
+- `NEXORA_LOCAL_AI_URL` + `NEXORA_LOCAL_AI_MODEL`: self-hosted OpenAI-compatible chat-completions endpoint and text model.
+- `NEXORA_LOCAL_VISION_MODEL`: explicitly names the local multimodal model used for photo analysis at the same local endpoint. Set it only if that model accepts image inputs.
+- `NEXORA_LOCAL_IMAGE_URL`: local AUTOMATIC1111-compatible Stable Diffusion WebUI endpoint for `/image`.
+- External text/vision providers remain opt-in via `NEXORA_ENABLE_EXTERNAL_AI=true`.
+- External image generation is opt-in via `NEXORA_ENABLE_EXTERNAL_IMAGE=true`; by default NEXORA does not send prompts to an external image API.
+
+The language protocol asks a connected language model to respond in the user's language. This is not a substitute for multilingual model weights: the base autonomous fallback does not become a full multilingual language model just because the prompt says so.
+
+Likewise, reasoning instructions improve answer discipline but do not create human-like reasoning or train model weights. The deterministic reasoning kernel handles a limited set of arithmetic, planning, comparison, and follow-up patterns. Real open-ended analysis requires a capable local model, adequate compute, and evaluation.
+
+Image generation and photo understanding are separate capabilities. A local text model is not automatically a vision model; configure `NEXORA_LOCAL_VISION_MODEL` only after verifying image-input support. The local image generator must be separately hosted and reachable from the Render service. No model weights or GPU server are bundled in this repository.
