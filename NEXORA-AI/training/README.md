@@ -1,23 +1,27 @@
-# Training pipeline (phone-first)
+# NEXORA Core training
 
-The phone is the control device. Actual training runs in a temporary cloud notebook/GPU environment when available; the phone itself is not expected to train model weights.
+The project trains its own small decoder-only Transformer from random initialization. No pretrained Qwen, Llama, Mistral, GPT, or other vendor weights are loaded by this pipeline.
 
-## Stages
+## First experiment
 
-1. Validate and import reviewed JSONL records into SQLite.
-2. Build a retrieval prototype over approved knowledge before fine-tuning.
-3. Select a small open-weight base model only after checking its model-card license, supported languages, memory needs, and commercial/use restrictions.
-4. Create instruction examples from permitted sources; deduplicate and remove private data.
-5. Split by source/conversation into train, validation, and held-out test sets to reduce leakage.
-6. Run a small LoRA/QLoRA experiment in a cloud notebook.
-7. Save adapter checkpoints, tokenizer/template metadata, dataset manifest, training config, and evaluation results to durable storage.
-8. Compare against the untouched base model. Reject regressions.
-9. Only then test a quantized inference build and Telegram integration.
+See the own-model README for installation, corpus format, training flags, checkpoint structure, and local inference API.
 
-## Initial candidate
+The starter corpus is only a smoke test. A useful language model requires a much larger, diverse, legally usable corpus. UTF-8 byte tokenization is deliberately simple and multilingual at the encoding level, but inefficient in sequence length; it does not guarantee multilingual ability.
 
-Qwen3-0.6B is a candidate for an inexpensive proof of concept, not a final model choice. Before use, review the exact model card and license at https://huggingface.co/Qwen/Qwen3-0.6B. Do not assume that every model variant has identical terms.
+## Training rules
 
-## Not included yet
+1. Collect text only where the project has the rights to use it; retain source, author/publisher, license, and access date.
+2. Exclude credentials, private messages, personal identifiers, sensitive data, and unreviewed content.
+3. Deduplicate and normalize the corpus. Keep documents grouped by source before splitting to prevent leakage.
+4. Maintain separate train, validation, and held-out test sets when the corpus is large enough. Tiny smoke-test data is not a valid evaluation set.
+5. Start with a small configuration and record seed, data manifest, config, training loss, validation loss, and checkpoint hash.
+6. Compare checkpoints on fixed Russian, multilingual, instruction-following, reasoning, and safety evaluations.
+7. Do not integrate a checkpoint into the Telegram bot until it passes the quality and safety gates.
 
-No GPU job is running, no weights have been trained, and no deployment endpoint exists. Do not put API keys or cloud credentials in this repository. Store checkpoints in private storage and commit only small configuration/metadata files.
+## Compute reality
+
+CPU training is supported for tiny experiments and code validation. It is not a practical way to train a strong general-purpose assistant. A cloud notebook with a GPU can run experiments, but a free session may be temporary and can disconnect; persistent training needs durable checkpoint storage. The existing Render free web service is not a model-training or GPU host.
+
+## Status
+
+The source implementation exists. No trained NEXORA checkpoint or production inference endpoint has been created yet. Do not claim otherwise.
