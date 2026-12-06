@@ -61,3 +61,11 @@ test("personal memory is unavailable in group chats", async () => {
   assert.match(server, /message\.chat\?\.type!==\"private\"/);
   assert.match(server, /q\.message\.chat\.type!==\"private\"/);
 });
+
+
+test("offline fallback can recall user-approved memory notes", async () => {
+  const nexus = await readFile(new URL("../../../craftoryx-nexus.js", import.meta.url), "utf8");
+  assert.match(nexus, /function generateLocalBasicReply\(chatId, prompt, mode = "chat", rinSettings = \{\}\)/);
+  assert.match(nexus, /savedMemoryItems/);
+  assert.match(nexus, /что ты помнишь обо мне/);
+});
