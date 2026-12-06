@@ -174,7 +174,7 @@ def main() -> int:
     # subset so templated examples do not dominate the human dialogue corpus.
     cc0_rows = {}
     for split in ("train", "validation", "test"):
-        source_file = Path(temp_dir) / f"cc0-{split}.jsonl"
+        source_file = output / f".cc0-{split}.download"
         fetch(f"{CC0_BASE}/{split}.jsonl", source_file)
         curated = []
         with source_file.open("r", encoding="utf-8") as stream:
@@ -187,6 +187,7 @@ def main() -> int:
         if split == "train":
             curated.sort(key=lambda item: hashlib.sha256(item["text"].encode("utf-8")).hexdigest())
             curated = curated[:5000]
+        source_file.unlink(missing_ok=True)
         cc0_rows[split] = curated
         splits[split].extend(curated)
 
