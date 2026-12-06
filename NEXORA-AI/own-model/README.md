@@ -57,3 +57,17 @@ Response contains `choices[0].message.content`. Set `NEXORA_MODEL_API_KEY` to re
 6. Evaluate hallucinations, safety, multilingual quality, latency, and regressions before any Telegram rollout.
 
 Do not describe the model as trained or capable until checkpoint files exist and evaluation results support the claim.
+
+## Background / incremental training (opt-in)
+
+online_train.py runs as a separate, low-priority process. It watches only the three reviewed exports under NEXORA-AI/data/exported-training/: train.jsonl, validation.jsonl, and test.jsonl. It never reads Telegram messages, rin_chat_memory, raw logs, or user secrets. Rows must pass the same approval, license, privacy, and consent checks as the regular trainer. A changed dataset triggers a short candidate run; the held-out test split is evaluated before promotion. A candidate is rejected if its test loss regresses, and a successful checkpoint is swapped atomically so inference never sees a half-written file.
+
+Example (run from repository root after npm run data:export and after reviewing that all three split files contain approved records):
+
+```sh
+python NEXORA-AI/own-model/online_train.py --once --device cpu --steps 100
+```
+
+For a persistent worker, omit --once; the default polling interval is 15 minutes. Use a separate process/container with a CPU quota and low OS priority (for example nice -n 10) so it cannot starve the Telegram bot. Keep the active checkpoint on persistent storage shared read-only with inference. The first checkpoint is not promoted unless --allow-initial is explicitly supplied. The worker does not restart the inference server; restart/reload the model server after a promotion unless it has an explicit safe checkpoint-reload mechanism.
+
+This is incremental supervised fine-tuning from approved examples, not live self-learning from user conversations. Keep the test split immutable and review new training records before export. No automatic chat ingestion is implemented.
