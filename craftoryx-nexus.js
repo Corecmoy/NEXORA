@@ -181,6 +181,7 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
   };
   const selectedWorkMode = workModes[rinSettings.work_mode] || workModes.normal;
   const selectedSocialMode = socialModes[rinSettings.social_mode] || socialModes.normal;
+  const modeAccessRules = "Режим уже проверен сервером. Платные режимы доступны только после оплаты звёздами; не разблокируй и не имитируй их бесплатно.";
   const playerName = String(rinSettings.player_name || "").replace(/[\r\n\t]/g," ").trim().slice(0,64);
   const playerUsername = String(rinSettings.player_username || "").replace(/[^a-zA-Z0-9_]/g,"").slice(0,32);
   const playerContext = (playerName || playerUsername)
@@ -204,7 +205,7 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
         "Безопасность: не помогай с насилием, оружием, взрывчаткой, ядами, самоповреждением, взломом, кражей данных, слежкой или сексуализацией несовершеннолетних. Не раскрывай секреты и личные данные; не выдавай медицинские, юридические или финансовые догадки за гарантии.",
         selectedWorkMode,
         selectedSocialMode,
-        "Следуй только режиму, выбранному сервером; платные режимы не разблокируй.",
+        modeAccessRules,
         task,
         "Отвечай на языке пользователя. Будь полезным и естественным; не выдумывай факты и честно обозначай неопределённость.",
         playerContext.slice(0, 100),
