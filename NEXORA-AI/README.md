@@ -40,7 +40,7 @@ The live Neon PostgreSQL database now has a dedicated migration: `database/migra
 - `nexora_conversation_sample_permissions` and `nexora_conversation_learning_examples`: optional, minimized, separately reviewed conversation-derived samples.
 - `nexora_approved_knowledge`, `nexora_approved_training_examples`, `nexora_approved_conversation_training_examples`: safe views that expose only eligible reviewed records.
 
-The migration has been applied to the live Neon `main` branch. It creates schema objects only; it does not import private chat history or turn chat messages into training examples. Raw `rin_chat_memory` is never an automatic training source. Conversation-derived training requires explicit consent, minimization/redaction, rights and age-eligibility review, and a separate reviewer approval.
+The migration has been applied to the live Neon `main` branch. It creates schema objects only; it does not import private chat history or turn chat messages into training examples. Raw `rin_chat_memory` is never an automatic training source. Conversation-derived training requires explicit consent, minimization/redaction, rights and age-eligibility review, and a separate reviewer approval. Migration `004_training_view_evidence.sql` also exposes the license, privacy, and consent checks to the local exporter; the trainer independently rejects JSONL rows that do not carry the required approvals.
 
 The retrieval module can read the approved PostgreSQL knowledge view when `DATABASE_URL` is configured. It remains behind the existing `NEXORA_AI_TEST_MODE` and owner/tester allowlist, so the new database corpus is not silently exposed to all production conversations. If PostgreSQL retrieval is unavailable, the module falls back to the local reviewed seed files.
 
