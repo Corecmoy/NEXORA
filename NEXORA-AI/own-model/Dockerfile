@@ -17,6 +17,9 @@ RUN pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu 
 
 COPY NEXORA-AI/own-model/ ./
 
+# Download and curate the licensed Russian OASST1 conversation subset at build time.
+RUN python import_oasst1.py --out /opt/nexora/public-data
+
 # Build a tiny first-party bootstrap checkpoint so the service can start before
 # the reviewed training corpus exists. This is a smoke-test model, not a capable assistant.
 RUN python train.py --data data/bootstrap_ru.txt --out /opt/nexora/bootstrap.pt \
