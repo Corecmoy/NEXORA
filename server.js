@@ -827,7 +827,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
       if (!quota.ok) { await sendBot(quota.message, mainKeyboard); return res.sendStatus(200); }
       const task = args.join(" ").trim();
       try {
-        const result = await generateNexusReply(String(chatId)+":"+String(message.from?.id), task, ["/code","/file"].includes(command) ? "code" : "chat");
+        const result = await generateNexusReply(String(chatId)+":"+String(message.from?.id), task, command === "/file" ? "file" : command === "/code" ? "code" : "chat");
         if (result.mode === "code") {
           await sendBot("🤖 NEXUS\n" + result.text + "\n\nФайл: " + result.filename + "\nЯзык: " + result.language + "\nПроверь код перед запуском.");
           const form = new FormData();
