@@ -1,6 +1,6 @@
 # NEXORA Core — first-party model research
 
-This directory contains NEXORA's own decoder-only Transformer implementation. Its architecture code, BPE tokenizer, training loop, checkpoint format, and inference server are maintained in this repository. It does **not** load Qwen, Llama, Mistral, GPT, or another vendor's pretrained weights.
+This directory contains NEXORA's own decoder-only Transformer plus separate first-party geometric vision/image models. Their architecture code, tokenizer, training loops, checkpoint formats, and inference servers are maintained in this repository. They do **not** load Qwen, Llama, Mistral, GPT, Stable Diffusion, or another vendor's pretrained weights.
 
 ## Honest status
 
@@ -17,8 +17,9 @@ This directory contains NEXORA's own decoder-only Transformer implementation. It
 - Corpus-trained byte-pair encoding (BPE) tokenizer. Its merges are learned from the reviewed training split and stored in each checkpoint; the 256 raw byte IDs remain the lossless fallback for unseen text.
 - Next-token prediction objective. The tokenizer is first-party code and uses no downloaded tokenizer vocabulary.
 - Checkpoints include exact model config, tokenizer metadata, optimizer state, completed steps, and corpus fingerprints.
-- Local HTTP inference endpoint with optional bearer-token authentication.
-- Inference hot-reloads a checkpoint only after the replacement has loaded successfully; failed reloads leave the previous model active.
+- Local text HTTP inference endpoint with optional bearer-token authentication.
+- Inference hot-reloads a text checkpoint only after the replacement has loaded successfully; failed reloads leave the previous model active.
+- Separate Vision Lite classifier and conditional image generator trained from random initialization on procedurally generated geometric scenes; their checkpoint stores both model state dictionaries and held-out metrics.
 
 ## Public training data
 
@@ -53,11 +54,30 @@ The bootstrap text is a tiny synthetic smoke-test corpus, not a sufficient train
 
 For prepared .txt corpora, pass the adjacent manifest.json with --manifest; the trainer checks the rights-review marker, source/license metadata, split name, and SHA-256. The bundled bootstrap smoke-test file is the only .txt exception.
 
+## First-party Vision Lite
+
+Vision Lite is intentionally narrow rather than pretending to be a general image model:
+
+- vision_model.py defines a small CNN classifier and a conditional deconvolutional generator from scratch.
+- train_vision.py creates its own synthetic dataset of colored circles, squares, and triangles. No external images, pretrained weights, or model APIs are used.
+- vision_serve.py exposes /v1/chat/completions for limited geometric-image analysis and /v1/images/generations for simple prompt-conditioned geometric compositions.
+- Held-out classifier accuracy and generator pixel L1 loss must pass configured quality gates before the checkpoint is saved.
+- Ordinary photographs, people, text, complex scenes, and photorealistic image generation are outside this model's training scope.
+
+Local training and serving:
+
+~~~bash
+python NEXORA-AI/own-model/train_vision.py --out checkpoints/nexora-vision.pt --samples 12000 --epochs 8 --batch-size 64 --device cpu
+python NEXORA-AI/own-model/vision_serve.py --checkpoint checkpoints/nexora-vision.pt --host 127.0.0.1 --port 8089
+~~~
+
+The Docker image trains this checkpoint during build and the Render startup script serves it separately from NEXORA Core.
 ## Background / incremental training
 
-The Render startup script launches three separate processes in one private service:
+The Render startup script launches four separate processes in one private service:
 
-- the inference HTTP server;
+- the text inference HTTP server;
+- the first-party Vision Lite HTTP server;
 - a low-priority trainer, defaulting to 100 steps every 15 minutes;
 - an exporter that merges the pinned public corpus with optional approved database rows.
 
