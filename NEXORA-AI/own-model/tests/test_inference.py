@@ -1,4 +1,5 @@
 import json
+import os
 import sys
 import threading
 import tempfile
@@ -98,6 +99,23 @@ class InferenceApiTests(unittest.TestCase):
     def test_health_endpoint(self):
         with urlopen(self.base_url + "/health", timeout=5) as response:
             self.assertEqual(json.loads(response.read())["status"], "ok")
+
+    def test_checkpoint_hot_reload_after_atomic_promotion(self):
+        with urlopen(self.base_url + "/health", timeout=5) as response:
+            before = json.loads(response.read())["parameters"]
+        config = ModelConfig(context_length=32, width=64, layers=1, heads=4, dropout=0)
+        replacement = NexoraCore(config)
+        next_path = self.checkpoint.with_suffix(".pt.next")
+        torch.save({
+            "format": "nexora-core-v1",
+            "model_config": replacement.config_dict(),
+            "tokenizer": {"type": "utf8-byte-v1"},
+            "model_state_dict": replacement.state_dict(),
+        }, next_path)
+        os.replace(next_path, self.checkpoint)
+        with urlopen(self.base_url + "/health", timeout=5) as response:
+            after = json.loads(response.read())["parameters"]
+        self.assertNotEqual(before, after)
 
     def test_requires_bearer_token(self):
         with self.assertRaises(HTTPError) as error:
