@@ -1358,6 +1358,24 @@ app.post("/api/telegram-webhook", async (req, res) => {
     }
     const payment = update.message?.successful_payment;
     if (payment) {
+      const giftPayment=await pool.query("SELECT * FROM telegram_gift_purchases WHERE invoice_payload=$1 AND status='pending'",[payment.invoice_payload]);
+      if(giftPayment.rowCount) {
+        const gift=giftPayment.rows[0];
+        if(String(gift.buyer_telegram_user_id)!==String(update.message.from?.id)||Number(gift.amount_stars)!==Number(payment.total_amount)||payment.currency!=="XTR") throw new Error("Gift payment validation failed");
+        const signature="От РИН, ИИ NEXORA: маленький подарок для тебя ✦ @craftoryxbot";
+        const sent=await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendGift",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({user_id:Number(gift.recipient_telegram_user_id),gift_id:gift.gift_id,text:signature}),signal:AbortSignal.timeout(15000)});
+        const sentData=await sent.json();
+        if(sent.ok&&sentData.ok) {
+          await pool.query("UPDATE telegram_gift_purchases SET status='sent',telegram_payment_charge_id=$2,sent_at=NOW() WHERE invoice_payload=$1",[payment.invoice_payload,payment.telegram_payment_charge_id]);
+          await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendMessage",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({chat_id:gift.buyer_telegram_user_id,text:"🎁 Подарок успешно отправлен! Подпись РИН и @craftoryxbot добавлена."}),signal:AbortSignal.timeout(10000)}).catch(()=>{});
+        } else {
+          const refund=await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/refundStarPayment",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({user_id:Number(gift.buyer_telegram_user_id),telegram_payment_charge_id:payment.telegram_payment_charge_id}),signal:AbortSignal.timeout(15000)});
+          const refundData=await refund.json().catch(()=>({}));
+          await pool.query("UPDATE telegram_gift_purchases SET status=$2,telegram_payment_charge_id=$3,error_text=$4 WHERE invoice_payload=$1",[payment.invoice_payload,refund.ok&&refundData.ok?"refunded":"failed",payment.telegram_payment_charge_id,String(sentData.description||"sendGift failed").slice(0,300)]);
+          await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendMessage",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({chat_id:gift.buyer_telegram_user_id,text:refund.ok&&refundData.ok?"Не удалось отправить подарок. Telegram Stars возвращены.":"Подарок не отправлен автоматически. Обратись в /support и укажи, что это заказ Telegram-подарка."}),signal:AbortSignal.timeout(10000)}).catch(()=>{});
+        }
+        return res.sendStatus(200);
+      }
       const sub=await pool.query("SELECT telegram_user_id,plan_key,amount_stars FROM plan_invoice_payloads WHERE invoice_payload=$1",[payment.invoice_payload]);
       if(sub.rowCount) {
         const record=sub.rows[0], charge=payment.telegram_payment_charge_id;
