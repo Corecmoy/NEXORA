@@ -53,3 +53,11 @@ test("RIN receives saved notes only through an explicit memory context", async (
   assert.match(nexus, /memoryInstruction/);
   assert.match(nexus, /не утверждай, что помнишь личные сведения/);
 });
+
+
+test("personal memory is unavailable in group chats", async () => {
+  const server = await readFile(new URL("../../../server.js", import.meta.url), "utf8");
+  assert.match(server, /loadRinMemoryContext = async \(userId, chatType\) => \{\s*if\(chatType!==\"private\"\) return \"\"/);
+  assert.match(server, /message\.chat\?\.type!==\"private\"/);
+  assert.match(server, /q\.message\.chat\.type!==\"private\"/);
+});
