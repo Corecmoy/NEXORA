@@ -1,6 +1,6 @@
 # NEXORA Core — first-party model research
 
-This directory contains NEXORA's own decoder-only Transformer implementation. Its architecture code, byte tokenizer, training loop, checkpoint format, and inference server are maintained in this repository. It does **not** load Qwen, Llama, Mistral, GPT, or another vendor's pretrained weights.
+This directory contains NEXORA's own decoder-only Transformer implementation. Its architecture code, BPE tokenizer, training loop, checkpoint format, and inference server are maintained in this repository. It does **not** load Qwen, Llama, Mistral, GPT, or another vendor's pretrained weights.
 
 ## Honest status
 
@@ -14,8 +14,8 @@ This directory contains NEXORA's own decoder-only Transformer implementation. It
 ## Model design
 
 - Decoder-only Transformer with causal self-attention, learned position embeddings, residual MLP blocks, and LayerNorm.
-- UTF-8 byte tokenizer (256 byte values plus BOS/EOS/UNK). It handles arbitrary scripts without importing a third-party tokenizer, at the cost of longer sequences.
-- Next-byte prediction objective.
+- Corpus-trained byte-pair encoding (BPE) tokenizer. Its merges are learned from the reviewed training split and stored in each checkpoint; the 256 raw byte IDs remain the lossless fallback for unseen text.
+- Next-token prediction objective. The tokenizer is first-party code and uses no downloaded tokenizer vocabulary.
 - Checkpoints include exact model config, tokenizer metadata, optimizer state, completed steps, and corpus fingerprints.
 - Local HTTP inference endpoint with optional bearer-token authentication.
 - Inference hot-reloads a checkpoint only after the replacement has loaded successfully; failed reloads leave the previous model active.
@@ -92,7 +92,7 @@ Response contains choices[0].message.content. Set NEXORA_MODEL_API_KEY to requir
 ## Limitations and next milestones
 
 - A small model trained from scratch on 6,800 pairs will not behave like a large pretrained assistant. Expect incoherent or repetitive output until the architecture, data volume, and compute are substantially improved.
-- Byte-level tokenization makes Russian text consume many tokens; the current 128-byte context is short.
+- The earlier byte-token checkpoint is retained only for reproducibility. New candidates train a first-party BPE vocabulary (1,024 IDs by default) and use a 256-token context. Byte and BPE token-level losses are not comparable, so the first BPE migration is evaluated against an explicit quality ceiling before replacing the byte checkpoint.
 - The CC0 supplement is synthetic and template-generated; it is capped and attributed, but still requires quality monitoring.
 - Perplexity/loss are language-modeling metrics, not proof of factual accuracy, safety, or conversational quality.
 - Before a public rollout, expand the rights-reviewed corpus, improve model capacity and context, evaluate hallucinations and safety, and run independent behavioral tests.
