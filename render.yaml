@@ -9,8 +9,6 @@ services:
     envVars:
       - key: PORT
         value: "8088"
-      - key: NEXORA_VISION_PORT
-        value: "8089"
       - key: NEXORA_VISION_CHECKPOINT
         value: /opt/nexora/nexora-vision.pt
       - key: NEXORA_LOCAL_VISION_KEY
