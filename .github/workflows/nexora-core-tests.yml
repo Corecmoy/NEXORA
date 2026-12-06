@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'NEXORA-AI/own-model/**'
+      - 'NEXORA-AI/training/**'
       - '.github/workflows/nexora-core-tests.yml'
   pull_request:
     paths:
@@ -21,6 +22,6 @@ jobs:
       - name: Install CPU PyTorch
         run: python -m pip install --index-url https://download.pytorch.org/whl/cpu torch
       - name: Run architecture and tokenizer tests
-        run: python -m unittest discover -s NEXORA-AI/own-model/tests -v
+        run: python -m unittest discover -s NEXORA-AI/own-model/tests -v && python -m unittest discover -s NEXORA-AI/training/tests -v
       - name: Check Python syntax
-        run: python -m compileall -q NEXORA-AI/own-model
+        run: python -m compileall -q NEXORA-AI/own-model NEXORA-AI/training
