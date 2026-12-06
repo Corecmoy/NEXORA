@@ -20,15 +20,19 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", default="nexora-vision.pt")
     parser.add_argument("--samples", type=int, default=12000)
-    parser.add_argument("--epochs", type=int, default=8)
+    parser.add_argument("--epochs", type=int, default=8, help="Default epochs for both models.")
+    parser.add_argument("--classifier-epochs", type=int, default=None)
+    parser.add_argument("--generator-epochs", type=int, default=None)
     parser.add_argument("--batch-size", type=int, default=64)
     parser.add_argument("--threads", type=int, default=2)
     parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
     parser.add_argument("--min-classifier-accuracy", type=float, default=0.90)
     parser.add_argument("--max-generator-l1", type=float, default=0.25)
     args = parser.parse_args()
-    if args.samples < 1000 or args.epochs < 1 or args.batch_size < 8 or args.threads < 1:
-        parser.error("Use at least 1,000 samples, one epoch, batch size 8, and one CPU thread.")
+    classifier_epochs = args.classifier_epochs or args.epochs
+    generator_epochs = args.generator_epochs or args.epochs
+    if args.samples < 1000 or min(classifier_epochs, generator_epochs) < 1 or args.batch_size < 8 or args.threads < 1:
+        parser.error("Use at least 1,000 samples, one epoch per model, batch size 8, and one CPU thread.")
     torch.set_num_threads(args.threads)
     torch.manual_seed(20261207)
     device = args.device
@@ -46,7 +50,7 @@ def main():
     classifier = ShapeVisionClassifier().to(device)
     classifier_optimizer = torch.optim.AdamW(classifier.parameters(), lr=1e-3)
     print(f"Training first-party vision classifier on {train_count} generated scenes ({device})", flush=True)
-    for epoch in range(args.epochs):
+    for epoch in range(classifier_epochs):
         classifier.train()
         total = 0.0
         count = 0
@@ -59,7 +63,7 @@ def main():
             classifier_optimizer.step()
             total += float(loss.item()) * len(images)
             count += len(images)
-        print(f"classifier epoch {epoch + 1}/{args.epochs} loss={total / max(1, count):.4f}", flush=True)
+        print(f"classifier epoch {epoch + 1}/{classifier_epochs} loss={total / max(1, count):.4f}", flush=True)
 
     classifier.eval()
     correct = [0, 0, 0]
@@ -77,7 +81,7 @@ def main():
     generator = ConditionedShapeGenerator().to(device)
     generator_optimizer = torch.optim.AdamW(generator.parameters(), lr=8e-4)
     print(f"Training first-party image generator on {train_count} generated scenes", flush=True)
-    for epoch in range(args.epochs):
+    for epoch in range(generator_epochs):
         generator.train()
         total = 0.0
         count = 0
@@ -91,7 +95,7 @@ def main():
             generator_optimizer.step()
             total += float(loss.item()) * len(target)
             count += len(target)
-        print(f"generator epoch {epoch + 1}/{args.epochs} l1={total / max(1, count):.4f}", flush=True)
+        print(f"generator epoch {epoch + 1}/{generator_epochs} l1={total / max(1, count):.4f}", flush=True)
 
     generator.eval()
     total_l1 = 0.0
@@ -126,7 +130,8 @@ def main():
             "initialization": "random",
             "source": "procedurally generated geometric shapes; no external images or pretrained weights",
             "samples": args.samples,
-            "epochs": args.epochs,
+            "classifier_epochs": classifier_epochs,
+            "generator_epochs": generator_epochs,
             "seed": 20261207,
         },
     }, output)
