@@ -34,17 +34,17 @@ test("rejects email addresses and personal contact details", () => {
 });
 
 
-test("Telegram memory commands are opt-in and support user deletion", async () => {
+test("Telegram stores private conversation context automatically and clears it on request", async () => {
   const server = await readFile(new URL("../../../server.js", import.meta.url), "utf8");
-  assert.match(server, /CREATE TABLE IF NOT EXISTS rin_memory_settings/);
-  assert.match(server, /CREATE TABLE IF NOT EXISTS rin_long_term_memories/);
-  assert.match(server, /command === "\/memory"/);
-  assert.match(server, /command === "\/remember"/);
-  assert.match(server, /command === "\/forget"/);
-  assert.match(server, /rinmem_enable/);
-  assert.match(server, /rinmem_disable/);
-  assert.match(server, /rinmem_clear_yes/);
-  assert.match(server, /loadRinMemoryContext/);
+  assert.match(server, /CREATE TABLE IF NOT EXISTS rin_chat_memory/);
+  assert.match(server, /generateRinReplyWithMemory/);
+  assert.match(server, /INSERT INTO rin_chat_memory/);
+  assert.match(server, /DELETE FROM rin_chat_memory WHERE telegram_user_id=\$1 AND chat_id=\$2/);
+  assert.doesNotMatch(server, /command === "\/memory"/);
+  assert.doesNotMatch(server, /command === "\/remember"/);
+  assert.doesNotMatch(server, /command === "\/forget"/);
+  assert.doesNotMatch(server, /rinmem_/);
+  assert.doesNotMatch(server, /command === "\/model"/);
 });
 
 test("RIN receives saved notes only through an explicit memory context", async () => {
@@ -55,13 +55,10 @@ test("RIN receives saved notes only through an explicit memory context", async (
 });
 
 
-test("personal memory is unavailable in group chats", async () => {
+test("persistent conversation context is private-chat only", async () => {
   const server = await readFile(new URL("../../../server.js", import.meta.url), "utf8");
-  assert.match(server, /loadRinMemoryContext = async \(userId, chatType\) => \{\s*if\(chatType!==\"private\"\) return \"\"/);
-  assert.match(server, /message\.chat\?\.type!==\"private\"/);
-  assert.match(server, /q\.message\.chat\.type!==\"private\"/);
+  assert.match(server, /loadRinMemoryContext = async \(userId, chatId, chatType\) => \{\s*if\(chatType!=="private"\) return ""/);
 });
-
 
 test("offline fallback can recall user-approved memory notes", async () => {
   const nexus = await readFile(new URL("../../../craftoryx-nexus.js", import.meta.url), "utf8");
