@@ -1213,7 +1213,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
       const current=await loadRinMode(message.from.id);
       const labels={normal:"Обычный",tiktok:"TikTok",friend:"Друг",roast:"Подколы",expert:"Эксперт",story:"Ролевая история",lyra:"Лира"};
       const modes=[["normal","🙂 Обычный"],["tiktok","📱 TikTok"],["friend","🤝 Друг"],["roast","😈 Подколы"],["expert","🧠 Эксперт"],["story","🎬 Ролевая история"],["lyra","🌙 Лира · девушка Рина"]];
-      await sendDirect(chatId,"🎭 РЕЖИМЫ РИНА\n\nСейчас активен: "+labels[current]+". Выбери нужный стиль:",{inline_keyboard:modes.map(([key,label])=>[{text:(key===current?"✓ ":"")+label,callback_data:"rinmode_"+key}])});
+      await sendDirect(chatId,"🎭 РЕЖИМЫ РИНА\n\nСейчас активен: "+labels[current]+".\n\n🙂 Обычный — бесплатно\n📱 TikTok — 25 ⭐ / 30 дней\n🤝 Друг — 20 ⭐ / 30 дней\n😈 Подколы — 20 ⭐ / 30 дней\n🧠 Эксперт — 35 ⭐ / 30 дней\n🎬 Ролевая история — 30 ⭐ / 30 дней\n🌙 Лира — 25 ⭐ / 30 дней\n\nПлатный режим оплачивается с баланса ⭐ при первом включении. Повторно платить не нужно, пока доступ действует.",{inline_keyboard:modes.map(([key,label])=>[{text:(key===current?"✓ ":"")+label,callback_data:"rinmode_"+key}])});
       return res.sendStatus(200);
     }
     if (message && command === "/aboutai") {
