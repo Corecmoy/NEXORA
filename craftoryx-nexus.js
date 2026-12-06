@@ -34,7 +34,6 @@ function getRinModelLabel() {
   const model = String(process.env.NEXORA_LOCAL_AI_MODEL || "").trim();
   if (endpoint && model && /nexora[-_ ]?core|rin[-_ ]?core/i.test(model)) return "RIN CORE";
   if (process.env.AI_API_KEY && process.env.AI_BASE_URL && process.env.AI_MODEL) return "RIN CORE";
-  if (process.env.GROQ_API_KEY) return "RIN CORE";
   if (!endpoint || !model) return "RIN LIGHT";
   if (/nexora[-_ ]?core|rin[-_ ]?core/i.test(model)) return "RIN CORE";
   return model.toUpperCase().startsWith("RIN ") ? model.toUpperCase() : "RIN " + model.toUpperCase();
@@ -134,14 +133,7 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
     name: "NEXORA configured inference", apiKey: configuredKey, local: false,
     model: configuredModel, base: configuredBase
   }] : [];
-  // Optional free-tier Groq inference is a fallback when no existing provider is configured.
-  const groqKey = String(process.env.GROQ_API_KEY || "").trim();
-  const groqProvider = groqKey && !isVisionRequest ? [{
-    name: "NEXORA Groq Free Tier", apiKey: groqKey, local: false,
-    model: String(process.env.GROQ_MODEL || "openai/gpt-oss-20b").trim(),
-    base: "https://api.groq.com/openai/v1"
-  }] : [];
-  const visionProviders = localProvider.length ? localProvider : (configuredProvider.length ? configuredProvider : groqProvider);
+  const visionProviders = localProvider.length ? localProvider : configuredProvider;
   if (!visionProviders.length || !visionProviders[0].model) {
     if (!isVisionRequest) return generateLocalBasicReply(chatId, prompt, mode, rinSettings);
     throw new Error("Для анализа изображений пока не настроена мультимодальная модель.");
