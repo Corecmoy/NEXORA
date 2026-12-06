@@ -774,7 +774,8 @@ app.post("/api/checkout", requireUser, rateLimit({ max: 8 }), async (req, res) =
 
 async function generateRinImage(prompt) {
   const apiKey=process.env.IMAGE_API_KEY || "";
-  const base=(process.env.IMAGE_BASE_URL || "https://api.openai.com/v1").replace(/\\/+$/,"");
+  let base=process.env.IMAGE_BASE_URL || "https://api.openai.com/v1";
+  while(base.endsWith("/")) base=base.slice(0,-1);
   const model=process.env.IMAGE_MODEL || "gpt-image-1";
   if(!apiKey) throw new Error("Генерация изображений ещё не подключена. Нужен IMAGE_API_KEY в настройках Render.");
   const response=await fetch(base+"/images/generations",{
