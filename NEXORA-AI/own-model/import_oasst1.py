@@ -11,6 +11,7 @@ import argparse
 import gzip
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import tempfile
@@ -68,7 +69,7 @@ def split_for(tree_id: str) -> str:
 def atomic_jsonl(path: Path, rows: list[dict]) -> None:
     fd, temporary = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=path.parent)
     try:
-        with open(fd, "w", encoding="utf-8", closefd=True) as stream:
+        with os.fdopen(fd, "w", encoding="utf-8") as stream:
             for row in rows:
                 stream.write(json.dumps(row, ensure_ascii=False) + "\\n")
             stream.flush()
