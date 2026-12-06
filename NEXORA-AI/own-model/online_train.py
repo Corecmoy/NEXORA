@@ -1,8 +1,8 @@
 """Low-priority, opt-in background trainer for reviewed NEXORA examples.
 
 It never reads Telegram memory or raw chat logs. It trains a candidate in a
-separate process, evaluates it on the held-out test split, and atomically
-promotes only a candidate that is no worse than the active checkpoint.
+separate process, gates promotion on validation loss, records held-out test
+metrics for audit, and atomically promotes only a candidate that improves validation.
 """
 from __future__ import annotations
 
@@ -94,10 +94,10 @@ def run_cycle(args, last_digest: str | None) -> str | None:
 
     active = Path(args.active)
     if active.is_file():
-        subprocess.run(common + ["--checkpoint", str(active), "--out", str(baseline_report)], check=True)
+        subprocess.run(common + ["--checkpoint", str(active), "--out", str(baseline_validation_report)], check=True)
         baseline_loss = read_metrics(baseline_report)
         if candidate_loss > baseline_loss + args.max_loss_regression:
-            print(f"[trainer] rejected candidate: test loss {candidate_loss:.4f} > baseline {baseline_loss:.4f}", flush=True)
+            print(f"[trainer] rejected candidate: validation loss {candidate_loss:.4f} > baseline {baseline_loss:.4f}", flush=True)
             candidate.unlink(missing_ok=True)
             return current_digest
     elif not args.allow_initial and candidate_loss > args.max_initial_test_loss:
@@ -109,14 +109,15 @@ def run_cycle(args, last_digest: str | None) -> str | None:
         candidate.unlink(missing_ok=True)
         return current_digest
 
+    test_report = candidate.with_suffix(".test-evaluation.json")
+    test_command = common + ["--data", str(test_path), "--checkpoint", str(candidate), "--out", str(test_report)]
+    subprocess.run(test_command, check=True)
+    test_loss = read_metrics(test_report)
     active.parent.mkdir(parents=True, exist_ok=True)
     temporary = active.with_suffix(active.suffix + ".next")
     os.replace(candidate, temporary)
     os.replace(temporary, active)
-    test_report = active.with_suffix(".test-evaluation.json")
-    test_command = common + ["--data", str(test_path), "--checkpoint", str(active), "--out", str(test_report)]
-    subprocess.run(test_command, check=True)
-    test_loss = read_metrics(test_report)
+    test_report.replace(active.with_suffix(".test-evaluation.json"))
     print(f"[trainer] promoted checkpoint atomically; validation_loss={candidate_loss:.4f}; held_out_test_loss={test_loss:.4f}", flush=True)
     return current_digest
 
