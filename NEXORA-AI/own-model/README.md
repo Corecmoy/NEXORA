@@ -28,9 +28,10 @@ The Render image build downloads two pinned, openly licensed sources:
 1. **OpenAssistant OASST1** — Apache-2.0. The importer keeps Russian, positive-reviewed, non-deleted direct user-to-assistant replies; redacts obvious contact details; and keeps each conversation tree in one split.
 2. **SonexaAI RU/EN Humanity Dataset** — CC0-1.0. This source is explicitly synthetic/template-generated. Only Russian user/assistant pairs are kept, and training examples are capped at 2,500 so the synthetic supplement does not dominate the human dialogue data.
 
-The current importer run produced **6,800 Russian prompt/response pairs**:
+The current importer run produced **6,830 Russian prompt/response pairs**:
 - OASST1: 4,107 pairs.
 - CC0 synthetic supplement: 2,693 pairs across train/validation/test.
+- First-party CC0 supplement: 30 original persona, capability, and safety examples in the training split.
 
 Source revisions, source cards, license information, and attribution are stored beside the generated corpus in the image. CI downloads both sources and verifies non-empty splits and license metadata.
 
@@ -110,7 +111,7 @@ Response contains choices[0].message.content. Set NEXORA_MODEL_API_KEY to requir
 
 ## Limitations and next milestones
 
-- A small model trained from scratch on 6,800 pairs will not behave like a large pretrained assistant. Expect incoherent or repetitive output until the architecture, data volume, and compute are substantially improved.
+- A small model trained from scratch on 6,830 pairs will not behave like a large pretrained assistant. Expect incoherent or repetitive output until the architecture, data volume, and compute are substantially improved.
 - The earlier byte-token checkpoint is retained only for reproducibility. New candidates target a first-party BPE vocabulary of up to 2,048 IDs and a 256-token context, with a 128-wide, 4-layer Transformer for the upgraded training profile. Tokenizer or architecture migrations are not directly comparable by validation loss; they pass an explicit quality ceiling before replacing the active checkpoint.
 - The CC0 supplement is synthetic and template-generated; it is capped and attributed, but still requires quality monitoring.
 - Perplexity/loss are language-modeling metrics, not proof of factual accuracy, safety, or conversational quality.
