@@ -700,9 +700,12 @@ app.post("/api/telegram-webhook", async (req, res) => {
       // Keep every answer visible. Deleting the previous bot message caused race conditions
       // when Telegram delivered several user updates close together.
       const replyTo = message?.chat?.id === targetChat ? message.message_id : undefined;
+      // Inline navigation belongs only to explicit entry/menu commands.
+      // Attaching the full keyboard to every answer creates a wall of duplicate buttons.
+      const showMainMenu = Boolean(reply_markup) && message && ["/start","/menu","/help"].includes(command);
       return fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
         method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ chat_id: targetChat, text: textValue, ...(reply_markup ? { reply_markup } : {}), ...(replyTo ? { reply_parameters: { message_id: replyTo, allow_sending_without_reply: true } } : {}), disable_web_page_preview: true }),
+        body: JSON.stringify({ chat_id: targetChat, text: textValue, ...(showMainMenu ? { reply_markup } : {}), ...(replyTo ? { reply_parameters: { message_id: replyTo, allow_sending_without_reply: true } } : {}), disable_web_page_preview: true }),
         signal: AbortSignal.timeout(10000)
       });
     };
