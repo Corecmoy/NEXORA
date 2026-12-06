@@ -984,12 +984,12 @@ app.post("/api/telegram-webhook", async (req, res) => {
     }
     if (message && command === "/start") {
       const firstName = String(message.from?.first_name || "игрок").replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
-      const welcome = `🤖 NEXORA — РИН\n\nПривет, ${firstName}! Я РИН. Пиши обычным сообщением — отвечу, помогу с кодом или файлами. Без лишних режимов и меню.\n\n⭐ Подписки дают больше дневных лимитов.\n🎁 Можно отправить Telegram-подарок с фирменной подписью РИН.`;
+      const welcome = `🤖 NEXORA — РИН\n\nПривет, ${firstName}! Я РИН. Пиши обычным сообщением — отвечу, помогу с кодом и разберу PDF, DOCX, XLSX, TXT, CSV, JSON и файлы с кодом. Просто отправь документ в чат.\n\n⭐ Подписки дают больше дневных лимитов.\n🎁 Можно отправить Telegram-подарок с фирменной подписью РИН.`;
       await sendBot(welcome, mainKeyboard);
       return res.sendStatus(200);
     }
     if (message && ["/help","/menu"].includes(command)) {
-      await sendBot("🤖 Просто напиши РИН, что нужно. Она отвечает на вопросы и помогает с кодом и файлами.\n\n⭐ /premium — тарифы и дневные лимиты.\n🎁 /gift — отправить Telegram-подарок.\n🆘 /support — поддержка.", mainKeyboard);
+      await sendBot("🤖 Просто напиши РИН, что нужно. Он отвечает на вопросы, помогает с кодом и читает PDF, DOCX, XLSX, TXT, MD, CSV, JSON, исходники и конфиги. Отправь документ как файл — РИН разберёт его; можешь добавить вопрос к файлу в подписи.\n\n⭐ /premium — тарифы и дневные лимиты.\n🎁 /gift — отправить Telegram-подарок.\n🆘 /support — поддержка.", mainKeyboard);
       return res.sendStatus(200);
     }
     if (message && command === "/ai") {
