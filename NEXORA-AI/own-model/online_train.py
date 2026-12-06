@@ -102,8 +102,12 @@ def run_cycle(args, last_digest: str | None) -> str | None:
             print(f"[trainer] rejected candidate: test loss {candidate_loss:.4f} > baseline {baseline_loss:.4f}", flush=True)
             candidate.unlink(missing_ok=True)
             return current_digest
-    elif not args.allow_initial:
-        print("[trainer] no active checkpoint; refusing first promotion without --allow-initial", flush=True)
+    elif not args.allow_initial and candidate_loss > args.max_initial_test_loss:
+        print(
+            f"[trainer] refusing initial checkpoint: test loss {candidate_loss:.4f} "
+            f"exceeds safety ceiling {args.max_initial_test_loss:.4f}",
+            flush=True,
+        )
         candidate.unlink(missing_ok=True)
         return current_digest
 
@@ -132,6 +136,8 @@ def main():
     parser.add_argument("--threads", type=int, default=1)
     parser.add_argument("--max-windows", type=int, default=200)
     parser.add_argument("--max-loss-regression", type=float, default=0.0)
+    parser.add_argument("--max-initial-test-loss", type=float, default=3.5,
+                        help="Initial checkpoint is promoted automatically only below this held-out test loss")
     parser.add_argument("--device", choices=["auto", "cpu", "cuda", "mps"], default="auto")
     parser.add_argument("--once", action="store_true")
     parser.add_argument("--allow-initial", action="store_true",
