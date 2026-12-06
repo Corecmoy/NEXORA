@@ -95,7 +95,7 @@ def make_handler(checkpoint_path, device, api_key):
                 prompt = "\n".join(turns) + "\nРИН:"
                 if not prompt:
                     return self._send(400, {"error": "messages_required"})
-                max_tokens = max(1, min(int(request.get("max_tokens", 96)), 256))
+                max_tokens = max(1, min(int(request.get("max_tokens", 96)), 2048))
                 temperature = max(0.0, min(float(request.get("temperature", 0.8)), 2.0))
                 model, tokenizer = current_model()
                 input_ids = torch.tensor([tokenizer.encode(prompt, add_eos=False)], dtype=torch.long, device=device)
