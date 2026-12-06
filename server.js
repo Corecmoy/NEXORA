@@ -1144,6 +1144,51 @@ app.post("/api/telegram-webhook", async (req, res) => {
       await sendBot("✦ N E X O R A  /  М Е Н Ю ✦\n━━━━━━━━━━━━━━━━━━\n💬 ЧАТ С РИН\nЗадавай вопросы, проси объяснить тему, написать код или помочь с проектом.\n\n📂 РАБОТА С ФАЙЛАМИ\nОтправь PDF, DOCX, XLSX, TXT, MD, CSV, JSON, исходник или конфиг — РИН прочитает и разберёт содержимое.\n\n🎭 РЕЖИМЫ ОБЩЕНИЯ\n/mode — TikTok, Друг, Подколы, Эксперт, Ролевая история и обычный режим.\nФото: отправь изображение с подписью или без неё — РИН попробует его разобрать.\n\n🧩 ДОПОЛНИТЕЛЬНО\nMinecraft: обработка ZIP, MCADDON, MCPACK и Java-текстур.\n\n━━━━━━━━━━━━━━━━━━\n⭐ /premium — тарифы и лимиты\n🎁 /gift — каталог подарков\n🆘 /support — связь с поддержкой\n/start — главное меню", mainKeyboard);
       return res.sendStatus(200);
     }
+    if (message && command === "/memory") {
+      const userId=String(message.from.id);
+      const setting=await pool.query("SELECT enabled FROM rin_memory_settings WHERE telegram_user_id=$1",[userId]);
+      const count=await pool.query("SELECT COUNT(*)::int AS count FROM rin_long_term_memories WHERE telegram_user_id=$1",[userId]);
+      const enabled=Boolean(setting.rows[0]?.enabled);
+      await sendDirect(chatId,
+        "🧠 ПАМЯТЬ РИНА\\n\\nСтатус: "+(enabled?"включена":"выключена")+"\\nСохранено записей: "+Number(count.rows[0]?.count||0)+"\\n\\nПамять включается только с твоего разрешения. РИН не сохраняет переписку целиком — только то, что ты явно попросишь запомнить командой /remember.\\n\\nМожно отключить использование памяти или удалить все записи.",
+        {inline_keyboard:[
+          [{text:enabled?"🟢 Память включена":"Включить память",callback_data:"rinmem_enable"}],
+          [{text:"📚 Показать сохранённое",callback_data:"rinmem_show"}],
+          [{text:"⏸ Отключить память",callback_data:"rinmem_disable"}],
+          [{text:"🗑 Удалить всю память",callback_data:"rinmem_clear_prompt"}]
+        ]});
+      return res.sendStatus(200);
+    }
+    if (message && command === "/remember") {
+      const userId=String(message.from.id);
+      const setting=await pool.query("SELECT enabled FROM rin_memory_settings WHERE telegram_user_id=$1",[userId]);
+      if(!setting.rows[0]?.enabled) {
+        await sendBot("Сначала включи память командой /memory и дай согласие. По умолчанию память выключена.");
+        return res.sendStatus(200);
+      }
+      const candidate=rawText.slice(command.length).trim();
+      const checked=validateMemoryText(candidate);
+      if(!checked.ok) { await sendBot("⚠️ "+checked.reason); return res.sendStatus(200); }
+      const count=await pool.query("SELECT COUNT(*)::int AS count FROM rin_long_term_memories WHERE telegram_user_id=$1",[userId]);
+      if(Number(count.rows[0]?.count||0)>=40) {
+        await sendBot("Память заполнена (максимум 40 записей). Удали ненужные через /memory, затем добавь новую.");
+        return res.sendStatus(200);
+      }
+      const saved=await pool.query(
+        "INSERT INTO rin_long_term_memories(telegram_user_id,memory_text) VALUES($1,$2) RETURNING id",
+        [userId,checked.text]
+      );
+      await sendBot("🧠 Запомнил запись №"+saved.rows[0].id+": "+checked.text+"\\n\\nПосмотреть всё: /memory");
+      return res.sendStatus(200);
+    }
+    if (message && command === "/forget") {
+      const userId=String(message.from.id);
+      const id=validId(args[0]);
+      if(!id) { await sendBot("Укажи номер записи: /forget 12. Все записи можно удалить через /memory."); return res.sendStatus(200); }
+      const removed=await pool.query("DELETE FROM rin_long_term_memories WHERE telegram_user_id=$1 AND id=$2 RETURNING id",[userId,id]);
+      await sendBot(removed.rowCount?"🗑 Запись №"+id+" удалена.":"Не нашёл такую запись в твоей памяти.");
+      return res.sendStatus(200);
+    }
     if (message && ["/image","/img"].includes(command)) {
       const prompt=args.join(" ").trim();
       if(prompt.length<4) {
@@ -1541,6 +1586,29 @@ app.post("/api/telegram-webhook", async (req, res) => {
       const q=update.callback_query;
       // Acknowledge callback immediately so Telegram does not keep the button spinner running.
       await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/answerCallbackQuery",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({callback_query_id:q.id}),signal:AbortSignal.timeout(8000)}).catch(()=>{});
+      if (q.data.startsWith("rinmem_")) {
+        const userId=String(q.from.id), target=q.message.chat.id;
+        if(q.data==="rinmem_enable") {
+          await pool.query("INSERT INTO rin_memory_settings(telegram_user_id,enabled,consented_at) VALUES($1,TRUE,NOW()) ON CONFLICT(telegram_user_id) DO UPDATE SET enabled=TRUE,consented_at=NOW(),updated_at=NOW()",[userId]);
+          await sendDirect(target,"✅ Долговременная память включена. Я буду использовать только записи, которые ты сам попросишь сохранить через /remember. История переписки целиком не записывается.");
+        } else if(q.data==="rinmem_disable") {
+          await pool.query("UPDATE rin_memory_settings SET enabled=FALSE,updated_at=NOW() WHERE telegram_user_id=$1",[userId]);
+          await sendDirect(target,"⏸ Память отключена. Сохранённые записи останутся на месте, но РИН перестанет использовать их. Чтобы удалить их, выбери «Удалить всю память».");
+        } else if(q.data==="rinmem_show") {
+          const setting=await pool.query("SELECT enabled FROM rin_memory_settings WHERE telegram_user_id=$1",[userId]);
+          const rows=await pool.query("SELECT id,memory_text FROM rin_long_term_memories WHERE telegram_user_id=$1 ORDER BY updated_at DESC,id DESC LIMIT 40",[userId]);
+          const body=rows.rows.length?rows.rows.map(x=>"№"+x.id+" — "+x.memory_text).join("\\n"):"Пока ничего не сохранено.";
+          await sendDirect(target,"📚 ТВОЯ ПАМЯТЬ ("+(setting.rows[0]?.enabled?"включена":"отключена")+")\\n\\n"+body+"\\n\\nУдалить отдельную запись: /forget НОМЕР");
+        } else if(q.data==="rinmem_clear_prompt") {
+          await sendDirect(target,"Удалить все сохранённые записи памяти? Это действие нельзя отменить.",{inline_keyboard:[[{text:"Да, удалить всё",callback_data:"rinmem_clear_yes"},{text:"Отмена",callback_data:"rinmem_clear_no"}]]});
+        } else if(q.data==="rinmem_clear_yes") {
+          const removed=await pool.query("DELETE FROM rin_long_term_memories WHERE telegram_user_id=$1",[userId]);
+          await sendDirect(target,"🗑 Удалено записей: "+removed.rowCount+". Настройка согласия не изменена.");
+        } else if(q.data==="rinmem_clear_no") {
+          await sendDirect(target,"Удаление отменено. Записи остались.");
+        }
+        return res.sendStatus(200);
+      }
       if (q.data === "mode_nexus") {
         await sendBot("🤖 РИН готов. Напиши задачу обычным сообщением. Режим общения можно выбрать через /mode.", mainKeyboard, q.message.chat.id);
       }
