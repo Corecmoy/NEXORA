@@ -825,7 +825,7 @@ async function generateRinImage(prompt) {
     signal:AbortSignal.timeout(90000)
   });
   const data=await response.json().catch(()=>({}));
-  if(!response.ok) throw new Error(String(data?.error?.message||"Собственный генератор NEXORA вернул HTTP "+response.status).slice(0,350));
+  if(!response.ok) throw new Error(String(data?.error?.message||data?.message||(typeof data?.error==="string"?data.error:"")||"Собственный генератор NEXORA вернул HTTP "+response.status).slice(0,350));
   const encoded=data?.data?.[0]?.b64_json;
   if(typeof encoded!=="string"||!encoded) throw new Error("Собственная модель NEXORA не вернула изображение.");
   return Buffer.from(encoded,"base64");
