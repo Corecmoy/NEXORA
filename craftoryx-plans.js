@@ -50,6 +50,14 @@ export function consumePlanUsage(userId, kind, planOverride) {
   return { ok: true, used: entry[kind], limit: limits[kind], plan };
 }
 
+export function refundPlanUsage(userId, kind) {
+  if (!["chat","code","addon"].includes(kind)) return false;
+  const entry=currentUsage(userId);
+  if (entry[kind] <= 0) return false;
+  entry[kind]-=1;
+  return true;
+}
+
 export function planSummary(plan) {
   const limits = TIERS[plan] || TIERS.FREE;
   return `⭐ NEXORA — ЛИМИТЫ РИН
