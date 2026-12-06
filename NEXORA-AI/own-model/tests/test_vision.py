@@ -25,6 +25,9 @@ class FirstPartyVisionTests(unittest.TestCase):
         self.assertEqual(condition[3], 6)
         self.assertEqual(condition[5], 3)
 
+    def test_prompt_parser_rejects_unsupported_objects(self):
+        with self.assertRaisesRegex(ValueError, "supports only circles, squares, and triangles"):
+            parse_prompt("нарисуй собаку")
     def test_generator_outputs_rgb_image(self):
         generator = ConditionedShapeGenerator()
         image = generate_image(generator, "синий круг слева", device="cpu", output_size=96)
