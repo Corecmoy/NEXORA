@@ -63,7 +63,7 @@ function solveMath(prompt) {
     .replace(/,/g, ".")
     .replace(/[×х]/g, "*")
     .replace(/[÷]/g, "/")
-    .replace(/\b(сколько будет|посчитай|вычисли|реши|чему равно|найди значение)\b/g, "")
+    .replace(/^(?:сколько будет|посчитай|вычисли|реши|чему равно|найди значение)\s*/i, "")
     .replace(/[?=]/g, "")
     .trim();
   const percent = text.match(/^(-?\d+(?:\.\d+)?)\s*%\s*(?:от|of)\s*(-?\d+(?:\.\d+)?)$/);
@@ -71,8 +71,8 @@ function solveMath(prompt) {
     const a = Number(percent[1]), b = Number(percent[2]), result = a / 100 * b;
     return { answer: `${fmt(a)}% от ${fmt(b)} = ${fmt(result)}`, steps: [`Переводим процент в дробь: ${fmt(a)} / 100 = ${fmt(a / 100)}`, `Умножаем на число: ${fmt(a / 100)} × ${fmt(b)} = ${fmt(result)}`] };
   }
-  const compact = text.replace(/\\s+/g, "");
-  if (!/[0-9][+*/^%()-]|[+*/^%()-][0-9]/.test(compact) && !/^\\d+(?:\\.\\d+)?$/.test(compact)) return null;
+  const compact = text.replace(/\s+/g, "");
+  if (!/[0-9][+*/^%()-]|[+*/^%()-][0-9]/.test(compact) && !/^\d+(?:\.\d+)?$/.test(compact)) return null;
   const value = evaluateExpression(text);
   if (value === null) return null;
   // Explain the order of operations without pretending to expose hidden thoughts.
