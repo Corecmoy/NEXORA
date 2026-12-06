@@ -9,7 +9,10 @@ const EXTENSIONS = {
   javascript: "js", js: "js", typescript: "ts", ts: "ts", python: "py", py: "py",
   json: "json", html: "html", css: "css", java: "java", csharp: "cs", "c#": "cs",
   cpp: "cpp", c: "c", bash: "sh", shell: "sh", yaml: "yml", yml: "yml",
-  markdown: "md", md: "md", lua: "lua", mcfunction: "mcfunction", text: "txt", txt: "txt"
+  markdown: "md", md: "md", lua: "lua", mcfunction: "mcfunction", text: "txt", txt: "txt",
+  xml: "xml", svg: "svg", csv: "csv", sql: "sql", toml: "toml", ini: "ini",
+  powershell: "ps1", ps1: "ps1", dockerfile: "dockerfile", graphql: "graphql",
+  diff: "diff", rst: "rst", properties: "properties", log: "log"
 };
 const safeName = value => String(value || "nexus-code").toLowerCase()
   .replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "nexus-code";
@@ -23,8 +26,10 @@ export async function generateNexusReply(chatId, prompt, mode = "chat") {
   if (clean.length < 2) throw new Error("Напиши, что нужно сделать.");
   const history = sessions.get(String(chatId)) || [];
   const task = mode === "code"
-    ? "Режим CODE: пользователь явно просит написать/исправить код. Верни полный рабочий исходник в поле code, без markdown fences. Укажи язык, имя файла и краткое объяснение. Если данных мало, выбери разумные defaults и отметь предположения."
-    : "Режим CHAT: ответь на вопрос. Если пользователь просит код или скрипт, переключись на code и верни полный исходник. Иначе дай понятный ответ. Не утверждай, что запускал или тестировал код.";
+    ? "Режим CODE: создай полный исходный код проекта/скрипта. Верни исходник в поле code без markdown fences, укажи язык, имя файла и объяснение. Если данных мало, выбери разумные defaults и отметь предположения."
+    : mode === "file"
+      ? "РЕЖИМ СОЗДАНИЯ ФАЙЛА: создай полное текстовое содержимое файла по запросу пользователя. Поддерживаются исходники, JSON, HTML, CSS, Markdown, CSV, XML, SQL, конфиги и другие текстовые форматы. В language укажи формат, filename — имя без расширения, code — всё содержимое файла без markdown fences. Не заменяй файл инструкциями или фрагментом."
+      : "Режим CHAT: ответь на вопрос. Если пользователь просит код или готовый файл, переключись на code и верни полный исходник. Иначе дай понятный ответ. Не утверждай, что запускал или тестировал код.";
   const response = await fetch(base + "/chat/completions", {
     method: "POST",
     headers: { "content-type": "application/json", authorization: "Bearer " + apiKey },
@@ -50,9 +55,9 @@ export async function generateNexusReply(chatId, prompt, mode = "chat") {
   let result;
   try { result = JSON.parse(raw); } catch { throw new Error("NEXUS вернул некорректный ответ. Попробуй ещё раз."); }
   const answer = String(result.text || "Не получилось сформировать ответ.").slice(0, 12000);
-  const isCode = mode === "code" || result.mode === "code";
-  const code = String(result.code || "");
-  const language = String(result.language || "text").toLowerCase();
+  const isCode = mode === "code" || mode === "file" || result.mode === "code" || result.mode === "file";
+  const code = String(result.code || result.content || "");
+  const language = String(result.language || result.format || "text").toLowerCase();
   if (isCode && code) {
     if (code.length > 45000) throw new Error("Код слишком большой для одного файла. Попроси разделить проект на части.");
     const ext = EXTENSIONS[language] || "txt";
