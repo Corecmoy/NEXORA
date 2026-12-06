@@ -23,6 +23,22 @@ class OASSTImporterTests(unittest.TestCase):
         self.assertFalse(import_oasst1.positive({"lang": "ru", "review_result": False, "deleted": False}))
         self.assertFalse(import_oasst1.positive({"lang": "ru", "review_result": True, "deleted": True}))
 
+    def test_cc0_supplement_requires_russian_pair_and_cc0_license(self):
+        row = {
+            "lang": "ru",
+            "license": "CC0-1.0",
+            "messages": [
+                {"role": "user", "content": "Объясни, что такое цикл."},
+                {"role": "assistant", "content": "Цикл повторяет набор действий."},
+            ],
+        }
+        curated = import_oasst1.curate_cc0_row(row, "train")
+        self.assertIsNotNone(curated)
+        self.assertEqual(curated["source_license"], "CC0-1.0")
+        self.assertEqual(curated["split"], "train")
+        row["license"] = "CC-BY-NC-SA-4.0"
+        self.assertIsNone(import_oasst1.curate_cc0_row(row, "train"))
+
     def test_conversation_split_is_deterministic(self):
         self.assertEqual(import_oasst1.split_for("tree-123"), import_oasst1.split_for("tree-123"))
         self.assertIn(import_oasst1.split_for("tree-123"), {"train", "validation", "test"})
