@@ -10,7 +10,7 @@ This blueprint adds a **separate private Python service**. It does not replace t
 - A pinned OpenAssistant OASST1 Russian dialogue subset (Apache-2.0) plus a capped, explicitly synthetic Russian instruction supplement (CC0-1.0), both curated during image build; an optional read-only exporter can add NEXORA-approved examples.
 - A low-priority trainer process that periodically trains candidates while the inference server stays online.
 - A health endpoint at `/health` and an OpenAI-compatible endpoint at `/v1/chat/completions`.
-- A tiny bootstrap checkpoint generated from the repository's smoke-test corpus during image build. This lets the service start, but **is not a useful trained assistant**.
+- A tiny initial checkpoint trained from the curated public corpus during image build and evaluated on the held-out test split. It lets the service start with corpus-trained weights, but **is not a capable assistant**.
 
 Render private services and persistent disks are paid resources. The blueprint uses the 1 CPU / 2 GB RAM plan (currently listed at $25/month) plus a 10 GB disk (currently $0.25/GB/month, about $2.50/month): roughly $27.50/month before taxes or usage changes. Check current pricing in Render before applying; do not apply it if you do not want a paid service/disk. No paid resource is created by committing this file.
 
