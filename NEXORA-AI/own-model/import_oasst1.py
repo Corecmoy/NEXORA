@@ -77,7 +77,7 @@ def curate_cc0_row(row: dict, split: str) -> dict | None:
     if not prompt or not answer or len(prompt) < 8 or len(answer) < 20:
         return None
     return {
-        "text": f"Пользователь: {prompt}\\nРИН: {answer}",
+        "text": f"Пользователь: {prompt}\nРИН: {answer}",
         "review_status": "approved",
         "license_reviewed": True,
         "privacy_reviewed": True,
@@ -196,12 +196,16 @@ def main() -> int:
         atomic_jsonl(output / f"{split}.jsonl", rows)
 
     attribution = (
-        "Dataset: OpenAssistant/oasst1\n"
-        "Revision: " + REVISION + "\n"
-        "License: Apache License 2.0\n"
-        "Source: " + DATASET_URL + "\n"
-        "Curated by NEXORA importer: Russian language only; positive review; non-deleted; "
-        "user-to-assistant direct reply pairs; contact data redacted; conversation-tree split.\n"
+        "Dataset: OpenAssistant/oasst1\\n"
+        "Revision: " + REVISION + "\\n"
+        "License: Apache License 2.0\\n"
+        "Source: " + DATASET_URL + "\\n"
+        "Curated: Russian, positive-reviewed, non-deleted user-to-assistant pairs; contact data redacted; conversation-tree split.\\n\\n"
+        "Supplement: SonexaAI/ru_eng-humanity-dataset\\n"
+        "Revision: " + CC0_REVISION + "\\n"
+        "License: CC0-1.0\\n"
+        "Source: " + CC0_DATASET_URL + "\\n"
+        "Curated: Russian-only prompt/response rows; up to 5,000 training rows; synthetic template-generated supplement.\\n"
     )
     (output / "ATTRIBUTION.txt").write_text(attribution, encoding="utf-8")
     print(json.dumps({"total": {k: len(v) for k, v in splits.items()}, "cc0_supplement": {k: len(v) for k, v in cc0_rows.items()}}, ensure_ascii=False))
