@@ -18,6 +18,27 @@ The starter corpus is only a smoke test. A useful language model requires a much
 6. Compare checkpoints on fixed Russian, multilingual, instruction-following, reasoning, and safety evaluations.
 7. Do not integrate a checkpoint into the Telegram bot until it passes the quality and safety gates.
 
+## PostgreSQL dataset pipeline
+
+The live Neon database uses the PostgreSQL schema in `database/migrations/003_postgres_knowledge.sql`. Add training records to `nexora_training_examples` only with source provenance and the required review fields. The exporter reads only `nexora_approved_training_examples`; it never reads `rin_chat_memory`.
+
+After reviewed records have been approved and assigned to `train`, `validation`, or `test`, export them locally:
+
+```sh
+npm run data:export
+```
+
+This writes three JSONL files under `NEXORA-AI/data/exported-training/`. The directory is local generated data and must not be committed. Train with the train and validation files kept separate:
+
+```sh
+python NEXORA-AI/own-model/train.py \
+  --data NEXORA-AI/data/exported-training/train.jsonl \
+  --validation-data NEXORA-AI/data/exported-training/validation.jsonl \
+  --out checkpoints/nexora-core.pt
+```
+
+Keep the test split untouched for final evaluation. An empty export is expected until actual licensed and reviewed examples are added; do not fill it with private chat logs or unverified scraped text.
+
 ## Compute reality
 
 CPU training is supported for tiny experiments and code validation. It is not a practical way to train a strong general-purpose assistant. A cloud notebook with a GPU can run experiments, but a free session may be temporary and can disconnect; persistent training needs durable checkpoint storage. The existing Render free web service is not a model-training or GPU host.
