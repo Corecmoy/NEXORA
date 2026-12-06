@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getNexoraRuntimeInfo, formatNexoraRuntimeInfo, NEXORA_LANGUAGE_PROTOCOL } from "../runtime.js";
+import { getNexoraRuntimeInfo, formatNexoraRuntimeInfo, NEXORA_LANGUAGE_PROTOCOL } from "../../runtime.js";
 
 test("reports the configured local model without credentials", () => {
   const info = getNexoraRuntimeInfo({ NEXORA_LOCAL_AI_URL: "http://localhost:8000/v1", NEXORA_LOCAL_AI_MODEL: "nexora-test", BOT_TOKEN: "never-show" });
