@@ -844,7 +844,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
       return "normal";
     };
     const rinPlayerContext = (from) => ({
-      player_name: String(from?.first_name || "").replace(/[\\r\\n\\t]/g," ").trim().slice(0,64),
+      player_name: String(from?.first_name || "").replace(/[\r\n\t]/g," ").trim().slice(0,64),
       player_username: String(from?.username || "").replace(/[^a-zA-Z0-9_]/g,"").slice(0,32)
     });
     const deleteBotMessage = async (targetChat, messageId) => {
@@ -1115,7 +1115,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
         const quota=consumePlanUsage(message.from?.id,"chat",activePlanRows.rows[0]?.plan_key||getPlan(message.from?.id));
         if(!quota.ok){await sendBot(quota.message);return res.sendStatus(200);}
         try {
-          const result=await generateNexusReply(String(chatId)+":"+String(message.from?.id),prompt,"chat",rinPlayerContext(message.from));
+          const result=await generateNexusReply(String(chatId)+":"+String(message.from?.id),prompt,"chat",{...rinPlayerContext(message.from),social_mode:await resolveRinMode(message.from.id)});
           await sendBot("🤖 РИН\n\n"+result.text);
           if (!result.buffer) await sendMoodSticker(result.stickerEmoji);
           if(result.buffer){const form=new FormData();form.append("chat_id",String(chatId));form.append("document",new Blob([result.buffer],{type:"application/octet-stream"}),result.filename||"nexora-file.txt");await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendDocument",{method:"POST",body:form,signal:AbortSignal.timeout(30000)});}
