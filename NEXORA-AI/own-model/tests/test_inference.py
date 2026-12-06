@@ -210,7 +210,7 @@ class VisionApiTests(unittest.TestCase):
         with self.post("/v1/images/generations", {"prompt": "синий круг на жёлтом фоне"}) as response:
             payload = json.loads(response.read())
         image_bytes = __import__("base64").b64decode(payload["data"][0]["b64_json"])
-        self.assertTrue(image_bytes.startswith(b"\\x89PNG\\r\\n\\x1a\\n"))
+        self.assertTrue(image_bytes.startswith(b"\x89PNG\r\n\x1a\n"))
         self.assertEqual(payload["model"], "nexora-vision-lite")
 
     def test_first_party_vision_chat_endpoint(self):
