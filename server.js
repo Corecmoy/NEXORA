@@ -811,10 +811,24 @@ app.post("/api/checkout",requireUser,rateLimit({max:8}),async(req,res)=>{
  finally{client.release();}
 });
 
-async function generateRinImage(_prompt) {
-  // No Stable Diffusion, hosted image APIs, or third-party model weights are used.
-  // This route stays disabled until the first-party NEXORA image generator is trained and deployed.
-  throw new Error("Собственная модель генерации изображений NEXORA ещё обучается. Сторонние генераторы отключены.");
+async function generateRinImage(prompt) {
+  const localUrl=String(process.env.NEXORA_LOCAL_IMAGE_URL || "").replace(/\\/+$/,"");
+  if(!localUrl) throw new Error("Собственная модель генерации изображений NEXORA не подключена.");
+  const endpoint=/\\/v1$/i.test(localUrl) ? localUrl+"/images/generations" : localUrl+"/v1/images/generations";
+  const response=await fetch(endpoint,{
+    method:"POST",
+    headers:{
+      "content-type":"application/json",
+      ...(process.env.NEXORA_LOCAL_IMAGE_KEY ? {authorization:"Bearer "+process.env.NEXORA_LOCAL_IMAGE_KEY} : {})
+    },
+    body:JSON.stringify({model:"nexora-vision-lite",prompt:String(prompt||"").slice(0,1200),size:"512x512",n:1}),
+    signal:AbortSignal.timeout(90000)
+  });
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok) throw new Error(String(data?.error?.message||"Собственный генератор NEXORA вернул HTTP "+response.status).slice(0,350));
+  const encoded=data?.data?.[0]?.b64_json;
+  if(typeof encoded!=="string"||!encoded) throw new Error("Собственная модель NEXORA не вернула изображение.");
+  return Buffer.from(encoded,"base64");
 }
 
 app.post("/api/telegram-webhook", async (req, res) => {
