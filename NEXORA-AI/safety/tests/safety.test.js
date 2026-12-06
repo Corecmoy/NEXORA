@@ -33,6 +33,8 @@ test("self-hosted model server auth is wired into the production request", async
   assert.match(source, /authorization: "Bearer " \+ provider\.apiKey/);
   assert.match(source, /собственный сервер языковой модели NEXORA ещё не подключён/);
   assert.doesNotMatch(source, /базовый автономный режим|автономный режим NEXORA/i);
+  assert.match(source, /function getChatCompletionsUrl/);
+  assert.match(source, /max_tokens:/);
 });
 
 test("production runtime contains no third-party AI provider integrations", async () => {
