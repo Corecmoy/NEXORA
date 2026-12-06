@@ -154,6 +154,14 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
     role: message.role,
     content: String(message.content || "").slice(0, 1800)
   }));
+  // Run exact local arithmetic and curated definitions before probabilistic generation.
+  if (!isVisionRequest && mode === "chat") {
+    const deterministic = reasonLocally(clean, history);
+    if (deterministic) {
+      sessions.set(String(chatId), [...history, { role: "user", content: clean }, { role: "assistant", content: deterministic }].slice(-12));
+      return { mode: "chat", text: withRinModelLabel(deterministic), stickerEmoji: "" };
+    }
+  }
   // Режимы меняют только формат и глубину ответа. Личность РИНА всегда задаётся NEXUS_PROFILE.
   const workModes = {
     normal: "Режим работы: обычный. Отвечай естественно и по существу.",
