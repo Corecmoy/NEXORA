@@ -11,7 +11,7 @@ This blueprint adds a **separate private Python service**. It does not replace t
 - A health endpoint at `/health` and an OpenAI-compatible endpoint at `/v1/chat/completions`.
 - A tiny bootstrap checkpoint generated from the repository's smoke-test corpus during image build. This lets the service start, but **is not a useful trained assistant**.
 
-Render persistent disks and Starter private services are paid resources. Review the current price in Render before applying the blueprint; do not apply it if you do not want a paid service/disk. No paid resource is created by committing this file.
+Render private services and persistent disks are paid resources. The blueprint uses the 1 CPU / 2 GB RAM plan (currently listed at $25/month) plus a 10 GB disk (currently $0.25/GB/month, about $2.50/month): roughly $27.50/month before taxes or usage changes. Check current pricing in Render before applying; do not apply it if you do not want a paid service/disk. No paid resource is created by committing this file.
 
 ## Deploy
 
