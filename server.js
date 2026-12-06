@@ -957,20 +957,12 @@ ensureDb().then(async () => {
     if (!response.ok || !result.ok) throw new Error("Telegram webhook setup failed: " + (result.description || response.status));
     console.log("Telegram webhook configured");
     const commands = [
-      {command:"start",description:"Открыть главное меню NEXORA"},
-      {command:"world",description:"Открыть игровой мир"},
-      {command:"profile",description:"Профиль и баланс"},
-      {command:"daily",description:"Забрать награду дня"},
-      {command:"shop",description:"Магазин за Telegram Stars"},
-      {command:"collection",description:"Моя коллекция скинов"},
-      {command:"top",description:"Рейтинг игроков"},
-      {command:"events",description:"Активные события"},
-      {command:"promo",description:"Активировать промокод"},
-      {command:"orders",description:"История покупок"},
-      {command:"help",description:"Все команды и помощь"},
-      {command:"support",description:"Поддержка проекта"},
-      {command:"paysupport",description:"Помощь с оплатой"},
-      {command:"terms",description:"Правила и документы"}
+      {command:"start",description:"Открыть NEXORA Pack Lab"},
+      {command:"convert",description:"Конвертировать ZIP/JAR в Bedrock pack"},
+      {command:"formats",description:"Поддерживаемые форматы"},
+      {command:"premium",description:"Планы и функции Pack Lab"},
+      {command:"help",description:"Помощь"},
+      {command:"support",description:"Поддержка"}
     ];
     const commandResult = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/setMyCommands`, {
       method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify({commands}),
@@ -980,7 +972,7 @@ ensureDb().then(async () => {
     if (!commandResult.ok || !commandJson.ok) console.error("[NEXORA] setMyCommands failed:", commandJson.description || commandResult.status);
     const menuResult = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/setChatMenuButton`, {
       method:"POST", headers:{"content-type":"application/json"},
-      body:JSON.stringify({menu_button:{type:"web_app",text:"Играть",web_app:{url:"https://nexora-v06c.onrender.com/"}}}),
+      body:JSON.stringify({menu_button:{type:"commands"}}),
       signal:AbortSignal.timeout(10000)
     });
     const menuJson = await menuResult.json();
