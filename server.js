@@ -798,7 +798,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
       const form = new FormData();
       form.append("chat_id", String(targetChat));
       form.append("photo", new Blob([photo], {type:"image/png"}), "rin-" + card.key + ".png");
-      form.append("caption", card.title + "\\n" + card.subtitle + "\\n\\n" + card.description);
+      form.append("caption", card.title + "\n" + card.subtitle + "\n\n" + card.description);
       form.append("reply_markup", JSON.stringify({inline_keyboard:[[{text:"Выбрать режим",callback_data:"rin_mode_"+card.key}]]}));
       const response = await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendPhoto",{method:"POST",body:form,signal:AbortSignal.timeout(20000)});
       const result = await response.json();
@@ -846,9 +846,9 @@ app.post("/api/telegram-webhook", async (req, res) => {
       const names={normal:"Обычный",concise:"Краткие ответы",detailed:"Подробные объяснения",steps:"Пошаговая помощь",developer:"Разработчик",project:"Проектный режим"};
       const access=await pool.query("SELECT plan_key FROM rin_personality_access WHERE telegram_user_id=$1 AND expires_at>NOW()",[String(id)]);
       const tier=access.rows[0]?.plan_key||"";
-      await sendDirect(chat,"⚙️ РЕЖИМЫ РАБОТЫ РИНА\\nЛичность РИНА постоянна и не меняется. Здесь выбирается только формат помощи.\\nСейчас: "+(names[x.work_mode]||names.normal)+"\\n\\nВыбери карточку режима ниже. У каждого режима — свой образ РИНА.\\nБесплатно: обычный, краткий, подробный.\\nRIN PLUS — 99 ⭐ / 30 дней: пошаговая помощь и режим разработчика.\\nRIN ULTRA — 249 ⭐ / 30 дней: все режимы и проектный режим.\\nТекущий доступ: "+(tier||"бесплатный"));
+      await sendDirect(chat,"⚙️ РЕЖИМЫ РАБОТЫ РИНА\nЛичность РИНА постоянна и не меняется. Здесь выбирается только формат помощи.\nСейчас: "+(names[x.work_mode]||names.normal)+"\n\nВыбери карточку режима ниже. У каждого режима — свой образ РИНА.\nБесплатно: обычный, краткий, подробный.\nRIN PLUS — 99 ⭐ / 30 дней: пошаговая помощь и режим разработчика.\nRIN ULTRA — 249 ⭐ / 30 дней: все режимы и проектный режим.\nТекущий доступ: "+(tier||"бесплатный"));
       for (const card of rinModeCards) await sendRinModeCard(chat,card);
-      await sendDirect(chat,"⭐ ДОПОЛНИТЕЛЬНЫЙ ДОСТУП\\nRIN PLUS — 99 ⭐ / 30 дней\\nRIN ULTRA — 249 ⭐ / 30 дней",{inline_keyboard:[[{text:"RIN PLUS · 99 ⭐",callback_data:"rin_buy_PLUS"}],[{text:"RIN ULTRA · 249 ⭐",callback_data:"rin_buy_ULTRA"}]]});
+      await sendDirect(chat,"⭐ ДОПОЛНИТЕЛЬНЫЙ ДОСТУП\nRIN PLUS — 99 ⭐ / 30 дней\nRIN ULTRA — 249 ⭐ / 30 дней",{inline_keyboard:[[{text:"RIN PLUS · 99 ⭐",callback_data:"rin_buy_PLUS"}],[{text:"RIN ULTRA · 249 ⭐",callback_data:"rin_buy_ULTRA"}]]});
     };
     const isBotAdmin = async (userId) => {
       if (OWNER_ID && String(userId) === OWNER_ID) return true;
@@ -988,7 +988,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
       const active=rows.rows[0];
       const plan=active?.plan_key || getPlan(message.from?.id);
       const summary=planSummary(plan);
-      const status=active ? "\\n\\nПодписка оплачена до "+new Date(active.expires_at).toLocaleString("ru-RU")+". "+(active.is_cancelled?"Автопродление отключено.":"Автопродление включено.") : "";
+      const status=active ? "\n\nПодписка оплачена до "+new Date(active.expires_at).toLocaleString("ru-RU")+". "+(active.is_cancelled?"Автопродление отключено.":"Автопродление включено.") : "";
       await sendBot(summary+status,mainKeyboard);
       return res.sendStatus(200);
     }
@@ -1090,14 +1090,14 @@ app.post("/api/telegram-webhook", async (req, res) => {
             const form=new FormData();
             form.append("chat_id",String(chatId));
             form.append("document",new Blob([generated.buffer],{type:"application/zip"}),generated.fileName);
-            form.append("caption","🧠 РИН создал Bedrock Add-On.\\n"+generated.report.slice(0,850));
+            form.append("caption","🧠 РИН создал Bedrock Add-On.\n"+generated.report.slice(0,850));
             const sent=await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendDocument",{method:"POST",body:form,signal:AbortSignal.timeout(30000)});
             const data=await sent.json();
             if(!sent.ok||!data.ok) throw new Error("Telegram не смог отправить Add-On.");
           } else {
             const result = await generateNexusReply(String(chatId)+":"+String(message.from?.id), rawText, taskMode, rin);
             if (result.buffer) {
-              await sendBot("🤖 РИН\\n" + result.text + "\\n\\nФайл: " + result.filename + "\\nПроверь результат перед использованием.");
+              await sendBot("🤖 РИН\n" + result.text + "\n\nФайл: " + result.filename + "\nПроверь результат перед использованием.");
               const form = new FormData();
               form.append("chat_id", String(chatId));
               form.append("document", new Blob([result.buffer], {type:"application/octet-stream"}), result.filename);
@@ -1105,7 +1105,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
               const data = await sent.json();
               if (!sent.ok || !data.ok) throw new Error("Не удалось отправить созданный файл.");
             } else {
-              await sendBot("🤖 РИН\\n\\n" + result.text);
+              await sendBot("🤖 РИН\n\n" + result.text);
             }
           }
         } catch (error) {
@@ -1210,7 +1210,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
       if (!item.rowCount) await sendBot("Обращение не найдено. Создай его через /paysupport.");
       else {
         const c=item.rows[0];
-        await sendBot("💳 ОБРАЩЕНИЕ №"+c.id+"\\nСтатус: "+({open:"Открыто",reviewing:"На проверке",resolved:"Решено"}[c.status])+"\\n"+(c.admin_reply?"Ответ администратора: "+c.admin_reply:"Ответа пока нет."));
+        await sendBot("💳 ОБРАЩЕНИЕ №"+c.id+"\nСтатус: "+({open:"Открыто",reviewing:"На проверке",resolved:"Решено"}[c.status])+"\n"+(c.admin_reply?"Ответ администратора: "+c.admin_reply:"Ответа пока нет."));
       }
       return res.sendStatus(200);
     }
@@ -1248,19 +1248,19 @@ app.post("/api/telegram-webhook", async (req, res) => {
       if (!(await isBotAdmin(message.from.id))) { await sendBot("⛔ Команда доступна только администраторам."); return res.sendStatus(200); }
       const result=await pool.query("SELECT telegram_user_id,added_by,created_at FROM bot_admins ORDER BY created_at ASC");
       const lines=result.rows.map(a=>"• "+a.telegram_user_id+" (добавил "+a.added_by+")");
-      await sendBot("🛡 АДМИНИСТРАТОРЫ\\n\\n"+(OWNER_ID?"• Владелец: "+OWNER_ID+"\\n":"")+(lines.join("\\n")||"Дополнительных администраторов пока нет.")+(isOwner(message.from.id)?"\\n\\nДобавить: /adminadd ID\\nСнять: /adminremove ID":""));
+      await sendBot("🛡 АДМИНИСТРАТОРЫ\n\n"+(OWNER_ID?"• Владелец: "+OWNER_ID+"\n":"")+(lines.join("\n")||"Дополнительных администраторов пока нет.")+(isOwner(message.from.id)?"\n\nДобавить: /adminadd ID\nСнять: /adminremove ID":""));
       return res.sendStatus(200);
     }
     if (message && command === "/adminhelp") {
       if (!(await isBotAdmin(message.from.id))) { await sendBot("⛔ Команда доступна только администраторам."); return res.sendStatus(200); }
-      await sendBot("🛡 КОМАНДЫ АДМИНИСТРАТОРА\\n/adminpay — обращения по оплате\\n/payreply ID текст — ответить\\n/payresolve ID — закрыть\\n/admins — список администраторов\\nТолько владелец: /adminadd ID, /adminremove ID");
+      await sendBot("🛡 КОМАНДЫ АДМИНИСТРАТОРА\n/adminpay — обращения по оплате\n/payreply ID текст — ответить\n/payresolve ID — закрыть\n/admins — список администраторов\nТолько владелец: /adminadd ID, /adminremove ID");
       return res.sendStatus(200);
     }
     if (message && command === "/adminpay") {
       if (!(await isBotAdmin(message.from.id))) { await sendBot("⛔ Команда доступна только администратору."); return res.sendStatus(200); }
       const cases = await pool.query("SELECT id,telegram_user_id,username,order_reference,message,status,created_at FROM payment_support_cases WHERE status<>'resolved' ORDER BY created_at ASC LIMIT 20");
-      const lines = cases.rows.map(c=>"#"+c.id+" · "+c.status+" · user "+c.telegram_user_id+" · заказ "+(c.order_reference||"не указан")+"\\n"+c.message.slice(0,350)).join("\\n\\n");
-      await sendBot("🛠 ОБРАЩЕНИЯ ПО ОПЛАТЕ\\n\\n"+(lines||"Открытых обращений нет.")+"\\n\\nОтвет: /payreply ID текст ответа\\nЗакрыть: /payresolve ID");
+      const lines = cases.rows.map(c=>"#"+c.id+" · "+c.status+" · user "+c.telegram_user_id+" · заказ "+(c.order_reference||"не указан")+"\n"+c.message.slice(0,350)).join("\n\n");
+      await sendBot("🛠 ОБРАЩЕНИЯ ПО ОПЛАТЕ\n\n"+(lines||"Открытых обращений нет.")+"\n\nОтвет: /payreply ID текст ответа\nЗакрыть: /payresolve ID");
       return res.sendStatus(200);
     }
     if (message && command === "/payreply") {
@@ -1270,7 +1270,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
       const updated=await pool.query("UPDATE payment_support_cases SET admin_reply=$2,status='reviewing',updated_at=NOW() WHERE id=$1 RETURNING telegram_user_id",[caseId,replyText]);
       if (!updated.rowCount) await sendBot("Обращение не найдено.");
       else {
-        await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendMessage",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({chat_id:updated.rows[0].telegram_user_id,text:"💳 Ответ по обращению №"+caseId+":\\n"+replyText}),signal:AbortSignal.timeout(10000)});
+        await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendMessage",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({chat_id:updated.rows[0].telegram_user_id,text:"💳 Ответ по обращению №"+caseId+":\n"+replyText}),signal:AbortSignal.timeout(10000)});
         await sendBot("Ответ отправлен пользователю.");
       }
       return res.sendStatus(200);
@@ -1324,7 +1324,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
       if(q.data==="mc_features") await sendBot("🧩 CRAFTORYX умеет: упаковывать готовые Bedrock Behavior/Resource Packs из ZIP в .mcaddon; создавать стартовый аддон-предмет по промту; извлекать PNG-текстуры из Java ZIP/JAR в .mcpack. Полная автоматическая конвертация Java-кода, AI-мобов и сложных скриптов не поддерживается.",mainKeyboard,q.message.chat.id);
       if(q.data==="mc_premium") {
         const lines=["⭐ NEXORA — ПЛАТНЫЕ ПОДПИСКИ","","✨ CREATOR — 299 ⭐ / 30 дней · 40 диалогов / 12 файлов / 8 Add-On в сутки","⚡ PRO FORGE — 699 ⭐ / 30 дней · 120 / 40 / 25","🏢 STUDIO — 1499 ⭐ / 30 дней · 250 / 80 / 50","","Подписка автоматически продлевается раз в 30 дней. Для покупки выбери тариф:"];
-        await sendDirect(q.message.chat.id,lines.join("\\n"),{inline_keyboard:[[{text:"CREATOR · 299 ⭐",callback_data:"buy_plan_CREATOR"}],[{text:"PRO FORGE · 699 ⭐",callback_data:"buy_plan_PRO_FORGE"}],[{text:"STUDIO · 1499 ⭐",callback_data:"buy_plan_STUDIO"}]]});
+        await sendDirect(q.message.chat.id,lines.join("\n"),{inline_keyboard:[[{text:"CREATOR · 299 ⭐",callback_data:"buy_plan_CREATOR"}],[{text:"PRO FORGE · 699 ⭐",callback_data:"buy_plan_PRO_FORGE"}],[{text:"STUDIO · 1499 ⭐",callback_data:"buy_plan_STUDIO"}]]});
       }
       if(q.data.startsWith("buy_plan_")) {
         const planKey=q.data.slice("buy_plan_".length).replace(/_/g," ");
