@@ -12,7 +12,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
     && rm -rf /var/lib/apt/lists/*
 
 COPY NEXORA-AI/own-model/requirements.txt ./requirements.txt
-RUN pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu "torch>=2.2,<3" \
+RUN pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.4.1 \
     && pip install --no-cache-dir "psycopg[binary]>=3.2,<4" "numpy>=1.26,<3" "Pillow>=10,<13"
 
 COPY NEXORA-AI/own-model/ ./
