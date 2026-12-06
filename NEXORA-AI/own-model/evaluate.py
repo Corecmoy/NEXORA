@@ -101,6 +101,7 @@ def main():
         "test_data_sha256": hashlib.sha256(test_text.encode("utf-8")).hexdigest(),
         "device": device,
         "model_config": model.config_dict(),
+        "tokenizer": {"type": tokenizer.metadata()["type"], "vocab_size": tokenizer.vocab_size},
         "metrics": metrics,
         "qualitative_samples": samples,
         "warning": "Perplexity is a language-modeling metric, not proof of conversational quality or safety.",
