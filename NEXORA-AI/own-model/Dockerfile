@@ -74,7 +74,7 @@ smoke = os.environ.get("NEXORA_BUILD_VISION_SMOKE") == "1"
 if smoke:
     subprocess.run([
         sys.executable, "train_vision.py", "--out", str(checkpoint),
-        "--samples", "256", "--classifier-epochs", "1", "--generator-epochs", "1",
+        "--samples", "1000", "--classifier-epochs", "1", "--generator-epochs", "1",
         "--batch-size", "64", "--threads", "1", "--min-classifier-accuracy", "0",
         "--max-generator-l1", "2.0", "--device", "cpu",
     ], check=True)
