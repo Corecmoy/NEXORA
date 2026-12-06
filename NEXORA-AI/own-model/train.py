@@ -27,7 +27,7 @@ def load_text(path: Path) -> str:
             continue
         text = row.get("text")
         if not text and row.get("title") and row.get("content"):
-            text = str(row["title"]) + "\\n" + str(row["content"])
+            text = str(row["title"]) + "\n" + str(row["content"])
         if not text and row.get("instruction") and row.get("ideal_output"):
             text = f"Пользователь: {row['instruction']}\nРИН: {row['ideal_output']}"
         if isinstance(text, str) and text.strip():
