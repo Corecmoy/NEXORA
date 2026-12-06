@@ -111,7 +111,7 @@ def main():
     metrics = evaluate_loss(model, token_ids, device, args.max_windows, loss_mask, valid_starts)
     samples = []
     for prompt in args.prompt:
-        formatted_prompt = f"Пользователь: {prompt}\nРИН:"
+        formatted_prompt = f"Пользователь: {prompt}\nРИН: "
         prompt_ids = torch.tensor([tokenizer.encode(formatted_prompt, add_eos=False)], dtype=torch.long, device=device)
         with torch.inference_mode():
             generated = model.generate(prompt_ids, max_new_tokens=args.max_new_tokens, temperature=0.8)
