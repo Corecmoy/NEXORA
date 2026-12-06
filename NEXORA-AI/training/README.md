@@ -42,10 +42,10 @@ The `--rights-reviewed` flag is an explicit confirmation, not a legal determinat
 Train the pretraining corpus with its manifest:
 
 ```sh
-python NEXORA-AI/own-model/train.py \\
-  --data ./prepared-corpus/train.txt \\
-  --validation-data ./prepared-corpus/validation.txt \\
-  --manifest ./prepared-corpus/manifest.json \\
+python NEXORA-AI/own-model/train.py \
+  --data ./prepared-corpus/train.txt \
+  --validation-data ./prepared-corpus/validation.txt \
+  --manifest ./prepared-corpus/manifest.json \
   --out checkpoints/nexora-core.pt
 ```
 
@@ -74,11 +74,11 @@ Keep the test split untouched for final evaluation. An empty export is expected 
 Evaluate only after training, using the untouched test split:
 
 ```sh
-python NEXORA-AI/own-model/evaluate.py \\
-  --checkpoint checkpoints/nexora-core.pt \\
-  --data ./prepared-corpus/test.txt \\
-  --manifest ./prepared-corpus/manifest.json \\
-  --out reports/nexora-core-test.json \\
+python NEXORA-AI/own-model/evaluate.py \
+  --checkpoint checkpoints/nexora-core.pt \
+  --data ./prepared-corpus/test.txt \
+  --manifest ./prepared-corpus/manifest.json \
+  --out reports/nexora-core-test.json \
   --prompt "Объясни, что такое внимание в трансформере."
 ```
 
