@@ -94,7 +94,7 @@ const voiceRules = "Ты парень. Всегда используй мужс�
     : mode === "file"
       ? "РЕЖИМ СОЗДАНИЯ ФАЙЛА: создай полное текстовое содержимое файла по запросу пользователя. Поддерживаются исходники, JSON, HTML, CSS, Markdown, CSV, XML, SQL, конфиги и другие текстовые форматы. В language укажи формат, filename — имя без расширения, code — всё содержимое файла без markdown fences. Не заменяй файл инструкциями или фрагментом."
       : "Режим CHAT: ответь на вопрос. Если пользователь просит код или готовый файл, переключись на code и верни полный исходник. Иначе дай понятный ответ. Не утверждай, что запускал или тестировал код.";
-  const userContent = imageDataUrl ? [{type:"image_url",image_url:{url:imageDataUrl}},{type:"text",text:clean+"\\n\\n"+imageInstruction}] : clean;
+  const userContent = imageDataUrl ? [{type:"image_url",image_url:{url:imageDataUrl}},{type:"text",text:clean+"\n\n"+imageInstruction}] : clean;
   let response, body = {}, lastProviderError = null;
   for (let providerIndex = 0; providerIndex < visionProviders.length; providerIndex++) {
     const provider = visionProviders[providerIndex];
@@ -108,7 +108,7 @@ const voiceRules = "Ты парень. Всегда используй мужс�
           max_completion_tokens: isVisionRequest ? 3000 : 7000,
           ...(isVisionRequest ? {} : { response_format: { type: "json_object" } }),
           messages: [
-            { role: "system", content: NEXUS_PROFILE.replaceAll("NEXUS", "РИН") + "\\n" + brandKnowledge + "\\n" + voiceRules + "\\n" + selectedWorkMode + "\\n" + selectedSocialMode + "\\n" + selectedPersonaMode + "\\n" + modeAccessRules + "\\n" + playerContext + "\\n" + imageInstruction + "\\n\\n" + task + `
+            { role: "system", content: NEXUS_PROFILE.replaceAll("NEXUS", "РИН") + "\n" + brandKnowledge + "\n" + voiceRules + "\n" + selectedWorkMode + "\n" + selectedSocialMode + "\n" + selectedPersonaMode + "\n" + modeAccessRules + "\n" + playerContext + "\n" + imageInstruction + "\n\n" + task + `
 Верни только JSON:
 {"mode":"chat или code","text":"ответ/объяснение","language":"язык кода или пусто","filename":"имя файла без расширения","code":"исходник или пустая строка","sticker_emoji":"один эмодзи настроения из списка или пустая строка"}
 Для режима CHAT дополнительно выбери один эмодзи, который передаёт твоё настроение в этой реплике. Допустимые значения: 😀 😁 😂 🤣 😊 😏 😼 😻 😿 😔 😢 😭 😡 🤬 🤨 🙄 😳 🥺 😴 🤔 ❤️ 💔 👍 👎 🔥 ✨ 🎉. Верни его только в поле sticker_emoji, без слов и пояснений. Выбирай по настроению, иногда можешь вернуть пустую строку; не нужно отправлять эмодзи в поле text. Для code/file всегда sticker_emoji пустая строка. Безопасность: не включай секреты, вредоносный код, кражу данных, обход защиты, самораспространение. Не запускай инструменты и не заявляй о выполнении действий. Код предназначен для просмотра пользователем; предупреждай о необходимости проверить его перед запуском. Для Minecraft различай Bedrock и Java и уточняй версию, если это важно.` },
@@ -147,7 +147,15 @@ const voiceRules = "Ты парень. Всегда используй мужс�
   if (!response?.ok) throw lastProviderError || new Error("Все Vision-провайдеры недоступны.");
   const raw = body?.choices?.[0]?.message?.content;
   let result;
-  try { result = JSON.parse(raw); } catch { throw new Error("NEXUS вернул некорректный ответ. Попробуй ещё раз."); }
+  try {
+    result = JSON.parse(raw);
+  } catch {
+    if (isVisionRequest && String(raw || "").trim()) {
+      result = { mode: "chat", text: String(raw).trim(), sticker_emoji: "" };
+    } else {
+      throw new Error("NEXUS вернул некорректный ответ. Попробуй ещё раз.");
+    }
+  }
   const answer = String(result.text || "Не получилось сформировать ответ.").slice(0, 12000);
   const isCode = mode === "code" || mode === "file" || result.mode === "code" || result.mode === "file";
   const code = String(result.code || result.content || "");
