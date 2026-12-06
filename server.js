@@ -8,6 +8,7 @@ import { buildBedrockTexturePack, buildMcAddonFromZip } from "./minecraft.js";
 import { generateAiAddon } from "./craftoryx-ai.js";
 import { generateNexusReply, resetNexusSession } from "./craftoryx-nexus.js";
 import { getPlan, consumePlanUsage, refundPlanUsage, planSummary } from "./craftoryx-plans.js";
+import { validateMemoryText, buildMemoryContext } from "./NEXORA-AI/memory/policy.js";
 
 
 const WELCOME_IMAGE = Buffer.from(readFileSync(new URL("./public/nexora-welcome.jpg.base64", import.meta.url), "utf8").trim(), "base64");
@@ -371,6 +372,24 @@ async function ensureDb() {
       ('Скин: Корона пустоты','Артефактный образ. После оплаты появится в коллекции.',450,'Премиум-скины','skin',1,'void_crown')
     ) AS v(title,description,price,category,reward_type,amount,ref)
     WHERE NOT EXISTS(SELECT 1 FROM products p WHERE p.title=v.title);
+  `);
+  // Long-term memory is opt-in. No conversation transcript is stored.
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS rin_memory_settings (
+      telegram_user_id BIGINT PRIMARY KEY REFERENCES customers(telegram_user_id) ON DELETE CASCADE,
+      enabled BOOLEAN NOT NULL DEFAULT FALSE,
+      consented_at TIMESTAMPTZ,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE TABLE IF NOT EXISTS rin_long_term_memories (
+      id BIGSERIAL PRIMARY KEY,
+      telegram_user_id BIGINT NOT NULL REFERENCES customers(telegram_user_id) ON DELETE CASCADE,
+      memory_text TEXT NOT NULL CHECK(length(memory_text) BETWEEN 3 AND 500),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS rin_long_term_memories_user_idx
+      ON rin_long_term_memories(telegram_user_id, updated_at DESC);
   `);
 }
 
@@ -861,6 +880,12 @@ app.post("/api/telegram-webhook", async (req, res) => {
       if(active.rowCount) return mode;
       await pool.query("UPDATE customers SET rin_mode='normal' WHERE telegram_user_id=$1",[String(userId)]);
       return "normal";
+    };
+    const loadRinMemoryContext = async (userId) => {
+      const setting=await pool.query("SELECT enabled FROM rin_memory_settings WHERE telegram_user_id=$1",[String(userId)]);
+      if(!setting.rows[0]?.enabled) return "";
+      const rows=await pool.query("SELECT id,memory_text FROM rin_long_term_memories WHERE telegram_user_id=$1 ORDER BY updated_at DESC,id DESC LIMIT 12",[String(userId)]);
+      return buildMemoryContext(rows.rows);
     };
     const rinPlayerContext = (from) => ({
       player_name: String(from?.first_name || "").replace(/[\\r\\n\\t]/g," ").trim().slice(0,64),
