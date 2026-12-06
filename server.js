@@ -985,24 +985,40 @@ app.post("/api/telegram-webhook", async (req, res) => {
         return res.sendStatus(200);
       }
       if (currentMode() === "nexus") {
+        const addonIntent = /(?:создай|сделай|сгенерируй|собери|напиши)\\s+(?:мне\\s+)?(?:minecraft\\s+)?(?:bedrock\\s+)?(?:аддон|addon|мод для minecraft|mcaddon)|\\.mcaddon/i.test(rawText);
+        const fileIntent = /(?:создай|сделай|сгенерируй|подготовь|сохрани)\\s+(?:мне\\s+)?(?:файл|документ|таблицу|конфиг|презентац|pdf|xlsx|csv|json)/i.test(rawText);
+        const codeIntent = /(?:напиши|создай|сделай|сгенерируй)\\s+(?:мне\\s+)?(?:код|скрипт|программу|бота|сайт|приложение)/i.test(rawText);
+        const taskMode = fileIntent ? "file" : codeIntent ? "code" : "chat";
         const activePlanRows=await pool.query("SELECT plan_key FROM plan_subscriptions WHERE telegram_user_id=$1 AND expires_at>NOW()",[String(message.from.id)]);
-        const quota = consumePlanUsage(message.from?.id, "chat", activePlanRows.rows[0]?.plan_key || getPlan(message.from?.id));
-        if (!quota.ok) { await sendBot(quota.message, mainKeyboard); return res.sendStatus(200); }
+        const effectivePlan=activePlanRows.rows[0]?.plan_key || getPlan(message.from?.id);
+        const quota = consumePlanUsage(message.from?.id, addonIntent ? "addon" : (taskMode==="chat" ? "chat" : "code"), effectivePlan);
+        if (!quota.ok) { await sendBot(quota.message); return res.sendStatus(200); }
         try {
-          const result = await generateNexusReply(String(chatId)+":"+String(message.from?.id), rawText, "chat");
-          if (result.mode === "code") {
-            await sendBot("🤖 NEXUS\n" + result.text + "\n\nФайл: " + result.filename + "\nПроверь код перед запуском.");
-            const form = new FormData();
-            form.append("chat_id", String(chatId));
-            form.append("document", new Blob([result.buffer], {type:"application/octet-stream"}), result.filename);
-            const sent = await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendDocument", {method:"POST",body:form,signal:AbortSignal.timeout(30000)});
-            const data = await sent.json();
-            if (!sent.ok || !data.ok) throw new Error("Не удалось отправить файл с кодом.");
+          if(addonIntent) {
+            const generated=await generateAiAddon(rawText);
+            const form=new FormData();
+            form.append("chat_id",String(chatId));
+            form.append("document",new Blob([generated.buffer],{type:"application/zip"}),generated.fileName);
+            form.append("caption","🧠 NEXUS создал Bedrock Add-On.\\n"+generated.report.slice(0,850));
+            const sent=await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendDocument",{method:"POST",body:form,signal:AbortSignal.timeout(30000)});
+            const data=await sent.json();
+            if(!sent.ok||!data.ok) throw new Error("Telegram не смог отправить Add-On.");
           } else {
-            await sendBot("🤖 NEXUS\n\n" + result.text, mainKeyboard);
+            const result = await generateNexusReply(String(chatId)+":"+String(message.from?.id), rawText, taskMode);
+            if (result.buffer) {
+              await sendBot("🤖 NEXUS\\n" + result.text + "\\n\\nФайл: " + result.filename + "\\nПроверь результат перед использованием.");
+              const form = new FormData();
+              form.append("chat_id", String(chatId));
+              form.append("document", new Blob([result.buffer], {type:"application/octet-stream"}), result.filename);
+              const sent = await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendDocument", {method:"POST",body:form,signal:AbortSignal.timeout(30000)});
+              const data = await sent.json();
+              if (!sent.ok || !data.ok) throw new Error("Не удалось отправить созданный файл.");
+            } else {
+              await sendBot("🤖 NEXUS\\n\\n" + result.text);
+            }
           }
         } catch (error) {
-          await sendBot("⚠️ NEXUS пока не ответил: " + String(error?.message || "ошибка").slice(0,400));
+          await sendBot("⚠️ NEXUS пока не смог выполнить задачу: " + String(error?.message || "ошибка").slice(0,400));
         }
         return res.sendStatus(200);
       }
