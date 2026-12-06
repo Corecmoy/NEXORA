@@ -26,9 +26,11 @@ def load_text(path: Path) -> str:
             raise ValueError(f"Invalid JSONL at line {line_number}: {exc}") from exc
         if row.get("review_status") not in {"approved", "reviewed"}:
             continue
+        if row.get("license_reviewed") is not True or row.get("privacy_reviewed") is not True:
+            continue
+        if row.get("consent_status", "not_required") not in {"not_required", "granted"}:
+            continue
         text = row.get("text")
-        if not text and row.get("title") and row.get("content"):
-            text = str(row["title"]) + "\n" + str(row["content"])
         if not text and row.get("instruction") and row.get("ideal_output"):
             text = f"Пользователь: {row['instruction']}\nРИН: {row['ideal_output']}"
         if isinstance(text, str) and text.strip():
