@@ -9,14 +9,18 @@ from pathlib import Path
 import random
 
 import torch
+import torch.nn.functional as F
 
 from model import BpeTokenizer, ModelConfig, NexoraCore, tokenizer_from_metadata
 
 
-def load_text(path: Path) -> str:
+OBJECTIVE_VERSION = "assistant-only-v1"
+
+
+def load_examples(path: Path) -> list[tuple[str, str]]:
     if path.suffix.lower() not in {".jsonl", ".ndjson"}:
-        return path.read_text(encoding="utf-8")
-    rows = []
+        return [("", path.read_text(encoding="utf-8").strip())]
+    examples = []
     for line_number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         if not line.strip():
             continue
@@ -34,11 +38,54 @@ def load_text(path: Path) -> str:
             continue
         text = row.get("text")
         if not text and row.get("instruction") and row.get("ideal_output"):
-            text = f"Пользователь: {row['instruction']}\nРИН: {row['ideal_output']}"
-        if isinstance(text, str) and text.strip():
-            rows.append(text.strip())
-    return "\n\n".join(rows)
+            prompt = f"Пользователь: {str(row['instruction']).strip()}\nРИН:"
+            answer = str(row["ideal_output"]).strip()
+        elif isinstance(text, str) and text.strip():
+            text = text.strip()
+            marker = "\nРИН:"
+            if marker in text:
+                prompt, answer = text.split(marker, 1)
+                prompt = prompt + marker
+            else:
+                prompt, answer = "", text
+            answer = answer.strip()
+        else:
+            continue
+        if answer:
+            examples.append((prompt, answer))
+    return examples
 
+
+def load_text(path: Path) -> str:
+    return "\n\n".join((prompt + answer).strip() for prompt, answer in load_examples(path))
+
+
+def encode_examples(tokenizer, examples: list[tuple[str, str]]) -> tuple[torch.Tensor, torch.Tensor]:
+    token_ids: list[int] = []
+    loss_mask: list[bool] = []
+    for prompt, answer in examples:
+        if not answer.strip():
+            continue
+        prompt_ids = tokenizer.encode(prompt, add_bos=True, add_eos=False)
+        answer_ids = tokenizer.encode(answer + "\n", add_bos=False, add_eos=True)
+        token_ids.extend(prompt_ids)
+        token_ids.extend(answer_ids)
+        loss_mask.extend([False] * len(prompt_ids))
+        loss_mask.extend([True] * len(answer_ids))
+    return torch.tensor(token_ids, dtype=torch.long), torch.tensor(loss_mask, dtype=torch.bool)
+
+
+def make_valid_starts(loss_mask: torch.Tensor, context: int) -> torch.Tensor:
+    if len(loss_mask) < context + 2:
+        raise ValueError(f"Dataset needs at least {context + 2} tokens; got {len(loss_mask)}")
+    target_mask = loss_mask[1:].to(torch.float32).view(1, 1, -1)
+    kernel = torch.ones(1, 1, context, dtype=torch.float32)
+    counts = F.conv1d(target_mask, kernel).view(-1)
+    starts = torch.nonzero(counts > 0, as_tuple=False).view(-1)
+    starts = starts[starts <= len(loss_mask) - context - 1]
+    if starts.numel() == 0:
+        raise ValueError("Training examples contain no assistant response tokens in any context window")
+    return starts
 
 def validate_corpus_manifest(manifest_path: Path, corpus_path: Path, split: str) -> dict:
     try:
