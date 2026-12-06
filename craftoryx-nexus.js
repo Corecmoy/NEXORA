@@ -107,8 +107,10 @@ const voiceRules = "Ты парень. Всегда используй мужс�
       const wait=retryAfter ? Math.max(1,Math.ceil(Number(retryAfter)) || 1)+" сек." : (reset ? "примерно "+reset : "после обновления лимита");
       throw new Error("Groq временно ограничил запросы (HTTP 429): достигнут лимит запросов или токенов. Повтори через "+wait+".");
     }
-    if (isVisionRequest && [401,403].includes(response.status))
-      throw new Error("Groq отклонил Vision-ключ (HTTP "+response.status+"). Проверь VISION_API_KEY и доступ модели.");
+    if (isVisionRequest && response.status===401)
+      throw new Error("Groq не авторизовал Vision-запрос (HTTP 401). Проверь, что VISION_API_KEY — действующий Groq API key без пробелов и что Render получил последнее значение.");
+    if (isVisionRequest && response.status===403)
+      throw new Error("Groq запретил доступ к Vision-модели (HTTP 403). Проверь разрешения модели в настройках Organization → Limits и Project → Limits в Groq Console. "+(providerMessage ? "Ответ Groq: "+providerMessage : "Ключ может быть действительным, но проекту/организации запрещён доступ к этой модели."));
     if (isVisionRequest && [404,400].includes(response.status))
       throw new Error("Groq не принял Vision-запрос (HTTP "+response.status+"). Проверь VISION_MODEL, формат изображения и размер до 8 МБ."+ (providerMessage ? " "+providerMessage : ""));
     if (isVisionRequest && response.status>=500)
