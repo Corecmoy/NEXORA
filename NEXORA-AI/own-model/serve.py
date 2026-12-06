@@ -72,9 +72,9 @@ def build_prompt_ids(tokenizer, messages, context_length: int) -> list[int]:
     if not dialogue_parts:
         raise ValueError("messages_required")
 
-    system_text = "\\n".join(system_parts) or "Ты РИН. Отвечай на русском и не выдумывай факты."
-    latest_text = dialogue_parts[-1] + "\\nРИН:"
-    history_text = "\\n".join(dialogue_parts[:-1][-2:])
+    system_text = "\n".join(system_parts) or "Ты РИН. Отвечай на русском и не выдумывай факты."
+    latest_text = dialogue_parts[-1] + "\nРИН:"
+    history_text = "\n".join(dialogue_parts[:-1][-2:])
     system_ids = tokenizer.encode(system_text, add_bos=True, add_eos=False)
     history_ids = tokenizer.encode(history_text, add_bos=False, add_eos=False) if history_text else []
     latest_ids = tokenizer.encode(latest_text, add_bos=False, add_eos=False)
