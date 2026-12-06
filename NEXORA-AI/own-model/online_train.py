@@ -66,13 +66,24 @@ def run_cycle(args, last_digest: str | None) -> str | None:
 
     active = Path(args.active)
     active_tokenizer_type = None
+    active_signature = None
     if active.is_file():
         try:
             import torch
             active_payload = torch.load(active, map_location="cpu", weights_only=True)
-            active_tokenizer_type = active_payload.get("tokenizer", {}).get("type")
+            active_tokenizer = active_payload.get("tokenizer", {})
+            active_config = active_payload.get("model_config", {})
+            active_tokenizer_type = active_tokenizer.get("type")
+            active_signature = (
+                active_tokenizer_type,
+                int(active_config.get("vocab_size", -1)),
+                int(active_config.get("context_length", -1)),
+                int(active_config.get("width", -1)),
+                int(active_config.get("layers", -1)),
+                int(active_config.get("heads", -1)),
+            )
         except Exception as exc:
-            raise ValueError(f"Cannot inspect active checkpoint tokenizer: {exc}") from exc
+            raise ValueError(f"Cannot inspect active checkpoint architecture: {exc}") from exc
 
     command = [
         sys.executable, str(trainer),
@@ -90,8 +101,12 @@ def run_cycle(args, last_digest: str | None) -> str | None:
         "--device", args.device,
         "--seed", str(int(time.time()) % 2147483647),
     ]
-    # Do not resume byte-token weights into a BPE vocabulary.
-    if active.is_file() and active_tokenizer_type == "nexora-bpe-v1":
+    # Resume only when the tokenizer vocabulary and every architecture dimension match.
+    requested_signature = (
+        "nexora-bpe-v1", args.tokenizer_vocab_size, args.context,
+        args.width, args.layers, args.heads,
+    )
+    if active.is_file() and active_signature == requested_signature:
         command += ["--resume", args.active]
     print("[trainer] starting isolated candidate training", flush=True)
     subprocess.run(command, check=True, env={
@@ -108,9 +123,18 @@ def run_cycle(args, last_digest: str | None) -> str | None:
     candidate_loss = read_metrics(validation_report)
 
     candidate_payload = __import__("torch").load(candidate, map_location="cpu", weights_only=True)
-    candidate_tokenizer_type = candidate_payload.get("tokenizer", {}).get("type")
-    if active.is_file() and active_tokenizer_type == candidate_tokenizer_type:
-        subprocess.run(validation_command + ["--checkpoint", str(active), "--out", str(baseline_validation_report)], check=True)
+    candidate_tokenizer = candidate_payload.get("tokenizer", {})
+    candidate_config = candidate_payload.get("model_config", {})
+    candidate_signature = (
+        candidate_tokenizer.get("type"),
+        int(candidate_config.get("vocab_size", -1)),
+        int(candidate_config.get("context_length", -1)),
+        int(candidate_config.get("width", -1)),
+        int(candidate_config.get("layers", -1)),
+        int(candidate_config.get("heads", -1)),
+    )
+    if active.is_file() and active_signature == candidate_signature:
+        subprocess.run(validation_command + ["--checkpoint", args.active, "--out", str(baseline_validation_report)], check=True)
         baseline_loss = read_metrics(baseline_validation_report)
         if candidate_loss > baseline_loss + args.max_loss_regression:
             print(f"[trainer] rejected candidate: validation loss {candidate_loss:.4f} > baseline {baseline_loss:.4f}", flush=True)
@@ -119,22 +143,21 @@ def run_cycle(args, last_digest: str | None) -> str | None:
     elif active.is_file():
         if not args.allow_initial and candidate_loss > args.max_initial_test_loss:
             print(
-                f"[trainer] rejected tokenizer migration: validation loss {candidate_loss:.4f} "
+                f"[trainer] rejected architecture/tokenizer migration: validation loss {candidate_loss:.4f} "
                 f"exceeds migration ceiling {args.max_initial_test_loss:.4f}; active model unchanged",
                 flush=True,
             )
             candidate.unlink(missing_ok=True)
             return current_digest
-        print(f"[trainer] tokenizer migration {active_tokenizer_type} -> {candidate_tokenizer_type}; token losses are not comparable", flush=True)
+        print(f"[trainer] architecture/tokenizer migration {active_signature} -> {candidate_signature}; losses are not directly comparable", flush=True)
     elif not args.allow_initial and candidate_loss > args.max_initial_test_loss:
         print(
-            f"[trainer] refusing initial checkpoint: test loss {candidate_loss:.4f} "
+            f"[trainer] refusing initial checkpoint: validation loss {candidate_loss:.4f} "
             f"exceeds validation safety ceiling {args.max_initial_test_loss:.4f}",
             flush=True,
         )
         candidate.unlink(missing_ok=True)
         return current_digest
-
     test_report = candidate.with_suffix(".test-evaluation.json")
     test_command = common + ["--data", str(test_path), "--checkpoint", str(candidate), "--out", str(test_report)]
     subprocess.run(test_command, check=True)
