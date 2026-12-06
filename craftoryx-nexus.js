@@ -55,19 +55,19 @@ function generateLocalBasicReply(chatId, prompt, mode = "chat", rinSettings = {}
     }
   }
   if (mode === "code" || mode === "file") {
-    return remember("Пока я работаю в базовом автономном режиме: могу поддержать простой диалог и решить часть вычислительных задач, но полноценная генерация исходного кода пока недоступна без языковой модели. Я не буду выдавать шаблон за готовый код.");
+    return remember("Сейчас генерация кода недоступна: в NEXORA не настроена собственная языковая модель. Я не буду выдавать шаблон за готовый исходник.");
   }
   if (/^(привет|здравствуй|хай|hello|hi|ку|доброе утро|добрый вечер)[!., ]*$/i.test(q)) {
-    return remember("О, привет. Я РИН — базовый автономный режим NEXORA на связи. Пока умею простые диалоги и вычисления. 😼");
+    return remember("О, привет. Я РИН 😼");
   }
   if (/(как тебя зовут|кто ты|ты кто)/i.test(q)) {
-    return remember("Я РИН — ИИ-персонаж проекта NEXORA. Сейчас работаю в базовом автономном режиме прямо в Telegram-боте.");
+    return remember("Я РИН — ИИ-персонаж проекта NEXORA.");
   }
   if (/(что ты умеешь|твои возможност|что можешь)/i.test(q)) {
-    return remember("Пока мой автономный набор небольшой: поддерживаю простой разговор, отвечаю на несколько базовых вопросов и решаю простые арифметические примеры. Сложные знания, анализ фото, поиск в интернете и генерация больших программ ещё не подключены.");
+    return remember("Я могу поддержать разговор и помочь с теми задачами, для которых в проекте есть работающие инструменты. Полноценная языковая модель и мультимодальные функции пока не развёрнуты.");
   }
   if (/(nexora|нексора)/i.test(q) && /(что|проект|бот|создал|основал)/i.test(q)) {
-    return remember("NEXORA — проект с Telegram-ботом @craftoryxbot и персонажем РИН. Сейчас мы постепенно собираем собственное ядро, базу знаний и автономные функции.");
+    return remember("NEXORA — проект с Telegram-ботом @craftoryxbot и персонажем РИН.");
   }
   const mathMatch = q.match(/(?:сколько будет|посчитай|вычисли|реши)\s*(-?\d+(?:[.,]\d+)?)\s*([+*/xх-])\s*(-?\d+(?:[.,]\d+)?)/i)
     || q.match(/^\s*(-?\d+(?:[.,]\d+)?)\s*([+*/xх-])\s*(-?\d+(?:[.,]\d+)?)\s*[?=]?\s*$/i);
@@ -86,13 +86,13 @@ function generateLocalBasicReply(chatId, prompt, mode = "chat", rinSettings = {}
   if (/(спасибо|благодарю|пасиб)/i.test(q)) return remember("Да без проблем 😏");
   if (/(пока|до свидания|увидимся)/i.test(q)) return remember("Давай, не пропадай.");
   if (/(что такое искусственный интеллект|что такое ии|что такое ai)/i.test(q)) {
-    return remember("Искусственный интеллект — это набор методов, позволяющих программам выполнять задачи вроде распознавания, поиска закономерностей и генерации текста. Полноценные языковые модели обучаются на больших наборах данных; мой текущий автономный режим пока гораздо проще.");
+    return remember("Искусственный интеллект — это методы, позволяющие программам выполнять задачи вроде распознавания, поиска закономерностей и генерации текста. Современные языковые модели обучаются на больших наборах данных.");
   }
   const lastAssistant = [...history].reverse().find(item => item.role === "assistant")?.content;
   if (lastAssistant && /^(да|нет|почему|зачем|как именно|и что\??)$/i.test(q)) {
     return remember("Уточни, к какой части предыдущего ответа относится вопрос — я пока не умею надёжно понимать все короткие ссылки на контекст.");
   }
-  return remember("Я пока в базовом автономном режиме и не подключён к полноценной языковой модели. Поэтому не буду выдумывать ответ. Могу обработать простой вопрос, приветствие или арифметический пример. Новые знания и более сложный диалог добавим постепенно.");
+  return remember("Я не смог надёжно обработать этот запрос. Попробуй переформулировать его или разбить задачу на части.");
 }
 
 export async function generateNexusReply(chatId, prompt, mode = "chat", rinSettings = {}, imageDataUrl = "") {
@@ -108,31 +108,10 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
     name: isVisionRequest ? "NEXORA Local Vision" : "NEXORA Local",
     apiKey: "", local: true, model: isVisionRequest ? localVisionModel : localModel, base: localBase
   }] : [];
-  const externalProviders = isVisionRequest ? [
-    ...(process.env.VISION_API_KEY2 ? [{
-      name: "Moondream", apiKey: process.env.VISION_API_KEY2,
-      model: process.env.VISION_MODEL2 || process.env.MOONDREAM_MODEL || "moondream3.1-9B-A2B",
-      base: (process.env.VISION_BASE_URL2 || process.env.MOONDREAM_BASE_URL || "https://api.moondream.ai/v1").replace(/\/+$/, "")
-    }] : []),
-    ...(process.env.VISION_API_KEY ? [{
-      name: "Groq", apiKey: process.env.VISION_API_KEY,
-      model: process.env.VISION_MODEL || "",
-      base: (process.env.VISION_BASE_URL || "https://api.groq.com/openai/v1").replace(/\/+$/, "")
-    }] : [])
-  ] : [{
-    name: "AI", apiKey: process.env.AI_API_KEY || "",
-    model: process.env.AI_MODEL || "",
-    base: (process.env.AI_BASE_URL || "https://api.groq.com/openai/v1").replace(/\/+$/, "")
-  }];
-  // External language-model providers are disabled by default; local NEXORA mode needs no AI API keys.
-  if (process.env.NEXORA_ENABLE_EXTERNAL_AI !== "true") externalProviders.length = 0;
-  const allowExternalFallback = process.env.NEXORA_ALLOW_EXTERNAL_AI_FALLBACK === "true";
-  const visionProviders = localProvider.length
-    ? [...localProvider, ...(allowExternalFallback ? externalProviders : [])]
-    : externalProviders;
-  if (!visionProviders.length || !visionProviders[0].model || (!visionProviders[0].local && !visionProviders[0].apiKey)) {
+  const visionProviders = localProvider;
+  if (!localProvider.length || !localProvider[0].model) {
     if (!isVisionRequest) return generateLocalBasicReply(chatId, prompt, mode, rinSettings);
-    throw new Error("Автономный режим NEXORA пока не поддерживает анализ изображений. Для фото нужна отдельная локальная модель зрения.");
+    throw new Error("Для анализа изображений пока не настроена собственная локальная мультимодальная модель.");
   }
   const clean = String(prompt || "").trim().slice(0, 8000);
   const nexoraContext = !isVisionRequest && mode === "chat" ? await getNexoraContext(clean, rinSettings) : "";
@@ -267,36 +246,7 @@ const voiceRules = "Ты парень. Всегда используй мужс�
     const visionText = (typeof raw === "string" ? raw : Array.isArray(raw) ? raw.map(part => part?.text || "").join("\n") : "").trim();
     if (visionText.length < 8) throw new Error("Модель вернула пустое или слишком короткое описание фото. Попробуй отправить снимок чётче.");
     const cleanVisionText = visionText.replace(/^\s*```(?:\\w+)?\s*/i, "").replace(/\s*```\s*$/, "").slice(0, 12000);
-    if (provider.local) {
-      const russianText = cleanVisionText.slice(0, 12000);
-      sessions.set(String(chatId), [{ role: "user", content: "[Пользователь прислал изображение для анализа]" }, { role: "assistant", content: russianText }]);
-      return { mode: "chat", text: russianText, stickerEmoji: "" };
-    }
-    const translationKey = process.env.AI_API_KEY;
-    const translationBase = (process.env.AI_BASE_URL || "https://api.groq.com/openai/v1").replace(/\/+$/, "");
-    const translationModel = process.env.AI_MODEL;
-    if (!translationKey || !translationModel) throw new Error("Не настроена языковая модель для перевода описания фото на русский: проверь AI_API_KEY и AI_MODEL в Render.");
-    const translationResponse = await fetch(translationBase + "/chat/completions", {
-      method: "POST",
-      headers: { "content-type": "application/json", authorization: "Bearer " + translationKey },
-      body: JSON.stringify({
-        model: translationModel,
-        temperature: 0.1,
-        max_completion_tokens: 1200,
-        messages: [
-          { role: "system", content: "Translate the following image description into fluent, grammatically correct Russian. Preserve every factual detail and uncertainty. Do not add, remove, infer, summarize, or comment. Return only the Russian translation." },
-          { role: "user", content: cleanVisionText }
-        ]
-      }),
-      signal: AbortSignal.timeout(45000)
-    });
-    const translationBody = await translationResponse.json().catch(() => ({}));
-    const translated = translationBody?.choices?.[0]?.message?.content;
-    if (!translationResponse.ok || typeof translated !== "string" || translated.trim().length < 5) {
-      console.error("[NEXORA] Vision translation failed:", translationResponse.status, String(translationBody?.error?.message || "").slice(0,180));
-      throw new Error("Фото распознано, но перевод описания на русский временно не удался. Попробуй ещё раз.");
-    }
-    const russianText = translated.trim().slice(0, 12000);
+    const russianText = cleanVisionText.slice(0, 12000);
     sessions.set(String(chatId), [{ role: "user", content: "[Пользователь прислал изображение для анализа]" }, { role: "assistant", content: russianText }]);
     return { mode: "chat", text: russianText, stickerEmoji: "" };
   }
