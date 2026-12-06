@@ -1040,6 +1040,7 @@ ensureDb().then(async () => {
       {command:"aboutai",description:"История и характер NEXUS"},
       {command:"resetai",description:"Очистить контекст NEXUS"},
       {command:"formats",description:"Поддерживаемые форматы"},
+      {command:"plan",description:"Мой уровень и дневные лимиты"},
       {command:"premium",description:"Планы и функции Pack Lab"},
       {command:"help",description:"Помощь"},
       {command:"support",description:"Поддержка"}
