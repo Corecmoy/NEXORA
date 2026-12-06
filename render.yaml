@@ -6,7 +6,6 @@ services:
     region: frankfurt
     dockerfilePath: ./NEXORA-AI/own-model/Dockerfile
     dockerContext: .
-    healthCheckPath: /health
     envVars:
       - key: PORT
         value: "8088"
