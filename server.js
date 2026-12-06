@@ -797,11 +797,28 @@ app.post("/api/checkout",requireUser,rateLimit({max:8}),async(req,res)=>{
 });
 
 async function generateRinImage(prompt) {
+  const localUrl=String(process.env.NEXORA_LOCAL_IMAGE_URL || "").replace(/\\/+$/,"");
+  if(localUrl) {
+    const response=await fetch(localUrl+"/sdapi/v1/txt2img",{
+      method:"POST",
+      headers:{"content-type":"application/json"},
+      body:JSON.stringify({
+        prompt:String(prompt||"").slice(0,3500),
+        negative_prompt:"low quality, blurry, distorted anatomy, unreadable text",
+        steps:24, width:768, height:768, cfg_scale:7, batch_size:1
+      }),
+      signal:AbortSignal.timeout(180000)
+    });
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok) throw new Error(String(data.error||"Локальный генератор изображений вернул HTTP "+response.status).slice(0,450));
+    if(!Array.isArray(data.images)||!data.images[0]) throw new Error("Локальный генератор не вернул изображение.");
+    return Buffer.from(String(data.images[0]).replace(/^data:image\\/[^;]+;base64,/,""),"base64");
+  }
   const apiKey=process.env.IMAGE_API_KEY || "";
   let base=process.env.IMAGE_BASE_URL || "https://api.openai.com/v1";
   while(base.endsWith("/")) base=base.slice(0,-1);
   const model=process.env.IMAGE_MODEL || "gpt-image-1";
-  if(!apiKey) throw new Error("Генерация изображений ещё не подключена. Нужен IMAGE_API_KEY в настройках Render.");
+  if(!apiKey) throw new Error("Локальный генератор изображений не подключён. Нужен NEXORA_LOCAL_IMAGE_URL с API-совместимым Stable Diffusion WebUI.");
   const response=await fetch(base+"/images/generations",{
     method:"POST",
     headers:{"content-type":"application/json","authorization":"Bearer "+apiKey},
@@ -817,7 +834,7 @@ async function generateRinImage(prompt) {
     if(!imageResponse.ok) throw new Error("Не удалось скачать готовое изображение.");
     return Buffer.from(await imageResponse.arrayBuffer());
   }
-  throw new Error("Сервис не вернул изображение. Проверь IMAGE_MODEL и IMAGE_BASE_URL.");
+  throw new Error("Сервис не вернул изображение. Проверь локальный генератор или параметры провайдера.");
 }
 
 app.post("/api/telegram-webhook", async (req, res) => {
