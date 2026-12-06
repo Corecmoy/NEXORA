@@ -17,7 +17,7 @@ const EXTENSIONS = {
 const safeName = value => String(value || "nexus-code").toLowerCase()
   .replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "nexus-code";
 
-export async function generateNexusReply(chatId, prompt, mode = "chat") {
+export async function generateNexusReply(chatId, prompt, mode = "chat", rinSettings = {}) {
   const apiKey = process.env.AI_API_KEY || "";
   const model = process.env.AI_MODEL || "";
   const base = (process.env.AI_BASE_URL || "https://api.groq.com/openai/v1").replace(/\/+$/, "");
@@ -25,6 +25,16 @@ export async function generateNexusReply(chatId, prompt, mode = "chat") {
   const clean = String(prompt || "").trim().slice(0, 6000);
   if (clean.length < 2) throw new Error("Напиши, что нужно сделать.");
   const history = sessions.get(String(chatId)) || [];
+  const personalityPrompts = {
+    standard: "Сбалансированный, естественный и спокойный характер.",
+    friendly: "Дружелюбный, тёплый, общительный и поддерживающий.",
+    serious: "Серьёзный, деловой, лаконичный и сосредоточенный.",
+    sarcastic: "Остроумный, с лёгким доброжелательным сарказмом, без оскорблений.",
+    anime: "Энергичный аниме-герой, эмоциональный, смелый и вдохновляющий, но не навязчивый.",
+    mentor: "Терпеливый наставник, объясняет по шагам и помогает учиться.",
+    custom: "Пользовательский характер: " + String(rinSettings.custom_personality || "уверенный и дружелюбный").slice(0,300)
+  };
+  const selectedPersonality = personalityPrompts[rinSettings.personality] || personalityPrompts.standard;
   const task = mode === "code"
     ? "Режим CODE: создай полный исходный код проекта/скрипта. Верни исходник в поле code без markdown fences, укажи язык, имя файла и объяснение. Если данных мало, выбери разумные defaults и отметь предположения."
     : mode === "file"
@@ -39,7 +49,7 @@ export async function generateNexusReply(chatId, prompt, mode = "chat") {
       max_completion_tokens: 7000,
       response_format: { type: "json_object" },
       messages: [
-        { role: "system", content: NEXUS_PROFILE + "\n\n" + task + `
+        { role: "system", content: NEXUS_PROFILE.replaceAll("NEXUS", "РИН") + "\n" + selectedPersonality + "\n\n" + task + `
 Верни только JSON:
 {"mode":"chat или code","text":"ответ/объяснение","language":"язык кода или пусто","filename":"имя файла без расширения","code":"исходник или пустая строка"}
 Безопасность: не включай секреты, вредоносный код, кражу данных, обход защиты, самораспространение. Не запускай инструменты и не заявляй о выполнении действий. Код предназначен для просмотра пользователем; предупреждай о необходимости проверить его перед запуском. Для Minecraft различай Bedrock и Java и уточняй версию, если это важно.` },
