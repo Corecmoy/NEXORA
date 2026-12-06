@@ -11,7 +11,7 @@ import torch
 import torch.nn.functional as F
 
 from model import ModelConfig, NexoraCore, tokenizer_from_metadata
-from train import load_text, load_examples, encode_examples, make_valid_starts, validate_corpus_manifest
+from train import DEFAULT_SYSTEM_PROMPT, load_text, load_examples, encode_examples, make_valid_starts, validate_corpus_manifest
 
 
 def evaluate_loss(model: NexoraCore, token_ids: torch.Tensor, device: str, max_windows: int = 1000,
@@ -111,7 +111,7 @@ def main():
     metrics = evaluate_loss(model, token_ids, device, args.max_windows, loss_mask, valid_starts)
     samples = []
     for prompt in args.prompt:
-        formatted_prompt = f"Пользователь: {prompt}\nРИН: "
+        formatted_prompt = DEFAULT_SYSTEM_PROMPT + f"\nПользователь: {prompt}\nРИН: "
         prompt_ids = torch.tensor([tokenizer.encode(formatted_prompt, add_eos=False)], dtype=torch.long, device=device)
         with torch.inference_mode():
             generated = model.generate(prompt_ids, max_new_tokens=args.max_new_tokens, temperature=0.8)
