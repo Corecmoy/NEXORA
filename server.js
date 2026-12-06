@@ -1294,6 +1294,7 @@ ensureDb().then(async () => {
       {command:"premium",description:"Подписка и лимиты"},
       {command:"gift",description:"Отправить Telegram-подарок"},
       {command:"plan",description:"Мой тариф и лимиты"},
+      {command:"cancel",description:"Отменить выбор подарка"},
       {command:"cancelpremium",description:"Отключить автопродление"},
       {command:"support",description:"Поддержка"},
       {command:"help",description:"Помощь"}
