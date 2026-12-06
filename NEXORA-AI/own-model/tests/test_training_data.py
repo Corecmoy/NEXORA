@@ -24,10 +24,13 @@ class TrainingDataGateTests(unittest.TestCase):
 
     def test_only_reviewed_records_are_loaded(self):
         path = self.write_jsonl([
-            {"review_status": "approved", "text": "approved sample"},
-            {"review_status": "reviewed", "text": "reviewed sample"},
-            {"review_status": "pending", "text": "pending sample"},
-            {"review_status": "rejected", "text": "rejected sample"},
+            {"review_status": "approved", "license_reviewed": True, "privacy_reviewed": True, "consent_status": "not_required", "text": "approved sample"},
+            {"review_status": "reviewed", "license_reviewed": True, "privacy_reviewed": True, "text": "reviewed sample"},
+            {"review_status": "pending", "license_reviewed": True, "privacy_reviewed": True, "text": "pending sample"},
+            {"review_status": "rejected", "license_reviewed": True, "privacy_reviewed": True, "text": "rejected sample"},
+            {"review_status": "approved", "privacy_reviewed": True, "text": "missing license review"},
+            {"review_status": "approved", "license_reviewed": True, "privacy_reviewed": True, "consent_status": "withdrawn", "text": "withdrawn sample"},
+            {"review_status": "reviewed", "license_reviewed": True, "privacy_reviewed": True, "title": "knowledge title", "content": "not training data"},
             {"text": "unreviewed sample"},
         ])
         result = load_text(path)
@@ -36,10 +39,16 @@ class TrainingDataGateTests(unittest.TestCase):
         self.assertNotIn("pending sample", result)
         self.assertNotIn("rejected sample", result)
         self.assertNotIn("unreviewed sample", result)
+        self.assertNotIn("missing license review", result)
+        self.assertNotIn("withdrawn sample", result)
+        self.assertNotIn("not training data", result)
 
     def test_instruction_records_keep_user_and_assistant_format(self):
         path = self.write_jsonl([{
             "review_status": "approved",
+            "license_reviewed": True,
+            "privacy_reviewed": True,
+            "consent_status": "not_required",
             "instruction": "Объясни внимание",
             "ideal_output": "Механизм взвешивания контекста."
         }])
