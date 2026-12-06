@@ -17,20 +17,24 @@ from train import load_text, make_batches
 
 
 class TrainingPipelineTests(unittest.TestCase):
-    def test_jsonl_loader_uses_reviewed_rows_and_ignores_rejected(self):
+    def test_jsonl_loader_requires_review_license_privacy_and_consent(self):
         import tempfile
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "corpus.jsonl"
             path.write_text(
-                json.dumps({"title": "Одобрено", "content": "Текст", "review_status": "reviewed"}) + "\n" +
-                json.dumps({"text": "Не брать", "review_status": "rejected"}) + "\n" +
-                json.dumps({"text": "Ожидает", "review_status": "pending"}) + "\n",
+                json.dumps({"instruction": "Вопрос", "ideal_output": "Одобрено", "review_status": "reviewed", "license_reviewed": True, "privacy_reviewed": True, "consent_status": "not_required"}) + "\n" +
+                json.dumps({"text": "Не брать", "review_status": "rejected", "license_reviewed": True, "privacy_reviewed": True}) + "\n" +
+                json.dumps({"text": "Ожидает", "review_status": "pending", "license_reviewed": True, "privacy_reviewed": True}) + "\n" +
+                json.dumps({"text": "Нет лицензии", "review_status": "approved", "privacy_reviewed": True}) + "\n" +
+                json.dumps({"text": "Отозвано", "review_status": "approved", "license_reviewed": True, "privacy_reviewed": True, "consent_status": "withdrawn"}) + "\n",
                 encoding="utf-8",
             )
             result = load_text(path)
             self.assertIn("Одобрено", result)
             self.assertNotIn("Не брать", result)
             self.assertNotIn("Ожидает", result)
+            self.assertNotIn("Нет лицензии", result)
+            self.assertNotIn("Отозвано", result)
 
     def test_batch_targets_are_shifted_one_token(self):
         tokens = torch.arange(80)
