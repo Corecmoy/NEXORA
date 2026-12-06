@@ -70,8 +70,8 @@ NEXORA Core is implemented from scratch in `own-model/`. It uses its own corpus-
 Runtime capability reporting describes only self-hosted NEXORA models and local tools. No third-party AI inference providers are supported.
 
 - `NEXORA_LOCAL_AI_URL` + `NEXORA_LOCAL_AI_MODEL` + optional `NEXORA_LOCAL_AI_KEY`: self-hosted OpenAI-compatible chat-completions endpoint, text model, and bearer authentication.
-- `NEXORA_LOCAL_VISION_URL` + `NEXORA_LOCAL_VISION_MODEL` + optional `NEXORA_LOCAL_VISION_KEY`: separate first-party Vision Lite geometric image-analysis endpoint (port 8089).
-- `NEXORA_LOCAL_IMAGE_URL`: first-party Vision Lite geometric image-generation endpoint, using the same port 8089 service.
+- `NEXORA_LOCAL_VISION_URL` + `NEXORA_LOCAL_VISION_MODEL` + optional `NEXORA_LOCAL_VISION_KEY`: separate first-party Vision Lite geometric image-analysis endpoint (port 8088).
+- `NEXORA_LOCAL_IMAGE_URL`: first-party Vision Lite geometric image-generation endpoint, using the same port 8088 service.
 - External text, vision, translation, and image-generation providers have been removed from the runtime path. Only self-hosted endpoints are supported.
 
 The language protocol asks a connected language model to respond in the user's language. This is not a substitute for multilingual model weights: the base autonomous fallback does not become a full multilingual language model just because the prompt says so.
