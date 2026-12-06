@@ -22,7 +22,7 @@ try {
   let total = 0;
   for (const split of ["train", "validation", "test"]) {
     const result = await pool.query(
-      `SELECT id, task_type, language, instruction, input_text, ideal_output, split
+      `SELECT id, task_type, language, instruction, input_text, ideal_output, split, license_reviewed, privacy_reviewed, consent_status
        FROM nexora_approved_training_examples
        WHERE split = $1
        ORDER BY id`,
@@ -31,7 +31,7 @@ try {
     const lines = result.rows.map(row => {
       const context = row.input_text ? `\nКонтекст: ${row.input_text}` : "";
       const text = `Задача: ${row.task_type}\nЯзык: ${row.language}\nПользователь: ${row.instruction}${context}\nРИН: ${row.ideal_output}`;
-      return JSON.stringify({ id: row.id, split: row.split, review_status: "approved", text });
+      return JSON.stringify({ id: row.id, split: row.split, review_status: "approved", license_reviewed: row.license_reviewed, privacy_reviewed: row.privacy_reviewed, consent_status: row.consent_status, text });
     });
     writeFileSync(path.join(outputDirectory, `${split}.jsonl`), lines.length ? lines.join("\n") + "\n" : "", "utf8");
     total += lines.length;
