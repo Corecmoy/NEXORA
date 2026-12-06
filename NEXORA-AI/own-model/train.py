@@ -24,6 +24,8 @@ def load_text(path: Path) -> str:
             row = json.loads(line)
         except json.JSONDecodeError as exc:
             raise ValueError(f"Invalid JSONL at line {line_number}: {exc}") from exc
+        if not isinstance(row, dict):
+            raise ValueError(f"JSONL row {line_number} must be an object")
         if row.get("review_status") not in {"approved", "reviewed"}:
             continue
         if row.get("license_reviewed") is not True or row.get("privacy_reviewed") is not True:
