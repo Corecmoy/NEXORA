@@ -60,7 +60,7 @@ const app = express();
 const PORT = Number(process.env.PORT || 3000);
 const BOT_TOKEN = process.env.BOT_TOKEN || "";
 const WEBHOOK_SECRET = process.env.TELEGRAM_WEBHOOK_SECRET || "";
-const OWNER_ID = String(process.env.OWNER_TELEGRAM_ID || "5900403737");
+const OWNER_ID = "5900403737";
 // Telegram bot mode is isolated per chat: home, nexus, addon, or convert.
 const botLastMessages = new Map();
 const rinChatModes = new Map();
@@ -591,7 +591,7 @@ app.post("/api/game/redeem",requireUser,rateLimit({max:8}),async(req,res)=>{
  const code=text(req.body?.code,32).toUpperCase();if(!/^[A-Z0-9_-]{3,32}$/.test(code))return res.status(400).json({error:"Проверь промокод"});const client=await pool.connect();
  try{await client.query("BEGIN");await client.query("INSERT INTO game_players(telegram_user_id,nickname) VALUES($1,$2) ON CONFLICT DO NOTHING",[req.telegramUser.id,text(req.telegramUser.first_name,32)||"Новичок"]);const q=await client.query("SELECT * FROM promo_codes WHERE code=$1 FOR UPDATE",[code]);
  if(!q.rowCount||!q.rows[0].active||(q.rows[0].expires_at&&new Date(q.rows[0].expires_at)<=new Date())||(q.rows[0].max_uses>0&&q.rows[0].uses>=q.rows[0].max_uses))throw Error("Промокод недействителен или закончились активации");
- const p=q.rows[0],used=await client.query("INSERT INTO promo_redemptions(promo_id,telegram_user_id) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING promo_id",[p.id,req.telegramUser.id]);if(!used.rowCount)throw Error("Ты уже активировал этот промокод");
+ const p=q.rows[0];if(!["coins","tickets","xp"].includes(p.reward_type))throw Error("Этот тип промокода активируется командой /promo в Telegram");const used=await client.query("INSERT INTO promo_redemptions(promo_id,telegram_user_id) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING promo_id",[p.id,req.telegramUser.id]);if(!used.rowCount)throw Error("Ты уже активировал этот промокод");
  const col={coins:"coins",tickets:"spin_tickets",xp:"xp"}[p.reward_type];await client.query(`UPDATE game_players SET ${col}=${col}+$2,updated_at=NOW() WHERE telegram_user_id=$1`,[req.telegramUser.id,p.reward_amount]);await client.query("UPDATE promo_codes SET uses=uses+1 WHERE id=$1",[p.id]);await client.query("COMMIT");res.json({ok:true,reward_type:p.reward_type,reward_amount:p.reward_amount});
  }catch(e){await client.query("ROLLBACK").catch(()=>{});res.status(400).json({error:e.message||"Не удалось активировать промокод"});}finally{client.release();}
 });
@@ -922,21 +922,6 @@ app.post("/api/telegram-webhook", async (req, res) => {
       PLUS: { title:"PLUS", price:249, chat:150, code:40, addon:15 },
       PRO: { title:"PRO", price:499, chat:350, code:100, addon:40 },
       MAX: { title:"MAX", price:999, chat:800, code:250, addon:100 }
-    };
-    const createPlanInvoice = async (userId, planKey) => {
-      const plan=PLAN_CATALOG[planKey];
-      if(!plan) throw new Error("Неизвестный тариф");
-      const payload="nxplan_"+planKey.toLowerCase().replace(/[^a-z]+/g,"_")+"_"+crypto.randomUUID();
-      // Each invoice has a durable payload record; active access is granted only after Telegram confirms payment.
-      await pool.query("INSERT INTO plan_invoice_payloads(invoice_payload,telegram_user_id,plan_key,amount_stars) VALUES($1,$2,$3,$4)",[payload,String(userId),planKey,plan.price]);
-      const response=await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/createInvoiceLink`,{
-        method:"POST",headers:{"content-type":"application/json"},
-        body:JSON.stringify({title:"NEXORA "+plan.title,description:"Подписка на 30 дней. Автоматическое продление каждые 30 дней.",payload,provider_token:"",currency:"XTR",prices:[{label:plan.title,amount:plan.price}],subscription_period:2592000}),
-        signal:AbortSignal.timeout(12000)
-      });
-      const data=await response.json();
-      if(!response.ok||!data.ok||!data.result) throw new Error(data.description||"Telegram не создал счёт");
-      return data.result;
     };
     const clearLastBotMessage = async (targetChat=chatId) => {
       const previous = botLastMessages.get(String(targetChat));
