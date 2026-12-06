@@ -24,7 +24,7 @@ test("reports external model only when external AI is explicitly enabled", () =>
 });
 
 test("image generation and vision are reported independently", () => {
-  const info = getNexoraRuntimeInfo({ NEXORA_LOCAL_IMAGE_URL: "http://localhost:7860", NEXORA_LOCAL_AI_URL: "http://localhost:8000/v1", NEXORA_LOCAL_AI_MODEL: "vision-model" });
+  const info = getNexoraRuntimeInfo({ NEXORA_LOCAL_IMAGE_URL: "http://localhost:7860", NEXORA_LOCAL_AI_URL: "http://localhost:8000/v1", NEXORA_LOCAL_AI_MODEL: "text-model", NEXORA_LOCAL_VISION_MODEL: "vision-model" });
   assert.equal(info.imageGeneration.available, true);
   assert.equal(info.vision.available, true);
 });
