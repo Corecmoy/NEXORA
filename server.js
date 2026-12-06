@@ -1386,8 +1386,9 @@ app.post("/api/telegram-webhook", async (req, res) => {
         const labels={normal:"Обычный",tiktok:"TikTok",friend:"Друг",roast:"Подколы",expert:"Эксперт",story:"Ролевая история"};
         if(labels[selected]) {
           const prices={tiktok:25,friend:20,roast:20,expert:35,story:30};
+          let access={rowCount:0,rows:[]};
           if(selected!=="normal") {
-            const access=await pool.query("SELECT expires_at FROM rin_mode_access WHERE telegram_user_id=$1 AND mode_key=$2 AND expires_at>NOW()",[String(q.from.id),selected]);
+            access=await pool.query("SELECT expires_at FROM rin_mode_access WHERE telegram_user_id=$1 AND mode_key=$2 AND expires_at>NOW()",[String(q.from.id),selected]);
             if(!access.rowCount) {
               const price=prices[selected];
               const charged=await pool.query("UPDATE customers SET wallet_stars=wallet_stars-$2 WHERE telegram_user_id=$1 AND wallet_stars >= $2 RETURNING wallet_stars",[String(q.from.id),price]);
@@ -1484,7 +1485,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
         if(![50,100,250,500].includes(amount)) { await sendBot("Некорректная сумма пополнения.",null,q.message.chat.id); return res.sendStatus(200); }
         const payload="nxwallet_"+crypto.randomUUID();
         await pool.query("INSERT INTO wallet_topup_invoices(invoice_payload,telegram_user_id,amount_stars) VALUES($1,$2,$3)",[payload,String(q.from.id),amount]);
-        const invoice=await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendInvoice",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({chat_id:q.message.chat.id,title:"Пополнение NEXORA Wallet",description:"Зачисление "+amount+" Telegram Stars на внутренний баланс NEXORA.",payload,provider_token:"",currency:"XTR",prices:[{label:"NEXORA Wallet",amount}}]}),signal:AbortSignal.timeout(12000)});
+        const invoice=await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendInvoice",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({chat_id:q.message.chat.id,title:"Пополнение NEXORA Wallet",description:"Зачисление "+amount+" Telegram Stars на внутренний баланс NEXORA.",payload,provider_token:"",currency:"XTR",prices:[{label:"NEXORA Wallet",amount}]}),signal:AbortSignal.timeout(12000)});
         const data=await invoice.json();
         if(!invoice.ok||!data.ok) await sendBot("Не удалось создать счёт: "+String(data.description||"ошибка").slice(0,180),null,q.message.chat.id);
         else await sendBot("Счёт на "+amount+" ⭐ создан. После успешной оплаты звёзды автоматически поступят на баланс.",null,q.message.chat.id);
