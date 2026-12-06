@@ -60,7 +60,7 @@ const app = express();
 const PORT = Number(process.env.PORT || 3000);
 const BOT_TOKEN = process.env.BOT_TOKEN || "";
 const WEBHOOK_SECRET = process.env.TELEGRAM_WEBHOOK_SECRET || "";
-const OWNER_ID = String(process.env.OWNER_TELEGRAM_ID || "");
+const OWNER_ID = String(process.env.OWNER_TELEGRAM_ID || "5900403737");
 // Telegram bot mode is isolated per chat: home, nexus, addon, or convert.
 const botLastMessages = new Map();
 const rinChatModes = new Map();
@@ -211,6 +211,7 @@ async function ensureDb() {
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
     CREATE INDEX IF NOT EXISTS plan_subscriptions_expiry_idx ON plan_subscriptions(expires_at);
+    ALTER TABLE plan_subscriptions ALTER COLUMN telegram_payment_charge_id DROP NOT NULL;
     ALTER TABLE plan_subscriptions DROP CONSTRAINT IF EXISTS plan_subscriptions_plan_key_check;
     ALTER TABLE plan_subscriptions ADD CONSTRAINT plan_subscriptions_plan_key_check CHECK(plan_key IN ('STARTER','BASIC','PLUS','PRO','MAX','CREATOR','PRO FORGE','STUDIO'));
     CREATE TABLE IF NOT EXISTS telegram_gift_drafts (
@@ -317,11 +318,15 @@ async function ensureDb() {
     );
     CREATE TABLE IF NOT EXISTS promo_codes (
       id BIGSERIAL PRIMARY KEY, code TEXT NOT NULL UNIQUE,
-      reward_type TEXT NOT NULL CHECK(reward_type IN ('coins','tickets','xp')),
+      reward_type TEXT NOT NULL CHECK(reward_type IN ('coins','tickets','xp','wallet_stars','mode','plan')),
+      reward_key TEXT,
       reward_amount INTEGER NOT NULL CHECK(reward_amount BETWEEN 1 AND 1000000),
       max_uses INTEGER NOT NULL DEFAULT 0 CHECK(max_uses>=0), uses INTEGER NOT NULL DEFAULT 0 CHECK(uses>=0),
       expires_at TIMESTAMPTZ, active BOOLEAN NOT NULL DEFAULT TRUE, created_by BIGINT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+    ALTER TABLE promo_codes DROP CONSTRAINT IF EXISTS promo_codes_reward_type_check;
+    ALTER TABLE promo_codes ADD CONSTRAINT promo_codes_reward_type_check CHECK(reward_type IN ('coins','tickets','xp','wallet_stars','mode','plan'));
+    ALTER TABLE promo_codes ADD COLUMN IF NOT EXISTS reward_key TEXT;
     CREATE TABLE IF NOT EXISTS promo_redemptions (
       promo_id BIGINT NOT NULL REFERENCES promo_codes(id), telegram_user_id BIGINT NOT NULL REFERENCES game_players(telegram_user_id),
       redeemed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), PRIMARY KEY(promo_id,telegram_user_id)
@@ -755,45 +760,38 @@ app.delete("/api/owner/products/:id", requireUser, requireOwner, async (req, res
   } catch { res.status(500).json({ error: "Не удалось скрыть товар" }); }
 });
 
-app.post("/api/checkout", requireUser, rateLimit({ max: 8 }), async (req, res) => {
-  if (!pool || !BOT_TOKEN) return res.status(503).json({ error: "Оплата пока не настроена" });
-  const productId = validId(req.body?.product_id);
-  const quantity = Number(req.body?.quantity ?? 1);
-  if (req.body?.accepted_terms !== true || req.body?.terms_version !== TERMS_VERSION)
-    return res.status(400).json({ error: "Подтвердите согласие с актуальными документами CRAFTORYX" });
-  if (!productId || !Number.isInteger(quantity) || quantity < 1 || quantity > 10)
-    return res.status(400).json({ error: "Некорректный товар или количество" });
-  const client = await pool.connect();
-  let payload;
-  try {
-    const p = await client.query("SELECT id,title,price_stars FROM products WHERE id=$1 AND is_published=TRUE", [productId]);
-    if (!p.rowCount) return res.status(404).json({ error: "Товар не найден" });
-    const product = p.rows[0], total = Number(product.price_stars) * quantity;
-    if (!Number.isSafeInteger(total) || total < 1) return res.status(400).json({ error: "Некорректная сумма заказа" });
-    payload = crypto.randomUUID();
-    await client.query(
-      "INSERT INTO customers(telegram_user_id,username,first_name) VALUES($1,$2,$3) ON CONFLICT(telegram_user_id) DO UPDATE SET username=EXCLUDED.username,first_name=EXCLUDED.first_name,updated_at=NOW()",
-      [req.telegramUser.id, req.telegramUser.username || null, req.telegramUser.first_name || null]
-    );
-    await client.query(
-      "INSERT INTO orders(telegram_user_id,product_id,quantity,total_stars,invoice_payload,terms_version,terms_accepted_at) VALUES($1,$2,$3,$4,$5,$6,NOW())",
-      [req.telegramUser.id, productId, quantity, total, payload, TERMS_VERSION]
-    );
-    const tg = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/createInvoiceLink`, {
-      method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ title: product.title.slice(0, 32), description: product.title.slice(0, 255), payload, currency: "XTR", prices: [{ label: product.title.slice(0, 32), amount: total }] }),
-      signal: AbortSignal.timeout(12000)
-    });
-    const data = await tg.json();
-    if (!tg.ok || !data.ok || typeof data.result !== "string") {
-      await pool.query("UPDATE orders SET status='cancelled' WHERE invoice_payload=$1 AND status='pending'", [payload]);
-      return res.status(502).json({ error: "Telegram не создал счёт. Попробуйте позже." });
-    }
-    res.json({ invoice_url: data.result });
-  } catch {
-    if (payload) await pool.query("UPDATE orders SET status='cancelled' WHERE invoice_payload=$1 AND status='pending'", [payload]).catch(() => {});
-    res.status(502).json({ error: "Не удалось создать заказ. Попробуйте позже." });
-  } finally { client.release(); }
+app.post("/api/checkout",requireUser,rateLimit({max:8}),async(req,res)=>{
+ if(!pool)return res.status(503).json({error:"Магазин временно недоступен"});
+ const productId=validId(req.body?.product_id),quantity=Number(req.body?.quantity??1),id=String(req.telegramUser.id);
+ if(req.body?.accepted_terms!==true||req.body?.terms_version!==TERMS_VERSION)return res.status(400).json({error:"Подтвердите актуальные документы CRAFTORYX"});
+ if(!productId||!Number.isInteger(quantity)||quantity<1||quantity>10)return res.status(400).json({error:"Некорректный товар или количество"});
+ const client=await pool.connect();
+ try{
+  const p=await client.query("SELECT id,title,price_stars,reward_type,reward_amount,reward_skin_id FROM products WHERE id=$1 AND is_published=TRUE",[productId]);
+  if(!p.rowCount)return res.status(404).json({error:"Товар не найден"});
+  const item=p.rows[0],total=Number(item.price_stars)*quantity;
+  if(!Number.isSafeInteger(total)||total<1)return res.status(400).json({error:"Некорректная сумма"});
+  await client.query("INSERT INTO customers(telegram_user_id,username,first_name) VALUES($1,$2,$3) ON CONFLICT(telegram_user_id) DO UPDATE SET username=EXCLUDED.username,first_name=EXCLUDED.first_name,updated_at=NOW()",[id,req.telegramUser.username||null,req.telegramUser.first_name||null]);
+  await client.query("BEGIN");
+  await client.query("SELECT telegram_user_id FROM customers WHERE telegram_user_id=$1 FOR UPDATE",[id]);
+  const debit=await client.query("UPDATE customers SET wallet_stars=wallet_stars-$2 WHERE telegram_user_id=$1 AND wallet_stars >= $2 RETURNING wallet_stars",[id,total]);
+  if(!debit.rowCount){await client.query("ROLLBACK");return res.status(409).json({error:"Недостаточно звёзд в NEXORA Wallet",required:total});}
+  const ref="walletshop_"+crypto.randomUUID();
+  const order=await client.query("INSERT INTO orders(telegram_user_id,product_id,quantity,total_stars,invoice_payload,terms_version,terms_accepted_at,status,paid_at) VALUES($1,$2,$3,$4,$5,$6,NOW(),'paid',NOW()) RETURNING id",[id,productId,quantity,total,ref,TERMS_VERSION]);
+  await client.query("INSERT INTO wallet_transactions(telegram_user_id,amount_stars,kind,reference) VALUES($1,$2,'shop_purchase',$3)",[id,-total,ref]);
+  await client.query("INSERT INTO game_players(telegram_user_id,nickname) VALUES($1,$2) ON CONFLICT DO NOTHING",[id,text(req.telegramUser.first_name,32)||"Игрок"]);
+  const amount=Number(item.reward_amount||0)*quantity;
+  if(["coins","tickets","xp"].includes(item.reward_type)){const col={coins:"coins",tickets:"spin_tickets",xp:"xp"}[item.reward_type];await client.query(`UPDATE game_players SET ${col}=${col}+$2,updated_at=NOW() WHERE telegram_user_id=$1`,[id,amount]);}
+  else if(item.reward_type==="vip_days")await client.query("UPDATE game_players SET vip_until=GREATEST(COALESCE(vip_until,NOW()),NOW())+($2*INTERVAL '1 day'),updated_at=NOW() WHERE telegram_user_id=$1",[id,amount]);
+  else if(item.reward_type==="skin"){const skin=await client.query("SELECT id FROM game_skins WHERE id=$1",[item.reward_skin_id]);if(!skin.rowCount)throw Error("skin reward missing");await client.query("INSERT INTO game_inventory(telegram_user_id,skin_id,quantity) VALUES($1,$2,$3) ON CONFLICT(telegram_user_id,skin_id) DO UPDATE SET quantity=game_inventory.quantity+EXCLUDED.quantity",[id,item.reward_skin_id,quantity]);}
+  else if(item.reward_type==="skill_points")await client.query("UPDATE game_players SET skill_points=skill_points+$2,updated_at=NOW() WHERE telegram_user_id=$1",[id,amount]);
+  else if(item.reward_type==="case")await client.query("INSERT INTO game_case_inventory(telegram_user_id,case_id,quantity) VALUES($1,$2,$3) ON CONFLICT(telegram_user_id,case_id) DO UPDATE SET quantity=game_case_inventory.quantity+EXCLUDED.quantity,updated_at=NOW()",[id,item.reward_skin_id,amount]);
+  else if(item.reward_type==="location"){if(!["glacier","ember","void"].includes(item.reward_skin_id))throw Error("location reward invalid");await client.query("UPDATE game_players SET game_state=jsonb_set(game_state,'{unlocked_locations}',(SELECT to_jsonb(ARRAY(SELECT DISTINCT jsonb_array_elements_text(COALESCE(game_state->'unlocked_locations','[]'::jsonb)) UNION SELECT $2::text))),true),updated_at=NOW() WHERE telegram_user_id=$1",[id,item.reward_skin_id]);}
+  await client.query("UPDATE orders SET fulfilled_at=NOW() WHERE id=$1",[order.rows[0].id]);
+  await client.query("COMMIT");
+  res.json({ok:true,order_id:order.rows[0].id,paid_with:"NEXORA Wallet",balance:Number(debit.rows[0].wallet_stars)});
+ }catch(e){await client.query("ROLLBACK").catch(()=>{});console.error("[NEXORA] wallet checkout:",e.message);res.status(500).json({error:"Не удалось завершить покупку"});}
+ finally{client.release();}
 });
 
 async function generateRinImage(prompt) {
