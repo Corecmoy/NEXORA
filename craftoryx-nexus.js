@@ -1,3 +1,4 @@
+// NEXORA-AUTHORSHIP-FINGERPRINT: NXR-KRITER-2026-12-06-7F3C91
 const sessions = new Map();
 
 export const NEXUS_PROFILE = `Ты РИН — вымышленный ИИ-персонаж и помощник проекта NEXORA.
