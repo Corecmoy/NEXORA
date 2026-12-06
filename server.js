@@ -9,6 +9,7 @@ import { generateAiAddon } from "./craftoryx-ai.js";
 import { generateNexusReply, resetNexusSession } from "./craftoryx-nexus.js";
 import { getPlan, consumePlanUsage, refundPlanUsage, planSummary } from "./craftoryx-plans.js";
 import { validateMemoryText, buildMemoryContext } from "./NEXORA-AI/memory/policy.js";
+import { formatNexoraRuntimeInfo } from "./NEXORA-AI/runtime.js";
 
 
 const WELCOME_IMAGE = Buffer.from(readFileSync(new URL("./public/nexora-welcome.jpg.base64", import.meta.url), "utf8").trim(), "base64");
@@ -1141,8 +1142,12 @@ app.post("/api/telegram-webhook", async (req, res) => {
       }
       return res.sendStatus(200);
     }
+    if (message && ["/model","/models","/движок"].includes(command)) {
+      await sendBot("🧠 NEXORA — ТЕКУЩИЕ ВОЗМОЖНОСТИ\n\n"+formatNexoraRuntimeInfo()+"\n\nЭто сведения из текущей конфигурации сервера, а не догадка РИНА.");
+      return res.sendStatus(200);
+    }
     if (message && ["/help","/menu"].includes(command)) {
-      await sendBot("✦ N E X O R A  /  М Е Н Ю ✦\n━━━━━━━━━━━━━━━━━━\n💬 ЧАТ С РИН\nЗадавай вопросы, проси объяснить тему, написать код или помочь с проектом.\n\n📂 РАБОТА С ФАЙЛАМИ\nОтправь PDF, DOCX, XLSX, TXT, MD, CSV, JSON, исходник или конфиг — РИН прочитает и разберёт содержимое.\n\n🎭 РЕЖИМЫ ОБЩЕНИЯ\n/mode — TikTok, Друг, Подколы, Эксперт, Ролевая история и обычный режим.\n🧠 ПАМЯТЬ\n/memory — управление долговременной памятью; /remember — сохранить заметку; /forget — удалить запись.\nФото: отправь изображение с подписью или без неё — РИН попробует его разобрать.\n\n🧩 ДОПОЛНИТЕЛЬНО\nMinecraft: обработка ZIP, MCADDON, MCPACK и Java-текстур.\n\n━━━━━━━━━━━━━━━━━━\n⭐ /premium — тарифы и лимиты\n🎁 /gift — каталог подарков\n🆘 /support — связь с поддержкой\n/start — главное меню", mainKeyboard);
+      await sendBot("✦ N E X O R A  /  М Е Н Ю ✦\n━━━━━━━━━━━━━━━━━━\n💬 ЧАТ С РИН\nЗадавай вопросы, проси объяснить тему, написать код или помочь с проектом.\n\n📂 РАБОТА С ФАЙЛАМИ\nОтправь PDF, DOCX, XLSX, TXT, MD, CSV, JSON, исходник или конфиг — РИН прочитает и разберёт содержимое.\n\n🎭 РЕЖИМЫ ОБЩЕНИЯ\n/mode — TikTok, Друг, Подколы, Эксперт, Ролевая история и обычный режим.\n🧠 ПАМЯТЬ\n/memory — управление долговременной памятью; /remember — сохранить заметку; /forget — удалить запись.\n/model — точная информация о подключённой модели, зрении и генераторе изображений.\nФото: отправь изображение с подписью или без неё — РИН попробует его разобрать.\n\n🧩 ДОПОЛНИТЕЛЬНО\nMinecraft: обработка ZIP, MCADDON, MCPACK и Java-текстур.\n\n━━━━━━━━━━━━━━━━━━\n⭐ /premium — тарифы и лимиты\n🎁 /gift — каталог подарков\n🆘 /support — связь с поддержкой\n/start — главное меню", mainKeyboard);
       return res.sendStatus(200);
     }
     if (message && command === "/memory") {
