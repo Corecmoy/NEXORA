@@ -41,6 +41,10 @@ python NEXORA-AI/own-model/train.py \
 
 Keep the test split untouched for final evaluation. An empty export is expected until actual licensed and reviewed examples are added; do not fill it with private chat logs or unverified scraped text.
 
+## Free GPU experiment notebook
+
+A Kaggle notebook template is available at [`kaggle_nexora_core.ipynb`](./kaggle_nexora_core.ipynb). It trains only NEXORA Core from random initialization, expects separate reviewed train/validation/test inputs, keeps the test split out of training, and can resume from a saved checkpoint. Kaggle GPU access is free when available but is quota- and queue-limited; it is not guaranteed continuous compute.
+
 ## Compute reality
 
 CPU training is supported for tiny experiments and code validation. It is not a practical way to train a strong general-purpose assistant. A cloud notebook with a GPU can run experiments, but a free session may be temporary and can disconnect; persistent training needs durable checkpoint storage. The existing Render free web service is not a model-training or GPU host.
