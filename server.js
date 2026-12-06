@@ -164,6 +164,7 @@ async function ensureDb() {
       telegram_user_id BIGINT PRIMARY KEY, username TEXT, first_name TEXT,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+    ALTER TABLE customers ADD COLUMN IF NOT EXISTS rin_mode TEXT NOT NULL DEFAULT 'normal';
     CREATE TABLE IF NOT EXISTS payment_support_cases (
       id BIGSERIAL PRIMARY KEY,
       telegram_user_id BIGINT NOT NULL,
@@ -812,6 +813,10 @@ app.post("/api/telegram-webhook", async (req, res) => {
     const command = rawText.split(/\s+/)[0].split("@")[0].toLowerCase();
     const args = rawText.split(/\s+/).slice(1);
     if(message?.from?.id) await pool.query("INSERT INTO customers(telegram_user_id,username,first_name) VALUES($1,$2,$3) ON CONFLICT(telegram_user_id) DO UPDATE SET username=EXCLUDED.username,first_name=EXCLUDED.first_name,updated_at=NOW()",[String(message.from.id),message.from.username||null,message.from.first_name||null]);
+    const loadRinMode = async (userId) => {
+      const saved=await pool.query("SELECT rin_mode FROM customers WHERE telegram_user_id=$1",[String(userId)]);
+      return saved.rows[0]?.rin_mode || "normal";
+    };
     const deleteBotMessage = async (targetChat, messageId) => {
       if (!targetChat || !messageId) return;
       await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/deleteMessage`, {
@@ -961,7 +966,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
         const imageDataUrl="data:"+mime+";base64,"+bytes.toString("base64");
         const caption=String(message.caption||"").trim();
         const prompt=caption || "Посмотри на это фото и естественно отреагируй: опиши, что видишь, отметь интересные детали и поделись впечатлением. Не выдумывай детали, которых не видно.";
-        const result=await generateNexusReply(String(chatId)+":"+String(message.from?.id),prompt,"chat",{social_mode:getRinMode(chatId,message.from.id)},imageDataUrl);
+        const result=await generateNexusReply(String(chatId)+":"+String(message.from?.id),prompt,"chat",{social_mode:await loadRinMode(message.from.id)},imageDataUrl);
         await sendBot("🤖 РИН\n\n"+result.text,mainKeyboard);
         await sendMoodSticker(result.stickerEmoji);
       } catch(error) { await sendBot("⚠️ Не получилось разобрать фото: "+String(error?.message||"ошибка обработки").slice(0,350)+"\n\nДля анализа фото нужна vision-совместимая AI-модель.",mainKeyboard); }
@@ -1140,7 +1145,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
       return res.sendStatus(200);
     }
     if (message && command === "/mode") {
-      const current=getRinMode(chatId,message.from.id);
+      const current=await loadRinMode(message.from.id);
       const labels={normal:"Обычный",tiktok:"TikTok",friend:"Друг",roast:"Подколы",expert:"Эксперт",story:"Ролевая история"};
       const modes=[["normal","🙂 Обычный"],["tiktok","📱 TikTok"],["friend","🤝 Друг"],["roast","😈 Подколы"],["expert","🧠 Эксперт"],["story","🎬 Ролевая история"]];
       await sendDirect(chatId,"🎭 РЕЖИМЫ РИНА\n\nСейчас активен: "+labels[current]+". Выбери нужный стиль:",{inline_keyboard:modes.map(([key,label])=>[{text:(key===current?"✓ ":"")+label,callback_data:"rinmode_"+key}])});
@@ -1345,7 +1350,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
         await sendBot("🤖 РИН готов. Напиши задачу обычным сообщением. Режим общения можно выбрать через /mode.", mainKeyboard, q.message.chat.id);
       }
       if (q.data === "rin_modes") {
-        const current=getRinMode(q.message.chat.id,q.from.id);
+        const current=await loadRinMode(q.from.id);
         const modes=[["normal","🙂 Обычный"],["tiktok","📱 TikTok"],["friend","🤝 Друг"],["roast","😈 Подколы"],["expert","🧠 Эксперт"],["story","🎬 Ролевая история"]];
         const labels={normal:"Обычный",tiktok:"TikTok",friend:"Друг",roast:"Подколы",expert:"Эксперт",story:"Ролевая история"};
         await sendDirect(q.message.chat.id,"🎭 РЕЖИМЫ РИНА\n\nСейчас активен: "+labels[current]+". Выбери стиль — он будет действовать в этом чате, пока не переключишь его снова.",{inline_keyboard:modes.map(([key,label])=>[{text:(key===current?"✓ ":"")+label,callback_data:"rinmode_"+key}])});
@@ -1353,7 +1358,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
       if (q.data.startsWith("rinmode_")) {
         const selected=q.data.slice("rinmode_".length);
         const labels={normal:"Обычный",tiktok:"TikTok",friend:"Друг",roast:"Подколы",expert:"Эксперт",story:"Ролевая история"};
-        if(labels[selected]) { rinChatModes.set(rinModeKey(q.message.chat.id,q.from.id),selected); await sendBot("🎭 Режим изменён: "+labels[selected]+". Можешь сразу писать или отправлять фото.",null,q.message.chat.id); }
+        if(labels[selected]) { rinChatModes.set(rinModeKey(q.message.chat.id,q.from.id),selected); await pool.query("UPDATE customers SET rin_mode=$1 WHERE telegram_user_id=$2",[selected,String(q.from.id)]); await sendBot("🎭 Режим изменён: "+labels[selected]+". Можешь сразу писать или отправлять фото.",null,q.message.chat.id); }
       }
       if(q.data==="gift_catalog") {
         const response=await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/getAvailableGifts",{signal:AbortSignal.timeout(12000)});
