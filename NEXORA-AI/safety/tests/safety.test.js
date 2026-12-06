@@ -27,11 +27,14 @@ test("safety and persona policies are wired into the production reply path", asy
   assert.match(source, /NEXORA_SAFETY_POLICY/);
 });
 
-test("external AI stays opt-in, not silently enabled by the chat personality", async () => {
+test("production runtime contains no third-party AI provider integrations", async () => {
   const source = await readFile(new URL("../../../craftoryx-nexus.js", import.meta.url), "utf8");
-  assert.match(source, /NEXORA_ENABLE_EXTERNAL_AI !== "true"/);
-  assert.match(source, /NEXORA_ALLOW_EXTERNAL_AI_FALLBACK === "true"/);
+  const server = await readFile(new URL("../../../server.js", import.meta.url), "utf8");
+  assert.doesNotMatch(source, /Groq|Moondream|api\\.groq|api\\.moondream|AI_API_KEY|VISION_API_KEY/);
+  assert.doesNotMatch(server, /IMAGE_API_KEY|NEXORA_ENABLE_EXTERNAL_IMAGE|api\\.openai\\.com/);
+  assert.match(source, /NEXORA_LOCAL_AI_URL/);
 });
+
 
 
 test("reasoning protocol requires uncertainty checks and verification", () => {
