@@ -734,7 +734,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
     }
     if (message && command === "/start") {
       const firstName = String(message.from?.first_name || "игрок").replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
-      const welcome = "🧱 CRAFTORYX PACK LAB\\nZIP → MCADDON • AI Code Lab • Java textures → MCPACK\\n\\nПривет, " + firstName + "! Я NEXUS — цифровой инженер мастерской CRAFTORYX. Помогаю писать код, разбирать ошибки и создавать Minecraft Bedrock Add-On.\\n\\n💬 /ask вопрос — поговорить с NEXUS.\\n💻 /code задача — создать файл с кодом.\\n🧠 /generate описание — собрать .mcaddon.\\n📦 Отправь ZIP/JAR для конвертации текстур и аддонов.");
+      const welcome = `🧱 CRAFTORYX PACK LAB\nZIP → MCADDON • AI Code Lab • Java textures → MCPACK\n\nПривет, ${firstName}! Я NEXUS — цифровой инженер мастерской CRAFTORYX. Помогаю писать код, разбирать ошибки и создавать Minecraft Bedrock Add-On.\n\n💬 /ask вопрос — поговорить с NEXUS.\n💻 /code задача — создать файл с кодом.\n🧠 /generate описание — собрать .mcaddon.\n📦 Отправь ZIP/JAR для конвертации текстур и аддонов.`;
       await sendBot(welcome, mainKeyboard);
       return res.sendStatus(200);
     }
