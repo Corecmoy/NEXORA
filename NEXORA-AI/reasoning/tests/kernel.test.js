@@ -34,6 +34,16 @@ test("answers basic technical definitions in Russian", () => {
   assert.match(reasonLocally("Что такое Docker?"), /контейнер/);
 });
 
+test("answers first-party model identity and ownership accurately", () => {
+  assert.match(reasonLocally("Кто ты?"), /РИН/);
+  assert.match(reasonLocally("Используешь чужие модели?"), /собственные веса/);
+});
+
+test("describes the actual Vision Lite capability limits", () => {
+  assert.match(reasonLocally("Что умеет Vision Lite?"), /геометрических фигур/);
+  assert.match(reasonLocally("Можешь распознавать людей на фото?"), /не предназначена для идентификации людей/);
+  assert.match(reasonLocally("Можешь создать фотореалистичное изображение?"), /фотореалистичная генерация ещё не реализована/);
+});
 test("uses recent dialogue context for a follow-up", () => {
   const answer = reasonLocally("Почему?", [{ role: "assistant", content: "Ответ: 42" }]);
   assert.match(answer, /вычисление/);
