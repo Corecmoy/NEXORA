@@ -135,7 +135,7 @@ def parse_prompt(prompt: str) -> tuple[int, int, int, int, int, int]:
     background = (color + 3) % 6
     import re
     background_match = re.search(
-        r"(?:на|with)\s+(красн\w*|син\w*|зел[её]н\w*|ж[её]лт\w*|фиолетов\w*|оранжев\w*|red\w*|blue\w*|green\w*|yellow\w*|purple\w*|orange\w*)\s+(?:фон|background)",
+        r"(?:на|with|on)\s+(красн\w*|син\w*|зел[её]н\w*|ж[её]лт\w*|фиолетов\w*|оранжев\w*|red\w*|blue\w*|green\w*|yellow\w*|purple\w*|orange\w*)\s+(?:фон|background)",
         text,
     )
     if background_match:
