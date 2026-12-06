@@ -35,6 +35,8 @@ On Windows, activate the virtual environment with `.venv\\Scripts\\activate`.
 
 The bootstrap text is a tiny synthetic smoke-test corpus, not a sufficient training dataset. Replace or extend it with reviewed, licensed, high-quality text. Do not scrape private chats or ingest secrets. The trainer supports plain UTF-8 text files and JSONL rows containing `text`, or instruction rows with `instruction` and `ideal_output`. JSONL records are included only when `review_status` is `approved` or `reviewed`; pending, rejected, and unreviewed records are excluded. For database-exported corpora, keep train and validation files separate and pass `--validation-data`.
 
+Training is resumable: pass `--resume checkpoints/nexora-core.pt` to continue from a prior checkpoint. Checkpoints retain model and optimizer state, completed step count, initialization metadata, and a SHA-256 fingerprint of the training corpus. Keep the same tokenizer and model configuration when resuming.
+
 ## API
 
 `POST /v1/chat/completions` accepts a small OpenAI-compatible subset:
