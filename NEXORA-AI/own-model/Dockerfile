@@ -20,11 +20,16 @@ COPY NEXORA-AI/own-model/ ./
 # Download and curate the licensed Russian OASST1 conversation subset at build time.
 RUN python import_oasst1.py --out /opt/nexora/public-data
 
-# Build a tiny first-party bootstrap checkpoint so the service can start before
-# the reviewed training corpus exists. This is a smoke-test model, not a capable assistant.
-RUN python train.py --data data/bootstrap_ru.txt --out /opt/nexora/bootstrap.pt \
-    --steps 20 --batch-size 4 --context 128 --width 32 --layers 2 --heads 4 \
-    --eval-every 10 --device cpu
+# Train the first tiny checkpoint from the curated public corpus during image build.
+# Background fine-tuning continues separately after the inference server starts.
+RUN python train.py --data /opt/nexora/public-data/train.jsonl \
+    --validation-data /opt/nexora/public-data/validation.jsonl \
+    --out /opt/nexora/bootstrap.pt --steps 1000 --batch-size 4 \
+    --context 128 --width 32 --layers 2 --heads 4 \
+    --eval-every 200 --device cpu \
+    && python evaluate.py --checkpoint /opt/nexora/bootstrap.pt \
+       --data /opt/nexora/public-data/test.jsonl \
+       --out /opt/nexora/bootstrap-evaluation.json --device cpu
 
 COPY NEXORA-AI/own-model/render-start.sh /usr/local/bin/render-start
 RUN chmod +x /usr/local/bin/render-start
