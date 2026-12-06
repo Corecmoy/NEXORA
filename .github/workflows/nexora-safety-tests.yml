@@ -19,4 +19,4 @@ jobs:
       - name: Install dependencies
         run: npm install
       - name: Run safety, reasoning, and paid-mode regression tests
-        run: node --check server.js && node --check craftoryx-nexus.js && node --check NEXORA-AI/runtime.js && node --check NEXORA-AI/memory/conversation.js && node --check NEXORA-AI/memory/policy.js && node --check NEXORA-AI/scripts/export_training_data.js && node --check NEXORA-AI/scripts/import_knowledge_seed.js && npm test
+        run: node --check server.js && node --check craftoryx-nexus.js && node --check NEXORA-AI/runtime.js && node --check NEXORA-AI/retrieval.js && node --check NEXORA-AI/memory/conversation.js && node --check NEXORA-AI/memory/policy.js && node --check NEXORA-AI/scripts/export_training_data.js && node --check NEXORA-AI/scripts/import_knowledge_seed.js && npm test
