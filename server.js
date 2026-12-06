@@ -11,6 +11,9 @@ const PORT = Number(process.env.PORT || 3000);
 const BOT_TOKEN = process.env.BOT_TOKEN || "";
 const WEBHOOK_SECRET = process.env.TELEGRAM_WEBHOOK_SECRET || "";
 const OWNER_ID = String(process.env.OWNER_TELEGRAM_ID || "");
+// Telegram bot mode is isolated per chat: home, nexus, addon, or convert.
+const botModes = new Map();
+const botLastMessages = new Map();
 const TERMS_VERSION = "2026-12-05";
 const pool = process.env.DATABASE_URL ? new pg.Pool({
   connectionString: process.env.DATABASE_URL,
@@ -668,17 +671,37 @@ app.post("/api/telegram-webhook", async (req, res) => {
     const rawText = typeof message?.text === "string" ? message.text.trim() : "";
     const command = rawText.split(/\s+/)[0].split("@")[0].toLowerCase();
     const args = rawText.split(/\s+/).slice(1);
-    const sendBot = async (textValue, reply_markup, targetChat=chatId) => fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
-      method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ chat_id: targetChat, text: textValue, ...(reply_markup ? { reply_markup } : {}), disable_web_page_preview: true }),
-      signal: AbortSignal.timeout(10000)
-    });
+    const deleteBotMessage = async (targetChat, messageId) => {
+      if (!targetChat || !messageId) return;
+      await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/deleteMessage`, {
+        method:"POST", headers:{"content-type":"application/json"},
+        body:JSON.stringify({chat_id:targetChat,message_id:messageId}),
+        signal:AbortSignal.timeout(8000)
+      }).catch(()=>{});
+    };
+    const sendBot = async (textValue, reply_markup, targetChat=chatId) => {
+      const response = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ chat_id: targetChat, text: textValue, ...(reply_markup ? { reply_markup } : {}), disable_web_page_preview: true }),
+        signal: AbortSignal.timeout(10000)
+      });
+      const data = await response.json().catch(()=>null);
+      if (response.ok && data?.ok && data.result?.message_id) botLastMessages.set(String(targetChat), data.result.message_id);
+      return response;
+    };
+    // Remove the previous bot prompt/notice when the user continues the conversation.
+    if (message && chatId) {
+      const previous = botLastMessages.get(String(chatId));
+      if (previous) { await deleteBotMessage(chatId, previous); botLastMessages.delete(String(chatId)); }
+    }
+    const modeKey = String(chatId || "");
+    const currentMode = () => botModes.get(modeKey) || "home";
     const mainKeyboard = { inline_keyboard: [
-      [{ text: "📦 ZIP → MCADDON", callback_data: "mc_convert_help", style: "primary" }],
-      [{ text: "✨ Генератор по промту", callback_data: "mc_generate_help" }],
-      [{ text: "🤖 Поговорить с NEXUS", callback_data: "nexus_chat_help" }],
-      [{ text: "🧩 Как это работает", callback_data: "mc_features" }, { text: "⭐ Тарифы", callback_data: "mc_premium" }],
-      [{ text: "🆘 Поддержка", callback_data: "bot_support" }]
+      [{ text: "📦  КОНВЕРТЕР ZIP → MCADDON", callback_data: "mode_convert", style: "primary" }],
+      [{ text: "✨  AI-ГЕНЕРАТОР ADD-ON", callback_data: "mode_addon", style: "success" }],
+      [{ text: "🤖  ЧАТ С NEXUS", callback_data: "mode_nexus", style: "primary" }],
+      [{ text: "🧩 Возможности", callback_data: "mc_features", style: "secondary" }, { text: "⭐ Доступ", callback_data: "mc_premium", style: "secondary" }],
+      [{ text: "🆘 Поддержка", callback_data: "bot_support", style: "danger" }]
     ] };
     const ensurePlayer = async (u) => {
       await pool.query("INSERT INTO game_players(telegram_user_id,nickname) VALUES($1,$2) ON CONFLICT DO NOTHING", [String(u.id), text(u.first_name,32)||"Игрок"]);
@@ -697,6 +720,10 @@ app.post("/api/telegram-webhook", async (req, res) => {
       await sendBot("🎨 ТВОЯ КОЛЛЕКЦИЯ\n\n"+body,mainKeyboard,targetChat);
     };
     if (message?.document) {
+      if (currentMode() !== "convert") {
+        await sendBot("📦 Чтобы файл попал именно в конвертер, сначала выбери «КОНВЕРТЕР ZIP → MCADDON» в меню. Режимы не смешиваются.", mainKeyboard);
+        return res.sendStatus(200);
+      }
       const doc = message.document, name = String(doc.file_name || "minecraft-mod.zip");
       const ext = name.toLowerCase().split(".").pop();
       if (!["zip","jar","mcaddon","mcpack"].includes(ext)) {
@@ -745,6 +772,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
     if (message && command === "/collection") { await showCollection(message.from); return res.sendStatus(200); }
     if (message && command === "/profile") { await showProfile(message.from); return res.sendStatus(200); }
     if (message && ["/convert","/formats"].includes(command)) {
+      botModes.set(modeKey, "convert");
       await sendBot("📦 КОНВЕРТАЦИЯ В BEDROCK\n\n• ZIP с Bedrock manifest.json → .mcaddon (Behavior/Resource Pack).\n• ZIP/JAR с Java PNG в assets/<namespace>/textures/ → .mcpack.\n• /generate описание → AI-генерация .mcaddon с Behavior Pack + Resource Pack.\n\nПоддержка: Java resource packs и мод-архивы, в которых есть стандартные PNG-текстуры. Java-код, Forge/Fabric API, рецепты, сущности и поведение блоков не конвертируются автоматически.", mainKeyboard);
       return res.sendStatus(200);
     }
@@ -754,15 +782,18 @@ app.post("/api/telegram-webhook", async (req, res) => {
       return res.sendStatus(200);
     }
     if (message && command === "/aboutai") {
+      botModes.set(modeKey, "nexus");
       await sendBot("🤖 NEXUS — ИИ-инженер CRAFTORYX\n\nИстория: NEXUS — вымышленный цифровой инженер, созданный в мастерской кубических миров CRAFTORYX. Его задача — превращать идеи в код и Minecraft-проекты.\n\nХарактер: спокойный, любознательный, дружелюбный, с лёгкой иронией. Любит точные решения и объясняет сложное простыми словами.\n\nЯзыковая модель работает через подключённый API; личность NEXUS задаётся инструкциями, это не отдельное самостоятельно обученное сознание.\n\n/ask — общение · /code — генерация кода · /resetai — очистить контекст диалога.", mainKeyboard);
       return res.sendStatus(200);
     }
     if (message && command === "/resetai") {
+      botModes.set(modeKey, "nexus");
       resetNexusSession(chatId);
       await sendBot("🧹 Контекст диалога NEXUS очищен.");
       return res.sendStatus(200);
     }
     if (message && ["/ask","/code"].includes(command)) {
+      botModes.set(modeKey, "nexus");
       const quota = consumePlanUsage(message.from?.id, command === "/code" ? "code" : "chat");
       if (!quota.ok) { await sendBot(quota.message, mainKeyboard); return res.sendStatus(200); }
       const task = args.join(" ").trim();
@@ -785,6 +816,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
       return res.sendStatus(200);
     }
     if (message && command === "/generate") {
+      botModes.set(modeKey, "addon");
       const quota = consumePlanUsage(message.from?.id, "addon");
       if (!quota.ok) { await sendBot(quota.message, mainKeyboard); return res.sendStatus(200); }
       const prompt = args.join(" ").trim();
@@ -801,24 +833,49 @@ app.post("/api/telegram-webhook", async (req, res) => {
       return res.sendStatus(200);
     }
     if (message && rawText && !rawText.startsWith("/")) {
-      const quota = consumePlanUsage(message.from?.id, "chat");
-      if (!quota.ok) { await sendBot(quota.message, mainKeyboard); return res.sendStatus(200); }
-      try {
-        const result = await generateNexusReply(chatId, rawText, "chat");
-        if (result.mode === "code") {
-          await sendBot("🤖 NEXUS\n" + result.text + "\n\nФайл: " + result.filename + "\nПроверь код перед запуском.");
+      if (currentMode() === "addon") {
+        const quota = consumePlanUsage(message.from?.id, "addon");
+        if (!quota.ok) { await sendBot(quota.message, mainKeyboard); return res.sendStatus(200); }
+        try {
+          const generated = await generateAiAddon(rawText);
           const form = new FormData();
           form.append("chat_id", String(chatId));
-          form.append("document", new Blob([result.buffer], {type:"application/octet-stream"}), result.filename);
+          form.append("document", new Blob([generated.buffer], {type:"application/zip"}), generated.fileName);
+          form.append("caption", "🧠 CRAFTORYX AI создал Bedrock Add-On.\\n"+generated.report.slice(0,850));
           const sent = await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendDocument", {method:"POST",body:form,signal:AbortSignal.timeout(30000)});
           const data = await sent.json();
-          if (!sent.ok || !data.ok) throw new Error("Не удалось отправить файл с кодом.");
-        } else {
-          await sendBot("🤖 NEXUS\n\n" + result.text, mainKeyboard);
+          if (!sent.ok || !data.ok) throw new Error("Telegram не смог отправить файл.");
+        } catch (error) {
+          await sendBot("⚠️ Не удалось создать AI Add-On.\\n"+String(error?.message || "Проверь описание").slice(0,500));
         }
-      } catch (error) {
-        await sendBot("⚠️ NEXUS пока не ответил: " + String(error?.message || "ошибка").slice(0,400) + "\n\nПопробуй /ask или проверь подключение AI в Render.");
+        return res.sendStatus(200);
       }
+      if (currentMode() === "nexus") {
+        const quota = consumePlanUsage(message.from?.id, "chat");
+        if (!quota.ok) { await sendBot(quota.message, mainKeyboard); return res.sendStatus(200); }
+        try {
+          const result = await generateNexusReply(chatId, rawText, "chat");
+          if (result.mode === "code") {
+            await sendBot("🤖 NEXUS\\n" + result.text + "\\n\\nФайл: " + result.filename + "\\nПроверь код перед запуском.");
+            const form = new FormData();
+            form.append("chat_id", String(chatId));
+            form.append("document", new Blob([result.buffer], {type:"application/octet-stream"}), result.filename);
+            const sent = await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendDocument", {method:"POST",body:form,signal:AbortSignal.timeout(30000)});
+            const data = await sent.json();
+            if (!sent.ok || !data.ok) throw new Error("Не удалось отправить файл с кодом.");
+          } else {
+            await sendBot("🤖 NEXUS\\n\\n" + result.text, mainKeyboard);
+          }
+        } catch (error) {
+          await sendBot("⚠️ NEXUS пока не ответил: " + String(error?.message || "ошибка").slice(0,400));
+        }
+        return res.sendStatus(200);
+      }
+      if (currentMode() === "convert") {
+        await sendBot("📦 Режим конвертера активен. Пришли ZIP, JAR, MCADDON или MCPACK как документ.", mainKeyboard);
+        return res.sendStatus(200);
+      }
+      await sendBot("Выбери отдельный режим в меню ниже: NEXUS, AI-генератор или конвертер. Сообщение не будет отправлено не в ту вкладку.", mainKeyboard);
       return res.sendStatus(200);
     }
     const showShop = async (targetChat=chatId) => {
@@ -895,6 +952,18 @@ app.post("/api/telegram-webhook", async (req, res) => {
     }
     if (update.callback_query) {
       const q=update.callback_query;
+      if (q.data === "mode_nexus") {
+        botModes.set(String(q.message.chat.id), "nexus");
+        await sendBot("🤖 РЕЖИМ NEXUS ВКЛЮЧЁН\\n\\nПиши сюда вопросы, идеи или задачи по коду. Для отдельного файла используй /code. Режим генератора и конвертера не затрагивается.", mainKeyboard, q.message.chat.id);
+      }
+      if (q.data === "mode_addon") {
+        botModes.set(String(q.message.chat.id), "addon");
+        await sendBot("✨ РЕЖИМ AI-ГЕНЕРАТОРА ВКЛЮЧЁН\\n\\nОпиши аддон обычным сообщением: предмет, блок или механику. Я создам стартовый .mcaddon.", mainKeyboard, q.message.chat.id);
+      }
+      if (q.data === "mode_convert") {
+        botModes.set(String(q.message.chat.id), "convert");
+        await sendBot("📦 РЕЖИМ КОНВЕРТЕРА ВКЛЮЧЁН\\n\\nПришли ZIP/MCADDON/MCpack или ZIP/JAR с текстурами как документ.", mainKeyboard, q.message.chat.id);
+      }
       if(q.data==="nexus_chat_help") await sendBot("🤖 Я NEXUS — помощник CRAFTORYX. Просто напиши мне сообщение, используй /ask для вопроса или /code чтобы получить готовый файл с кодом. /aboutai расскажет мою историю.",mainKeyboard,q.message.chat.id);
       if(q.data==="mc_convert_help") await sendBot("📦 Отправь ZIP с готовым Bedrock Add-On: я проверю manifest.json и соберу .mcaddon. Если ZIP содержит Java-текстуры, попробую собрать .mcpack. JAR поддерживает только перенос PNG-текстур — Java-код не конвертируется.",mainKeyboard,q.message.chat.id);
       if(q.data==="mc_generate_help") await sendBot("✨ Генератор аддонов по промту\n\nНапиши команду и описание идеи одной строкой:\n/generate магический кристалл, который светится в руке\n\nСейчас генератор создаёт стартовый аддон с пользовательским предметом, Behavior Pack, Resource Pack и текстурой-заглушкой. Сложные мобы и скриптовые механики пока требуют ручной доработки.",mainKeyboard,q.message.chat.id);
