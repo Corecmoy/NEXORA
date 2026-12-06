@@ -848,7 +848,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
       return res.sendStatus(200);
     }
     if (message && ["/help","/menu"].includes(command)) {
-      await sendBot("🧱 CRAFTORYX PACK LAB\n\n/convert — ZIP → MCADDON или текстуры → MCPACK\n/generate описание — создать AI Add-On для Bedrock\n/ask вопрос — поговорить с NEXUS\n/code задача — сгенерировать код в файл\n/aboutai — история и характер NEXUS\n/formats — поддерживаемые форматы\n/plan — мой уровень и дневные лимиты\n/premium — уровни доступа\n/support — поддержка\n\nОтправь ZIP с Bedrock manifest.json для упаковки .mcaddon.", mainKeyboard);
+      await sendBot("🧱 CRAFTORYX PACK LAB\n\n/convert — ZIP → MCADDON или текстуры → MCPACK\n/generate описание — создать AI Add-On для Bedrock\n/ask вопрос — поговорить с NEXUS\n/code задача — сгенерировать код в файл\n/aboutai — история и характер NEXUS\n/formats — поддерживаемые форматы\n/plan — мой уровень и дневные лимиты\n/premium — купить подписку\n/cancelpremium — отключить автопродление\\n/support — поддержка\n\nОтправь ZIP с Bedrock manifest.json для упаковки .mcaddon.", mainKeyboard);
       return res.sendStatus(200);
     }
     if (message && command === "/collection") { await showCollection(message.from); return res.sendStatus(200); }
