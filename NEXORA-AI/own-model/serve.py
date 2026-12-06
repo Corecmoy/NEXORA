@@ -91,7 +91,7 @@ def build_prompt_ids(tokenizer, messages, context_length: int) -> list[int]:
 
     history_slice = history_ids[-history_budget:] if history_budget else []
     if len(latest_ids) > latest_budget:
-        head_count = max(1, latest_budget // 3)
+        head_count = max(1, latest_budget // 2)
         tail_count = latest_budget - head_count
         tail_slice = latest_ids[-tail_count:] if tail_count else []
         latest_slice = latest_ids[:head_count] + tail_slice
