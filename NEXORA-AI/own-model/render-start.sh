@@ -15,7 +15,7 @@ fi
 
 if [ ! -s "$CHECKPOINT" ]; then
   cp /opt/nexora/bootstrap.pt "$CHECKPOINT"
-  echo "[nexora] installed bootstrap checkpoint; replace only through evaluated training"
+  echo "[nexora] installed initial corpus-trained checkpoint; updates require validation-gated training"
 fi
 
 # Exporter reads only the approved training table. It never reads Telegram memory.
