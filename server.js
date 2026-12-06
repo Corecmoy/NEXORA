@@ -886,11 +886,11 @@ app.post("/api/telegram-webhook", async (req, res) => {
         [{text:"Купить PRO FORGE · 699 ⭐",callback_data:"buy_plan_PRO_FORGE"}],
         [{text:"Купить STUDIO · 1499 ⭐",callback_data:"buy_plan_STUDIO"}]
       ]};
-      await sendDirect(chatId,lines.join("\\n"),keyboard);
+      await sendDirect(chatId,lines.join("\n"),keyboard);
       return res.sendStatus(200);
     }
     if (message && command === "/plan") {
-      const rows=await pool.query("SELECT plan_key,expires_at,is_cancelled FROM plan_subscriptions WHERE telegram_user_id=$1 AND expires_at>NOW() AND is_cancelled=FALSE",[String(message.from.id)]);
+      const rows=await pool.query("SELECT plan_key,expires_at,is_cancelled FROM plan_subscriptions WHERE telegram_user_id=$1 AND expires_at>NOW()",[String(message.from.id)]);
       const active=rows.rows[0];
       const plan=active?.plan_key || getPlan(message.from?.id);
       const summary=planSummary(plan);
@@ -935,7 +935,8 @@ app.post("/api/telegram-webhook", async (req, res) => {
     }
     if (message && command === "/generate") {
       botModes.set(modeKey, "addon");
-      const quota = consumePlanUsage(message.from?.id, "addon");
+      const activePlanRows=await pool.query("SELECT plan_key FROM plan_subscriptions WHERE telegram_user_id=$1 AND expires_at>NOW()",[String(message.from.id)]);
+      const quota = consumePlanUsage(message.from?.id, "addon", activePlanRows.rows[0]?.plan_key || getPlan(message.from?.id));
       if (!quota.ok) { await sendBot(quota.message, mainKeyboard); return res.sendStatus(200); }
       const prompt = args.join(" ").trim();
       try {
@@ -969,7 +970,8 @@ app.post("/api/telegram-webhook", async (req, res) => {
         return res.sendStatus(200);
       }
       if (currentMode() === "nexus") {
-        const quota = consumePlanUsage(message.from?.id, "chat");
+        const activePlanRows=await pool.query("SELECT plan_key FROM plan_subscriptions WHERE telegram_user_id=$1 AND expires_at>NOW()",[String(message.from.id)]);
+        const quota = consumePlanUsage(message.from?.id, "chat", activePlanRows.rows[0]?.plan_key || getPlan(message.from?.id));
         if (!quota.ok) { await sendBot(quota.message, mainKeyboard); return res.sendStatus(200); }
         try {
           const result = await generateNexusReply(String(chatId)+":"+String(message.from?.id), rawText, "chat");
