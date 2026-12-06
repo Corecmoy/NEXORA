@@ -9,7 +9,6 @@ from pathlib import Path
 import random
 
 import torch
-import torch.nn.functional as F
 
 from model import BpeTokenizer, ModelConfig, NexoraCore, tokenizer_from_metadata
 
@@ -78,9 +77,9 @@ def encode_examples(tokenizer, examples: list[tuple[str, str]]) -> tuple[torch.T
 def make_valid_starts(loss_mask: torch.Tensor, context: int) -> torch.Tensor:
     if len(loss_mask) < context + 2:
         raise ValueError(f"Dataset needs at least {context + 2} tokens; got {len(loss_mask)}")
-    target_mask = loss_mask[1:].to(torch.float32).view(1, 1, -1)
-    kernel = torch.ones(1, 1, context, dtype=torch.float32)
-    counts = F.conv1d(target_mask, kernel).view(-1)
+    target_mask = loss_mask[1:].to(torch.int64)
+    prefix = torch.cat((torch.zeros(1, dtype=torch.int64), torch.cumsum(target_mask, dim=0)))
+    counts = prefix[context:] - prefix[:-context]
     starts = torch.nonzero(counts > 0, as_tuple=False).view(-1)
     starts = starts[starts <= len(loss_mask) - context - 1]
     if starts.numel() == 0:
