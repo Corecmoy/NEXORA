@@ -1,7 +1,7 @@
 {
   "format": "nexora-core-evaluation-v1",
   "checkpoint": "checkpoints/nexora-core-candidate.pt",
-  "checkpoint_sha256": "0023f34e2f5880d766ab3070a40cbfe60aa38725d269ada2db9c952282b9052b",
+  "checkpoint_sha256": "30c5f11f1ccc1088d0a6c743604c0a7e240299102ecd1b5a0b02cf4fcf6e4f44",
   "test_data": "/tmp/nexora-reviewed-corpus/validation.jsonl",
   "test_data_sha256": "965191158b5579c27917064688c7b642b130667443fe7053cc5dcffdc729c508",
   "device": "cpu",
@@ -16,8 +16,8 @@
   "metrics": {
     "windows": 200,
     "tokens": 25600,
-    "loss": 1.3046272891759871,
-    "perplexity": 3.6863149081670183
+    "loss": 1.2154686495661735,
+    "perplexity": 3.3718739213434668
   },
   "qualitative_samples": [],
   "warning": "Perplexity is a language-modeling metric, not proof of conversational quality or safety."

@@ -1,7 +1,7 @@
 {
   "format": "nexora-core-evaluation-v1",
-  "checkpoint": "checkpoints/nexora-core-candidate.pt",
-  "checkpoint_sha256": "0023f34e2f5880d766ab3070a40cbfe60aa38725d269ada2db9c952282b9052b",
+  "checkpoint": "checkpoints/nexora-core.pt",
+  "checkpoint_sha256": "30c5f11f1ccc1088d0a6c743604c0a7e240299102ecd1b5a0b02cf4fcf6e4f44",
   "test_data": "/tmp/nexora-reviewed-corpus/test.jsonl",
   "test_data_sha256": "e335cadc2e0d581a86c205d2aab2566c134ce2ea2e6a392621da0abee78bb9f9",
   "device": "cpu",
@@ -16,9 +16,26 @@
   "metrics": {
     "windows": 200,
     "tokens": 25600,
-    "loss": 1.3199570572376251,
-    "perplexity": 3.743260627857726
+    "loss": 1.2234672132134436,
+    "perplexity": 3.3989522188915227
   },
-  "qualitative_samples": [],
+  "qualitative_samples": [
+    {
+      "prompt": "Пользователь: Привет! Как тебя зовут? РИН:",
+      "completion": " КореН: на резительный промять ответ, виде, поможил. Воз"
+    },
+    {
+      "prompt": "Пользователь: Объясни простыми словами, что такое нейронная сеть. РИН:",
+      "completion": " Поможени получши объясной язначеним ектольного шагак"
+    },
+    {
+      "prompt": "Пользователь: Сколько будет 17 умножить на 23? РИН:",
+      "completion": " Объясни тери поставлизом. Сиспосльзователь: с возна п�"
+    },
+    {
+      "prompt": "Пользователь: Напиши короткое дружелюбное приветствие. РИН:",
+      "completion": " Вкак мЋслинем и санимин в масления и такого и завем сп�"
+    }
+  ],
   "warning": "Perplexity is a language-modeling metric, not proof of conversational quality or safety."
 }
