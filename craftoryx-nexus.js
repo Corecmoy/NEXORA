@@ -66,8 +66,8 @@ const voiceRules = "Ты парень. Всегда используй мужс�
       messages: [
         { role: "system", content: NEXUS_PROFILE.replaceAll("NEXUS", "РИН") + "\n" + brandKnowledge + "\n" + voiceRules + "\n" + selectedWorkMode + "\n\n" + task + `
 Верни только JSON:
-{"mode":"chat или code","text":"ответ/объяснение","language":"язык кода или пусто","filename":"имя файла без расширения","code":"исходник или пустая строка"}
-Безопасность: не включай секреты, вредоносный код, кражу данных, обход защиты, самораспространение. Не запускай инструменты и не заявляй о выполнении действий. Код предназначен для просмотра пользователем; предупреждай о необходимости проверить его перед запуском. Для Minecraft различай Bedrock и Java и уточняй версию, если это важно.` },
+{"mode":"chat или code","text":"ответ/объяснение","language":"язык кода или пусто","filename":"имя файла без расширения","code":"исходник или пустая строка","sticker_emoji":"один эмодзи настроения из списка или пустая строка"}
+Для режима CHAT дополнительно выбери один эмодзи, который передаёт твоё настроение в этой реплике. Допустимые значения: 😀 😁 😂 🤣 😊 😏 😼 😻 😿 😔 😢 😭 😡 🤬 🤨 🙄 😳 🥺 😴 🤔 ❤️ 💔 👍 👎 🔥 ✨ 🎉. Верни его только в поле sticker_emoji, без слов и пояснений. Выбирай по настроению, иногда можешь вернуть пустую строку; не нужно отправлять эмодзи в поле text. Для code/file всегда sticker_emoji пустая строка. Безопасность: не включай секреты, вредоносный код, кражу данных, обход защиты, самораспространение. Не запускай инструменты и не заявляй о выполнении действий. Код предназначен для просмотра пользователем; предупреждай о необходимости проверить его перед запуском. Для Minecraft различай Bedrock и Java и уточняй версию, если это важно.` },
         ...history,
         { role: "user", content: clean }
       ]
@@ -91,7 +91,8 @@ const voiceRules = "Ты парень. Всегда используй мужс�
     return { mode: "code", text: answer, filename, language, buffer: Buffer.from(code, "utf8") };
   }
   sessions.set(String(chatId), [...history, { role: "user", content: clean }, { role: "assistant", content: answer }].slice(-12));
-  return { mode: "chat", text: answer };
+  const stickerEmoji = ["😀","😁","😂","🤣","😊","😏","😼","😻","😿","😔","😢","😭","😡","🤬","🤨","🙄","😳","🥺","😴","🤔","❤️","💔","👍","👎","🔥","✨","🎉"].includes(result.sticker_emoji) ? result.sticker_emoji : ""; 
+  return { mode: "chat", text: answer, stickerEmoji };
 }
 
 export function resetNexusSession(chatId) {
