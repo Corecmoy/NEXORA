@@ -9,7 +9,8 @@ import torch
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from train import load_text, main
+from train import DEFAULT_SYSTEM_PROMPT, load_text, main
+import import_oasst1
 from evaluate import evaluate_loss
 from model import ModelConfig, NexoraCore
 
@@ -23,6 +24,8 @@ class TrainingDataGateTests(unittest.TestCase):
         self.addCleanup(Path(handle.name).unlink, missing_ok=True)
         return Path(handle.name)
 
+    def test_importer_and_training_share_the_same_system_prefix(self):
+        self.assertEqual(import_oasst1.SYSTEM_PREFIX, DEFAULT_SYSTEM_PROMPT)
     def test_only_reviewed_records_are_loaded(self):
         path = self.write_jsonl([
             {"review_status": "approved", "license_reviewed": True, "privacy_reviewed": True, "consent_status": "not_required", "text": "approved sample"},
