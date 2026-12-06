@@ -861,7 +861,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
     }
     if (message && ["/help","/menu"].includes(command)) {
       botModes.set(modeKey, "nexus");
-      await sendBot("🤖 NEXORA — ПОМОЩЬ\n\nПросто напиши задачу обычным сообщением. NEXUS поможет с вопросами, кодом, файлами, Minecraft Add-On и конвертацией поддерживаемых архивов. Документы и изображения прикрепляй прямо в чат.\n\n⭐ Покупка подписки — кнопка «Купить подписку».\n🆘 Если что-то не работает — «Поддержка».\n\nКоманды меню: /ai, /premium, /support, /help.", mainKeyboard);
+      await sendBot("🤖 NEXORA — ПОМОЩЬ\n\nПросто напиши задачу обычным сообщением. РИН поможет с вопросами, кодом, файлами, Minecraft Add-On и конвертацией поддерживаемых архивов. Документы и изображения прикрепляй прямо в чат.\n\n⭐ Покупка подписки — кнопка «Купить подписку».\n🆘 Если что-то не работает — «Поддержка».\n\nКоманды меню: /ai, /premium, /support, /help.", mainKeyboard);
       return res.sendStatus(200);
     }
     if (message && command === "/collection") { await showCollection(message.from); return res.sendStatus(200); }
@@ -882,8 +882,8 @@ app.post("/api/telegram-webhook", async (req, res) => {
           const result=await generateNexusReply(String(chatId)+":"+String(message.from?.id),prompt,"chat");
           await sendBot("🤖 РИН\n\n"+result.text);
           if(result.buffer){const form=new FormData();form.append("chat_id",String(chatId));form.append("document",new Blob([result.buffer],{type:"application/octet-stream"}),result.filename||"nexora-file.txt");await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendDocument",{method:"POST",body:form,signal:AbortSignal.timeout(30000)});}
-        } catch(error){await sendBot("⚠️ NEXUS не смог выполнить запрос: "+String(error?.message||"ошибка").slice(0,350));}
-      } else await sendBot("🤖 NEXUS активен. Напиши, что нужно сделать, обычным сообщением.",mainKeyboard);
+        } catch(error){await sendBot("⚠️ РИН не смог выполнить запрос: "+String(error?.message||"ошибка").slice(0,350));}
+      } else await sendBot("🤖 РИН активен. Напиши, что нужно сделать, обычным сообщением.",mainKeyboard);
       return res.sendStatus(200);
     }
     if (message && command === "/cancelpremium") {
@@ -928,13 +928,13 @@ app.post("/api/telegram-webhook", async (req, res) => {
     }
     if (message && command === "/aboutai") {
       botModes.set(modeKey, "nexus");
-      await sendBot("🤖 NEXUS — ИИ-инженер CRAFTORYX\n\nИстория: NEXUS — вымышленный цифровой инженер, созданный в мастерской кубических миров CRAFTORYX. Его задача — превращать идеи в код и Minecraft-проекты.\n\nХарактер: спокойный, любознательный, дружелюбный, с лёгкой иронией. Любит точные решения и объясняет сложное простыми словами.\n\nЯзыковая модель работает через подключённый API; личность NEXUS задаётся инструкциями, это не отдельное самостоятельно обученное сознание.\n\n/ask — общение · /code — генерация кода · /resetai — очистить контекст диалога.", mainKeyboard);
+      await sendBot("🤖 РИН — ИИ-инженер CRAFTORYX\n\nИстория: РИН — вымышленный цифровой инженер, созданный в мастерской кубических миров CRAFTORYX. Его задача — превращать идеи в код и Minecraft-проекты.\n\nХарактер: спокойный, любознательный, дружелюбный, с лёгкой иронией. Любит точные решения и объясняет сложное простыми словами.\n\nЯзыковая модель работает через подключённый API; личность РИН задаётся инструкциями, это не отдельное самостоятельно обученное сознание.\n\n/ask — общение · /code — генерация кода · /resetai — очистить контекст диалога.", mainKeyboard);
       return res.sendStatus(200);
     }
     if (message && command === "/resetai") {
       botModes.set(modeKey, "nexus");
       resetNexusSession(String(chatId)+":"+String(message.from?.id));
-      await sendBot("🧹 Контекст диалога NEXUS очищен.");
+      await sendBot("🧹 Контекст диалога РИН очищен.");
       return res.sendStatus(200);
     }
     if (message && ["/ask","/code","/file"].includes(command)) {
@@ -947,7 +947,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
       try {
         const result = await generateNexusReply(String(chatId)+":"+String(message.from?.id), task, command === "/file" ? "file" : command === "/code" ? "code" : "chat");
         if (result.mode === "code") {
-          await sendBot("🤖 NEXUS\n" + result.text + "\n\nФайл: " + result.filename + "\nЯзык: " + result.language + "\nПроверь код перед запуском.");
+          await sendBot("🤖 РИН\n" + result.text + "\n\nФайл: " + result.filename + "\nЯзык: " + result.language + "\nПроверь код перед запуском.");
           const form = new FormData();
           form.append("chat_id", String(chatId));
           form.append("document", new Blob([result.buffer], {type:"application/octet-stream"}), result.filename);
@@ -955,10 +955,10 @@ app.post("/api/telegram-webhook", async (req, res) => {
           const data = await sent.json();
           if (!sent.ok || !data.ok) throw new Error("Telegram не смог отправить файл.");
         } else {
-          await sendBot("🤖 NEXUS\n\n" + result.text);
+          await sendBot("🤖 РИН\n\n" + result.text);
         }
       } catch (error) {
-        await sendBot("⚠️ NEXUS: " + String(error?.message || "Не удалось ответить").slice(0,500));
+        await sendBot("⚠️ РИН: " + String(error?.message || "Не удалось ответить").slice(0,500));
       }
       return res.sendStatus(200);
     }
@@ -1025,14 +1025,14 @@ app.post("/api/telegram-webhook", async (req, res) => {
             const form=new FormData();
             form.append("chat_id",String(chatId));
             form.append("document",new Blob([generated.buffer],{type:"application/zip"}),generated.fileName);
-            form.append("caption","🧠 NEXUS создал Bedrock Add-On.\\n"+generated.report.slice(0,850));
+            form.append("caption","🧠 РИН создал Bedrock Add-On.\\n"+generated.report.slice(0,850));
             const sent=await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendDocument",{method:"POST",body:form,signal:AbortSignal.timeout(30000)});
             const data=await sent.json();
             if(!sent.ok||!data.ok) throw new Error("Telegram не смог отправить Add-On.");
           } else {
             const result = await generateNexusReply(String(chatId)+":"+String(message.from?.id), rawText, taskMode);
             if (result.buffer) {
-              await sendBot("🤖 NEXUS\\n" + result.text + "\\n\\nФайл: " + result.filename + "\\nПроверь результат перед использованием.");
+              await sendBot("🤖 РИН\\n" + result.text + "\\n\\nФайл: " + result.filename + "\\nПроверь результат перед использованием.");
               const form = new FormData();
               form.append("chat_id", String(chatId));
               form.append("document", new Blob([result.buffer], {type:"application/octet-stream"}), result.filename);
@@ -1040,11 +1040,11 @@ app.post("/api/telegram-webhook", async (req, res) => {
               const data = await sent.json();
               if (!sent.ok || !data.ok) throw new Error("Не удалось отправить созданный файл.");
             } else {
-              await sendBot("🤖 NEXUS\\n\\n" + result.text);
+              await sendBot("🤖 РИН\\n\\n" + result.text);
             }
           }
         } catch (error) {
-          await sendBot("⚠️ NEXUS пока не смог выполнить задачу: " + String(error?.message || "ошибка").slice(0,400));
+          await sendBot("⚠️ РИН пока не смог выполнить задачу: " + String(error?.message || "ошибка").slice(0,400));
         }
         return res.sendStatus(200);
       }
@@ -1052,7 +1052,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
         await sendBot("📦 Режим конвертера активен. Пришли ZIP, JAR, MCADDON или MCPACK как документ.", mainKeyboard);
         return res.sendStatus(200);
       }
-      await sendBot("Выбери отдельный режим в меню ниже: NEXUS, AI-генератор или конвертер. Сообщение не будет отправлено не в ту вкладку.", mainKeyboard);
+      await sendBot("Выбери отдельный режим в меню ниже: РИН, AI-генератор или конвертер. Сообщение не будет отправлено не в ту вкладку.", mainKeyboard);
       return res.sendStatus(200);
     }
     const showShop = async (targetChat=chatId) => {
@@ -1254,7 +1254,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
         botModes.set(String(q.message.chat.id), "convert");
         await sendBot("📦 РЕЖИМ КОНВЕРТЕРА ВКЛЮЧЁН\n\nПришли ZIP/MCADDON/MCpack или ZIP/JAR с текстурами как документ.", mainKeyboard, q.message.chat.id);
       }
-      if(q.data==="nexus_chat_help") { botModes.set(String(q.message.chat.id), "nexus"); await sendBot("🤖 Я NEXUS. Просто напиши, что нужно сделать: ответить, создать код или файл, собрать Add-On либо конвертировать поддерживаемый архив.",mainKeyboard,q.message.chat.id); }
+      if(q.data==="nexus_chat_help") { botModes.set(String(q.message.chat.id), "nexus"); await sendBot("🤖 Я РИН. Просто напиши, что нужно сделать: ответить, создать код или файл, собрать Add-On либо конвертировать поддерживаемый архив.",mainKeyboard,q.message.chat.id); }
       if(q.data==="mc_convert_help") { botModes.set(String(q.message.chat.id), "convert"); await sendBot("📦 Отправь ZIP с готовым Bedrock Add-On: я проверю manifest.json и соберу .mcaddon. Если ZIP содержит Java-текстуры, попробую собрать .mcpack. JAR поддерживает только перенос PNG-текстур — Java-код не конвертируется.",mainKeyboard,q.message.chat.id); }
       if(q.data==="mc_generate_help") { botModes.set(String(q.message.chat.id), "addon"); await sendBot("✨ Генератор аддонов по промту\n\nНапиши команду и описание идеи одной строкой:\n/generate магический кристалл, который светится в руке\n\nСейчас генератор создаёт стартовый аддон с пользовательским предметом, Behavior Pack, Resource Pack и текстурой-заглушкой. Сложные мобы и скриптовые механики пока требуют ручной доработки.",mainKeyboard,q.message.chat.id); }
       if(q.data==="mc_features") await sendBot("🧩 CRAFTORYX умеет: упаковывать готовые Bedrock Behavior/Resource Packs из ZIP в .mcaddon; создавать стартовый аддон-предмет по промту; извлекать PNG-текстуры из Java ZIP/JAR в .mcpack. Полная автоматическая конвертация Java-кода, AI-мобов и сложных скриптов не поддерживается.",mainKeyboard,q.message.chat.id);
