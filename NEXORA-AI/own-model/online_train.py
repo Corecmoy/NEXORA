@@ -53,6 +53,9 @@ def run_cycle(args, last_digest: str | None) -> str | None:
             return last_digest
 
     current_digest = digest(train_path) + digest(validation_path) + digest(test_path)
+    if last_digest == current_digest:
+        print("[trainer] reviewed corpus is unchanged; skipping this cycle", flush=True)
+        return last_digest
     root = Path(__file__).resolve().parent
     trainer = root / "train.py"
     evaluator = root / "evaluate.py"
