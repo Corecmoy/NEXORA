@@ -9,6 +9,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from train import load_text, main
+from evaluate import evaluate_loss
+from model import ModelConfig, NexoraCore
 
 
 class TrainingDataGateTests(unittest.TestCase):
@@ -90,6 +92,16 @@ class TrainingDataGateTests(unittest.TestCase):
             second = torch.load(checkpoint, map_location="cpu", weights_only=True)
             self.assertEqual(second["training"]["completed_steps"], 2)
             self.assertEqual(second["training"]["initialization"], "resumed")
+
+    def test_held_out_evaluation_reports_loss_and_perplexity(self):
+        torch.manual_seed(7)
+        model = NexoraCore(ModelConfig(context_length=16, width=16, layers=1, heads=2, dropout=0.0))
+        tokens = torch.randint(0, 259, (80,), dtype=torch.long)
+        result = evaluate_loss(model, tokens, "cpu", max_windows=2)
+        self.assertEqual(result["windows"], 2)
+        self.assertEqual(result["tokens"], 32)
+        self.assertGreater(result["loss"], 0)
+        self.assertGreaterEqual(result["perplexity"], 1)
 
     def test_invalid_jsonl_reports_line_number(self):
         handle = tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".jsonl", delete=False)
