@@ -17,6 +17,7 @@ from torch.utils.data import Dataset
 
 IMAGE_SIZE = 64
 COLOR_NAMES = ("красный", "синий", "зелёный", "жёлтый", "фиолетовый", "оранжевый")
+COLOR_STEMS = ("красн", "син", "зелён|зелен", "жёлт|желт", "фиолетов", "оранжев")
 COLOR_RGB = (
     (220, 48, 48), (45, 105, 220), (45, 165, 85),
     (240, 205, 45), (145, 75, 190), (235, 125, 35),
@@ -130,12 +131,16 @@ class ShapeVisionClassifier(nn.Module):
 def parse_prompt(prompt: str) -> tuple[int, int, int, int, int, int]:
     text = str(prompt or "").lower()
     shape = next((idx for idx, words in SHAPE_WORDS.items() if any(word in text for word in words)), 0)
-    color = next((idx for idx, name in enumerate(COLOR_NAMES) if name in text), 1)
+    color = next((idx for idx, stem in enumerate(COLOR_STEMS) if any(part in text for part in stem.split("|"))), 1)
     background = (color + 3) % 6
-    for idx, name in enumerate(COLOR_NAMES):
-        if any(phrase in text for phrase in (f"фон {name}", f"на {name} фоне", f"background {name}")):
-            background = idx
-            break
+    import re
+    background_match = re.search(
+        r"(?:на|with)\\s+(красн\\w*|син\\w*|зел[её]н\\w*|ж[её]лт\\w*|фиолетов\\w*|оранжев\\w*)\\s+фон",
+        text,
+    )
+    if background_match:
+        value = background_match.group(1)
+        background = next((idx for idx, stem in enumerate(COLOR_STEMS) if any(part in value for part in stem.split("|"))), background)
     x, y = 3, 3
     if any(word in text for word in ("слева", "левый", "left")):
         x = 1
