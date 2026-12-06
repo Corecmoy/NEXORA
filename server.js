@@ -957,15 +957,15 @@ app.post("/api/telegram-webhook", async (req, res) => {
       const q=update.callback_query;
       if (q.data === "mode_nexus") {
         botModes.set(String(q.message.chat.id), "nexus");
-        await sendBot("🤖 РЕЖИМ NEXUS ВКЛЮЧЁН\\n\\nПиши сюда вопросы, идеи или задачи по коду. Для отдельного файла используй /code. Режим генератора и конвертера не затрагивается.", mainKeyboard, q.message.chat.id);
+        await sendBot("🤖 РЕЖИМ NEXUS ВКЛЮЧЁН\n\nПиши сюда вопросы, идеи или задачи по коду. Для отдельного файла используй /code. Режим генератора и конвертера не затрагивается.", mainKeyboard, q.message.chat.id);
       }
       if (q.data === "mode_addon") {
         botModes.set(String(q.message.chat.id), "addon");
-        await sendBot("✨ РЕЖИМ AI-ГЕНЕРАТОРА ВКЛЮЧЁН\\n\\nОпиши аддон обычным сообщением: предмет, блок или механику. Я создам стартовый .mcaddon.", mainKeyboard, q.message.chat.id);
+        await sendBot("✨ РЕЖИМ AI-ГЕНЕРАТОРА ВКЛЮЧЁН\n\nОпиши аддон обычным сообщением: предмет, блок или механику. Я создам стартовый .mcaddon.", mainKeyboard, q.message.chat.id);
       }
       if (q.data === "mode_convert") {
         botModes.set(String(q.message.chat.id), "convert");
-        await sendBot("📦 РЕЖИМ КОНВЕРТЕРА ВКЛЮЧЁН\\n\\nПришли ZIP/MCADDON/MCpack или ZIP/JAR с текстурами как документ.", mainKeyboard, q.message.chat.id);
+        await sendBot("📦 РЕЖИМ КОНВЕРТЕРА ВКЛЮЧЁН\n\nПришли ZIP/MCADDON/MCpack или ZIP/JAR с текстурами как документ.", mainKeyboard, q.message.chat.id);
       }
       if(q.data==="nexus_chat_help") { botModes.set(String(q.message.chat.id), "nexus"); await sendBot("🤖 Я NEXUS — помощник CRAFTORYX. Просто напиши мне сообщение, используй /ask для вопроса или /code чтобы получить готовый файл с кодом. /aboutai расскажет мою историю.",mainKeyboard,q.message.chat.id); }
       if(q.data==="mc_convert_help") { botModes.set(String(q.message.chat.id), "convert"); await sendBot("📦 Отправь ZIP с готовым Bedrock Add-On: я проверю manifest.json и соберу .mcaddon. Если ZIP содержит Java-текстуры, попробую собрать .mcpack. JAR поддерживает только перенос PNG-текстур — Java-код не конвертируется.",mainKeyboard,q.message.chat.id); }
