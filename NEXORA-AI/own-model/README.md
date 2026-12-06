@@ -111,7 +111,7 @@ Response contains choices[0].message.content. Set NEXORA_MODEL_API_KEY to requir
 ## Limitations and next milestones
 
 - A small model trained from scratch on 6,800 pairs will not behave like a large pretrained assistant. Expect incoherent or repetitive output until the architecture, data volume, and compute are substantially improved.
-- The earlier byte-token checkpoint is retained only for reproducibility. New candidates target a first-party BPE vocabulary of up to 2,048 IDs and a 256-token context, with a 128-wide, 4-layer Transformer for the upgraded training profile. Byte and BPE token-level losses are not comparable, so the first BPE migration is evaluated against an explicit quality ceiling before replacing the byte checkpoint.
+- The earlier byte-token checkpoint is retained only for reproducibility. New candidates target a first-party BPE vocabulary of up to 2,048 IDs and a 256-token context, with a 128-wide, 4-layer Transformer for the upgraded training profile. Tokenizer or architecture migrations are not directly comparable by validation loss; they pass an explicit quality ceiling before replacing the active checkpoint.
 - The CC0 supplement is synthetic and template-generated; it is capped and attributed, but still requires quality monitoring.
 - Perplexity/loss are language-modeling metrics, not proof of factual accuracy, safety, or conversational quality.
 - Before a public rollout, expand the rights-reviewed corpus, improve model capacity and context, evaluate hallucinations and safety, and run independent behavioral tests.
