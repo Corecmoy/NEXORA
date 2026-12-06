@@ -111,7 +111,7 @@ def make_handler(checkpoint_path, device, api_key, vision_checkpoint_path=None, 
                         return self._send(503, {"error": "first_party_image_model_not_ready"})
                     if vision_api_key and self.headers.get("Authorization") != f"Bearer {vision_api_key}":
                         return self._send(401, {"error": "unauthorized"})
-                    prompt = str(request.get("prompt", "")).strip()
+                    prompt = str(request.get("prompt", "")).strip()[:1200]
                     if len(prompt) < 3:
                         return self._send(400, {"error": "prompt_required"})
                     image = generate_image(vision[0], prompt, device, output_size=512)
@@ -151,6 +151,8 @@ def make_handler(checkpoint_path, device, api_key, vision_checkpoint_path=None, 
                     try:
                         image_bytes = base64.b64decode(image_url.split(",", 1)[1], validate=True)
                         with Image.open(io.BytesIO(image_bytes)) as opened:
+                            if opened.width * opened.height > 16_000_000:
+                                return self._send(413, {"error": {"message": "Image dimensions exceed the 16-megapixel limit."}})
                             source = opened.convert("RGB")
                     except Exception:
                         return self._send(400, {"error": {"message": "Image data is invalid."}})
