@@ -858,8 +858,22 @@ app.post("/api/telegram-webhook", async (req, res) => {
       await sendBot("📦 КОНВЕРТАЦИЯ В BEDROCK\n\n• ZIP с Bedrock manifest.json → .mcaddon (Behavior/Resource Pack).\n• ZIP/JAR с Java PNG в assets/<namespace>/textures/ → .mcpack.\n• /generate описание → AI-генерация .mcaddon с Behavior Pack + Resource Pack.\n\nПоддержка: Java resource packs и мод-архивы, в которых есть стандартные PNG-текстуры. Java-код, Forge/Fabric API, рецепты, сущности и поведение блоков не конвертируются автоматически.", mainKeyboard);
       return res.sendStatus(200);
     }
+    if (message && command === "/cancelpremium") {
+      const current=await pool.query("SELECT telegram_payment_charge_id,expires_at,is_cancelled FROM plan_subscriptions WHERE telegram_user_id=$1 AND expires_at>NOW()",[String(message.from.id)]);
+      if(!current.rowCount) await sendBot("Активной подписки нет.",null);
+      else if(current.rows[0].is_cancelled) await sendBot("Автопродление уже отключено. Доступ останется до "+new Date(current.rows[0].expires_at).toLocaleString("ru-RU")+".",null);
+      else {
+        const response=await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/editUserStarSubscription`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({user_id:message.from.id,telegram_payment_charge_id:current.rows[0].telegram_payment_charge_id,is_canceled:true}),signal:AbortSignal.timeout(12000)});
+        const result=await response.json();
+        if(response.ok&&result.ok) {
+          await pool.query("UPDATE plan_subscriptions SET is_cancelled=TRUE,updated_at=NOW() WHERE telegram_user_id=$1",[String(message.from.id)]);
+          await sendBot("Автопродление отключено. Тариф останется активен до "+new Date(current.rows[0].expires_at).toLocaleString("ru-RU")+".",null);
+        } else await sendBot("Telegram не смог отменить продление: "+String(result.description||"ошибка").slice(0,200),null);
+      }
+      return res.sendStatus(200);
+    }
     if (message && command === "/premium") {
-      const rows=await pool.query("SELECT plan_key,expires_at FROM plan_subscriptions WHERE telegram_user_id=$1 AND expires_at>NOW() AND is_cancelled=FALSE",[String(message.from.id)]);
+      const rows=await pool.query("SELECT plan_key,expires_at FROM plan_subscriptions WHERE telegram_user_id=$1 AND expires_at>NOW()",[String(message.from.id)]);
       const active=rows.rows[0];
       const lines=["⭐ NEXORA — ПЛАТНЫЕ ПОДПИСКИ","Все тарифы оплачиваются Telegram Stars и автоматически продлеваются каждые 30 дней.","",
         "✨ CREATOR — 299 ⭐ / 30 дней","40 диалогов · 12 файлов · 8 Add-On в сутки",
@@ -896,7 +910,9 @@ app.post("/api/telegram-webhook", async (req, res) => {
     }
     if (message && ["/ask","/code","/file"].includes(command)) {
       botModes.set(modeKey, "nexus");
-      const quota = consumePlanUsage(message.from?.id, ["/code","/file"].includes(command) ? "code" : "chat");
+      const activePlanRows=await pool.query("SELECT plan_key FROM plan_subscriptions WHERE telegram_user_id=$1 AND expires_at>NOW()",[String(message.from.id)]);
+      const effectivePlan=activePlanRows.rows[0]?.plan_key || getPlan(message.from?.id);
+      const quota = consumePlanUsage(message.from?.id, ["/code","/file"].includes(command) ? "code" : "chat", effectivePlan);
       if (!quota.ok) { await sendBot(quota.message, mainKeyboard); return res.sendStatus(200); }
       const task = args.join(" ").trim();
       try {
@@ -1171,8 +1187,13 @@ app.post("/api/telegram-webhook", async (req, res) => {
       if(q.data.startsWith("buy_plan_")) {
         const planKey=q.data.slice("buy_plan_".length).replace(/_/g," ");
         try {
+          const active=await pool.query("SELECT plan_key,expires_at FROM plan_subscriptions WHERE telegram_user_id=$1 AND expires_at>NOW()",[String(q.from.id)]);
+          if(active.rowCount) {
+            await sendBot("У тебя уже активен тариф "+active.rows[0].plan_key+" до "+new Date(active.rows[0].expires_at).toLocaleString("ru-RU")+". Сначала отключи автопродление командой /cancelpremium; новый тариф можно купить после окончания текущего.",null,q.message.chat.id);
+          } else {
           const invoiceUrl=await createPlanInvoice(q.from.id,planKey);
           await sendDirect(q.message.chat.id,"💳 Счёт на подписку "+planKey+" создан. После оплаты тариф включится автоматически.",{inline_keyboard:[[{text:"Оплатить в Telegram ⭐",url:invoiceUrl}]]});
+          }
         } catch(error) {
           await sendBot("Не удалось создать счёт: "+String(error.message||"ошибка").slice(0,250),null,q.message.chat.id);
         }
