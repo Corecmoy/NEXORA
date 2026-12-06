@@ -30,7 +30,7 @@ test("compares options without inventing a winner", () => {
 
 test("answers basic technical definitions in Russian", () => {
   assert.match(reasonLocally("Что такое webhook?"), /HTTP-запросом/);
-  assert.match(reasonLocally("Что такое токенизатор?"), /UTF-8 byte tokenizer/);
+  assert.match(reasonLocally("Что такое токенизатор?"), /BPE-токенизатор/);
   assert.match(reasonLocally("Что такое Docker?"), /контейнер/);
 });
 
