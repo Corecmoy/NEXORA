@@ -2,6 +2,8 @@
 
 The project trains its own small decoder-only Transformer from random initialization. No pretrained Qwen, Llama, Mistral, GPT, or other vendor weights are loaded by this pipeline.
 
+See [CORPUS_SOURCES.md](./CORPUS_SOURCES.md) for a provenance-first shortlist of Russian-language corpora and licensing exclusions. These are candidates, not automatically approved training data.
+
 ## First experiment
 
 See the own-model README for installation, corpus format, training flags, checkpoint structure, and local inference API.
