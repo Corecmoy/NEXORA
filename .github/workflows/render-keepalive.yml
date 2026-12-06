@@ -1,0 +1,17 @@
+name: Keep NEXORA awake
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    steps:
+      - name: Ping Render health endpoint
+        run: |
+          code="$(curl --silent --show-error --output /tmp/nexora-health.json --write-out '%{http_code}' --max-time 30 https://nexora-v06c.onrender.com/api/health)"
+          cat /tmp/nexora-health.json
+          test "$code" = "200"
