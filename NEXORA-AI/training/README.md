@@ -37,7 +37,7 @@ python NEXORA-AI/training/prepare_corpus.py \
   --rights-review-notes "Exact revision and included works checked"
 ```
 
-The `--rights-reviewed` flag is an explicit confirmation, not a legal determination by the script. It refuses to prepare a corpus unless that flag is supplied. Inspect `manifest.json` before training; it records per-document hashes, source groups, splits, and skipped duplicates. Keep `test.txt` held out.
+The `--rights-reviewed` flag is an explicit confirmation, not a legal determination by the script. It refuses to prepare a corpus unless that flag is supplied. Inspect `manifest.json` before training; it records per-document hashes, source groups, splits, and skipped duplicates. Keep `test.txt` held out. The trainer and evaluator verify the manifest's source/license metadata and the SHA-256 of the selected split file; prepared text files without a matching manifest are rejected. The bundled synthetic smoke-test file is the only text-training exception.
 
 ## PostgreSQL dataset pipeline
 
@@ -66,6 +66,7 @@ Evaluate only after training, using the untouched test split:
 python NEXORA-AI/own-model/evaluate.py \\
   --checkpoint checkpoints/nexora-core.pt \\
   --data ./prepared-corpus/test.txt \\
+  --manifest ./prepared-corpus/manifest.json \\
   --out reports/nexora-core-test.json \\
   --prompt "Объясни, что такое внимание в трансформере."
 ```
