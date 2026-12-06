@@ -212,8 +212,7 @@ const voiceRules = "Ты парень. Всегда используй мужс�
           model: provider.model,
           temperature: isVisionRequest ? 0.2 : 0.72,
           max_tokens: isVisionRequest ? 1200 : (mode === "code" || mode === "file" ? 7000 : 2400),
-          messages: provider.local
-            ? [
+          messages: [
                 { role: "system", content: isVisionRequest
                   ? "Ты — собственная модель анализа изображений NEXORA. Отвечай по-русски, описывай только видимое и не идентифицируй людей."
                   : "Ты РИН, собственная языковая модель NEXORA. Отвечай по-русски ясно и не выдумывай факты." },
@@ -228,7 +227,7 @@ const voiceRules = "Ты парень. Всегда используй мужс�
       if (response.ok) break;
       const providerMessage = String(body?.error?.message || body?.message || "").slice(0,220);
       lastProviderError = new Error("Локальная модель отклонила запрос (HTTP " + response.status + "). " + (providerMessage || "Проверь endpoint и модель."));
-      if (!isVisionRequest || providerIndex === visionProviders.length - 1) {
+      if (!isVisionRequest || providerIndex === providers.length - 1) {
         if (isVisionRequest && response.status === 429) {
           const retryAfter = response.headers.get("retry-after");
           const reset = response.headers.get("x-ratelimit-reset-requests") || response.headers.get("x-ratelimit-reset-tokens");
