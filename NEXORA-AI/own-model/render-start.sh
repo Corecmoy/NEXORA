@@ -6,6 +6,13 @@ CHECKPOINT="${NEXORA_CHECKPOINT:-$DATA_DIR/nexora-core.pt}"
 TRAIN_DIR="${NEXORA_TRAINING_DIR:-$DATA_DIR/training}"
 mkdir -p "$DATA_DIR" "$TRAIN_DIR"
 
+# Seed the persistent training directory with the version-pinned public corpus once.
+if [ ! -s "$TRAIN_DIR/train.jsonl" ] && [ -s /opt/nexora/public-data/train.jsonl ]; then
+  cp /opt/nexora/public-data/train.jsonl "$TRAIN_DIR/train.jsonl"
+  cp /opt/nexora/public-data/validation.jsonl "$TRAIN_DIR/validation.jsonl"
+  cp /opt/nexora/public-data/test.jsonl "$TRAIN_DIR/test.jsonl"
+fi
+
 if [ ! -s "$CHECKPOINT" ]; then
   cp /opt/nexora/bootstrap.pt "$CHECKPOINT"
   echo "[nexora] installed bootstrap checkpoint; replace only through evaluated training"
