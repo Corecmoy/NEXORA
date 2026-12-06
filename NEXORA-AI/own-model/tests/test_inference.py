@@ -68,6 +68,7 @@ class TrainingPipelineTests(unittest.TestCase):
         decoded = tokenizer.decode(ids)
         self.assertLessEqual(len(ids), 128)
         self.assertIn("Ты РИН", decoded)
+        self.assertIn("лишний текст", decoded)
         self.assertIn("LAST-QUERY", decoded)
 
     def test_code_mode_wraps_fenced_source_in_telegram_json_contract(self):
