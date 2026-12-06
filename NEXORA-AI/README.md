@@ -40,7 +40,7 @@ The first-party model architecture and local training/inference code are now in 
 
 ## First-party model
 
-NEXORA Core is implemented from scratch in `own-model/`. It uses its own byte tokenizer and randomly initialized Transformer weights. It does not depend on Qwen, Llama, GPT, or another pretrained model. Training instructions, supported data formats, and the local inference API are documented in `own-model/README.md`. The old `model-server/` configuration is an optional third-party pretrained-model experiment only; it is not NEXORA Core and is not the project's own model.
+NEXORA Core is implemented from scratch in `own-model/`. It uses its own byte tokenizer and randomly initialized Transformer weights. It does not depend on Qwen, Llama, GPT, or another pretrained model. Training instructions, supported data formats, and the local inference API are documented in `own-model/README.md`.
 
 ## Runtime identity, languages, vision, and image generation
 
