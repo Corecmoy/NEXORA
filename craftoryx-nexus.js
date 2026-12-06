@@ -47,9 +47,12 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
     if (isVisionRequest) throw new Error("Анализ фото временно недоступен: добавь VISION_API_KEY2 для Moondream или VISION_API_KEY для Groq в Render.");
     throw new Error("РИН пока не подключён: проверь AI_API_KEY и AI_MODEL в Render.");
   }
-  const clean = String(prompt || "").trim().slice(0, 22000);
+  const clean = String(prompt || "").trim().slice(0, 8000);
   if (clean.length < 2) throw new Error("Напиши, что нужно сделать.");
-  const history = sessions.get(String(chatId)) || [];
+  const history = (sessions.get(String(chatId)) || []).slice(-8).map(message => ({
+    role: message.role,
+    content: String(message.content || "").slice(0, 1800)
+  }));
   // Режимы меняют только формат и глубину ответа. Личность РИНА всегда задаётся NEXUS_PROFILE.
   const workModes = {
     normal: "Режим работы: обычный. Отвечай естественно и по существу.",
@@ -112,7 +115,7 @@ const voiceRules = "Ты парень. Всегда используй мужс�
         } : {
           model: provider.model,
           temperature: isVisionRequest ? 0.2 : 0.72,
-          max_completion_tokens: isVisionRequest ? 1200 : (mode === "code" || mode === "file" ? 7000 : 1800),
+          max_completion_tokens: isVisionRequest ? 1200 : (mode === "code" || mode === "file" ? 7000 : 2400),
           ...(isVisionRequest ? {} : { response_format: { type: "json_object" } }),
           messages: [
             { role: "system", content: isVisionRequest
@@ -211,7 +214,7 @@ const voiceRules = "Ты парень. Всегда используй мужс�
       throw new Error("NEXUS вернул некорректный ответ. Попробуй ещё раз.");
     }
   }
-  const answer = String(result.text || "Не получилось сформировать ответ.").slice(0, 12000);
+  const answer = String(result.text || "Не получилось сформировать ответ.").slice(0, 6000);
   const isCode = mode === "code" || mode === "file" || result.mode === "code" || result.mode === "file";
   const code = String(result.code || result.content || "");
   const language = String(result.language || result.format || "text").toLowerCase();
