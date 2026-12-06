@@ -20,8 +20,8 @@ services:
         value: "900"
       - key: NEXORA_TRAIN_STEPS
         value: "100"
-      - key: NEXORA_MODEL_API_KEY
-        generateValue: true
+      - key: DATABASE_URL
+        sync: false
     disk:
       name: nexora-model-data
       mountPath: /var/data
