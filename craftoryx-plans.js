@@ -1,13 +1,13 @@
 const TIERS = {
-  FREE: { chat: 10, code: 2, addon: 1, label: "FREE" },
-  STARTER: { chat: 25, code: 5, addon: 2, label: "STARTER · 25 ⭐" },
-  BASIC: { chat: 60, code: 15, addon: 5, label: "BASIC · 99 ⭐" },
-  PLUS: { chat: 150, code: 40, addon: 15, label: "PLUS · 249 ⭐" },
-  PRO: { chat: 350, code: 100, addon: 40, label: "PRO · 499 ⭐" },
-  MAX: { chat: 800, code: 250, addon: 100, label: "MAX · 999 ⭐" },
-  CREATOR: { chat: 60, code: 15, addon: 5, label: "BASIC · 99 ⭐" },
-  "PRO FORGE": { chat: 350, code: 100, addon: 40, label: "PRO · 499 ⭐" },
-  STUDIO: { chat: 800, code: 250, addon: 100, label: "MAX · 999 ⭐" }
+  FREE: { chat: 12, code: 2, addon: 1, label: "FREE" },
+  STARTER: { chat: 30, code: 5, addon: 2, label: "STARTER · 25 ⭐" },
+  BASIC: { chat: 72, code: 15, addon: 5, label: "BASIC · 99 ⭐" },
+  PLUS: { chat: 180, code: 40, addon: 15, label: "PLUS · 249 ⭐" },
+  PRO: { chat: 420, code: 100, addon: 40, label: "PRO · 499 ⭐" },
+  MAX: { chat: 960, code: 250, addon: 100, label: "MAX · 999 ⭐" },
+  CREATOR: { chat: 72, code: 15, addon: 5, label: "BASIC · 99 ⭐" },
+  "PRO FORGE": { chat: 420, code: 100, addon: 40, label: "PRO · 499 ⭐" },
+  STUDIO: { chat: 960, code: 250, addon: 100, label: "MAX · 999 ⭐" }
 };
 const usage = new Map();
 
