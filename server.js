@@ -225,7 +225,7 @@ async function ensureDb() {
 }
 
 
-// NEXORA game API: all rewards and inventory changes are server-authoritative.
+// CRAFTORYX game API: all rewards and inventory changes are server-authoritative.
 app.get("/api/game/profile", requireUser, rateLimit({ max: 60 }), async (req,res) => {
   try {
     const id=String(req.telegramUser.id);
@@ -238,7 +238,7 @@ app.get("/api/game/profile", requireUser, rateLimit({ max: 60 }), async (req,res
     const daily=await pool.query("SELECT EXISTS(SELECT 1 FROM game_daily_claims WHERE telegram_user_id=$1 AND claim_date=CURRENT_DATE) AS claimed",[id]);
     res.setHeader("Cache-Control","no-store");
     res.json({player:p.rows[0],inventory:inv.rows,skins:skins.rows,recent:recent.rows,daily_claimed_today:daily.rows[0].claimed});
-  } catch (error) { console.error("[NEXORA] /api/game/profile failed:", error); res.status(503).json({error:"Игровой мир временно недоступен"}); }
+  } catch (error) { console.error("[CRAFTORYX] /api/game/profile failed:", error); res.status(503).json({error:"Игровой мир временно недоступен"}); }
 });
 
 app.post("/api/game/daily", requireUser, rateLimit({ max: 5 }), async (req,res) => {
@@ -285,7 +285,7 @@ app.post("/api/game/cases/open", requireUser, rateLimit({ max: 8 }), async (req,
     for(const skinId of reward.skins){const skin=await client.query("SELECT id,name,rarity,color FROM game_skins WHERE id=$1",[skinId]);if(!skin.rowCount)throw new Error("Case skin reward is not configured: "+skinId);await client.query("INSERT INTO game_inventory(telegram_user_id,skin_id,quantity) VALUES($1,$2,1) ON CONFLICT(telegram_user_id,skin_id) DO UPDATE SET quantity=game_inventory.quantity+1",[id,skinId]);await client.query("INSERT INTO game_spin_history(telegram_user_id,skin_id) VALUES($1,$2)",[id,skinId]);opened.push(skin.rows[0]);}
     const p=await client.query("SELECT coins,spin_tickets,xp FROM game_players WHERE telegram_user_id=$1",[id]);
     await client.query("COMMIT"); res.json({ok:true,case_id:caseId,reward:{coins:reward.coins,tickets:reward.tickets,xp:reward.xp,skins:opened},player:p.rows[0]});
-  } catch(e) { await client.query("ROLLBACK").catch(()=>{}); console.error("[NEXORA] case open failed:",e.message); res.status(500).json({error:"Не удалось открыть кейс"}); }
+  } catch(e) { await client.query("ROLLBACK").catch(()=>{}); console.error("[CRAFTORYX] case open failed:",e.message); res.status(500).json({error:"Не удалось открыть кейс"}); }
   finally { client.release(); }
 });
 app.post("/api/game/spin", requireUser, rateLimit({ max: 8 }), async (req,res) => {
@@ -617,7 +617,7 @@ app.post("/api/checkout", requireUser, rateLimit({ max: 8 }), async (req, res) =
   const productId = validId(req.body?.product_id);
   const quantity = Number(req.body?.quantity ?? 1);
   if (req.body?.accepted_terms !== true || req.body?.terms_version !== TERMS_VERSION)
-    return res.status(400).json({ error: "Подтвердите согласие с актуальными документами NEXORA" });
+    return res.status(400).json({ error: "Подтвердите согласие с актуальными документами CRAFTORYX" });
   if (!productId || !Number.isInteger(quantity) || quantity < 1 || quantity > 10)
     return res.status(400).json({ error: "Некорректный товар или количество" });
   const client = await pool.connect();
@@ -682,7 +682,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
       await ensurePlayer(u);
       const q=await pool.query("SELECT nickname,level,xp,coins,spin_tickets FROM game_players WHERE telegram_user_id=$1",[String(u.id)]);
       const p=q.rows[0];
-      await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({chat_id:targetChat,text:`👤 ПРОФИЛЬ NEXORA\n\n${p.nickname}\nУровень: ${p.level} · XP: ${p.xp}\n🪙 Монеты: ${p.coins}\n🎟 Билеты: ${p.spin_tickets}\n\nТвой прогресс сохраняется в аккаунте Telegram.`,reply_markup:mainKeyboard}),signal:AbortSignal.timeout(10000)});
+      await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({chat_id:targetChat,text:`👤 ПРОФИЛЬ CRAFTORYX\n\n${p.nickname}\nУровень: ${p.level} · XP: ${p.xp}\n🪙 Монеты: ${p.coins}\n🎟 Билеты: ${p.spin_tickets}\n\nТвой прогресс сохраняется в аккаунте Telegram.`,reply_markup:mainKeyboard}),signal:AbortSignal.timeout(10000)});
     };
     const showCollection = async (u,targetChat=chatId) => {
       await ensurePlayer(u);
@@ -725,12 +725,12 @@ app.post("/api/telegram-webhook", async (req, res) => {
     }
     if (message && command === "/start") {
       const firstName = String(message.from?.first_name || "игрок").replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
-      const welcome = "🧱 NEXORA PACK LAB\nJava → Bedrock • ZIP/JAR → MCpack\n\nПривет, " + firstName + "! Я проверяю архивы Minecraft, нахожу PNG-текстуры и собираю из них Bedrock resource pack (.mcpack).\n\n📦 Отправь ZIP или JAR файлом.\n🧩 Для Java-модов переношу найденные текстуры; код Forge/Fabric, рецепты и поведение блоков автоматически не переписываются.\n\nНажми «Конвертировать», чтобы увидеть инструкцию.";
+      const welcome = "🧱 CRAFTORYX PACK LAB\nJava → Bedrock • ZIP/JAR → MCpack\n\nПривет, " + firstName + "! Я проверяю архивы Minecraft, нахожу PNG-текстуры и собираю из них Bedrock resource pack (.mcpack).\n\n📦 Отправь ZIP или JAR файлом.\n🧩 Для Java-модов переношу найденные текстуры; код Forge/Fabric, рецепты и поведение блоков автоматически не переписываются.\n\nНажми «Конвертировать», чтобы увидеть инструкцию.";
       await sendBot(welcome, mainKeyboard);
       return res.sendStatus(200);
     }
     if (message && ["/help","/menu"].includes(command)) {
-      await sendBot("🧱 NEXORA PACK LAB\n\n/convert — как конвертировать архив\n/formats — поддерживаемые форматы\n/premium — будущие платные функции\n/support — поддержка\n\nОтправь ZIP/JAR файлом, чтобы собрать Bedrock resource pack.", mainKeyboard);
+      await sendBot("🧱 CRAFTORYX PACK LAB\n\n/convert — как конвертировать архив\n/formats — поддерживаемые форматы\n/premium — будущие платные функции\n/support — поддержка\n\nОтправь ZIP/JAR файлом, чтобы собрать Bedrock resource pack.", mainKeyboard);
       return res.sendStatus(200);
     }
     if (message && command === "/collection") { await showCollection(message.from); return res.sendStatus(200); }
@@ -751,8 +751,8 @@ app.post("/api/telegram-webhook", async (req, res) => {
       const q=await pool.query("SELECT id,title,description,price_stars FROM products WHERE is_published=TRUE ORDER BY created_at DESC LIMIT 10");
       const rows=q.rows;
       const keyboard=rows.map(p=>[{text:p.title.slice(0,35)+" · "+p.price_stars+" ⭐",callback_data:"buy_product_"+p.id}]);
-      keyboard.push([{text:"📜 Условия и возвраты",url:"https://nexora-v06c.onrender.com/legal.html"}]);
-      await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendMessage",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({chat_id:targetChat,text:rows.length?"🛍 МАГАЗИН NEXORA\n\nВыбери товар — Telegram откроет защищённый счёт в Stars. После подтверждения покупки награда автоматически поступит в профиль.":"🛍 Магазин NEXORA пока пополняется. Загляни позже.",reply_markup:{inline_keyboard:keyboard},disable_web_page_preview:true}),signal:AbortSignal.timeout(10000)});
+      keyboard.push([{text:"📜 Условия и возвраты",url:"https://CRAFTORYX-v06c.onrender.com/legal.html"}]);
+      await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendMessage",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({chat_id:targetChat,text:rows.length?"🛍 МАГАЗИН CRAFTORYX\n\nВыбери товар — Telegram откроет защищённый счёт в Stars. После подтверждения покупки награда автоматически поступит в профиль.":"🛍 Магазин CRAFTORYX пока пополняется. Загляни позже.",reply_markup:{inline_keyboard:keyboard},disable_web_page_preview:true}),signal:AbortSignal.timeout(10000)});
     };
     if (message && command === "/shop") { await showShop(); return res.sendStatus(200); }
     if (message && command === "/orders") {
@@ -798,7 +798,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
     if (message && command === "/events") {
       const q=await pool.query("SELECT title,description,ends_at FROM game_events WHERE active AND starts_at<=NOW() AND ends_at>NOW() ORDER BY ends_at LIMIT 8");
       const body=q.rows.length?q.rows.map((e,i)=>`${i+1}. ${e.title}\n${e.description}\nДо: ${new Date(e.ends_at).toLocaleString("ru-RU")}`).join("\n\n"):"Сейчас активных событий нет. Загляни позже!";
-      await sendBot("🎯 СОБЫТИЯ NEXORA\n\n"+body,mainKeyboard);
+      await sendBot("🎯 СОБЫТИЯ CRAFTORYX\n\n"+body,mainKeyboard);
       return res.sendStatus(200);
     }
     if (message && command === "/top") {
@@ -808,11 +808,11 @@ app.post("/api/telegram-webhook", async (req, res) => {
       return res.sendStatus(200);
     }
     if (message && command === "/terms") {
-      await sendBot("Документы NEXORA: https://nexora-v06c.onrender.com/legal.html\n\nПеред покупкой ознакомься с Пользовательским соглашением, Политикой конфиденциальности и правилами возврата Stars.");
+      await sendBot("Документы CRAFTORYX: https://CRAFTORYX-v06c.onrender.com/legal.html\n\nПеред покупкой ознакомься с Пользовательским соглашением, Политикой конфиденциальности и правилами возврата Stars.");
       return res.sendStatus(200);
     }
     if (message && command === "/support") {
-      await sendBot("🆘 ПОДДЕРЖКА NEXORA\n\nПо вопросам игры и заказов напиши сюда номер заказа и опиши проблему. Не отправляй пароли, коды входа или платёжные данные. Для оплаты используй /paysupport.");
+      await sendBot("🆘 ПОДДЕРЖКА CRAFTORYX\n\nПо вопросам игры и заказов напиши сюда номер заказа и опиши проблему. Не отправляй пароли, коды входа или платёжные данные. Для оплаты используй /paysupport.");
       return res.sendStatus(200);
     }
     if (message && command === "/paysupport") {
@@ -842,13 +842,13 @@ app.post("/api/telegram-webhook", async (req, res) => {
       }
       if(q.data==="bot_shop") await showShop(q.message.chat.id);
       if(q.data==="bot_collection") await showCollection(q.from,q.message.chat.id);
-      if(q.data==="bot_events") { const ev=await pool.query("SELECT title,description,ends_at FROM game_events WHERE active AND starts_at<=NOW() AND ends_at>NOW() ORDER BY ends_at LIMIT 8"); const body=ev.rows.length?ev.rows.map((e,i)=>(i+1)+". "+e.title+"\n"+e.description+"\nДо: "+new Date(e.ends_at).toLocaleString("ru-RU")).join("\n\n"):"Сейчас активных событий нет. Загляни позже!"; await sendBot("🎯 СОБЫТИЯ NEXORA\n\n"+body,mainKeyboard,q.message.chat.id); }
+      if(q.data==="bot_events") { const ev=await pool.query("SELECT title,description,ends_at FROM game_events WHERE active AND starts_at<=NOW() AND ends_at>NOW() ORDER BY ends_at LIMIT 8"); const body=ev.rows.length?ev.rows.map((e,i)=>(i+1)+". "+e.title+"\n"+e.description+"\nДо: "+new Date(e.ends_at).toLocaleString("ru-RU")).join("\n\n"):"Сейчас активных событий нет. Загляни позже!"; await sendBot("🎯 СОБЫТИЯ CRAFTORYX\n\n"+body,mainKeyboard,q.message.chat.id); }
       if(q.data==="bot_support") await sendBot("🆘 Опиши проблему одним сообщением. По платежам используй /paysupport.",mainKeyboard,q.message.chat.id);
       if(q.data.startsWith("buy_product_")) {
         const productId=validId(q.data.slice("buy_product_".length));
         const preview=productId?await pool.query("SELECT id,title,price_stars FROM products WHERE id=$1 AND is_published=TRUE",[productId]):{rowCount:0};
         if(!preview.rowCount) await sendBot("Этот товар больше недоступен. Обнови каталог командой /shop.",mainKeyboard,q.message.chat.id);
-        else await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendMessage",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({chat_id:q.message.chat.id,text:"Подтверди покупку «"+preview.rows[0].title+"» за "+preview.rows[0].price_stars+" ⭐. Нажимая «Согласен и оплатить», ты подтверждаешь ознакомление с условиями и правилами возврата.",reply_markup:{inline_keyboard:[[{text:"Согласен и оплатить",callback_data:"confirm_product_"+preview.rows[0].id}],[{text:"Условия и возвраты",url:"https://nexora-v06c.onrender.com/legal.html"}]]}}),signal:AbortSignal.timeout(10000)});
+        else await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendMessage",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({chat_id:q.message.chat.id,text:"Подтверди покупку «"+preview.rows[0].title+"» за "+preview.rows[0].price_stars+" ⭐. Нажимая «Согласен и оплатить», ты подтверждаешь ознакомление с условиями и правилами возврата.",reply_markup:{inline_keyboard:[[{text:"Согласен и оплатить",callback_data:"confirm_product_"+preview.rows[0].id}],[{text:"Условия и возвраты",url:"https://CRAFTORYX-v06c.onrender.com/legal.html"}]]}}),signal:AbortSignal.timeout(10000)});
       }
       if(q.data.startsWith("confirm_product_")) {
         const productId=validId(q.data.slice("confirm_product_".length));
@@ -930,13 +930,13 @@ app.post("/api/telegram-webhook", async (req, res) => {
         }).catch(()=>{});
       } catch(e) {
         await client.query("ROLLBACK").catch(()=>{});
-        console.error("NEXORA payment fulfillment failed:",e.message);
+        console.error("CRAFTORYX payment fulfillment failed:",e.message);
         return res.sendStatus(500);
       } finally { client.release(); }
     }
     res.sendStatus(200);
   } catch (error) {
-    console.error("[NEXORA] Telegram webhook processing failed:", error?.stack || error);
+    console.error("[CRAFTORYX] Telegram webhook processing failed:", error?.stack || error);
     res.sendStatus(500);
   }
 });
@@ -947,7 +947,7 @@ ensureDb().then(async () => {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
-        url: "https://nexora-v06c.onrender.com/api/telegram-webhook",
+        url: "https://CRAFTORYX-v06c.onrender.com/api/telegram-webhook",
         secret_token: WEBHOOK_SECRET,
         allowed_updates: ["message", "callback_query", "pre_checkout_query"]
       }),
@@ -957,7 +957,7 @@ ensureDb().then(async () => {
     if (!response.ok || !result.ok) throw new Error("Telegram webhook setup failed: " + (result.description || response.status));
     console.log("Telegram webhook configured");
     const commands = [
-      {command:"start",description:"Открыть NEXORA Pack Lab"},
+      {command:"start",description:"Открыть CRAFTORYX Pack Lab"},
       {command:"convert",description:"Конвертировать ZIP/JAR в Bedrock pack"},
       {command:"formats",description:"Поддерживаемые форматы"},
       {command:"premium",description:"Планы и функции Pack Lab"},
@@ -969,19 +969,19 @@ ensureDb().then(async () => {
       signal:AbortSignal.timeout(10000)
     });
     const commandJson = await commandResult.json();
-    if (!commandResult.ok || !commandJson.ok) console.error("[NEXORA] setMyCommands failed:", commandJson.description || commandResult.status);
+    if (!commandResult.ok || !commandJson.ok) console.error("[CRAFTORYX] setMyCommands failed:", commandJson.description || commandResult.status);
     const menuResult = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/setChatMenuButton`, {
       method:"POST", headers:{"content-type":"application/json"},
       body:JSON.stringify({menu_button:{type:"commands"}}),
       signal:AbortSignal.timeout(10000)
     });
     const menuJson = await menuResult.json();
-    if (!menuResult.ok || !menuJson.ok) console.error("[NEXORA] setChatMenuButton failed:", menuJson.description || menuResult.status);
+    if (!menuResult.ok || !menuJson.ok) console.error("[CRAFTORYX] setChatMenuButton failed:", menuJson.description || menuResult.status);
     else console.log("Telegram menu button configured");
   } else {
     console.error("Telegram webhook not configured: BOT_TOKEN or TELEGRAM_WEBHOOK_SECRET is missing");
   }
-  app.listen(PORT, () => console.log(`NEXORA listening on ${PORT}`));
+  app.listen(PORT, () => console.log(`CRAFTORYX listening on ${PORT}`));
 }).catch(err => { console.error("Startup failed:", err.message); process.exit(1); });
 
 process.on("SIGTERM", async () => {
