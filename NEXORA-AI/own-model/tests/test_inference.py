@@ -13,10 +13,10 @@ import torch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from model import BpeTokenizer, ModelConfig, NexoraCore
+from model import BpeTokenizer, ByteTokenizer, ModelConfig, NexoraCore
 from vision_model import ConditionedShapeGenerator, ShapeVisionClassifier, parse_prompt
 from serve import load_checkpoint, make_handler, build_prompt_ids
-from train import load_text, make_batches
+from train import load_text, make_batches, encode_examples, make_valid_starts
 
 
 class TrainingPipelineTests(unittest.TestCase):
@@ -70,6 +70,18 @@ class TrainingPipelineTests(unittest.TestCase):
         self.assertIn("Ты РИН", decoded)
         self.assertIn("LAST-QUERY", decoded)
 
+    def test_assistant_only_objective_masks_prompt_tokens(self):
+        tokenizer = ByteTokenizer()
+        tokens, mask = encode_examples(tokenizer, [("PROMPT", "ANSWER")])
+        prompt_length = len(tokenizer.encode("PROMPT", add_bos=True, add_eos=False))
+        start = prompt_length - 4
+        starts = make_valid_starts(mask, context=4)
+        self.assertIn(start, starts.tolist())
+        x, y = make_batches(tokens, batch_size=1, context=4, device="cpu",
+                            loss_mask=mask, valid_starts=torch.tensor([start]))
+        self.assertEqual(x.shape, (1, 4))
+        self.assertTrue(torch.all(y[0, :3] == -100))
+        self.assertNotEqual(int(y[0, 3]), -100)
     def test_batch_targets_are_shifted_one_token(self):
         tokens = torch.arange(80)
         x, y = make_batches(tokens, batch_size=3, context=8, device="cpu")
