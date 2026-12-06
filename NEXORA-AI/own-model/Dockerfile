@@ -13,7 +13,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
 
 COPY NEXORA-AI/own-model/requirements.txt ./requirements.txt
 RUN pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu "torch>=2.2,<3" \
-    && pip install --no-cache-dir "psycopg[binary]>=3.2,<4"
+    && pip install --no-cache-dir "psycopg[binary]>=3.2,<4" "numpy>=1.26,<3" "Pillow>=10,<13"
 
 COPY NEXORA-AI/own-model/ ./
 
@@ -32,6 +32,10 @@ RUN python train.py --data /opt/nexora/public-data/train.jsonl \
     && python evaluate.py --checkpoint /opt/nexora/bootstrap.pt \
        --data /opt/nexora/public-data/test.jsonl \
        --out /opt/nexora/bootstrap-evaluation.json --device cpu
+
+# Train separate first-party geometric image-analysis and image-generation models from scratch.
+RUN python train_vision.py --out /opt/nexora/nexora-vision.pt \
+    --samples 12000 --epochs 8 --batch-size 64 --threads 1 --device cpu
 
 COPY NEXORA-AI/own-model/render-start.sh /usr/local/bin/render-start
 RUN chmod +x /usr/local/bin/render-start
