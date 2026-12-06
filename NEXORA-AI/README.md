@@ -19,16 +19,17 @@ NEXORA AI is a separate research and development project for building an indepen
 ## Repository layout
 
 - `database/schema.sql` — SQLite starter schema.
-- `data/knowledge_seed.jsonl` — initial curated knowledge records.
+- `data/knowledge_seed.jsonl` and `data/knowledge_seed_ru.jsonl` — reviewed English and Russian knowledge seeds.
 - `docs/KNOWLEDGE_BASE_GUIDE.md` — how to add, verify, retrieve, and maintain knowledge.
-- `training/README.md` — staged phone-first cloud training plan.
+- `training/README.md` and `training/CORPUS_SOURCES.md` — provenance, licensing, preparation, evaluation, and free-GPU experiment guide.
 - `docs/LEARNING_ROADMAP.md` — live milestone status, blockers, and release gates.
 - `evaluation/README.md` — quality and safety test plan.
-- `own-model/` — NEXORA Core Transformer, UTF-8 byte tokenizer, from-scratch trainer, local inference API, and tests.
+- `training/prepare_corpus.py` and `training/kaggle_nexora_core.ipynb` — source-group corpus preparation and resumable Kaggle GPU notebook.
+- `own-model/` — NEXORA Core Transformer, UTF-8 byte tokenizer, from-scratch trainer, local inference API, held-out evaluator, and tests.
 
 ## Current status
 
-The first-party model architecture and local training/inference code are now in `own-model/`. No trained NEXORA checkpoint exists yet. The included bootstrap corpus is a tiny smoke-test sample, not enough to create a useful assistant.
+The first-party model architecture and local training/inference code are now in `own-model/`. The live database contains 24 reviewed knowledge items and 11 source records; three candidate training corpora remain unreviewed. No approved supervised training examples or trained NEXORA checkpoint exist yet. The included bootstrap corpus is a tiny smoke-test sample, not enough to create a useful assistant.
 
 ## Live PostgreSQL database
 
@@ -41,13 +42,14 @@ The live Neon PostgreSQL database now has a dedicated migration: `database/migra
 - `nexora_conversation_sample_permissions` and `nexora_conversation_learning_examples`: optional, minimized, separately reviewed conversation-derived samples.
 - `nexora_approved_knowledge`, `nexora_approved_training_examples`, `nexora_approved_conversation_training_examples`: safe views that expose only eligible reviewed records.
 
-The migration has been applied to the live Neon `main` branch. It creates schema objects only; it does not import private chat history or turn chat messages into training examples. Raw `rin_chat_memory` is never an automatic training source. Conversation-derived training requires explicit consent, minimization/redaction, rights and age-eligibility review, and a separate reviewer approval. Migration `004_training_view_evidence.sql` also exposes the license, privacy, and consent checks to the local exporter; the trainer independently rejects JSONL rows that do not carry the required approvals.
+Migrations `003_postgres_knowledge.sql` and `004_training_view_evidence.sql` have been applied to the live Neon `main` branch. It creates schema objects only; it does not import private chat history or turn chat messages into training examples. Raw `rin_chat_memory` is never an automatic training source. Conversation-derived training requires explicit consent, minimization/redaction, rights and age-eligibility review, and a separate reviewer approval. Migration `004_training_view_evidence.sql` also exposes the license, privacy, and consent checks to the local exporter; the trainer independently rejects JSONL rows that do not carry the required approvals.
 
 The retrieval module can read the approved PostgreSQL knowledge view when `DATABASE_URL` is configured. It remains behind the existing `NEXORA_AI_TEST_MODE` and owner/tester allowlist, so the new database corpus is not silently exposed to all production conversations. If PostgreSQL retrieval is unavailable, the module falls back to the local reviewed seed files.
 
 For a new environment, apply the migration with a PostgreSQL client against its own database after reviewing the SQL:
 ```sh
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f NEXORA-AI/database/migrations/003_postgres_knowledge.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f NEXORA-AI/database/migrations/004_training_view_evidence.sql
 ```
 
 ## Principles
