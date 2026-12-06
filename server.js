@@ -772,6 +772,29 @@ app.post("/api/checkout", requireUser, rateLimit({ max: 8 }), async (req, res) =
   } finally { client.release(); }
 });
 
+async function generateRinImage(prompt) {
+  const apiKey=process.env.IMAGE_API_KEY || "";
+  const base=(process.env.IMAGE_BASE_URL || "https://api.openai.com/v1").replace(/\\/+$/,"");
+  const model=process.env.IMAGE_MODEL || "gpt-image-1";
+  if(!apiKey) throw new Error("Генерация изображений ещё не подключена. Нужен IMAGE_API_KEY в настройках Render.");
+  const response=await fetch(base+"/images/generations",{
+    method:"POST",
+    headers:{"content-type":"application/json","authorization":"Bearer "+apiKey},
+    body:JSON.stringify({model,prompt:String(prompt||"").slice(0,3500),size:"1024x1024",n:1}),
+    signal:AbortSignal.timeout(120000)
+  });
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok) throw new Error(String(data.error?.message||"Сервис генерации изображений вернул ошибку HTTP "+response.status).slice(0,450));
+  const item=data.data?.[0];
+  if(item?.b64_json) return Buffer.from(item.b64_json,"base64");
+  if(item?.url) {
+    const imageResponse=await fetch(item.url,{signal:AbortSignal.timeout(30000)});
+    if(!imageResponse.ok) throw new Error("Не удалось скачать готовое изображение.");
+    return Buffer.from(await imageResponse.arrayBuffer());
+  }
+  throw new Error("Сервис не вернул изображение. Проверь IMAGE_MODEL и IMAGE_BASE_URL.");
+}
+
 app.post("/api/telegram-webhook", async (req, res) => {
   const supplied = req.get("x-telegram-bot-api-secret-token") || "";
   if (!WEBHOOK_SECRET || supplied.length !== WEBHOOK_SECRET.length ||
@@ -989,7 +1012,31 @@ app.post("/api/telegram-webhook", async (req, res) => {
       return res.sendStatus(200);
     }
     if (message && ["/help","/menu"].includes(command)) {
-      await sendBot("🤖 Просто напиши РИН, что нужно. Он отвечает на вопросы, помогает с кодом и читает PDF, DOCX, XLSX, TXT, MD, CSV, JSON, исходники и конфиги. Отправь документ как файл — РИН разберёт его; можешь добавить вопрос к файлу в подписи.\n\n⭐ /premium — тарифы и дневные лимиты.\n🎁 /gift — отправить Telegram-подарок.\n🆘 /support — поддержка.", mainKeyboard);
+      await sendBot("🤖 Просто напиши РИН, что нужно. Он отвечает на вопросы, помогает с кодом, читает PDF, DOCX, XLSX, TXT, MD, CSV, JSON, исходники и конфиги. Отправь документ для разбора или используй /image описание — РИН создаст картинку.\n\n⭐ /premium — тарифы и дневные лимиты.\n🎁 /gift — отправить Telegram-подарок.\n🆘 /support — поддержка.", mainKeyboard);
+      return res.sendStatus(200);
+    }
+    if (message && ["/image","/img"].includes(command)) {
+      const prompt=args.join(" ").trim();
+      if(prompt.length<4) {
+        await sendBot("🎨 Напиши описание изображения после команды.\\nПример: /image маленький лис-фурри в неоновом городе, цифровой арт.");
+        return res.sendStatus(200);
+      }
+      const activePlanRows=await pool.query("SELECT plan_key FROM plan_subscriptions WHERE telegram_user_id=$1 AND expires_at>NOW()",[String(message.from.id)]);
+      const quota=consumePlanUsage(message.from?.id,"chat",activePlanRows.rows[0]?.plan_key||getPlan(message.from?.id));
+      if(!quota.ok){await sendBot(quota.message);return res.sendStatus(200);}
+      try {
+        await sendBot("🎨 Принял. Рисую…");
+        const imageBytes=await generateRinImage(prompt);
+        const form=new FormData();
+        form.append("chat_id",String(chatId));
+        form.append("photo",new Blob([imageBytes],{type:"image/png"}),"rin-image.png");
+        form.append("caption","🎨 Готово. Запрос: "+prompt.slice(0,700));
+        const sent=await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendPhoto",{method:"POST",body:form,signal:AbortSignal.timeout(35000)});
+        const sentData=await sent.json();
+        if(!sent.ok||!sentData.ok) throw new Error(String(sentData.description||"Telegram не смог отправить изображение.").slice(0,300));
+      } catch(error) {
+        await sendBot("⚠️ Не получилось создать изображение: "+String(error?.message||"ошибка").slice(0,450));
+      }
       return res.sendStatus(200);
     }
     if (message && command === "/ai") {
