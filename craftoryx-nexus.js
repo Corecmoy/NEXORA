@@ -104,15 +104,17 @@ const voiceRules = "Ты парень. Всегда используй мужс�
         headers: { "content-type": "application/json", authorization: "Bearer " + provider.apiKey },
         body: JSON.stringify({
           model: provider.model,
-          temperature: 0.72,
-          max_completion_tokens: isVisionRequest ? 3000 : 7000,
+          temperature: isVisionRequest ? 0.2 : 0.72,
+          max_completion_tokens: isVisionRequest ? 1200 : 7000,
           ...(isVisionRequest ? {} : { response_format: { type: "json_object" } }),
           messages: [
-            { role: "system", content: NEXUS_PROFILE.replaceAll("NEXUS", "РИН") + "\n" + brandKnowledge + "\n" + voiceRules + "\n" + selectedWorkMode + "\n" + selectedSocialMode + "\n" + selectedPersonaMode + "\n" + modeAccessRules + "\n" + playerContext + "\n" + imageInstruction + "\n\n" + task + `
+            { role: "system", content: isVisionRequest
+              ? "Ты — модуль точного анализа изображений NEXORA. Опиши изображение на русском языке простыми, естественными и грамматически правильными предложениями. Сначала назови только то, что действительно хорошо видно; затем важные детали и текст на изображении, если он читаем. Не угадывай страну, цену, происхождение, назначение или другие скрытые сведения. Если объект неясен — прямо скажи об этом. Не используй шаблонные заголовки, обрывки слов, псевдонаучные формулировки и бессмысленные предположения. Ответ 2–5 предложений, обычный текст, без JSON."
+              : NEXUS_PROFILE.replaceAll("NEXUS", "РИН") + "\n" + brandKnowledge + "\n" + voiceRules + "\n" + selectedWorkMode + "\n" + selectedSocialMode + "\n" + selectedPersonaMode + "\n" + modeAccessRules + "\n" + playerContext + "\n" + imageInstruction + "\n\n" + task + `
 Верни только JSON:
 {"mode":"chat или code","text":"ответ/объяснение","language":"язык кода или пусто","filename":"имя файла без расширения","code":"исходник или пустая строка","sticker_emoji":"один эмодзи настроения из списка или пустая строка"}
 Для режима CHAT дополнительно выбери один эмодзи, который передаёт твоё настроение в этой реплике. Допустимые значения: 😀 😁 😂 🤣 😊 😏 😼 😻 😿 😔 😢 😭 😡 🤬 🤨 🙄 😳 🥺 😴 🤔 ❤️ 💔 👍 👎 🔥 ✨ 🎉. Верни его только в поле sticker_emoji, без слов и пояснений. Выбирай по настроению, иногда можешь вернуть пустую строку; не нужно отправлять эмодзи в поле text. Для code/file всегда sticker_emoji пустая строка. Безопасность: не включай секреты, вредоносный код, кражу данных, обход защиты, самораспространение. Не запускай инструменты и не заявляй о выполнении действий. Код предназначен для просмотра пользователем; предупреждай о необходимости проверить его перед запуском. Для Minecraft различай Bedrock и Java и уточняй версию, если это важно.` },
-            ...history,
+            ...(isVisionRequest ? [] : history),
             { role: "user", content: userContent }
           ]
         }),
@@ -148,6 +150,13 @@ const voiceRules = "Ты парень. Всегда используй мужс�
   }
   if (!response?.ok) throw lastProviderError || new Error("Все Vision-провайдеры недоступны.");
   const raw = body?.choices?.[0]?.message?.content;
+  if (isVisionRequest) {
+    const visionText = (typeof raw === "string" ? raw : Array.isArray(raw) ? raw.map(part => part?.text || "").join("\n") : "").trim();
+    if (visionText.length < 8) throw new Error("Модель вернула пустое или слишком короткое описание фото. Попробуй отправить снимок чётче.");
+    const cleanVisionText = visionText.replace(/^\s*```(?:\\w+)?\s*/i, "").replace(/\s*```\s*$/, "").slice(0, 12000);
+    sessions.set(String(chatId), [{ role: "user", content: "[Пользователь прислал изображение для анализа]" }, { role: "assistant", content: cleanVisionText }]);
+    return { mode: "chat", text: cleanVisionText, stickerEmoji: "" };
+  }
   let result;
   try {
     result = JSON.parse(raw);
