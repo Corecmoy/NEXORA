@@ -8,7 +8,7 @@ export function getNexoraRuntimeInfo(env = process.env) {
   const localVision = Boolean(localUrl && localVisionModel);
   const externalVision = externalEnabled && Boolean(env.VISION_API_KEY || env.VISION_API_KEY2);
   const localImage = Boolean(String(env.NEXORA_LOCAL_IMAGE_URL || "").trim());
-  const externalImage = Boolean(env.IMAGE_API_KEY);
+  const externalImage = env.NEXORA_ENABLE_EXTERNAL_IMAGE === "true" && Boolean(env.IMAGE_API_KEY);
   let text;
   if (localUrl && localModel) {
     text = { engine: "local", model: localModel, endpointConfigured: true };
