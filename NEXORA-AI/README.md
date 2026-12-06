@@ -29,6 +29,24 @@ NEXORA AI is a separate research and development project for building an indepen
 
 The first-party model architecture and local training/inference code are now in `own-model/`. No trained NEXORA checkpoint exists yet. The included bootstrap corpus is a tiny smoke-test sample, not enough to create a useful assistant.
 
+## Live PostgreSQL database
+
+The Telegram application uses PostgreSQL through `DATABASE_URL`. The legacy `database/schema.sql` and `database/migrations/002_conversation_learning.sql` are SQLite-oriented local research schemas; they are not the live bot schema.
+
+The live Neon PostgreSQL database now has a dedicated migration: `database/migrations/003_postgres_knowledge.sql`. It creates namespaced `nexora_*` tables and views so it does not collide with the bot's existing commerce, game, customer, or private-memory tables.
+
+- `nexora_sources`, `nexora_knowledge_items`, `nexora_documents`, `nexora_chunks`: sourced knowledge and retrieval corpus.
+- `nexora_training_examples`: reviewed supervised examples with license, privacy, consent, and split gates.
+- `nexora_conversation_sample_permissions` and `nexora_conversation_learning_examples`: optional, minimized, separately reviewed conversation-derived samples.
+- `nexora_approved_knowledge`, `nexora_approved_training_examples`, `nexora_approved_conversation_training_examples`: safe views that expose only eligible reviewed records.
+
+The migration has been applied to the live Neon `main` branch. It creates schema objects only; it does not import private chat history or turn chat messages into training examples. Raw `rin_chat_memory` is never an automatic training source. Conversation-derived training requires explicit consent, minimization/redaction, rights and age-eligibility review, and a separate reviewer approval.
+
+For a new environment, apply the migration with a PostgreSQL client against its own database after reviewing the SQL:
+```sh
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f NEXORA-AI/database/migrations/003_postgres_knowledge.sql
+```
+
 ## Principles
 
 - Store source URLs and license/usage notes for external material.
