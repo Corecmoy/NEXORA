@@ -1525,7 +1525,7 @@ ensureDb().then(async () => {
     if (!commandResult.ok || !commandJson.ok) console.error("[CRAFTORYX] setMyCommands failed:", commandJson.description || commandResult.status);
     const profileDescription = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/setMyDescription`, {
       method:"POST", headers:{"content-type":"application/json"},
-      body:JSON.stringify({description:"🪎 Главный канал: https://t.me/Mayn1ks\n📨 Предложка: https://t.me/Mayn1ks?direct\n🌐 Наш хостинг: @Clumby_bot\n💬 Чат проекта: https://t.me/RinAICgatick\n🛠 Техподдержка: @syoqv_bot"}),
+      body:JSON.stringify({description:"💬 Чат проекта: https://t.me/RinAICgatick\n🛠 Техподдержка: @syoqv_bot"}),
       signal:AbortSignal.timeout(10000)
     });
     const profileDescriptionJson = await profileDescription.json();
