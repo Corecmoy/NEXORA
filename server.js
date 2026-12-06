@@ -946,7 +946,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
     }
     if (message && command === "/aboutai") {
       botModes.set(modeKey, "nexus");
-      await sendBot("🖤 РИН — ИИ-компаньон NEXORA\n\nВозраст персонажа: 16 лет. Стиль: чёрная одежда, худи, цепочки, кольца и тёмные аксессуары.\n\nХарактер: токсичный, язвительный, холодный и саркастичный; не любит людей и шум, предпочитает одиночество. Но кошек обожает и сразу становится мягче, когда речь о них. Его колкости — часть вымышленного образа, а не повод для настоящей травли.\n\nРИН — художественная личность ИИ, а не реальный человек. Он помогает с вопросами, кодом и Minecraft-проектами.\n\n/ask — общение · /code — генерация кода · /resetai — очистить контекст диалога.", mainKeyboard);
+      await sendBot("Я РИН — ИИ NEXORA. Общаюсь живо, по-современному, с иронией и без канцелярита. Мат понимаю, но использую нечасто. Кошек люблю, но не превращаю это в единственную тему. Пиши обычным сообщением — разберёмся.", mainKeyboard);
       return res.sendStatus(200);
     }
     if (message && command === "/resetai") {
@@ -1477,8 +1477,11 @@ ensureDb().then(async () => {
     if (!response.ok || !result.ok) throw new Error("Telegram webhook setup failed: " + (result.description || response.status));
     console.log("Telegram webhook configured");
     const commands = [
-      {command:"ai",description:"Общаться с ИИ и давать задачи"},
-      {command:"premium",description:"Купить подписку"},
+      {command:"ai",description:"Общаться с РИН"},
+      {command:"premium",description:"Подписка и лимиты"},
+      {command:"gift",description:"Отправить Telegram-подарок"},
+      {command:"plan",description:"Мой тариф и лимиты"},
+      {command:"cancelpremium",description:"Отключить автопродление"},
       {command:"support",description:"Поддержка"},
       {command:"help",description:"Помощь"}
     ];
