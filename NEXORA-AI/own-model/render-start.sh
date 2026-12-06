@@ -38,7 +38,7 @@ python /opt/nexora/online_train.py \
   --lock "$DATA_DIR/.online-trainer.lock" \
   --device cpu --threads 1 --interval "${NEXORA_TRAIN_INTERVAL:-900}" \
   --steps "${NEXORA_TRAIN_STEPS:-100}" \
-  --batch-size 4 --context 128 --width 32 --layers 2 --heads 4 \
+  --batch-size 4 --context 256 --tokenizer-vocab-size 1024 --width 32 --layers 2 --heads 4 \
   >> "$DATA_DIR/trainer.log" 2>&1 &
 TRAINER_PID=$!
 
