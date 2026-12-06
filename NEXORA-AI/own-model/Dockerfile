@@ -58,38 +58,42 @@ RUN python evaluate.py --checkpoint /opt/nexora/bootstrap.pt \
 
 ARG NEXORA_BUILD_VISION_SMOKE=0
 
-# CI uses a tiny smoke model for API wiring; production builds pass full held-out quality gates.
-RUN if [ "$NEXORA_BUILD_VISION_SMOKE" = "1" ]; then \
-      python train_vision.py --out /opt/nexora/nexora-vision.pt --samples 1200 \
-        --classifier-epochs 1 --generator-epochs 1 --batch-size 64 --threads 1 \
-        --min-classifier-accuracy 0 --max-generator-l1 2.0 --device cpu; \
-    else \
-      python - <<'PY'
+# CI uses a tiny smoke model for API wiring; production builds reuse or train a quality-gated model.
+RUN NEXORA_BUILD_VISION_SMOKE="$NEXORA_BUILD_VISION_SMOKE" python - <<'PY'
 from pathlib import Path
-import subprocess, sys, urllib.request, torch
+import os, subprocess, sys, urllib.request, torch
 from vision_model import ConditionedShapeGenerator, ShapeVisionClassifier
+
 checkpoint = Path("/opt/nexora/nexora-vision.pt")
-url = "https://raw.githubusercontent.com/Corecmoy/NEXORA/model-state/checkpoints/nexora-vision.pt"
-try:
-    urllib.request.urlretrieve(url, checkpoint)
-    payload = torch.load(checkpoint, map_location="cpu", weights_only=True)
-    assert payload.get("format") == "nexora-vision-v1"
-    metrics = payload.get("metrics", {})
-    assert min(metrics[k] for k in ("held_out_shape_accuracy", "held_out_color_accuracy", "held_out_background_accuracy")) >= 0.90
-    assert metrics["held_out_generator_l1"] <= 0.25
-    ConditionedShapeGenerator().load_state_dict(payload["generator_state_dict"])
-    ShapeVisionClassifier().load_state_dict(payload["classifier_state_dict"])
-    print("Using accepted first-party Vision Lite checkpoint from model-state.")
-except Exception as error:
-    checkpoint.unlink(missing_ok=True)
-    print("No compatible accepted Vision Lite checkpoint; training a new one:", error)
+smoke = os.environ.get("NEXORA_BUILD_VISION_SMOKE") == "1"
+if smoke:
     subprocess.run([
         sys.executable, "train_vision.py", "--out", str(checkpoint),
-        "--samples", "12000", "--epochs", "8", "--classifier-epochs", "16", "--generator-epochs", "8", "--batch-size", "64",
-        "--threads", "1", "--device", "cpu",
+        "--samples", "1200", "--classifier-epochs", "1", "--generator-epochs", "1",
+        "--batch-size", "64", "--threads", "1", "--min-classifier-accuracy", "0",
+        "--max-generator-l1", "2.0", "--device", "cpu",
     ], check=True)
+else:
+    url = "https://raw.githubusercontent.com/Corecmoy/NEXORA/model-state/checkpoints/nexora-vision.pt"
+    try:
+        urllib.request.urlretrieve(url, checkpoint)
+        payload = torch.load(checkpoint, map_location="cpu", weights_only=True)
+        assert payload.get("format") == "nexora-vision-v1"
+        metrics = payload.get("metrics", {})
+        assert min(metrics[k] for k in ("held_out_shape_accuracy", "held_out_color_accuracy", "held_out_background_accuracy")) >= 0.90
+        assert metrics["held_out_generator_l1"] <= 0.25
+        ConditionedShapeGenerator().load_state_dict(payload["generator_state_dict"])
+        ShapeVisionClassifier().load_state_dict(payload["classifier_state_dict"])
+        print("Using accepted first-party Vision Lite checkpoint from model-state.")
+    except Exception as error:
+        checkpoint.unlink(missing_ok=True)
+        print("No compatible accepted Vision Lite checkpoint; training a new one:", error)
+        subprocess.run([
+            sys.executable, "train_vision.py", "--out", str(checkpoint),
+            "--samples", "12000", "--epochs", "8", "--classifier-epochs", "16",
+            "--generator-epochs", "8", "--batch-size", "64", "--threads", "1", "--device", "cpu",
+        ], check=True)
 PY
-    fi
 
 COPY NEXORA-AI/own-model/render-start.sh /usr/local/bin/render-start
 RUN chmod +x /usr/local/bin/render-start
