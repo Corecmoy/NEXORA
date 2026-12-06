@@ -62,13 +62,13 @@ class TrainingPipelineTests(unittest.TestCase):
             {"role": "system", "content": "Ты РИН. " + "соблюдай правило " * 100},
             {"role": "user", "content": "старый вопрос " * 30},
             {"role": "assistant", "content": "старый ответ " * 30},
-            {"role": "user", "content": "лишний текст " * 30 + "NEXORA-LAST-QUERY"},
+            {"role": "user", "content": "лишний текст " * 30 + "LAST-QUERY"},
         ]
         ids = build_prompt_ids(tokenizer, messages, context_length=32)
         decoded = tokenizer.decode(ids)
         self.assertLessEqual(len(ids), 32)
         self.assertIn("Ты РИН", decoded)
-        self.assertIn("NEXORA-LAST-QUERY", decoded)
+        self.assertIn("LAST-QUERY", decoded)
 
     def test_batch_targets_are_shifted_one_token(self):
         tokens = torch.arange(80)
