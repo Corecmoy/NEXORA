@@ -1007,11 +1007,6 @@ app.post("/api/telegram-webhook", async (req, res) => {
       return res.sendStatus(200);
     }
     if (message && rawText && !rawText.startsWith("/")) {
-      if(currentMode()==="nexus" && /(?:отправь|пришли|покажи).{0,30}(?:последний|мой).{0,20}стикер/i.test(rawText)) {
-        const st=await pool.query("SELECT file_id FROM rin_saved_stickers WHERE telegram_user_id=$1 ORDER BY updated_at DESC LIMIT 1",[String(message.from.id)]);
-        if(st.rowCount) await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendSticker",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({chat_id:chatId,sticker:st.rows[0].file_id}),signal:AbortSignal.timeout(10000)}); else await sendBot("Сначала отправь мне стикер.",mainKeyboard);
-        return res.sendStatus(200);
-      }
       if (currentMode() === "addon") {
         const quota = consumePlanUsage(message.from?.id, "addon");
         if (!quota.ok) { await sendBot(quota.message, mainKeyboard); return res.sendStatus(200); }
