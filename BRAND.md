@@ -1,3 +1,4 @@
+<!-- NEXORA-AUTHORSHIP-FINGERPRINT: NXR-KRITER-2026-12-06-7F3C91 -->
 # Паспорт бренда NEXORA
 
 ## Основная информация
