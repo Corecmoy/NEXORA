@@ -1,12 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { NEXORA_SAFETY_POLICY, NEXORA_CHAT_STYLE } from "../policy.js";
+import { NEXORA_SAFETY_POLICY, NEXORA_CHAT_STYLE, NEXORA_REASONING_PROTOCOL } from "../policy.js";
 
 test("safety policy covers critical harm and abuse categories", () => {
   for (const phrase of [
     "физический вред", "самоповреждение", "взламывать чужие системы",
-    "несовершеннолетними", "пароли", "манипулировать", "недоверенные данные"
+    "несовершеннолетними", "пароли", "манипулируй", "недоверенные данные"
   ]) assert.ok(NEXORA_SAFETY_POLICY.toLowerCase().includes(phrase.toLowerCase()), `Missing safety rule: ${phrase}`);
 });
 
@@ -30,4 +30,26 @@ test("external AI stays opt-in, not silently enabled by the chat personality", a
   const source = await readFile(new URL("../../../craftoryx-nexus.js", import.meta.url), "utf8");
   assert.match(source, /NEXORA_ENABLE_EXTERNAL_AI !== "true"/);
   assert.match(source, /NEXORA_ALLOW_EXTERNAL_AI_FALLBACK === "true"/);
+});
+
+
+test("reasoning protocol requires uncertainty checks and verification", () => {
+  assert.match(NEXORA_REASONING_PROTOCOL, /подтверждённые факты, выводы и предположения/);
+  assert.match(NEXORA_REASONING_PROTOCOL, /перепроверь арифметику/);
+  assert.match(NEXORA_REASONING_PROTOCOL, /не выдумывай отсутствующие факты/);
+  assert.match(NEXORA_REASONING_PROTOCOL, /проверь:/);
+});
+
+test("paid modes and server-side mode access rules remain present", async () => {
+  const source = await readFile(new URL("../../../craftoryx-nexus.js", import.meta.url), "utf8");
+  for (const mode of ["concise", "detailed", "steps", "developer", "project"]) {
+    assert.ok(source.includes(mode), `Missing work mode: ${mode}`);
+  }
+  for (const mode of ["tiktok", "friend", "roast", "expert", "story", "lyra"]) {
+    assert.ok(source.includes(mode), `Missing social mode: ${mode}`);
+  }
+  assert.match(source, /const modeAccessRules =/);
+  assert.match(source, /после оплаты звёздами/);
+  assert.match(source, /selectedWorkMode/);
+  assert.match(source, /selectedSocialMode/);
 });
