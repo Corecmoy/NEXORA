@@ -219,6 +219,7 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
         headers: { "content-type": "application/json", ...(provider.apiKey ? { authorization: "Bearer " + provider.apiKey } : {}) },
         body: JSON.stringify({
           model: provider.model,
+          mode,
           temperature: isVisionRequest ? 0.2 : 0.72,
           max_tokens: isVisionRequest ? 1200 : (mode === "code" || mode === "file" ? 7000 : 2400),
           messages: [
