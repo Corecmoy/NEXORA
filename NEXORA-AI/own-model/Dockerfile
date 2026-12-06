@@ -54,7 +54,7 @@ except Exception as error:
 PY
 
 RUN if [ "$NEXORA_SKIP_CORPUS_IMPORT" = "1" ]; then \
-      printf '%s\\n' '{"status":"skipped","reason":"CI build uses the separately validated corpus"}' > /opt/nexora/bootstrap-evaluation.json; \
+      printf '%s\n' '{"status":"skipped","reason":"CI build uses the separately validated corpus"}' > /opt/nexora/bootstrap-evaluation.json; \
     else \
       python evaluate.py --checkpoint /opt/nexora/bootstrap.pt \
         --data /opt/nexora/public-data/test.jsonl \
