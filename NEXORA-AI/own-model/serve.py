@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import torch
 
-from model import ByteTokenizer, ModelConfig, NexoraCore
+from model import ModelConfig, NexoraCore, tokenizer_from_metadata
 
 
 def load_checkpoint(path: str, device: str):
@@ -21,7 +21,10 @@ def load_checkpoint(path: str, device: str):
     model = NexoraCore(config).to(device)
     model.load_state_dict(payload["model_state_dict"])
     model.eval()
-    return model, ByteTokenizer()
+    tokenizer = tokenizer_from_metadata(payload.get("tokenizer", {}))
+    if tokenizer.vocab_size != config.vocab_size:
+        raise ValueError("Checkpoint tokenizer vocabulary does not match model config")
+    return model, tokenizer
 
 
 def make_handler(checkpoint_path, device, api_key):
