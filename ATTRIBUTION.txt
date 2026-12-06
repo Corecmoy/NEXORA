@@ -1,0 +1,11 @@
+Dataset: OpenAssistant/oasst1
+Revision: cdc771654ed9e7ad1b4cf4d94ae38272daa48437
+License: Apache License 2.0
+Source: https://huggingface.co/datasets/OpenAssistant/oasst1
+Curated: Russian, positive-reviewed, non-deleted user-to-assistant pairs; contact data redacted; conversation-tree split.
+
+Supplement: SonexaAI/ru_eng-humanity-dataset
+Revision: 5bed05e4e9e1babcd08eb3223beed238a5a25143
+License: CC0-1.0
+Source: https://huggingface.co/datasets/SonexaAI/ru_eng-humanity-dataset
+Curated: Russian-only prompt/response rows; up to 2,500 training rows; synthetic template-generated supplement.
