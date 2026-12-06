@@ -67,7 +67,7 @@ Vision Lite is intentionally narrow rather than pretending to be a general image
 Local training and serving:
 
 ~~~bash
-python NEXORA-AI/own-model/train_vision.py --out checkpoints/nexora-vision.pt --samples 12000 --epochs 8 --batch-size 64 --device cpu
+python NEXORA-AI/own-model/train_vision.py --out checkpoints/nexora-vision.pt --samples 12000 --epochs 8 --classifier-epochs 16 --generator-epochs 8 --batch-size 64 --device cpu
 python NEXORA-AI/own-model/vision_serve.py --checkpoint checkpoints/nexora-vision.pt --host 127.0.0.1 --port 8089
 ~~~
 
