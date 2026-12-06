@@ -4,6 +4,8 @@ set -eu
 DATA_DIR="${NEXORA_DATA_DIR:-/var/data}"
 CHECKPOINT="${NEXORA_CHECKPOINT:-$DATA_DIR/nexora-core.pt}"
 TRAIN_DIR="${NEXORA_TRAINING_DIR:-$DATA_DIR/training}"
+VISION_CHECKPOINT="${NEXORA_VISION_CHECKPOINT:-/opt/nexora/nexora-vision.pt}"
+VISION_PORT="${NEXORA_VISION_PORT:-8089}"
 mkdir -p "$DATA_DIR" "$TRAIN_DIR"
 
 # Seed the persistent training directory with the version-pinned public corpus once.
@@ -29,6 +31,13 @@ export_loop &
 EXPORT_PID=$!
 
 # The trainer is a separate low-priority process and consumes only reviewed splits.
+python /opt/nexora/vision_serve.py \
+  --checkpoint "$VISION_CHECKPOINT" \
+  --host 0.0.0.0 \
+  --port "$VISION_PORT" \
+  --device cpu &
+VISION_PID=$!
+
 python /opt/nexora/online_train.py \
   --train "$TRAIN_DIR/train.jsonl" \
   --validation "$TRAIN_DIR/validation.jsonl" \
@@ -43,9 +52,10 @@ python /opt/nexora/online_train.py \
 TRAINER_PID=$!
 
 cleanup() {
-  kill "$TRAINER_PID" "$EXPORT_PID" 2>/dev/null || true
+  kill "$TRAINER_PID" "$EXPORT_PID" "$VISION_PID" 2>/dev/null || true
   wait "$TRAINER_PID" 2>/dev/null || true
   wait "$EXPORT_PID" 2>/dev/null || true
+  wait "$VISION_PID" 2>/dev/null || true
 }
 trap cleanup INT TERM EXIT
 
