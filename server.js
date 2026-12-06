@@ -886,7 +886,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
     };
     const generateRinReplyWithMemory = async (sessionKey, prompt, mode, settings = {}, imageDataUrl = "") => {
       const [chatId,userId] = String(sessionKey).split(":");
-      const privateChat = Boolean(userId && chatId);
+      const privateChat = Boolean(userId && chatId && chatId === userId);
       if(privateChat) {
         await pool.query("INSERT INTO rin_chat_memory(telegram_user_id,chat_id,role,content) VALUES($1,$2,'user',$3)",
           [userId,chatId,String(prompt||"").slice(0,8000) || (imageDataUrl?"[Пользователь отправил изображение]":"[пустое сообщение]")]);
@@ -1154,7 +1154,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
       return res.sendStatus(200);
     }
     if (message && ["/help","/menu"].includes(command)) {
-      await sendBot("✦ N E X O R A  /  М Е Н Ю ✦\n━━━━━━━━━━━━━━━━━━\n💬 ЧАТ С РИН\nЗадавай вопросы, проси объяснить тему, написать код или помочь с проектом.\n\n📂 РАБОТА С ФАЙЛАМИ\nОтправь PDF, DOCX, XLSX, TXT, MD, CSV, JSON, исходник или конфиг — РИН прочитает и разберёт содержимое.\n\n🎭 РЕЖИМЫ ОБЩЕНИЯ\n/mode — TikTok, Друг, Подколы, Эксперт, Ролевая история и обычный режим.\nФото: отправь изображение с подписью или без неё — РИН попробует его разобрать.\n\n🧩 ДОПОЛНИТЕЛЬНО\nMinecraft: обработка ZIP, MCADDON, MCPACK и Java-текстур.\n\n━━━━━━━━━━━━━━━━━━\n⭐ /premium — тарифы и лимиты\n🎁 /gift — каталог подарков\n🆘 /support — связь с поддержкой\n/start — главное меню", mainKeyboard);
+      await sendBot("✦ N E X O R A  /  М Е Н Ю ✦\n━━━━━━━━━━━━━━━━━━\n💬 ЧАТ С РИН\nЗадавай вопросы, проси объяснить тему, написать код или помочь с проектом.\n\n📂 РАБОТА С ФАЙЛАМИ\nОтправь PDF, DOCX, XLSX, TXT, MD, CSV, JSON, исходник или конфиг — РИН прочитает и разберёт содержимое.\n\n🎭 РЕЖИМЫ ОБЩЕНИЯ\n/mode — TikTok, Друг, Подколы, Эксперт, Ролевая история и обычный режим.\nИсторию разговора можно очистить командой /clear.\nФото: отправь изображение с подписью или без неё — РИН попробует его разобрать.\n\n🧩 ДОПОЛНИТЕЛЬНО\nMinecraft: обработка ZIP, MCADDON, MCPACK и Java-текстур.\n\n━━━━━━━━━━━━━━━━━━\n⭐ /premium — тарифы и лимиты\n🎁 /gift — каталог подарков\n🆘 /support — связь с поддержкой\n/start — главное меню", mainKeyboard);
       return res.sendStatus(200);
     }
     if (message && ["/image","/img"].includes(command)) {
