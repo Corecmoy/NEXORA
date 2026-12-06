@@ -1,0 +1,28 @@
+services:
+  - type: pserv
+    name: nexora-model
+    runtime: docker
+    plan: starter
+    region: frankfurt
+    dockerfilePath: ./NEXORA-AI/own-model/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: "8088"
+      - key: NEXORA_DATA_DIR
+        value: /var/data
+      - key: NEXORA_TRAINING_DIR
+        value: /var/data/training
+      - key: NEXORA_CHECKPOINT
+        value: /var/data/nexora-core.pt
+      - key: NEXORA_TRAIN_INTERVAL
+        value: "900"
+      - key: NEXORA_TRAIN_STEPS
+        value: "100"
+      - key: NEXORA_MODEL_API_KEY
+        generateValue: true
+    disk:
+      name: nexora-model-data
+      mountPath: /var/data
+      sizeGB: 10
