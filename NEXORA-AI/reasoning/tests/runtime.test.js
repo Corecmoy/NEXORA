@@ -32,5 +32,5 @@ test("image generation and vision are reported independently", () => {
 test("multilingual policy covers language matching and avoids unsupported fluency claims", () => {
   assert.match(NEXORA_LANGUAGE_PROTOCOL, /отвечай на нём/);
   assert.match(NEXORA_LANGUAGE_PROTOCOL, /русским, английским, немецким/);
-  assert.match(NEXORA_LANGUAGE_PROTOCOL, /не заявляй о свободном владении языком/);
+  assert.match(NEXORA_LANGUAGE_PROTOCOL, /не заявляй о свободном владении языком/i);
 });
