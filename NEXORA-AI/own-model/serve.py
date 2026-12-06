@@ -94,7 +94,7 @@ def build_prompt_ids(tokenizer, messages, context_length: int) -> list[int]:
     prompt_ids = system_ids[:system_budget] + history_slice + latest_slice
     return prompt_ids[-context_length:]
 
-def format_structured_output(answer: str, mode: str) -> str:
+def format_structured_output(answer: str, mode: str, messages=None) -> str:
     """Wrap code/file output in the JSON contract expected by the Telegram bot."""
     if mode not in {"code", "file"}:
         return answer
@@ -130,12 +130,29 @@ def format_structured_output(answer: str, mode: str) -> str:
         language = "text"
     if mode == "code" and language == "text":
         return original
+    filename = "nexora-output"
+    extensions = {"py", "js", "ts", "html", "css", "json", "md", "sql", "yml", "yaml", "sh", "txt", "java", "cpp", "c", "go", "rs", "php", "rb"}
+    for message in reversed(messages if isinstance(messages, list) else []):
+        if not isinstance(message, dict) or message.get("role") != "user":
+            continue
+        content = message.get("content", "")
+        if isinstance(content, list):
+            content = " ".join(str(part.get("text", "")) for part in content if isinstance(part, dict))
+        for token in str(content).replace("`", " ").replace("'", " ").replace('"', " ").split():
+            token = token.strip(".,:;()[]{}")
+            if "." in token:
+                stem, extension = token.rsplit(".", 1)
+                if stem and extension.lower() in extensions:
+                    filename = stem
+                    break
+        if filename != "nexora-output":
+            break
     payload = {
         "mode": "code",
         "text": "Файл подготовлен. Я не запускал и не проверял его — проверь перед использованием.",
         "code": code,
         "language": language,
-        "filename": "nexora-output",
+        "filename": filename,
     }
     return json.dumps(payload, ensure_ascii=False)
 
@@ -284,7 +301,7 @@ def make_handler(checkpoint_path, device, api_key, vision_checkpoint_path=None, 
                 with torch.inference_mode():
                     generated = model.generate(input_ids, max_new_tokens=max_tokens, temperature=temperature)
                 answer = tokenizer.decode(generated[0, input_ids.shape[1]:].tolist())
-                answer = format_structured_output(answer, str(request.get("mode", "chat")).lower())
+                answer = format_structured_output(answer, str(request.get("mode", "chat")).lower(), messages)
                 return self._send(200, {
                     "id": "nexora-core-local", "object": "chat.completion",
                     "choices": [{"index": 0, "message": {"role": "assistant", "content": answer},
