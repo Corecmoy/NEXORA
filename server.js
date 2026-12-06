@@ -16,6 +16,8 @@ const botLastMessages = new Map();
 const pendingGiftRecipients = new Map();
 const giftSelections = new Map();
 const giftCatalogs = new Map();
+const RIN_STICKER_PACKS = ["Milota_by_Camila_QT_by_TgEmodziBot","AzulaBun","b6e551ea_f0ff_4190_b528_2a4df3098f40_by_sticat_bot","bc455155_97cf_4e0b_9d51_419345164053_by_sticat_bot"];
+const rinStickerSetCache = new Map();
 const TERMS_VERSION = "2026-12-05";
 const pool = process.env.DATABASE_URL ? new pg.Pool({
   connectionString: process.env.DATABASE_URL,
@@ -753,6 +755,37 @@ app.post("/api/telegram-webhook", async (req, res) => {
         signal: AbortSignal.timeout(10000)
       });
     };
+    const sendMoodSticker = async (emoji, targetChat=chatId) => {
+      // Only use the four sticker packs explicitly approved by the owner.
+      // No open-ended public-pack discovery: this keeps the source curated.
+      if (!emoji || message?.chat?.type !== "private") return;
+      const allowed = ["😀","😁","😂","🤣","😊","😏","😼","😻","😿","😔","😢","😭","😡","🤬","🤨","🙄","😳","🥺","😴","🤔","❤️","💔","👍","👎","🔥","✨","🎉"];
+      if (!allowed.includes(emoji)) return;
+      const now = Date.now();
+      const candidates = [];
+      for (const packName of RIN_STICKER_PACKS) {
+        let cached = rinStickerSetCache.get(packName);
+        if (!cached || cached.expiresAt < now) {
+          try {
+            const response = await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/getStickerSet?name="+encodeURIComponent(packName), {signal:AbortSignal.timeout(10000)});
+            const data = await response.json();
+            if (!response.ok || !data.ok || !Array.isArray(data.result?.stickers)) continue;
+            cached = { stickers: data.result.stickers, expiresAt: now + 10*60*1000 };
+            rinStickerSetCache.set(packName, cached);
+          } catch { continue; }
+        }
+        for (const sticker of cached.stickers) {
+          if (sticker?.file_id && sticker.emoji === emoji && !sticker.is_animated && !sticker.is_video) candidates.push(sticker.file_id);
+        }
+      }
+      if (!candidates.length) return;
+      const fileId = candidates[Math.floor(Math.random()*candidates.length)];
+      await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendSticker", {
+        method:"POST", headers:{"content-type":"application/json"},
+        body:JSON.stringify({chat_id:targetChat,sticker:fileId}),
+        signal:AbortSignal.timeout(10000)
+      }).catch(()=>{});
+    };
     const sendDirect = async (targetChat, textValue, reply_markup) => fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
       method:"POST", headers:{"content-type":"application/json"},
       body:JSON.stringify({chat_id:targetChat,text:textValue,reply_markup,disable_web_page_preview:true}),
@@ -873,6 +906,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
         try {
           const result=await generateNexusReply(String(chatId)+":"+String(message.from?.id),prompt,"chat");
           await sendBot("🤖 РИН\n\n"+result.text);
+          if (!result.buffer) await sendMoodSticker(result.stickerEmoji);
           if(result.buffer){const form=new FormData();form.append("chat_id",String(chatId));form.append("document",new Blob([result.buffer],{type:"application/octet-stream"}),result.filename||"nexora-file.txt");await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendDocument",{method:"POST",body:form,signal:AbortSignal.timeout(30000)});}
         } catch(error){await sendBot("⚠️ РИН не смог выполнить запрос: "+String(error?.message||"ошибка").slice(0,350));}
       } else await sendBot("🤖 РИН активен. Напиши, что нужно сделать, обычным сообщением.",mainKeyboard);
@@ -956,6 +990,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
           if (!sent.ok || !data.ok) throw new Error("Telegram не смог отправить файл.");
         } else {
           await sendBot("🤖 РИН\n\n" + result.text);
+          await sendMoodSticker(result.stickerEmoji);
         }
       } catch (error) {
         await sendBot("⚠️ РИН: " + String(error?.message || "Не удалось ответить").slice(0,500));
