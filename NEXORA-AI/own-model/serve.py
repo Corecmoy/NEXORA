@@ -127,7 +127,7 @@ def build_prompt_ids(tokenizer, messages, context_length: int) -> list[int]:
         if len(separator) >= latest_budget:
             separator = []
         available = max(1, latest_budget - len(separator))
-        head_budget = max(1, available * 4 // 5)
+        head_budget = max(1, available * 3 // 4)
         tail_budget = max(0, available - head_budget)
         latest_slice = (
             _fit_text_prefix(tokenizer, latest_text, head_budget)
