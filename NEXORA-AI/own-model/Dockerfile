@@ -18,7 +18,8 @@ RUN pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu 
 COPY NEXORA-AI/own-model/ ./
 
 # Download and curate the licensed Russian OASST1 conversation subset at build time.
-RUN python import_oasst1.py --out /opt/nexora/public-data
+ARG NEXORA_SKIP_CORPUS_IMPORT=0
+RUN if [ "$NEXORA_SKIP_CORPUS_IMPORT" = "1" ]; then mkdir -p /opt/nexora/public-data; else python import_oasst1.py --out /opt/nexora/public-data; fi
 
 ARG NEXORA_BUILD_TRAIN_STEPS=1000
 
@@ -52,9 +53,13 @@ except Exception as error:
     ], check=True)
 PY
 
-RUN python evaluate.py --checkpoint /opt/nexora/bootstrap.pt \
-    --data /opt/nexora/public-data/test.jsonl \
-    --out /opt/nexora/bootstrap-evaluation.json --device cpu --max-windows 200
+RUN if [ "$NEXORA_SKIP_CORPUS_IMPORT" = "1" ]; then \
+      printf '%s\\n' '{"status":"skipped","reason":"CI build uses the separately validated corpus"}' > /opt/nexora/bootstrap-evaluation.json; \
+    else \
+      python evaluate.py --checkpoint /opt/nexora/bootstrap.pt \
+        --data /opt/nexora/public-data/test.jsonl \
+        --out /opt/nexora/bootstrap-evaluation.json --device cpu --max-windows 200; \
+    fi
 
 ARG NEXORA_BUILD_VISION_SMOKE=0
 
