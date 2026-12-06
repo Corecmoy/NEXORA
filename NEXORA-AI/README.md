@@ -8,7 +8,7 @@ NEXORA AI is a separate research and development project for building an indepen
 2. Use retrieval-augmented generation (RAG) to let a model consult that knowledge.
 3. Prepare licensed, reviewed examples for optional LoRA/QLoRA fine-tuning.
 4. Evaluate quality before changing the production bot.
-5. Eventually run the selected open-weight model without Groq or Moondream APIs.
+5. Run an independently hosted open-weight model without third-party inference APIs.
 
 ## Important distinction
 
@@ -39,13 +39,12 @@ Foundation only. No model has been trained or deployed yet. The initial data is 
 
 ## Runtime identity, languages, vision, and image generation
 
-The Telegram command `/model` reports the active text engine and separately reports whether vision and image generation are configured. It never prints credentials.
+Runtime capability reporting describes only self-hosted NEXORA models and local tools. No third-party AI inference providers are supported.
 
 - `NEXORA_LOCAL_AI_URL` + `NEXORA_LOCAL_AI_MODEL`: self-hosted OpenAI-compatible chat-completions endpoint and text model.
 - `NEXORA_LOCAL_VISION_MODEL`: explicitly names the local multimodal model used for photo analysis at the same local endpoint. Set it only if that model accepts image inputs.
 - `NEXORA_LOCAL_IMAGE_URL`: local AUTOMATIC1111-compatible Stable Diffusion WebUI endpoint for `/image`.
-- External text/vision providers remain opt-in via `NEXORA_ENABLE_EXTERNAL_AI=true`.
-- External image generation is opt-in via `NEXORA_ENABLE_EXTERNAL_IMAGE=true`; by default NEXORA does not send prompts to an external image API.
+- External text, vision, translation, and image-generation providers have been removed from the runtime path. Only self-hosted endpoints are supported.
 
 The language protocol asks a connected language model to respond in the user's language. This is not a substitute for multilingual model weights: the base autonomous fallback does not become a full multilingual language model just because the prompt says so.
 
