@@ -18,9 +18,10 @@ def main() -> int:
     output.mkdir(parents=True, exist_ok=True)
     total = 0
     with psycopg.connect(database_url, connect_timeout=10) as connection:
+        connection.execute("SET TRANSACTION READ ONLY")
         for split in ("train", "validation", "test"):
             rows = connection.execute(
-                """SELECT id, task_type, language, instruction, input_text, ideal_output,
+                """SELECT id::text, task_type, language, instruction, input_text, ideal_output,
                           split, license_reviewed, privacy_reviewed, consent_status
                    FROM nexora_approved_training_examples
                    WHERE split = %s
