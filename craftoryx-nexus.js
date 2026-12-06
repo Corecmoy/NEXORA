@@ -1,7 +1,6 @@
 import { getNexoraContext } from "./NEXORA-AI/retrieval.js";
 import { reasonLocally } from "./NEXORA-AI/reasoning/kernel.js";
-import { NEXORA_SAFETY_POLICY, NEXORA_CHAT_STYLE, NEXORA_REASONING_PROTOCOL } from "./NEXORA-AI/safety/policy.js";
-import { formatNexoraRuntimeInfo, NEXORA_LANGUAGE_PROTOCOL } from "./NEXORA-AI/runtime.js";
+import { formatNexoraRuntimeInfo } from "./NEXORA-AI/runtime.js";
 
 // NEXORA-AUTHORSHIP-FINGERPRINT: NXR-KRITER-2026-12-06-7F3C91
 const sessions = new Map();
@@ -224,7 +223,7 @@ const voiceRules = "Ты парень. Всегда используй мужс�
         "Отвечай на языке пользователя. Будь полезным и естественным; не выдумывай факты и честно обозначай неопределённость.",
         playerContext.slice(0, 100),
         longTermMemory ? "Память: " + longTermMemory.slice(-120) : ""
-      ].filter(Boolean).join("\n").slice(0, 900)
+      ].filter(Boolean).join("\n").slice(0, 900);
   let response, body = {}, lastProviderError = null;
   for (let providerIndex = 0; providerIndex < providers.length; providerIndex++) {
     const provider = providers[providerIndex];
