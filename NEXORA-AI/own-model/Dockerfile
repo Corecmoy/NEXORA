@@ -22,16 +22,39 @@ RUN python import_oasst1.py --out /opt/nexora/public-data
 
 ARG NEXORA_BUILD_TRAIN_STEPS=1000
 
-# Train the first tiny checkpoint from the curated public corpus during image build.
-# Background fine-tuning continues separately after the inference server starts.
-RUN python train.py --data /opt/nexora/public-data/train.jsonl \
-    --validation-data /opt/nexora/public-data/validation.jsonl \
-    --out /opt/nexora/bootstrap.pt --steps ${NEXORA_BUILD_TRAIN_STEPS} --batch-size 4 \
-    --context 256 --width 32 --layers 2 --heads 4 \
-    --tokenizer-vocab-size 1024 --eval-every 200 --device cpu \
-    && python evaluate.py --checkpoint /opt/nexora/bootstrap.pt \
-       --data /opt/nexora/public-data/test.jsonl \
-       --out /opt/nexora/bootstrap-evaluation.json --device cpu
+# Reuse the accepted first-party text checkpoint when it exists; otherwise bootstrap from the reviewed corpus.
+RUN python - <<'PY'
+from pathlib import Path
+import subprocess, sys, urllib.request, torch
+from model import ModelConfig, NexoraCore, tokenizer_from_metadata
+checkpoint = Path("/opt/nexora/bootstrap.pt")
+url = "https://raw.githubusercontent.com/Corecmoy/NEXORA/model-state/checkpoints/nexora-core.pt"
+try:
+    urllib.request.urlretrieve(url, checkpoint)
+    payload = torch.load(checkpoint, map_location="cpu", weights_only=True)
+    assert payload.get("format") == "nexora-core-v1"
+    config = ModelConfig(**payload["model_config"])
+    tokenizer = tokenizer_from_metadata(payload.get("tokenizer", {}))
+    assert tokenizer.vocab_size == config.vocab_size
+    model = NexoraCore(config)
+    model.load_state_dict(payload["model_state_dict"])
+    print("Using accepted first-party NEXORA Core checkpoint from model-state.")
+except Exception as error:
+    checkpoint.unlink(missing_ok=True)
+    print("No compatible accepted text checkpoint; training a fresh bootstrap:", error)
+    subprocess.run([
+        sys.executable, "train.py", "--data", "/opt/nexora/public-data/train.jsonl",
+        "--validation-data", "/opt/nexora/public-data/validation.jsonl",
+        "--out", str(checkpoint), "--steps", str(\${NEXORA_BUILD_TRAIN_STEPS}),
+        "--batch-size", "4", "--context", "256", "--width", "32",
+        "--layers", "2", "--heads", "4", "--tokenizer-vocab-size", "1024",
+        "--eval-every", "200", "--device", "cpu",
+    ], check=True)
+PY
+
+RUN python evaluate.py --checkpoint /opt/nexora/bootstrap.pt \
+    --data /opt/nexora/public-data/test.jsonl \
+    --out /opt/nexora/bootstrap-evaluation.json --device cpu --max-windows 200
 
 # Reuse the accepted first-party Vision Lite checkpoint when available; otherwise train it from scratch.
 RUN python - <<'PY'
