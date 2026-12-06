@@ -13,6 +13,10 @@ on:
     paths:
       - 'NEXORA-AI/own-model/**'
       - '.github/workflows/nexora-core-tests.yml'
+concurrency:
+  group: nexora-core-tests-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ubuntu-latest
