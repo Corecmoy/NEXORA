@@ -797,7 +797,7 @@ app.post("/api/checkout",requireUser,rateLimit({max:8}),async(req,res)=>{
 });
 
 async function generateRinImage(prompt) {
-  const localUrl=String(process.env.NEXORA_LOCAL_IMAGE_URL || "").replace(/\\/+$/,"");
+  const localUrl=String(process.env.NEXORA_LOCAL_IMAGE_URL || "").replace(/\/+$/,"");
   if(localUrl) {
     const response=await fetch(localUrl+"/sdapi/v1/txt2img",{
       method:"POST",
@@ -812,7 +812,7 @@ async function generateRinImage(prompt) {
     const data=await response.json().catch(()=>({}));
     if(!response.ok) throw new Error(String(data.error||"Локальный генератор изображений вернул HTTP "+response.status).slice(0,450));
     if(!Array.isArray(data.images)||!data.images[0]) throw new Error("Локальный генератор не вернул изображение.");
-    return Buffer.from(String(data.images[0]).replace(/^data:image\\/[^;]+;base64,/,""),"base64");
+    return Buffer.from(String(data.images[0]).replace(/^data:image\/[^;]+;base64,/,""),"base64");
   }
   const apiKey=process.env.IMAGE_API_KEY || "";
   let base=process.env.IMAGE_BASE_URL || "https://api.openai.com/v1";
