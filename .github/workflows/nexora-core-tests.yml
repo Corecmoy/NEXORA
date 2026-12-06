@@ -25,6 +25,8 @@ jobs:
         run: python -m unittest discover -s NEXORA-AI/own-model/tests -v && python -m unittest discover -s NEXORA-AI/training/tests -v
       - name: Check Python syntax
         run: python -m compileall -q NEXORA-AI/own-model NEXORA-AI/training
+      - name: Check background trainer CLI
+        run: python NEXORA-AI/own-model/online_train.py --help
       - name: Validate Kaggle notebook JSON and code cells
         run: |
           python - <<'PY'
