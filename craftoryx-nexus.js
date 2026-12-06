@@ -133,7 +133,23 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
     name: "NEXORA configured inference", apiKey: configuredKey, local: false,
     model: configuredModel, base: configuredBase
   }] : [];
-  const visionProviders = localProvider.length ? localProvider : configuredProvider;
+  const visionKey = String(process.env.VISION_API_KEY || "").trim();
+  const visionKey2 = String(process.env.VISION_API_KEY2 || "").trim();
+  const visionBase = String(process.env.VISION_BASE_URL || "").trim().replace(/\/+$/, "");
+  const visionModel = String(process.env.VISION_MODEL || "").trim();
+  const visionProvidersConfigured = visionBase && visionModel
+    ? [visionKey, visionKey2].filter(Boolean).map((apiKey, index) => ({
+        name: "NEXORA Vision " + (index + 1), apiKey, local: false, model: visionModel, base: visionBase
+      }))
+    : [];
+  const moondreamBase = String(process.env.MOONDREAM_BASE_URL || "").trim().replace(/\/+$/, "");
+  const moondreamModel = String(process.env.MOONDREAM_MODEL || "").trim();
+  const moondreamProvider = moondreamBase && moondreamModel ? [{
+    name: "NEXORA Moondream Vision", apiKey: "", local: false, model: moondreamModel, base: moondreamBase
+  }] : [];
+  const visionProviders = isVisionRequest
+    ? [...localProvider, ...visionProvidersConfigured, ...moondreamProvider, ...configuredProvider]
+    : (localProvider.length ? localProvider : configuredProvider);
   if (!visionProviders.length || !visionProviders[0].model) {
     if (!isVisionRequest) return generateLocalBasicReply(chatId, prompt, mode, rinSettings);
     throw new Error("Для анализа изображений пока не настроена мультимодальная модель.");
