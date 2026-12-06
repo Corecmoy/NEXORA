@@ -137,8 +137,6 @@ async function ensureDb() {
     CREATE INDEX IF NOT EXISTS plan_subscriptions_expiry_idx ON plan_subscriptions(expires_at);
     ALTER TABLE plan_subscriptions DROP CONSTRAINT IF EXISTS plan_subscriptions_plan_key_check;
     ALTER TABLE plan_subscriptions ADD CONSTRAINT plan_subscriptions_plan_key_check CHECK(plan_key IN ('STARTER','BASIC','PLUS','PRO','MAX','CREATOR','PRO FORGE','STUDIO'));
-    ALTER TABLE plan_invoice_payloads DROP CONSTRAINT IF EXISTS plan_invoice_payloads_plan_key_check;
-    ALTER TABLE plan_invoice_payloads ADD CONSTRAINT plan_invoice_payloads_plan_key_check CHECK(plan_key IN ('STARTER','BASIC','PLUS','PRO','MAX','CREATOR','PRO FORGE','STUDIO'));
     CREATE TABLE IF NOT EXISTS telegram_gift_purchases (
       invoice_payload TEXT PRIMARY KEY, buyer_telegram_user_id BIGINT NOT NULL, recipient_telegram_user_id BIGINT NOT NULL,
       gift_id TEXT NOT NULL, amount_stars INTEGER NOT NULL CHECK(amount_stars>0), telegram_payment_charge_id TEXT UNIQUE,
@@ -159,6 +157,8 @@ async function ensureDb() {
       amount_stars INTEGER NOT NULL CHECK(amount_stars > 0),
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+    ALTER TABLE plan_invoice_payloads DROP CONSTRAINT IF EXISTS plan_invoice_payloads_plan_key_check;
+    ALTER TABLE plan_invoice_payloads ADD CONSTRAINT plan_invoice_payloads_plan_key_check CHECK(plan_key IN ('STARTER','BASIC','PLUS','PRO','MAX','CREATOR','PRO FORGE','STUDIO'));
     CREATE TABLE IF NOT EXISTS plan_payment_events (
       telegram_payment_charge_id TEXT PRIMARY KEY,
       telegram_user_id BIGINT NOT NULL,
