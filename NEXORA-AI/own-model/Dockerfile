@@ -63,7 +63,7 @@ RUN if [ "$NEXORA_SKIP_CORPUS_IMPORT" = "1" ]; then \
 
 ARG NEXORA_BUILD_VISION_SMOKE=0
 
-# CI uses a tiny smoke model for API wiring; production builds reuse or train a quality-gated model.
+# CI and production reuse the accepted quality-gated checkpoint; optional smoke mode is available for local wiring tests.
 RUN NEXORA_BUILD_VISION_SMOKE="$NEXORA_BUILD_VISION_SMOKE" python - <<'PY'
 from pathlib import Path
 import os, subprocess, sys, urllib.request, torch
