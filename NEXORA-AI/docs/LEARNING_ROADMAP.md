@@ -8,8 +8,8 @@ This roadmap tracks the first-party NEXORA Core model and its supporting data sy
 - CPU tests for architecture, tokenizer, inference, training-data gates, resumable checkpoints, and held-out evaluation.
 - Live Neon PostgreSQL schema for source provenance, approved knowledge, documents/chunks, supervised training examples, and consent-gated conversation samples.
 - PostgreSQL migrations `003_postgres_knowledge.sql` and `004_training_view_evidence.sql` applied to the live `main` branch.
-- Twelve reviewed knowledge seed items imported with eight source records.
-- Three candidate Russian corpus sources registered as `unreviewed`; no candidate corpus has been automatically ingested.
+- Twenty-four reviewed knowledge items imported: twelve English seed items and twelve Russian counterparts, linked to eight source records.
+- Three candidate Russian corpus sources registered as `unreviewed`, bringing the source registry to eleven; no candidate corpus has been automatically ingested.
 - Gated PostgreSQL full-text retrieval in the RIN context path; it remains behind the existing owner/tester feature flag.
 - Database exporter reads only the approved training view and carries license/privacy/consent evidence.
 - Trainer rejects JSONL rows without review, license, privacy, and consent eligibility evidence. Knowledge-base title/content records are not automatically training examples.
