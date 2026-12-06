@@ -171,13 +171,10 @@ const voiceRules = "Ты парень. Всегда используй мужс�
   for (let providerIndex = 0; providerIndex < visionProviders.length; providerIndex++) {
     const provider = visionProviders[providerIndex];
     try {
-      const isMoondream = isVisionRequest && provider.name === "Moondream";
-      response = await fetch(provider.base + (isMoondream ? "/query" : "/chat/completions"), {
+      response = await fetch(provider.base + "/chat/completions", {
         method: "POST",
-        headers: isMoondream
-          ? { "content-type": "application/json", "X-Moondream-Auth": provider.apiKey }
-          : { "content-type": "application/json", ...(provider.local ? {} : { authorization: "Bearer " + provider.apiKey }) },
-        body: JSON.stringify(isMoondream ? {
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
           model: provider.model,
           image_url: imageDataUrl,
           question: "Describe the image accurately in clear, natural English. Identify visible objects, people, actions, scene details, and any readable text. Do not guess hidden information, location, price, identity, or context. If something is unclear, say so. Use 2–5 concise sentences. No headings, repetition, or speculation."
@@ -203,7 +200,7 @@ const voiceRules = "Ты парень. Всегда используй мужс�
       body = await response.json().catch(() => ({}));
       if (response.ok) break;
       const providerMessage = String(body?.error?.message || body?.message || "").slice(0,220);
-      lastProviderError = new Error(provider.name + " отклонил запрос (HTTP " + response.status + "). " + (providerMessage || "Проверь ключ, модель и доступ."));
+      lastProviderError = new Error("Локальная модель отклонила запрос (HTTP " + response.status + "). " + (providerMessage || "Проверь endpoint и модель."));
       if (!isVisionRequest || providerIndex === visionProviders.length - 1) {
         if (isVisionRequest && response.status === 429) {
           const retryAfter = response.headers.get("retry-after");
@@ -227,8 +224,8 @@ const voiceRules = "Ты парень. Всегда используй мужс�
       const isHttpError = /отклонил запрос \(HTTP \d+\)/.test(errorText);
       lastProviderError = isHttpError
         ? error
-        : new Error(provider.name + ": ошибка соединения или ответа — " + errorText.slice(0,180) + causeCode);
-      console.error("[NEXORA] Provider failed:", provider.name, error?.cause?.code || error?.name || "unknown", errorText.slice(0,220));
+        : new Error( "Локальная модель: ошибка соединения или ответа — " + errorText.slice(0,180) + causeCode);
+      console.error("[NEXORA] Local model failed:", provider.name, error?.cause?.code || error?.name || "unknown", errorText.slice(0,220));
       if (!isVisionRequest || providerIndex === visionProviders.length - 1) {
         if (!isVisionRequest && /HTTP 429/.test(errorText)) {
           const isDailyLimit = /tokens per day|TPD|per day/i.test(errorText);
@@ -240,7 +237,7 @@ const voiceRules = "Ты парень. Всегда используй мужс�
       }
     }
   }
-  if (!response?.ok) throw lastProviderError || new Error("Все Vision-провайдеры недоступны.");
+  if (!response?.ok) throw lastProviderError || new Error("Локальная модель недоступна.");
   const raw = body?.answer ?? body?.choices?.[0]?.message?.content;
   if (isVisionRequest) {
     const visionText = (typeof raw === "string" ? raw : Array.isArray(raw) ? raw.map(part => part?.text || "").join("\n") : "").trim();
