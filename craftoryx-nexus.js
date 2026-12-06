@@ -30,7 +30,7 @@ function generateLocalBasicReply(chatId, prompt, mode = "chat", rinSettings = {}
   const clean = String(prompt || "").trim().slice(0, 8000);
   const q = clean.toLowerCase();
   const memoryContext = String(rinSettings.long_term_memory || "");
-  const savedMemoryItems = [...memoryContext.matchAll(/^- \\[\\d+\\] (.+)$/gm)].map(match => match[1]).slice(0,12);
+  const savedMemoryItems = [...memoryContext.matchAll(/^- \[(\d+)\] (.+)$/gm)].map(match => match[2]).slice(0,12);
   const history = sessions.get(String(chatId)) || [];
   const remember = answer => {
     sessions.set(String(chatId), [...history, { role: "user", content: clean }, { role: "assistant", content: answer }].slice(-12));
