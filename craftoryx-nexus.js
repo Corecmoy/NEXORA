@@ -32,13 +32,15 @@ function getRinModelLabel() {
   if (configured) return configured.toUpperCase().startsWith("RIN ") ? configured.toUpperCase() : "RIN " + configured.toUpperCase();
   const endpoint = String(process.env.NEXORA_LOCAL_AI_URL || "").trim();
   const model = String(process.env.NEXORA_LOCAL_AI_MODEL || "").trim();
+  if (endpoint && model && /nexora[-_ ]?core|rin[-_ ]?core/i.test(model)) return "RIN CORE";
+  if (process.env.GROQ_API_KEY) return "RIN CORE";
   if (!endpoint || !model) return "RIN LIGHT";
   if (/nexora[-_ ]?core|rin[-_ ]?core/i.test(model)) return "RIN CORE";
   return model.toUpperCase().startsWith("RIN ") ? model.toUpperCase() : "RIN " + model.toUpperCase();
 }
 
 function withRinModelLabel(text) {
-  return "[" + getRinModelLabel() + "]\\n\\n" + String(text || "");
+  return "🤖 РИН · " + getRinModelLabel() + "\n\n" + String(text || "");
 }
 
 function generateLocalBasicReply(chatId, prompt, mode = "chat", rinSettings = {}) {
@@ -106,7 +108,7 @@ function generateLocalBasicReply(chatId, prompt, mode = "chat", rinSettings = {}
   if (lastAssistant && /^(да|нет|почему|зачем|как именно|и что\??)$/i.test(q)) {
     return remember("Уточни, к какой части предыдущего ответа относится вопрос — я пока не умею надёжно понимать все короткие ссылки на контекст.");
   }
-  return remember("Сейчас я не могу ответить на этот запрос: собственный сервер языковой модели NEXORA ещё не подключён.");
+  return remember("Пока я работаю в облегчённом режиме: могу поддержать простой разговор, решить пример и помочь с базовыми командами. Для полноценных ответов языковая модель ещё не активирована.");
 }
 
 export async function generateNexusReply(chatId, prompt, mode = "chat", rinSettings = {}, imageDataUrl = "") {
@@ -122,10 +124,18 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
     name: isVisionRequest ? "NEXORA Local Vision" : "NEXORA Local",
     apiKey: String(process.env.NEXORA_LOCAL_AI_KEY || ""), local: true, model: isVisionRequest ? localVisionModel : localModel, base: localBase
   }] : [];
-  const visionProviders = localProvider;
-  if (!localProvider.length || !localProvider[0].model) {
+  // Optional free-tier hosted inference. The key is stored only in Render env vars,
+  // never in source control. Local NEXORA inference remains the first choice.
+  const groqKey = String(process.env.GROQ_API_KEY || "").trim();
+  const groqProvider = groqKey && !isVisionRequest ? [{
+    name: "NEXORA Groq Free Tier", apiKey: groqKey, local: false,
+    model: String(process.env.GROQ_MODEL || "openai/gpt-oss-20b").trim(),
+    base: "https://api.groq.com/openai/v1"
+  }] : [];
+  const visionProviders = localProvider.length ? localProvider : groqProvider;
+  if (!visionProviders.length || !visionProviders[0].model) {
     if (!isVisionRequest) return generateLocalBasicReply(chatId, prompt, mode, rinSettings);
-    throw new Error("Для анализа изображений пока не настроена собственная локальная мультимодальная модель.");
+    throw new Error("Для анализа изображений пока не настроена мультимодальная модель.");
   }
   const clean = String(prompt || "").trim().slice(0, 8000);
   const nexoraContext = !isVisionRequest && mode === "chat" ? await getNexoraContext(clean, rinSettings) : "";
