@@ -725,7 +725,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
     }
     if (message && command === "/start") {
       const firstName = String(message.from?.first_name || "игрок").replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
-      const welcome = "🧱 <b>NEXORA PACK LAB</b>\n<i>Java → Bedrock • ZIP/JAR → MCpack</i>\n\nПривет, <b>" + firstName + "</b>! Я проверяю архивы Minecraft, нахожу PNG-текстуры и собираю из них Bedrock resource pack (.mcpack).\n\n📦 Отправь ZIP или JAR файлом.\n🧩 Для Java-модов переношу найденные текстуры; код Forge/Fabric, рецепты и поведение блоков автоматически не переписываются.\n\nНажми «Конвертировать», чтобы увидеть инструкцию.";
+      const welcome = "🧱 NEXORA PACK LAB\nJava → Bedrock • ZIP/JAR → MCpack\n\nПривет, " + firstName + "! Я проверяю архивы Minecraft, нахожу PNG-текстуры и собираю из них Bedrock resource pack (.mcpack).\n\n📦 Отправь ZIP или JAR файлом.\n🧩 Для Java-модов переношу найденные текстуры; код Forge/Fabric, рецепты и поведение блоков автоматически не переписываются.\n\nНажми «Конвертировать», чтобы увидеть инструкцию.";
       await sendBot(welcome, mainKeyboard);
       return res.sendStatus(200);
     }
