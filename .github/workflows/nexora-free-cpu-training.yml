@@ -117,7 +117,7 @@ jobs:
         run: |
           python NEXORA-AI/own-model/train_vision.py \
             --out checkpoints/nexora-vision.pt \
-            --samples 12000 --epochs 8 --batch-size 64 --threads 4 --device cpu
+            --samples 12000 --epochs 8 --classifier-epochs 16 --generator-epochs 8 --batch-size 64 --threads 4 --device cpu
           python - <<'PY'
           import json, torch
           payload = torch.load("checkpoints/nexora-vision.pt", map_location="cpu", weights_only=True)
