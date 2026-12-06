@@ -27,6 +27,14 @@ test("safety and persona policies are wired into the production reply path", asy
   assert.match(source, /NEXORA_SAFETY_POLICY/);
 });
 
+test("self-hosted model server auth is wired into the production request", async () => {
+  const source = await readFile(new URL("../../../craftoryx-nexus.js", import.meta.url), "utf8");
+  assert.match(source, /NEXORA_LOCAL_AI_KEY/);
+  assert.match(source, /authorization: "Bearer " \+ provider\.apiKey/);
+  assert.match(source, /собственный сервер языковой модели NEXORA ещё не подключён/);
+  assert.doesNotMatch(source, /базовый автономный режим|автономный режим NEXORA/i);
+});
+
 test("production runtime contains no third-party AI provider integrations", async () => {
   const source = await readFile(new URL("../../../craftoryx-nexus.js", import.meta.url), "utf8");
   const server = await readFile(new URL("../../../server.js", import.meta.url), "utf8");
