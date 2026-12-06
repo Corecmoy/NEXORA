@@ -901,7 +901,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
         const gifts=data.result.gifts.filter(g=>Number(g.star_count)>0 && g.personal_remaining_count!==0 && g.remaining_count!==0 && !g.is_premium);
         giftCatalogs.set(String(message.from.id),gifts);
         const keyboard=gifts.slice(0,20).map((g,i)=>[{text:"🎁 "+(g.sticker?.emoji||"Подарок")+" · "+g.star_count+" ⭐",callback_data:"gift_choose_"+i}]);
-        await sendDirect(chatId,gifts.length?"Выбери подарок. Затем введи @username получателя (если он уже запускал бота) или числовой Telegram ID. В стоимость входит подпись РИН и @craftoryxbot.":"Сейчас нет доступных подарков.",{inline_keyboard:keyboard});
+        await sendDirect(chatId,gifts.length?"Выбери подарок. Затем выбери получателя кнопкой из списка пользователей NEXORA. Оплата — Telegram Stars; после подтверждения подарок отправится автоматически.":"Сейчас нет доступных подарков.",{inline_keyboard:keyboard});
       }
       return res.sendStatus(200);
     }
@@ -964,26 +964,9 @@ app.post("/api/telegram-webhook", async (req, res) => {
     }
     if (message && rawText) {
       const buyer=String(message.from?.id);
-      const draft=await pool.query("SELECT gift_id,amount_stars FROM telegram_gift_drafts WHERE buyer_telegram_user_id=$1",[buyer]);
+      const draft=await pool.query("SELECT 1 FROM telegram_gift_drafts WHERE buyer_telegram_user_id=$1",[buyer]);
       if(draft.rowCount) {
-        let recipient=rawText.trim().replace(/^ID\s*[:#]?\s*/i,"").replace(/^tg:\/\/user\?id=/i,"").replace(/[\s_]/g,"");
-        if(/^@[A-Za-z0-9_]{5,32}$/.test(recipient)) {
-          const known=await pool.query("SELECT telegram_user_id FROM customers WHERE LOWER(username)=LOWER($1) LIMIT 1",[recipient.slice(1)]);
-          if(!known.rowCount) { await sendBot("Не могу найти этот @username: Telegram не раскрывает боту ID любого пользователя по нику. Получатель должен сначала нажать /start в @NexOraGame7Bot, после этого повтори ник. Либо отправь его числовой Telegram ID."); return res.sendStatus(200); }
-          recipient=String(known.rows[0].telegram_user_id);
-        }
-        if(!/^\d{1,16}$/.test(recipient)||!Number.isSafeInteger(Number(recipient))||Number(recipient)<=0||recipient===buyer) {
-          await sendBot("Не распознал получателя. Отправь только числовой Telegram ID (можно с префиксом ID:) или @username пользователя, который уже запускал @NexOraGame7Bot. Отмена: /cancel.");
-          return res.sendStatus(200);
-        }
-        const payload="gift_"+crypto.randomUUID();
-        await pool.query("INSERT INTO telegram_gift_purchases(invoice_payload,buyer_telegram_user_id,recipient_telegram_user_id,gift_id,amount_stars) VALUES($1,$2,$3,$4,$5)",[payload,buyer,recipient,draft.rows[0].gift_id,Number(draft.rows[0].amount_stars)]);
-        const inv=await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendInvoice",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({chat_id:chatId,title:"Telegram подарок",description:"Telegram-подарок с фирменной подписью РИН и @craftoryxbot.",payload,provider_token:"",currency:"XTR",prices:[{label:"Telegram подарок",amount:Number(draft.rows[0].amount_stars)}]}),signal:AbortSignal.timeout(12000)});
-        const invoiceData=await inv.json();
-        if(!inv.ok||!invoiceData.ok) { await pool.query("UPDATE telegram_gift_purchases SET status='failed',error_text=$2 WHERE invoice_payload=$1",[payload,String(invoiceData.description||"Invoice error").slice(0,300)]); await sendBot("Telegram не смог создать счёт на подарок: "+String(invoiceData.description||"ошибка").slice(0,180)); }
-        else await sendBot("Счёт создан. После оплаты РИН отправит подарок получателю.");
-        await pool.query("DELETE FROM telegram_gift_drafts WHERE buyer_telegram_user_id=$1",[buyer]);
-        pendingGiftRecipients.delete(buyer); giftSelections.delete(buyer);
+        await sendBot("Получателя нужно выбрать кнопкой в списке. Открой /gift и выбери подарок, затем нажми на имя получателя. Отмена: /cancel.");
         return res.sendStatus(200);
       }
     }
@@ -1150,13 +1133,51 @@ app.post("/api/telegram-webhook", async (req, res) => {
           const gifts=data.result.gifts.filter(g=>Number(g.star_count)>0 && g.personal_remaining_count!==0);
           giftCatalogs.set(String(q.from.id),gifts);
           const keyboard=gifts.slice(0,20).map((g,i)=>[{text:"🎁 "+(g.sticker?.emoji||"Подарок")+" · "+g.star_count+" ⭐",callback_data:"gift_choose_"+i}]);
-          await sendDirect(q.message.chat.id,gifts.length?"Выбери подарок. Затем отправь числовой Telegram ID или @username пользователя, который уже запускал бота.":"Сейчас нет доступных подарков.",{inline_keyboard:keyboard});
+          await sendDirect(q.message.chat.id,gifts.length?"Выбери подарок, затем выбери получателя кнопкой из списка пользователей NEXORA.":"Сейчас нет доступных подарков.",{inline_keyboard:keyboard});
         }
       }
       if(q.data.startsWith("gift_choose_")) {
         const index=Number(q.data.slice("gift_choose_".length)),catalog=giftCatalogs.get(String(q.from.id))||[],gift=catalog[index];
         if(!gift) await sendBot("Каталог устарел. Открой /gift заново.",null,q.message.chat.id);
-        else { giftSelections.set(String(q.from.id),gift); pendingGiftRecipients.set(String(q.from.id),true); await pool.query("INSERT INTO telegram_gift_drafts(buyer_telegram_user_id,gift_id,amount_stars) VALUES($1,$2,$3) ON CONFLICT(buyer_telegram_user_id) DO UPDATE SET gift_id=EXCLUDED.gift_id,amount_stars=EXCLUDED.amount_stars,updated_at=NOW()",[String(q.from.id),String(gift.id),Number(gift.star_count)]); await sendBot("Выбран подарок за "+gift.star_count+" ⭐. Отправь числовой Telegram ID (можно ID:123456789) или @username пользователя, который уже запускал @NexOraGame7Bot. Отмена: /cancel.",null,q.message.chat.id); }
+        else {
+          await pool.query("INSERT INTO telegram_gift_drafts(buyer_telegram_user_id,gift_id,amount_stars) VALUES($1,$2,$3) ON CONFLICT(buyer_telegram_user_id) DO UPDATE SET gift_id=EXCLUDED.gift_id,amount_stars=EXCLUDED.amount_stars,updated_at=NOW()",[String(q.from.id),String(gift.id),Number(gift.star_count)]);
+          const users=await pool.query("SELECT telegram_user_id,username,first_name FROM customers WHERE telegram_user_id<>$1 ORDER BY updated_at DESC LIMIT 8",[String(q.from.id)]);
+          const keyboard=users.rows.map(u=>[{text:((u.first_name||"Пользователь").slice(0,24))+(u.username?" · @"+u.username:""),callback_data:"gift_user_"+String(u.telegram_user_id)}]);
+          if(!users.rowCount) await sendBot("Пока нет других пользователей, которые запускали бота. Получатель должен сначала открыть @NexOraGame7Bot и нажать /start.",null,q.message.chat.id);
+          else {
+            const total=await pool.query("SELECT COUNT(*)::int AS count FROM customers WHERE telegram_user_id<>$1",[String(q.from.id)]);
+            if(Number(total.rows[0].count)>8) keyboard.push([{text:"Следующие пользователи →",callback_data:"gift_users_8"}]);
+            await sendDirect(q.message.chat.id,"Подарок выбран: "+(gift.sticker?.emoji||"🎁")+" · "+gift.star_count+" ⭐\nТеперь выбери получателя:",{inline_keyboard:keyboard});
+          }
+        }
+      }
+      if(q.data.startsWith("gift_users_")) {
+        const offset=Math.max(0,Math.min(10000,Number(q.data.slice("gift_users_".length))||0));
+        const users=await pool.query("SELECT telegram_user_id,username,first_name FROM customers WHERE telegram_user_id<>$1 ORDER BY updated_at DESC LIMIT 8 OFFSET $2",[String(q.from.id),offset]);
+        const keyboard=users.rows.map(u=>[{text:((u.first_name||"Пользователь").slice(0,24))+(u.username?" · @"+u.username:""),callback_data:"gift_user_"+String(u.telegram_user_id)}]);
+        if(offset>0) keyboard.push([{text:"← Назад",callback_data:"gift_users_"+Math.max(0,offset-8)}]);
+        if(users.rowCount===8) keyboard.push([{text:"Следующие пользователи →",callback_data:"gift_users_"+(offset+8)}]);
+        await sendDirect(q.message.chat.id,users.rowCount?"Выбери получателя подарка:":"Больше пользователей в списке нет.",{inline_keyboard:keyboard});
+      }
+      if(q.data.startsWith("gift_user_")) {
+        const recipient=q.data.slice("gift_user_".length),buyer=String(q.from.id);
+        const draft=await pool.query("SELECT gift_id,amount_stars FROM telegram_gift_drafts WHERE buyer_telegram_user_id=$1",[buyer]);
+        const target=await pool.query("SELECT telegram_user_id FROM customers WHERE telegram_user_id=$1",[recipient]);
+        if(!draft.rowCount||!target.rowCount||recipient===buyer) await sendBot("Не удалось подтвердить выбор. Начни заново командой /gift.",null,q.message.chat.id);
+        else {
+          const payload="gift_"+crypto.randomUUID();
+          await pool.query("INSERT INTO telegram_gift_purchases(invoice_payload,buyer_telegram_user_id,recipient_telegram_user_id,gift_id,amount_stars) VALUES($1,$2,$3,$4,$5)",[payload,buyer,recipient,draft.rows[0].gift_id,Number(draft.rows[0].amount_stars)]);
+          const inv=await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendInvoice",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({chat_id:q.message.chat.id,title:"Telegram подарок",description:"Подарок выбранному пользователю NEXORA с подписью РИН.",payload,provider_token:"",currency:"XTR",prices:[{label:"Telegram подарок",amount:Number(draft.rows[0].amount_stars)}]}),signal:AbortSignal.timeout(12000)});
+          const invoiceData=await inv.json();
+          if(!inv.ok||!invoiceData.ok) {
+            await pool.query("UPDATE telegram_gift_purchases SET status='failed',error_text=$2 WHERE invoice_payload=$1",[payload,String(invoiceData.description||"Invoice error").slice(0,300)]);
+            await sendBot("Telegram не смог создать оплату: "+String(invoiceData.description||"ошибка").slice(0,180),null,q.message.chat.id);
+          } else {
+            await sendBot("Счёт на "+draft.rows[0].amount_stars+" ⭐ отправлен. После успешной оплаты Telegram автоматически доставит подарок выбранному пользователю.",null,q.message.chat.id);
+            await pool.query("DELETE FROM telegram_gift_drafts WHERE buyer_telegram_user_id=$1",[buyer]);
+            pendingGiftRecipients.delete(buyer); giftSelections.delete(buyer);
+          }
+        }
       }
       if(q.data==="mc_premium") {
         const lines=["⭐ NEXORA — ПОДПИСКИ НА 30 ДНЕЙ","","STARTER · 25 ⭐ — 25 диалогов / 5 файлов / 2 Add-On в сутки","BASIC · 99 ⭐ — 60 / 15 / 5","PLUS · 249 ⭐ — 150 / 40 / 15","PRO · 499 ⭐ — 350 / 100 / 40","MAX · 999 ⭐ — 800 / 250 / 100","","Выбери тариф. Автопродление можно отключить через /cancelpremium."];
