@@ -4,7 +4,8 @@ export function getNexoraRuntimeInfo(env = process.env) {
   const localModel = String(env.NEXORA_LOCAL_AI_MODEL || "").trim();
   const externalEnabled = env.NEXORA_ENABLE_EXTERNAL_AI === "true";
   const externalModel = String(env.AI_MODEL || "").trim();
-  const localVision = Boolean(localUrl && localModel);
+  const localVisionModel = String(env.NEXORA_LOCAL_VISION_MODEL || "").trim();
+  const localVision = Boolean(localUrl && localVisionModel);
   const externalVision = externalEnabled && Boolean(env.VISION_API_KEY || env.VISION_API_KEY2);
   const localImage = Boolean(String(env.NEXORA_LOCAL_IMAGE_URL || "").trim());
   const externalImage = Boolean(env.IMAGE_API_KEY);
@@ -20,7 +21,7 @@ export function getNexoraRuntimeInfo(env = process.env) {
   }
   return {
     text,
-    vision: localVision ? { engine: "local", model: localModel, available: true } :
+    vision: localVision ? { engine: "local", model: localVisionModel, available: true } :
       externalVision ? { engine: "external", model: String(env.VISION_MODEL || env.VISION_MODEL2 || "configured vision model"), available: true } :
       { engine: "none", model: null, available: false },
     imageGeneration: localImage ? { engine: "local Stable Diffusion WebUI", available: true } :
