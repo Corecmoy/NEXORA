@@ -14,7 +14,7 @@ import torch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from model import BpeTokenizer, ModelConfig, NexoraCore
-from vision_model import ConditionedShapeGenerator, ShapeVisionClassifier
+from vision_model import ConditionedShapeGenerator, ShapeVisionClassifier, parse_prompt
 from serve import load_checkpoint, make_handler
 from train import load_text, make_batches
 
@@ -200,6 +200,14 @@ class VisionApiTests(unittest.TestCase):
             method="POST",
         )
         return urlopen(request, timeout=15)
+
+    def test_vision_prompt_parser_handles_languages_and_rejects_unsupported_subjects(self):
+        shape, color, background, x, y, size = parse_prompt("blue square on yellow background, left, small")
+        self.assertEqual((shape, color, background, x, size), (1, 1, 3, 1, 1))
+        shape, color, background, *_ = parse_prompt("красный треугольник на синем фоне")
+        self.assertEqual((shape, color, background), (2, 0, 1))
+        with self.assertRaisesRegex(ValueError, "supports only"):
+            parse_prompt("a photorealistic cat in a forest")
 
     def test_vision_health_is_reported(self):
         with urlopen(self.base_url + "/health", timeout=5) as response:
