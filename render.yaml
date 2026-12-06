@@ -1,3 +1,4 @@
+# OPTIONAL PAID SERVICE: Render private services are not on the Free plan. Deploying this blueprint may incur charges.
 services:
   - type: pserv
     name: nexora-model
