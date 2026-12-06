@@ -47,5 +47,5 @@ export function consumePlanUsage(userId, kind, planOverride) {
 
 export function planSummary(plan) {
   const limits = TIERS[plan] || TIERS.FREE;
-  return `⭐ CRAFTORYX — ТВОЙ УРОВЕНЬ\n\n${limits.label}\n\nЛимиты в сутки (UTC):\n• Диалоги с NEXUS: ${limits.chat}\n• Генерация файлов с кодом: ${limits.code}\n• Minecraft Add-On: ${limits.addon}\n\nДругие уровни:\n✨ CREATOR — 40 диалогов / 12 файлов кода / 8 Add-On\n⚡ PRO FORGE — 120 / 40 / 25\n🏢 STUDIO — 250 / 80 / 50\n\nПовышенные уровни сейчас доступны только для тестирования через настройки владельца сервера. Оплата и покупка уровней отключены. Лимиты сбрасываются ежедневно; счётчики хранятся в памяти сервера и обнуляются при его перезапуске.`;
+  return `⭐ NEXORA — ТВОЙ УРОВЕНЬ\n\n${limits.label}\n\nЛимиты в сутки (UTC):\n• Диалоги с NEXUS: ${limits.chat}\n• Генерация файлов: ${limits.code}\n• Minecraft Add-On: ${limits.addon}\n\nПлатные тарифы на 30 дней:\n✨ CREATOR — 299 ⭐\n⚡ PRO FORGE — 699 ⭐\n🏢 STUDIO — 1499 ⭐\n\nПокупка: /premium\nОтключить автопродление: /cancelpremium.`;
 }
