@@ -2,10 +2,13 @@ import json
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
+
+import torch
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from train import load_text
+from train import load_text, main
 
 
 class TrainingDataGateTests(unittest.TestCase):
@@ -49,6 +52,44 @@ class TrainingDataGateTests(unittest.TestCase):
         path = Path(handle.name)
         self.addCleanup(path.unlink, missing_ok=True)
         self.assertEqual(load_text(path), "Лицензированный учебный текст.")
+
+    def test_training_checkpoint_can_resume(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            train_file = root / "train.txt"
+            validation_file = root / "validation.txt"
+            checkpoint = root / "nexora.pt"
+            train_file.write_text("Русский текст для проверки обучения. " * 20, encoding="utf-8")
+            validation_file.write_text("Отдельная проверочная выборка. " * 12, encoding="utf-8")
+            common = [
+                "--data", str(train_file),
+                "--validation-data", str(validation_file),
+                "--out", str(checkpoint),
+                "--steps", "1",
+                "--batch-size", "1",
+                "--context", "16",
+                "--width", "16",
+                "--layers", "1",
+                "--heads", "2",
+                "--eval-every", "1",
+                "--device", "cpu",
+            ]
+            with patch("sys.argv", ["train.py", *common]):
+                main()
+            first = torch.load(checkpoint, map_location="cpu", weights_only=True)
+            self.assertEqual(first["training"]["completed_steps"], 1)
+            self.assertEqual(len(first["training"]["corpus_sha256"]), 64)
+            self.assertIn("optimizer_state_dict", first)
+
+            with patch("sys.argv", ["train.py", "--data", str(train_file),
+                                    "--validation-data", str(validation_file),
+                                    "--resume", str(checkpoint), "--out", str(checkpoint),
+                                    "--steps", "1", "--batch-size", "1",
+                                    "--eval-every", "1", "--device", "cpu"]):
+                main()
+            second = torch.load(checkpoint, map_location="cpu", weights_only=True)
+            self.assertEqual(second["training"]["completed_steps"], 2)
+            self.assertEqual(second["training"]["initialization"], "resumed")
 
     def test_invalid_jsonl_reports_line_number(self):
         handle = tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".jsonl", delete=False)
