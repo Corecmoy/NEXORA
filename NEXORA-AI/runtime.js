@@ -5,7 +5,7 @@ export function getNexoraRuntimeInfo(env = process.env) {
   const localVisionModel = String(env.NEXORA_LOCAL_VISION_MODEL || "").trim();
   const localVisionUrl = String(env.NEXORA_LOCAL_VISION_URL || "").trim();
   const localVision = Boolean(localVisionUrl && localVisionModel);
-  const localImageUrl = String(env.NEXORA_LOCAL_IMAGE_URL || "").trim();
+  const localImageUrl = String(env.NEXORA_LOCAL_IMAGE_URL || localVisionUrl || "").trim();
   return {
     text: localUrl && localModel
       ? { engine: "self-hosted", model: localModel, endpointConfigured: true }
