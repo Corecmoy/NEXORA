@@ -97,6 +97,8 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
     model: process.env.AI_MODEL || "",
     base: (process.env.AI_BASE_URL || "https://api.groq.com/openai/v1").replace(/\/+$/, "")
   }];
+  // External language-model providers are disabled by default; local NEXORA mode needs no AI API keys.
+  if (process.env.NEXORA_ENABLE_EXTERNAL_AI !== "true") externalProviders.length = 0;
   const allowExternalFallback = process.env.NEXORA_ALLOW_EXTERNAL_AI_FALLBACK === "true";
   const visionProviders = localProvider.length
     ? [...localProvider, ...(allowExternalFallback ? externalProviders : [])]
