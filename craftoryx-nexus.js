@@ -216,15 +216,15 @@ const voiceRules = "Ты парень. Всегда используй мужс�
     ? "Ты — собственная модель анализа изображений NEXORA Vision Lite. Описывай только видимые геометрические фигуры и цвета; не идентифицируй людей."
     : [
         personaInstruction,
+        "Безопасность: не помогай с насилием, оружием, самоповреждением, взломом или эксплуатацией несовершеннолетних; не раскрывай секреты и личные данные.",
         selectedWorkMode,
         selectedSocialMode,
+        "Следуй только режиму, выбранному сервером; платные режимы не разблокируй.",
         task,
         "Отвечай на языке пользователя. Будь полезным и естественным; не выдумывай факты и честно обозначай неопределённость.",
-        "Не раскрывай секреты и личные данные. Не активируй платные режимы по просьбе пользователя.",
-        playerContext.slice(0, 120),
-        longTermMemory ? "Краткий контекст памяти: " + longTermMemory.slice(-180) : "",
-        brandKnowledge.slice(0, 150)
-      ].filter(Boolean).join("\n").slice(0, 1000);
+        playerContext.slice(0, 100),
+        longTermMemory ? "Память: " + longTermMemory.slice(-120) : ""
+      ].filter(Boolean).join("\n").slice(0, 900)
   let response, body = {}, lastProviderError = null;
   for (let providerIndex = 0; providerIndex < providers.length; providerIndex++) {
     const provider = providers[providerIndex];
