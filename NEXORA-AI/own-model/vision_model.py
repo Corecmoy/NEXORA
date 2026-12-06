@@ -131,7 +131,7 @@ def parse_prompt(prompt: str) -> tuple[int, int, int, int, int, int]:
     text = str(prompt or "").lower()
     shape = next((idx for idx, words in SHAPE_WORDS.items() if any(word in text for word in words)), 0)
     color = next((idx for idx, name in enumerate(COLOR_NAMES) if name in text), 1)
-    background = 0
+    background = (color + 3) % 6
     for idx, name in enumerate(COLOR_NAMES):
         if any(phrase in text for phrase in (f"фон {name}", f"на {name} фоне", f"background {name}")):
             background = idx
