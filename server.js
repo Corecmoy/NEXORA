@@ -907,6 +907,18 @@ app.post("/api/telegram-webhook", async (req, res) => {
       }
       return res.sendStatus(200);
     }
+    if (message && command === "/gift") {
+      const response=await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/getAvailableGifts",{signal:AbortSignal.timeout(12000)});
+      const data=await response.json();
+      if(!response.ok||!data.ok||!Array.isArray(data.result?.gifts)) await sendBot("Telegram сейчас не отдаёт каталог подарков. Попробуй позже.",mainKeyboard);
+      else {
+        const gifts=data.result.gifts.filter(g=>Number(g.star_count)>0 && g.personal_remaining_count!==0);
+        giftCatalogs.set(String(message.from.id),gifts);
+        const keyboard=gifts.slice(0,20).map((g,i)=>[{text:"🎁 "+(g.sticker?.emoji||"Подарок")+" · "+g.star_count+" ⭐",callback_data:"gift_choose_"+i}]);
+        await sendDirect(chatId,gifts.length?"Выбери подарок. Затем введи числовой Telegram ID получателя. В стоимость входит подпись РИН и @craftoryxbot.":"Сейчас нет доступных подарков.",{inline_keyboard:keyboard});
+      }
+      return res.sendStatus(200);
+    }
     if (message && command === "/premium") {
       const rows=await pool.query("SELECT plan_key,expires_at FROM plan_subscriptions WHERE telegram_user_id=$1 AND expires_at>NOW()",[String(message.from.id)]);
       const active=rows.rows[0];
@@ -1245,6 +1257,22 @@ app.post("/api/telegram-webhook", async (req, res) => {
       if(q.data==="mc_convert_help") { botModes.set(String(q.message.chat.id), "convert"); await sendBot("📦 Отправь ZIP с готовым Bedrock Add-On: я проверю manifest.json и соберу .mcaddon. Если ZIP содержит Java-текстуры, попробую собрать .mcpack. JAR поддерживает только перенос PNG-текстур — Java-код не конвертируется.",mainKeyboard,q.message.chat.id); }
       if(q.data==="mc_generate_help") { botModes.set(String(q.message.chat.id), "addon"); await sendBot("✨ Генератор аддонов по промту\n\nНапиши команду и описание идеи одной строкой:\n/generate магический кристалл, который светится в руке\n\nСейчас генератор создаёт стартовый аддон с пользовательским предметом, Behavior Pack, Resource Pack и текстурой-заглушкой. Сложные мобы и скриптовые механики пока требуют ручной доработки.",mainKeyboard,q.message.chat.id); }
       if(q.data==="mc_features") await sendBot("🧩 CRAFTORYX умеет: упаковывать готовые Bedrock Behavior/Resource Packs из ZIP в .mcaddon; создавать стартовый аддон-предмет по промту; извлекать PNG-текстуры из Java ZIP/JAR в .mcpack. Полная автоматическая конвертация Java-кода, AI-мобов и сложных скриптов не поддерживается.",mainKeyboard,q.message.chat.id);
+      if(q.data==="gift_catalog") {
+        const response=await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/getAvailableGifts",{signal:AbortSignal.timeout(12000)});
+        const data=await response.json();
+        if(!response.ok||!data.ok||!Array.isArray(data.result?.gifts)) await sendBot("Telegram сейчас не отдаёт каталог подарков. Попробуй позже.",null,q.message.chat.id);
+        else {
+          const gifts=data.result.gifts.filter(g=>Number(g.star_count)>0 && g.personal_remaining_count!==0);
+          giftCatalogs.set(String(q.from.id),gifts);
+          const keyboard=gifts.slice(0,20).map((g,i)=>[{text:"🎁 "+(g.sticker?.emoji||"Подарок")+" · "+g.star_count+" ⭐",callback_data:"gift_choose_"+i}]);
+          await sendDirect(q.message.chat.id,gifts.length?"Выбери подарок. После выбора введи числовой Telegram ID получателя.":"Сейчас нет доступных подарков.",{inline_keyboard:keyboard});
+        }
+      }
+      if(q.data.startsWith("gift_choose_")) {
+        const index=Number(q.data.slice("gift_choose_".length)),catalog=giftCatalogs.get(String(q.from.id))||[],gift=catalog[index];
+        if(!gift) await sendBot("Каталог устарел. Открой /gift заново.",null,q.message.chat.id);
+        else { giftSelections.set(String(q.from.id),gift); pendingGiftRecipients.set(String(q.from.id),true); await sendBot("Выбран подарок за "+gift.star_count+" ⭐. Отправь числовой Telegram ID получателя. @username нельзя надёжно преобразовать в ID через Bot API. Отмена: /cancel.",null,q.message.chat.id); }
+      }
       if(q.data==="mc_premium") {
         const lines=["⭐ NEXORA — ПОДПИСКИ НА 30 ДНЕЙ","","STARTER · 25 ⭐ — 25 диалогов / 5 файлов / 2 Add-On в сутки","BASIC · 99 ⭐ — 60 / 15 / 5","PLUS · 249 ⭐ — 150 / 40 / 15","PRO · 499 ⭐ — 350 / 100 / 40","MAX · 999 ⭐ — 800 / 250 / 100","","Выбери тариф. Автопродление можно отключить через /cancelpremium."];
         await sendDirect(q.message.chat.id,lines.join("\n"),{inline_keyboard:Object.values(PLAN_CATALOG).map(p=>[{text:p.title+" · "+p.price+" ⭐",callback_data:"buy_plan_"+p.title}])});
