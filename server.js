@@ -18,6 +18,7 @@ const giftSelections = new Map();
 const giftCatalogs = new Map();
 const RIN_STICKER_PACKS = ["Milota_by_Camila_QT_by_TgEmodziBot","AzulaBun","b6e551ea_f0ff_4190_b528_2a4df3098f40_by_sticat_bot","bc455155_97cf_4e0b_9d51_419345164053_by_sticat_bot"];
 const rinStickerSetCache = new Map();
+const rinStickerLastSentAt = new Map();
 const TERMS_VERSION = "2026-12-05";
 const pool = process.env.DATABASE_URL ? new pg.Pool({
   connectionString: process.env.DATABASE_URL,
@@ -759,6 +760,11 @@ app.post("/api/telegram-webhook", async (req, res) => {
       // Only use the four sticker packs explicitly approved by the owner.
       // No open-ended public-pack discovery: this keeps the source curated.
       if (!emoji || message?.chat?.type !== "private") return;
+      // Stickers are occasional reactions, not automatic attachments.
+      const stickerChatKey = String(targetChat);
+      const stickerNow = Date.now();
+      const lastStickerAt = rinStickerLastSentAt.get(stickerChatKey) || 0;
+      if (stickerNow - lastStickerAt < 3 * 60 * 1000 || Math.random() > 0.28) return;
       const allowed = ["😀","😁","😂","🤣","😊","😏","😼","😻","😿","😔","😢","😭","😡","🤬","🤨","🙄","😳","🥺","😴","🤔","❤️","💔","👍","👎","🔥","✨","🎉"];
       if (!allowed.includes(emoji)) return;
       const now = Date.now();
@@ -780,11 +786,17 @@ app.post("/api/telegram-webhook", async (req, res) => {
       }
       if (!candidates.length) return;
       const fileId = candidates[Math.floor(Math.random()*candidates.length)];
-      await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendSticker", {
+      const sent = await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendSticker", {
         method:"POST", headers:{"content-type":"application/json"},
         body:JSON.stringify({chat_id:targetChat,sticker:fileId}),
         signal:AbortSignal.timeout(10000)
-      }).catch(()=>{});
+      }).catch(()=>null);
+      if (sent?.ok) {
+        rinStickerLastSentAt.set(stickerChatKey, Date.now());
+        if (rinStickerLastSentAt.size > 5000) {
+          for (const [key, at] of rinStickerLastSentAt) if (Date.now() - at > 24 * 60 * 60 * 1000) rinStickerLastSentAt.delete(key);
+        }
+      }
     };
     const sendDirect = async (targetChat, textValue, reply_markup) => fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
       method:"POST", headers:{"content-type":"application/json"},
