@@ -13,7 +13,7 @@ import torch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from model import ModelConfig, NexoraCore
+from model import BpeTokenizer, ModelConfig, NexoraCore
 from serve import load_checkpoint, make_handler
 from train import load_text, make_batches
 
@@ -37,6 +37,23 @@ class TrainingPipelineTests(unittest.TestCase):
             self.assertNotIn("Ожидает", result)
             self.assertNotIn("Нет лицензии", result)
             self.assertNotIn("Отозвано", result)
+
+    def test_bpe_checkpoint_round_trip_in_inference_loader(self):
+        tokenizer = BpeTokenizer.train("Привет мир NEXORA " * 20, vocab_size=320)
+        config = ModelConfig(vocab_size=tokenizer.vocab_size, context_length=16, width=16, layers=1, heads=2, dropout=0)
+        model = NexoraCore(config)
+        with tempfile.TemporaryDirectory() as directory:
+            checkpoint = Path(directory) / "bpe.pt"
+            torch.save({
+                "format": "nexora-core-v1",
+                "model_config": model.config_dict(),
+                "tokenizer": tokenizer.metadata(),
+                "model_state_dict": model.state_dict(),
+            }, checkpoint)
+            restored, restored_tokenizer = load_checkpoint(str(checkpoint), "cpu")
+            self.assertEqual(restored.config_dict(), model.config_dict())
+            sample = "РИН — NEXORA 🌌"
+            self.assertEqual(restored_tokenizer.decode(restored_tokenizer.encode(sample)), sample)
 
     def test_batch_targets_are_shifted_one_token(self):
         tokens = torch.arange(80)
