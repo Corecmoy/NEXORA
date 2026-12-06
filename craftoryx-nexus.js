@@ -92,7 +92,7 @@ function generateLocalBasicReply(chatId, prompt, mode = "chat", rinSettings = {}
   if (lastAssistant && /^(да|нет|почему|зачем|как именно|и что\??)$/i.test(q)) {
     return remember("Уточни, к какой части предыдущего ответа относится вопрос — я пока не умею надёжно понимать все короткие ссылки на контекст.");
   }
-  return remember("Я не смог надёжно обработать этот запрос. Попробуй переформулировать его или разбить задачу на части.");
+  return remember("Сейчас я не могу ответить на этот запрос: собственный сервер языковой модели NEXORA ещё не подключён.");
 }
 
 export async function generateNexusReply(chatId, prompt, mode = "chat", rinSettings = {}, imageDataUrl = "") {
@@ -106,7 +106,7 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
   const localVisionModel = String(process.env.NEXORA_LOCAL_VISION_MODEL || localModel).trim();
   const localProvider = localBase && localModel && (!isVisionRequest || localVisionModel) ? [{
     name: isVisionRequest ? "NEXORA Local Vision" : "NEXORA Local",
-    apiKey: "", local: true, model: isVisionRequest ? localVisionModel : localModel, base: localBase
+    apiKey: String(process.env.NEXORA_LOCAL_AI_KEY || ""), local: true, model: isVisionRequest ? localVisionModel : localModel, base: localBase
   }] : [];
   const visionProviders = localProvider;
   if (!localProvider.length || !localProvider[0].model) {
@@ -173,7 +173,7 @@ const voiceRules = "Ты парень. Всегда используй мужс�
     try {
       response = await fetch(provider.base + "/chat/completions", {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", ...(provider.apiKey ? { authorization: "Bearer " + provider.apiKey } : {}) },
         body: JSON.stringify({
           model: provider.model,
           temperature: isVisionRequest ? 0.2 : 0.72,
