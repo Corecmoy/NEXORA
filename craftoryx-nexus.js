@@ -23,10 +23,14 @@ const safeName = value => String(value || "nexus-code").toLowerCase()
   .replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "nexus-code";
 
 export async function generateNexusReply(chatId, prompt, mode = "chat", rinSettings = {}, imageDataUrl = "") {
-  const apiKey = process.env.AI_API_KEY || "";
-  const model = process.env.AI_MODEL || "";
-  const base = (process.env.AI_BASE_URL || "https://api.groq.com/openai/v1").replace(/\/+$/, "");
-  if (!apiKey || !model) throw new Error("РИН пока не подключён: проверь AI_API_KEY и AI_MODEL в Render.");
+  const isVisionRequest=Boolean(imageDataUrl);
+  const apiKey = (isVisionRequest ? process.env.VISION_API_KEY : process.env.AI_API_KEY) || "";
+  const model = (isVisionRequest ? process.env.VISION_MODEL : process.env.AI_MODEL) || "";
+  const base = ((isVisionRequest ? process.env.VISION_BASE_URL : process.env.AI_BASE_URL) || "https://api.groq.com/openai/v1").replace(/\/+$/, "");
+  if (!apiKey || !model) {
+    if (isVisionRequest) throw new Error("Анализ фото временно недоступен: Vision-модуль не настроен.");
+    throw new Error("РИН пока не подключён: проверь AI_API_KEY и AI_MODEL в Render.");
+  }
   const clean = String(prompt || "").trim().slice(0, 22000);
   if (clean.length < 2) throw new Error("Напиши, что нужно сделать.");
   const history = sessions.get(String(chatId)) || [];
@@ -95,7 +99,22 @@ const voiceRules = "Ты парень. Всегда используй мужс�
     signal: AbortSignal.timeout(90000)
   });
   const body = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error("Ошибка ИИ (" + response.status + "): " + String(body?.error?.message || "проверь модель и лимиты").slice(0, 250));
+  if (!response.ok) {
+    const providerMessage=String(body?.error?.message || body?.message || "").slice(0,220);
+    if (isVisionRequest && response.status===429) {
+      const retryAfter=response.headers.get("retry-after");
+      const reset=response.headers.get("x-ratelimit-reset-requests") || response.headers.get("x-ratelimit-reset-tokens");
+      const wait=retryAfter ? Math.max(1,Math.ceil(Number(retryAfter)) || 1)+" сек." : (reset ? "примерно "+reset : "после обновления лимита");
+      throw new Error("Groq временно ограничил запросы (HTTP 429): достигнут лимит запросов или токенов. Повтори через "+wait+".");
+    }
+    if (isVisionRequest && [401,403].includes(response.status))
+      throw new Error("Groq отклонил Vision-ключ (HTTP "+response.status+"). Проверь VISION_API_KEY и доступ модели.");
+    if (isVisionRequest && [404,400].includes(response.status))
+      throw new Error("Groq не принял Vision-запрос (HTTP "+response.status+"). Проверь VISION_MODEL, формат изображения и размер до 8 МБ."+ (providerMessage ? " "+providerMessage : ""));
+    if (isVisionRequest && response.status>=500)
+      throw new Error("Сервис Groq временно недоступен (HTTP "+response.status+"). Попробуй позже.");
+    throw new Error("Ошибка ИИ (" + response.status + "): " + (providerMessage || "проверь модель и лимиты"));
+  }
   const raw = body?.choices?.[0]?.message?.content;
   let result;
   try { result = JSON.parse(raw); } catch { throw new Error("NEXUS вернул некорректный ответ. Попробуй ещё раз."); }
