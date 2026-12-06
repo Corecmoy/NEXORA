@@ -1525,14 +1525,14 @@ ensureDb().then(async () => {
     if (!commandResult.ok || !commandJson.ok) console.error("[CRAFTORYX] setMyCommands failed:", commandJson.description || commandResult.status);
     const profileDescription = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/setMyDescription`, {
       method:"POST", headers:{"content-type":"application/json"},
-      body:JSON.stringify({description:"РИН — ИИ-компаньон NEXORA. Общение, помощь с кодом и файлами, дневные лимиты по подписке и отправка Telegram-подарков с фирменной подписью."}),
+      body:JSON.stringify({description:"🪎 Главный канал: https://t.me/Mayn1ks\n📨 Предложка: https://t.me/Mayn1ks?direct\n🌐 Наш хостинг: @Clumby_bot\n💬 Чат проекта: https://t.me/RinAICgatick\n🛠 Техподдержка: @syoqv_bot"}),
       signal:AbortSignal.timeout(10000)
     });
     const profileDescriptionJson = await profileDescription.json();
     if (!profileDescription.ok || !profileDescriptionJson.ok) console.error("[NEXORA] setMyDescription failed:", profileDescriptionJson.description || profileDescription.status);
     const shortDescription = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/setMyShortDescription`, {
       method:"POST", headers:{"content-type":"application/json"},
-      body:JSON.stringify({short_description:"ИИ РИН · общение, код, подписки и Telegram-подарки"}),
+      body:JSON.stringify({short_description:"РИН — ИИ-модель проекта NEXORA · чат, файлы и помощь"}),
       signal:AbortSignal.timeout(10000)
     });
     const shortDescriptionJson = await shortDescription.json();
