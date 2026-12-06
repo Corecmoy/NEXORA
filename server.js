@@ -1386,7 +1386,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
         await sendBot("🤖 РИН готов. Напиши задачу обычным сообщением. Режим общения можно выбрать через /mode.", mainKeyboard, q.message.chat.id);
       }
       if (q.data === "rin_modes") {
-        const current=await loadRinMode(q.from.id);
+        const current=await resolveRinMode(q.from.id);
         const modes=[["normal","🙂 Обычный · бесплатно"],["tiktok","📱 TikTok · 25 ⭐ / 30 дней"],["friend","🤝 Друг · 20 ⭐ / 30 дней"],["roast","😈 Подколы · 20 ⭐ / 30 дней"],["expert","🧠 Эксперт · 35 ⭐ / 30 дней"],["story","🎬 Ролевая история · 30 ⭐ / 30 дней"]];
         const labels={normal:"Обычный",tiktok:"TikTok",friend:"Друг",roast:"Подколы",expert:"Эксперт",story:"Ролевая история"};
         const access=await pool.query("SELECT mode_key,expires_at FROM rin_mode_access WHERE telegram_user_id=$1 AND expires_at>NOW()",[String(q.from.id)]);
@@ -1405,12 +1405,13 @@ app.post("/api/telegram-webhook", async (req, res) => {
               const price=prices[selected], userId=String(q.from.id), purchaseRef="mode_purchase:"+String(q.id);
               await pool.query("INSERT INTO customers(telegram_user_id,username,first_name) VALUES($1,$2,$3) ON CONFLICT(telegram_user_id) DO UPDATE SET username=COALESCE(EXCLUDED.username,customers.username),first_name=COALESCE(EXCLUDED.first_name,customers.first_name),updated_at=NOW()",[userId,q.from.username||null,q.from.first_name||null]);
               const client=await pool.connect();
-              let charged, newlyPurchased=false;
+              let charged, newlyPurchased=false, priorPurchase=false;
               try {
                 await client.query("BEGIN");
                 await client.query("SELECT telegram_user_id FROM customers WHERE telegram_user_id=$1 FOR UPDATE",[userId]);
                 const prior=await client.query("SELECT id FROM wallet_transactions WHERE reference=$1",[purchaseRef]);
                 if(prior.rowCount) {
+                  priorPurchase=true;
                   charged=await client.query("SELECT wallet_stars FROM customers WHERE telegram_user_id=$1",[userId]);
                   access=await client.query("SELECT expires_at FROM rin_mode_access WHERE telegram_user_id=$1 AND mode_key=$2 AND expires_at>NOW()",[userId,selected]);
                 } else {
@@ -1435,6 +1436,10 @@ app.post("/api/telegram-webhook", async (req, res) => {
                 await client.query("ROLLBACK").catch(()=>{});
                 throw error;
               } finally { client.release(); }
+              if(priorPurchase && !access.rowCount) {
+                await sendBot("Эта покупка уже была обработана, но срок доступа к режиму истёк. Если хочешь снова его включить, выбери режим ещё раз.",null,q.message.chat.id);
+                return res.sendStatus(200);
+              }
               if(newlyPurchased) await sendDirect(q.message.chat.id,"✅ Режим «"+labels[selected]+"» открыт на 30 дней. Списано "+price+" ⭐. Остаток: "+charged.rows[0].wallet_stars+" ⭐.",{inline_keyboard:[[{text:"🎭 К режимам",callback_data:"rin_modes"},{text:"💎 Баланс",callback_data:"wallet_open"}]]});
             }
           }
@@ -1527,7 +1532,6 @@ app.post("/api/telegram-webhook", async (req, res) => {
         else await sendBot("Счёт на "+amount+" ⭐ создан. После успешной оплаты звёзды автоматически поступят на баланс.",null,q.message.chat.id);
       }
       if(q.data==="bot_support") await sendBot("🆘 Опиши проблему одним сообщением. По платежам используй /paysupport.",mainKeyboard,q.message.chat.id);
-      await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/answerCallbackQuery`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({callback_query_id:q.id}),signal:AbortSignal.timeout(10000)}).catch(()=>{});
       return res.sendStatus(200);
     }
     if (update.pre_checkout_query) {
