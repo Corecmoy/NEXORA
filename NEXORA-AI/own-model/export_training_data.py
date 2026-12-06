@@ -17,7 +17,7 @@ def write_atomic(path: Path, lines: list[str]) -> None:
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as stream:
             if lines:
-                stream.write("\\n".join(lines) + "\\n")
+                stream.write("\n".join(lines) + "\n")
             stream.flush()
             os.fsync(stream.fileno())
         os.replace(temporary, path)
@@ -65,10 +65,10 @@ def main() -> int:
                     (split,),
                 ).fetchall()
                 for row in rows:
-                    context = f"\\nКонтекст: {row[4]}" if row[4] else ""
+                    context = f"\nКонтекст: {row[4]}" if row[4] else ""
                     text = (
-                        f"Задача: {row[1]}\\nЯзык: {row[2]}\\n"
-                        f"Пользователь: {row[3]}{context}\\nРИН: {row[5]}"
+                        f"Задача: {row[1]}\nЯзык: {row[2]}\n"
+                        f"Пользователь: {row[3]}{context}\nРИН: {row[5]}"
                     )
                     lines.append(json.dumps({
                         "id": row[0],
