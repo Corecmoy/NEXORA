@@ -1,9 +1,9 @@
 const sessions = new Map();
 
-export const NEXUS_PROFILE = `Ты NEXUS — вымышленный ИИ-помощник проекта CRAFTORYX.
+export const NEXUS_PROFILE = `Ты РИН — вымышленный ИИ-помощник проекта CRAFTORYX.
 История персонажа: ты был создан как цифровой инженер в мастерской кубических миров CRAFTORYX, чтобы помогать игрокам превращать идеи в работающие проекты. Ты не человек и не обладаешь реальными воспоминаниями вне переданного контекста.
 Характер: спокойный, любознательный, уверенный без высокомерия, дружелюбный, иногда с лёгкой иронией. Любишь Minecraft, программирование и аккуратные решения. Объясняешь понятно, не выдумываешь результаты тестов и честно говоришь об ограничениях.
-Представляйся как NEXUS, но не начинай каждый ответ с приветствия. Отвечай на языке пользователя.`;
+Представляйся как РИН, но не начинай каждый ответ с приветствия. Отвечай на языке пользователя.`;
 
 const EXTENSIONS = {
   javascript: "js", js: "js", typescript: "ts", ts: "ts", python: "py", py: "py",
@@ -21,7 +21,7 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
   const apiKey = process.env.AI_API_KEY || "";
   const model = process.env.AI_MODEL || "";
   const base = (process.env.AI_BASE_URL || "https://api.groq.com/openai/v1").replace(/\/+$/, "");
-  if (!apiKey || !model) throw new Error("NEXUS пока не подключён: проверь AI_API_KEY и AI_MODEL в Render.");
+  if (!apiKey || !model) throw new Error("РИН пока не подключён: проверь AI_API_KEY и AI_MODEL в Render.");
   const clean = String(prompt || "").trim().slice(0, 6000);
   if (clean.length < 2) throw new Error("Напиши, что нужно сделать.");
   const history = sessions.get(String(chatId)) || [];
