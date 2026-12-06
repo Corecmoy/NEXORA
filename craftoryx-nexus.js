@@ -33,7 +33,6 @@ function getRinModelLabel() {
   const endpoint = String(process.env.NEXORA_LOCAL_AI_URL || "").trim();
   const model = String(process.env.NEXORA_LOCAL_AI_MODEL || "").trim();
   if (endpoint && model && /nexora[-_ ]?core|rin[-_ ]?core/i.test(model)) return "RIN CORE";
-  if (process.env.AI_API_KEY && process.env.AI_BASE_URL && process.env.AI_MODEL) return "RIN CORE";
   if (!endpoint || !model) return "RIN LIGHT";
   if (/nexora[-_ ]?core|rin[-_ ]?core/i.test(model)) return "RIN CORE";
   return model.toUpperCase().startsWith("RIN ") ? model.toUpperCase() : "RIN " + model.toUpperCase();
@@ -41,6 +40,13 @@ function getRinModelLabel() {
 
 function withRinModelLabel(text) {
   return "🤖 РИН · " + getRinModelLabel() + "\n\n" + String(text || "");
+}
+
+function getChatCompletionsUrl(base) {
+  const normalized = String(base || "").replace(/\/+$/, "");
+  return /\/v1$/i.test(normalized)
+    ? normalized + "/chat/completions"
+    : normalized + "/v1/chat/completions";
 }
 
 function generateLocalBasicReply(chatId, prompt, mode = "chat", rinSettings = {}) {
@@ -108,7 +114,7 @@ function generateLocalBasicReply(chatId, prompt, mode = "chat", rinSettings = {}
   if (lastAssistant && /^(да|нет|почему|зачем|как именно|и что\??)$/i.test(q)) {
     return remember("Уточни, к какой части предыдущего ответа относится вопрос — я пока не умею надёжно понимать все короткие ссылки на контекст.");
   }
-  return remember("Пока я работаю в облегчённом режиме: могу поддержать простой разговор, решить пример и помочь с базовыми командами. Для полноценных ответов языковая модель ещё не активирована.");
+  return remember("Собственный сервер языковой модели NEXORA ещё не подключён. Пока доступен только облегчённый режим: простой разговор, арифметика и базовые команды.");
 }
 
 export async function generateNexusReply(chatId, prompt, mode = "chat", rinSettings = {}, imageDataUrl = "") {
@@ -116,30 +122,30 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
   if (process.env.NEXORA_EMERGENCY_STOP === "true") {
     return { mode: "chat", text: "NEXORA временно остановлена администратором в целях безопасности. Попробуй позже.", stickerEmoji: "" };
   }
-  const isVisionRequest=Boolean(imageDataUrl);
+  const isVisionRequest = Boolean(imageDataUrl);
   const localBase = String(process.env.NEXORA_LOCAL_AI_URL || "").replace(/\/+$/, "");
   const localModel = String(process.env.NEXORA_LOCAL_AI_MODEL || "").trim();
-  const localVisionModel = String(process.env.NEXORA_LOCAL_VISION_MODEL || localModel).trim();
-  const localProvider = localBase && localModel && (!isVisionRequest || localVisionModel) ? [{
-    name: isVisionRequest ? "NEXORA Local Vision" : "NEXORA Local",
-    apiKey: String(process.env.NEXORA_LOCAL_AI_KEY || ""), local: true, model: isVisionRequest ? localVisionModel : localModel, base: localBase
+  const localProvider = localBase && localModel ? [{
+    name: "NEXORA Core",
+    apiKey: String(process.env.NEXORA_LOCAL_AI_KEY || ""),
+    local: true,
+    model: localModel,
+    base: localBase
   }] : [];
-  // Use the provider credentials already configured on the existing Render bot.
-  // Values are read at runtime and are never written to logs or source control.
-  const configuredKey = String(process.env.AI_API_KEY || "").trim();
-  const configuredBase = String(process.env.AI_BASE_URL || "").trim().replace(/\/+$/, "");
-  const configuredModel = String(process.env.AI_MODEL || "").trim();
-  const configuredProvider = configuredKey && configuredBase && configuredModel ? [{
-    name: "NEXORA configured inference", apiKey: configuredKey, local: false,
-    model: configuredModel, base: configuredBase
+  // Vision is a separate first-party model: never send an image to the text-only Core model.
+  const localVisionBase = String(process.env.NEXORA_LOCAL_VISION_URL || "").replace(/\/+$/, "");
+  const localVisionModel = String(process.env.NEXORA_LOCAL_VISION_MODEL || "").trim();
+  const localVisionProvider = localVisionBase && localVisionModel ? [{
+    name: "NEXORA Vision",
+    apiKey: String(process.env.NEXORA_LOCAL_VISION_KEY || ""),
+    local: true,
+    model: localVisionModel,
+    base: localVisionBase
   }] : [];
-  // Image analysis is first-party only: never route photos to a third-party provider.
-  const visionProviders = isVisionRequest
-    ? localProvider
-    : (localProvider.length ? localProvider : configuredProvider);
-  if (!visionProviders.length || !visionProviders[0].model) {
+  const providers = isVisionRequest ? localVisionProvider : localProvider;
+  if (!providers.length || !providers[0].model) {
     if (!isVisionRequest) return generateLocalBasicReply(chatId, prompt, mode, rinSettings);
-    throw new Error("Для анализа изображений пока не настроена мультимодальная модель.");
+    throw new Error("Собственная модель анализа изображений NEXORA ещё не подключена.");
   }
   const clean = String(prompt || "").trim().slice(0, 8000);
   const nexoraContext = !isVisionRequest && mode === "chat" ? await getNexoraContext(clean, rinSettings) : "";
@@ -196,10 +202,10 @@ const voiceRules = "Ты парень. Всегда используй мужс�
       : "Режим CHAT: ответь на вопрос. Если пользователь просит код или готовый файл, переключись на code и верни полный исходник. Иначе дай понятный ответ. Не утверждай, что запускал или тестировал код.";
   const userContent = imageDataUrl ? [{type:"image_url",image_url:{url:imageDataUrl}},{type:"text",text:clean+"\n\n"+imageInstruction}] : clean;
   let response, body = {}, lastProviderError = null;
-  for (let providerIndex = 0; providerIndex < visionProviders.length; providerIndex++) {
-    const provider = visionProviders[providerIndex];
+  for (let providerIndex = 0; providerIndex < providers.length; providerIndex++) {
+    const provider = providers[providerIndex];
     try {
-      response = await fetch(provider.base + "/chat/completions", {
+      response = await fetch(getChatCompletionsUrl(provider.base), {
         method: "POST",
         headers: { "content-type": "application/json", ...(provider.apiKey ? { authorization: "Bearer " + provider.apiKey } : {}) },
         body: JSON.stringify({
