@@ -4,7 +4,7 @@ import { getNexoraRuntimeInfo, formatNexoraRuntimeInfo, NEXORA_LANGUAGE_PROTOCOL
 
 test("reports the configured local model without credentials", () => {
   const info = getNexoraRuntimeInfo({ NEXORA_LOCAL_AI_URL: "http://localhost:8000/v1", NEXORA_LOCAL_AI_MODEL: "nexora-test", BOT_TOKEN: "never-show" });
-  assert.equal(info.text.engine, "local");
+  assert.equal(info.text.engine, "self-hosted");
   assert.equal(info.text.model, "nexora-test");
   assert.match(formatNexoraRuntimeInfo({ NEXORA_LOCAL_AI_URL: "http://localhost:8000/v1", NEXORA_LOCAL_AI_MODEL: "nexora-test" }), /nexora-test/);
   assert.doesNotMatch(formatNexoraRuntimeInfo({ BOT_TOKEN: "never-show" }), /never-show/);
@@ -12,15 +12,16 @@ test("reports the configured local model without credentials", () => {
 
 test("does not claim a model exists when no model is configured", () => {
   const info = getNexoraRuntimeInfo({});
-  assert.equal(info.text.engine, "basic-autonomous");
+  assert.equal(info.text.engine, "not-configured");
   assert.equal(info.vision.available, false);
   assert.equal(info.imageGeneration.available, false);
 });
 
-test("reports external model only when external AI is explicitly enabled", () => {
-  const env = { NEXORA_ENABLE_EXTERNAL_AI: "true", AI_API_KEY: "secret", AI_MODEL: "provider-model", AI_BASE_URL: "https://api.example.test/v1" };
-  assert.equal(getNexoraRuntimeInfo(env).text.model, "provider-model");
-  assert.equal(getNexoraRuntimeInfo({ ...env, NEXORA_ENABLE_EXTERNAL_AI: "false" }).text.engine, "basic-autonomous");
+test("ignores external provider credentials and flags", () => {
+  const env = { NEXORA_ENABLE_EXTERNAL_AI: "true", AI_API_KEY: "secret", AI_MODEL: "provider-model" };
+  const info = getNexoraRuntimeInfo(env);
+  assert.equal(info.text.engine, "not-configured");
+  assert.doesNotMatch(formatNexoraRuntimeInfo(env), /provider-model|secret/);
 });
 
 test("image generation and vision are reported independently", () => {
@@ -30,7 +31,7 @@ test("image generation and vision are reported independently", () => {
 });
 
 test("multilingual policy covers language matching and avoids unsupported fluency claims", () => {
-  assert.match(NEXORA_LANGUAGE_PROTOCOL, /отвечай на нём/);
-  assert.match(NEXORA_LANGUAGE_PROTOCOL, /русским, английским, немецким/);
+  assert.match(NEXORA_LANGUAGE_PROTOCOL, /отвечай на языке последнего сообщения/);
+  assert.match(NEXORA_LANGUAGE_PROTOCOL, /переключай язык/);
   assert.match(NEXORA_LANGUAGE_PROTOCOL, /не заявляй о свободном владении языком/i);
 });
