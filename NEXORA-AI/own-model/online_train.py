@@ -95,7 +95,7 @@ def run_cycle(args, last_digest: str | None) -> str | None:
     active = Path(args.active)
     if active.is_file():
         subprocess.run(common + ["--checkpoint", str(active), "--out", str(baseline_validation_report)], check=True)
-        baseline_loss = read_metrics(baseline_report)
+        baseline_loss = read_metrics(baseline_validation_report)
         if candidate_loss > baseline_loss + args.max_loss_regression:
             print(f"[trainer] rejected candidate: validation loss {candidate_loss:.4f} > baseline {baseline_loss:.4f}", flush=True)
             candidate.unlink(missing_ok=True)
