@@ -11,8 +11,17 @@ if [ ! -s "$CHECKPOINT" ]; then
   echo "[nexora] installed bootstrap checkpoint; replace only through evaluated training"
 fi
 
-# The trainer is a separate low-priority process. It watches only the reviewed
-# exported train/validation/test files and never ingests Telegram chat memory.
+# Exporter reads only the approved training table. It never reads Telegram memory.
+export_loop() {
+  while :; do
+    python /opt/nexora/export_training_data.py >> "$DATA_DIR/export.log" 2>&1 || true
+    sleep "${NEXORA_EXPORT_INTERVAL:-900}"
+  done
+}
+export_loop &
+EXPORT_PID=$!
+
+# The trainer is a separate low-priority process and consumes only reviewed splits.
 python /opt/nexora/online_train.py \
   --train "$TRAIN_DIR/train.jsonl" \
   --validation "$TRAIN_DIR/validation.jsonl" \
@@ -27,8 +36,9 @@ python /opt/nexora/online_train.py \
 TRAINER_PID=$!
 
 cleanup() {
-  kill "$TRAINER_PID" 2>/dev/null || true
+  kill "$TRAINER_PID" "$EXPORT_PID" 2>/dev/null || true
   wait "$TRAINER_PID" 2>/dev/null || true
+  wait "$EXPORT_PID" 2>/dev/null || true
 }
 trap cleanup INT TERM EXIT
 
