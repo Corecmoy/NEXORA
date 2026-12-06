@@ -84,6 +84,10 @@ function generateLocalBasicReply(chatId, prompt, mode = "chat") {
 }
 
 export async function generateNexusReply(chatId, prompt, mode = "chat", rinSettings = {}, imageDataUrl = "") {
+  // Emergency stop: fail closed before retrieval, model calls, or image processing.
+  if (process.env.NEXORA_EMERGENCY_STOP === "true") {
+    return { mode: "chat", text: "NEXORA временно остановлена администратором в целях безопасности. Попробуй позже.", stickerEmoji: "" };
+  }
   const isVisionRequest=Boolean(imageDataUrl);
   const localBase = String(process.env.NEXORA_LOCAL_AI_URL || "").replace(/\/+$/, "");
   const localModel = String(process.env.NEXORA_LOCAL_AI_MODEL || "").trim();
