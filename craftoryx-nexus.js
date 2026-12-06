@@ -33,6 +33,7 @@ function getRinModelLabel() {
   const endpoint = String(process.env.NEXORA_LOCAL_AI_URL || "").trim();
   const model = String(process.env.NEXORA_LOCAL_AI_MODEL || "").trim();
   if (endpoint && model && /nexora[-_ ]?core|rin[-_ ]?core/i.test(model)) return "RIN CORE";
+  if (process.env.AI_API_KEY && process.env.AI_BASE_URL && process.env.AI_MODEL) return "RIN CORE";
   if (process.env.GROQ_API_KEY) return "RIN CORE";
   if (!endpoint || !model) return "RIN LIGHT";
   if (/nexora[-_ ]?core|rin[-_ ]?core/i.test(model)) return "RIN CORE";
@@ -124,15 +125,23 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
     name: isVisionRequest ? "NEXORA Local Vision" : "NEXORA Local",
     apiKey: String(process.env.NEXORA_LOCAL_AI_KEY || ""), local: true, model: isVisionRequest ? localVisionModel : localModel, base: localBase
   }] : [];
-  // Optional free-tier hosted inference. The key is stored only in Render env vars,
-  // never in source control. Local NEXORA inference remains the first choice.
+  // Use the provider credentials already configured on the existing Render bot.
+  // Values are read at runtime and are never written to logs or source control.
+  const configuredKey = String(process.env.AI_API_KEY || "").trim();
+  const configuredBase = String(process.env.AI_BASE_URL || "").trim().replace(/\\/+$/, "");
+  const configuredModel = String(process.env.AI_MODEL || "").trim();
+  const configuredProvider = configuredKey && configuredBase && configuredModel && !isVisionRequest ? [{
+    name: "NEXORA configured inference", apiKey: configuredKey, local: false,
+    model: configuredModel, base: configuredBase
+  }] : [];
+  // Optional free-tier Groq inference is a fallback when no existing provider is configured.
   const groqKey = String(process.env.GROQ_API_KEY || "").trim();
   const groqProvider = groqKey && !isVisionRequest ? [{
     name: "NEXORA Groq Free Tier", apiKey: groqKey, local: false,
     model: String(process.env.GROQ_MODEL || "openai/gpt-oss-20b").trim(),
     base: "https://api.groq.com/openai/v1"
   }] : [];
-  const visionProviders = localProvider.length ? localProvider : groqProvider;
+  const visionProviders = localProvider.length ? localProvider : (configuredProvider.length ? configuredProvider : groqProvider);
   if (!visionProviders.length || !visionProviders[0].model) {
     if (!isVisionRequest) return generateLocalBasicReply(chatId, prompt, mode, rinSettings);
     throw new Error("Для анализа изображений пока не настроена мультимодальная модель.");
