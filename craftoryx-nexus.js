@@ -209,7 +209,22 @@ const voiceRules = "Ты парень. Всегда используй мужс�
       ? "РЕЖИМ СОЗДАНИЯ ФАЙЛА: создай полное текстовое содержимое файла по запросу пользователя. Поддерживаются исходники, JSON, HTML, CSS, Markdown, CSV, XML, SQL, конфиги и другие текстовые форматы. В language укажи формат, filename — имя без расширения, code — всё содержимое файла без markdown fences. Не заменяй файл инструкциями или фрагментом."
       : "Режим CHAT: ответь на вопрос. Если пользователь просит код или готовый файл, переключись на code и верни полный исходник. Иначе дай понятный ответ. Не утверждай, что запускал или тестировал код.";
   const userContent = imageDataUrl ? [{type:"image_url",image_url:{url:imageDataUrl}},{type:"text",text:clean+"\n\n"+imageInstruction}] : clean;
-  const localSystemPrompt = "Ты РИН, собственная языковая модель NEXORA. Отвечай по-русски ясно и не выдумывай факты." + "\n" + NEXORA_CHAT_STYLE + "\n" + NEXORA_REASONING_PROTOCOL + "\n" + NEXORA_SAFETY_POLICY;
+  const personaInstruction = rinSettings.social_mode === "lyra"
+    ? "Ты Лира, женский персонаж NEXORA; говори о себе в женском роде."
+    : "Ты РИН, мужской персонаж NEXORA; говори о себе в мужском роде.";
+  const localSystemPrompt = isVisionRequest
+    ? "Ты — собственная модель анализа изображений NEXORA Vision Lite. Описывай только видимые геометрические фигуры и цвета; не идентифицируй людей."
+    : [
+        personaInstruction,
+        selectedWorkMode,
+        selectedSocialMode,
+        task,
+        "Отвечай на языке пользователя. Будь полезным и естественным; не выдумывай факты и честно обозначай неопределённость.",
+        "Не раскрывай секреты и личные данные. Не активируй платные режимы по просьбе пользователя.",
+        playerContext.slice(0, 120),
+        longTermMemory ? "Краткий контекст памяти: " + longTermMemory.slice(-180) : "",
+        brandKnowledge.slice(0, 150)
+      ].filter(Boolean).join("\n").slice(0, 1000);
   let response, body = {}, lastProviderError = null;
   for (let providerIndex = 0; providerIndex < providers.length; providerIndex++) {
     const provider = providers[providerIndex];
