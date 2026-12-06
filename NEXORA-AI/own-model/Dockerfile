@@ -56,8 +56,15 @@ RUN python evaluate.py --checkpoint /opt/nexora/bootstrap.pt \
     --data /opt/nexora/public-data/test.jsonl \
     --out /opt/nexora/bootstrap-evaluation.json --device cpu --max-windows 200
 
-# Reuse the accepted first-party Vision Lite checkpoint when available; otherwise train it from scratch.
-RUN python - <<'PY'
+ARG NEXORA_BUILD_VISION_SMOKE=0
+
+# CI uses a tiny smoke model for API wiring; production builds pass full held-out quality gates.
+RUN if [ "$NEXORA_BUILD_VISION_SMOKE" = "1" ]; then \
+      python train_vision.py --out /opt/nexora/nexora-vision.pt --samples 1200 \
+        --classifier-epochs 1 --generator-epochs 1 --batch-size 64 --threads 1 \
+        --min-classifier-accuracy 0 --max-generator-l1 2.0 --device cpu; \
+    else \
+      python - <<'PY'
 from pathlib import Path
 import subprocess, sys, urllib.request, torch
 from vision_model import ConditionedShapeGenerator, ShapeVisionClassifier
@@ -82,6 +89,7 @@ except Exception as error:
         "--threads", "1", "--device", "cpu",
     ], check=True)
 PY
+    fi
 
 COPY NEXORA-AI/own-model/render-start.sh /usr/local/bin/render-start
 RUN chmod +x /usr/local/bin/render-start
