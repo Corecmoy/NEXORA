@@ -893,6 +893,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
       } else await sendBot("🤖 РИН активен. Напиши, что нужно сделать, обычным сообщением.",mainKeyboard);
       return res.sendStatus(200);
     }
+    if (message && command === "/cancel") { pendingGiftRecipients.delete(String(message.from.id)); giftSelections.delete(String(message.from.id)); await sendBot("Выбор подарка отменён."); return res.sendStatus(200); }
     if (message && command === "/cancelpremium") {
       const current=await pool.query("SELECT telegram_payment_charge_id,expires_at,is_cancelled FROM plan_subscriptions WHERE telegram_user_id=$1 AND expires_at>NOW()",[String(message.from.id)]);
       if(!current.rowCount) await sendBot("Активной подписки нет.",null);
@@ -1001,6 +1002,19 @@ app.post("/api/telegram-webhook", async (req, res) => {
       const st=message.sticker;
       await pool.query("INSERT INTO rin_saved_stickers(telegram_user_id,file_id,file_unique_id,emoji,set_name,is_animated,is_video) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(telegram_user_id,file_unique_id) DO UPDATE SET file_id=EXCLUDED.file_id,updated_at=NOW()",[String(message.from.id),st.file_id,st.file_unique_id,st.emoji||"",st.set_name||"",Boolean(st.is_animated),Boolean(st.is_video)]);
       await sendBot("🎴 Стикер получил и сохранил. Пока я умею сохранять и повторно отправлять его, но не распознаю само изображение.",mainKeyboard); return res.sendStatus(200);
+    }
+    if (message && rawText && pendingGiftRecipients.has(String(message.from?.id))) {
+      const buyer=String(message.from.id),recipient=rawText.trim(),gift=giftSelections.get(buyer);
+      if(!gift) { pendingGiftRecipients.delete(buyer); await sendBot("Выбор подарка потерялся. Открой /gift заново."); return res.sendStatus(200); }
+      if(!/^\d{5,20}$/.test(recipient)||recipient===buyer) { await sendBot("Нужен числовой Telegram ID другого пользователя. Попробуй ещё раз или отправь /cancel."); return res.sendStatus(200); }
+      const payload="gift_"+crypto.randomUUID();
+      await pool.query("INSERT INTO telegram_gift_purchases(invoice_payload,buyer_telegram_user_id,recipient_telegram_user_id,gift_id,amount_stars) VALUES($1,$2,$3,$4,$5)",[payload,buyer,recipient,gift.id,Number(gift.star_count)]);
+      const inv=await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendInvoice",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({chat_id:chatId,title:"Telegram подарок",description:"Telegram-подарок с фирменной подписью РИН и @craftoryxbot.",payload,provider_token:"",currency:"XTR",prices:[{label:"Telegram подарок",amount:Number(gift.star_count)}]}),signal:AbortSignal.timeout(12000)});
+      const invoiceData=await inv.json();
+      if(!inv.ok||!invoiceData.ok) { await pool.query("UPDATE telegram_gift_purchases SET status='failed',error_text=$2 WHERE invoice_payload=$1",[payload,String(invoiceData.description||"Invoice error").slice(0,300)]); await sendBot("Telegram не смог создать счёт на подарок. Попробуй позже."); }
+      else await sendBot("Счёт создан. После оплаты РИН отправит подарок получателю.");
+      pendingGiftRecipients.delete(buyer); giftSelections.delete(buyer);
+      return res.sendStatus(200);
     }
     if (message && rawText && !rawText.startsWith("/")) {
       if(currentMode()==="nexus" && /(?:отправь|пришли|покажи).{0,30}(?:последний|мой).{0,20}стикер/i.test(rawText)) {
@@ -1330,7 +1344,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
     if (update.pre_checkout_query) {
       const q = update.pre_checkout_query;
       const check = await pool.query(
-        "SELECT telegram_user_id,total_stars AS amount FROM orders WHERE invoice_payload=$1 AND status='pending' UNION ALL SELECT telegram_user_id,amount_stars AS amount FROM plan_invoice_payloads WHERE invoice_payload=$1 UNION ALL SELECT telegram_user_id,amount_stars AS amount FROM rin_personality_invoices WHERE invoice_payload=$1",
+        "SELECT telegram_user_id,total_stars AS amount FROM orders WHERE invoice_payload=$1 AND status='pending' UNION ALL SELECT telegram_user_id,amount_stars AS amount FROM plan_invoice_payloads WHERE invoice_payload=$1 UNION ALL SELECT buyer_telegram_user_id AS telegram_user_id,amount_stars AS amount FROM telegram_gift_purchases WHERE invoice_payload=$1 AND status='pending'",
         [q.invoice_payload]
       );
       const valid = Boolean(check.rowCount &&
