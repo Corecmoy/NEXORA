@@ -27,13 +27,13 @@ Python 3.10+ and PyTorch 2.x are required.
 python -m venv .venv
 source .venv/bin/activate
 pip install -r NEXORA-AI/own-model/requirements.txt
-python NEXORA-AI/own-model/train.py --data NEXORA-AI/own-model/data/bootstrap_ru.txt --out checkpoints/nexora-core.pt --steps 300 --device cpu
+python NEXORA-AI/own-model/train.py --data NEXORA-AI/own-model/data/bootstrap_ru.txt --out checkpoints/nexora-core.pt --steps 50 --context 128 --width 32 --layers 2 --heads 4 --device cpu
 python NEXORA-AI/own-model/serve.py --checkpoint checkpoints/nexora-core.pt --host 127.0.0.1 --port 8088
 ```
 
 On Windows, activate the virtual environment with `.venv\\Scripts\\activate`.
 
-The bootstrap text is a tiny synthetic smoke-test corpus, not a sufficient training dataset. Replace or extend it with reviewed, licensed, high-quality text. Do not scrape private chats or ingest secrets. The trainer supports plain UTF-8 text files and JSONL rows containing `text`, or approved instruction rows with `instruction` and `ideal_output`.
+The bootstrap text is a tiny synthetic smoke-test corpus, not a sufficient training dataset. Replace or extend it with reviewed, licensed, high-quality text. Do not scrape private chats or ingest secrets. The trainer supports plain UTF-8 text files and JSONL rows containing `text`, or instruction rows with `instruction` and `ideal_output`. JSONL records are included only when `review_status` is `approved` or `reviewed`; pending, rejected, and unreviewed records are excluded. For database-exported corpora, keep train and validation files separate and pass `--validation-data`.
 
 ## API
 
