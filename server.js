@@ -812,9 +812,9 @@ app.post("/api/checkout",requireUser,rateLimit({max:8}),async(req,res)=>{
 });
 
 async function generateRinImage(prompt) {
-  const localUrl=String(process.env.NEXORA_LOCAL_IMAGE_URL || "").replace(/\\/+$/,"");
+  const localUrl=String(process.env.NEXORA_LOCAL_IMAGE_URL || "").replace(/\/+$/,"");
   if(!localUrl) throw new Error("Собственная модель генерации изображений NEXORA не подключена.");
-  const endpoint=/\\/v1$/i.test(localUrl) ? localUrl+"/images/generations" : localUrl+"/v1/images/generations";
+  const endpoint=/\/v1$/i.test(localUrl) ? localUrl+"/images/generations" : localUrl+"/v1/images/generations";
   const response=await fetch(endpoint,{
     method:"POST",
     headers:{
