@@ -65,9 +65,12 @@ def make_handler(checkpoint_path, device, api_key):
 
         def do_GET(self):
             if self.path == "/health":
-                model, _ = current_model()
+                model, tokenizer = current_model()
                 return self._send(200, {"status": "ok", "model": "nexora-core",
                                         "weights": "first-party-checkpoint",
+                                        "tokenizer": tokenizer.metadata()["type"],
+                                        "vocab_size": tokenizer.vocab_size,
+                                        "context_length": model.config.context_length,
                                         "parameters": sum(p.numel() for p in model.parameters())})
             return self._send(404, {"error": "not_found"})
 
