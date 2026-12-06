@@ -776,7 +776,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
     }
     if (message && command === "/promo") {
       const code=(args[0]||"").toUpperCase();
-      if(!/^[A-Z0-9_-]{3,32}$/.test(code)){await sendBot("Введи промокод так: /promo NEXORA2026");return res.sendStatus(200);}
+      if(!/^[A-Z0-9_-]{3,32}$/.test(code)){await sendBot("Введи промокод так: /promo CRAFTORYX2026");return res.sendStatus(200);}
       await ensurePlayer(message.from);
       const client=await pool.connect();
       try {
