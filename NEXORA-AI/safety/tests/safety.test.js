@@ -19,7 +19,7 @@ test("persona remains RIN while conversation style stays natural", () => {
 });
 
 test("safety and persona policies are wired into the production reply path", async () => {
-  const source = await readFile(new URL("../../../craftoryx-nexus.js", import.meta.url), "utf8");
+  const source = await readFile(new URL("../../craftoryx-nexus.js", import.meta.url), "utf8");
   assert.match(source, /NEXORA_SAFETY_POLICY, NEXORA_CHAT_STYLE/);
   assert.match(source, /NEXORA_CHAT_STYLE \+ "\\n" \+ NEXORA_SAFETY_POLICY/);
   assert.match(source, /NEXORA_EMERGENCY_STOP === "true"/);
@@ -27,7 +27,7 @@ test("safety and persona policies are wired into the production reply path", asy
 });
 
 test("external AI stays opt-in, not silently enabled by the chat personality", async () => {
-  const source = await readFile(new URL("../../../craftoryx-nexus.js", import.meta.url), "utf8");
+  const source = await readFile(new URL("../../craftoryx-nexus.js", import.meta.url), "utf8");
   assert.match(source, /NEXORA_ENABLE_EXTERNAL_AI !== "true"/);
   assert.match(source, /NEXORA_ALLOW_EXTERNAL_AI_FALLBACK === "true"/);
 });
