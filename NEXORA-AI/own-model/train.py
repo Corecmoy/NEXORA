@@ -198,25 +198,37 @@ def main():
 
     if "text" not in locals():
         text = load_text(Path(args.data))
-    encoded = torch.tensor(tokenizer.encode(text), dtype=torch.long)
+    examples = load_examples(Path(args.data))
+    encoded, encoded_mask = encode_examples(tokenizer, examples)
     if len(encoded) < config.context_length + 4:
         parser.error("Training corpus is too short for the selected context; add reviewed text or reduce --context")
     if args.validation_data:
-        validation_text = load_text(Path(args.validation_data))
-        validation_encoded = torch.tensor(tokenizer.encode(validation_text), dtype=torch.long)
+        validation_path = Path(args.validation_data)
+        validation_text = load_text(validation_path)
+        validation_examples = load_examples(validation_path)
+        validation_encoded, validation_mask = encode_examples(tokenizer, validation_examples)
         if len(validation_encoded) < config.context_length + 4:
             parser.error("Validation corpus is too short for the selected context; add reviewed validation text or reduce --context")
-        train_tokens, val_tokens = encoded, validation_encoded
+        train_tokens, train_mask = encoded, encoded_mask
+        val_tokens, val_mask = validation_encoded, validation_mask
         print("Using a separately reviewed validation file; no random split is performed.")
+    elif len(examples) >= 2:
+        split = max(1, min(len(examples) - 1, int(len(examples) * 0.9)))
+        train_tokens, train_mask = encode_examples(tokenizer, examples[:split])
+        val_tokens, val_mask = encode_examples(tokenizer, examples[split:])
     else:
         split = int(len(encoded) * 0.9)
         if split >= config.context_length + 2 and len(encoded) - split >= config.context_length + 2:
-            train_tokens, val_tokens = encoded[:split], encoded[split:]
+            train_tokens, train_mask = encoded[:split], encoded_mask[:split]
+            val_tokens, val_mask = encoded[split:], encoded_mask[split:]
         else:
-            # Tiny smoke-test corpora cannot provide a meaningful held-out window.
-            train_tokens = val_tokens = encoded
+            train_tokens, train_mask = encoded, encoded_mask
+            val_tokens, val_mask = encoded, encoded_mask
             print("WARNING: corpus too small for a held-out validation split; reporting training loss only.")
-
+    if len(train_tokens) < config.context_length + 2 or len(val_tokens) < config.context_length + 2:
+        parser.error("Train and validation splits must each contain at least one context window")
+    train_starts = make_valid_starts(train_mask, config.context_length)
+    val_starts = make_valid_starts(val_mask, config.context_length)
     model = NexoraCore(config).to(device)
     start_step = 0
     if checkpoint:
