@@ -7,7 +7,8 @@ This blueprint adds a **separate private Python service**. It does not replace t
 - Private service `nexora-model` in Frankfurt.
 - CPU-only PyTorch inference for the first-party NEXORA decoder-only model.
 - A 10 GB persistent disk at `/var/data` for model checkpoints and reviewed dataset exports.
-- A low-priority trainer process and a separate exporter process in the same container.
+- A pinned OpenAssistant OASST1 Russian dialogue subset (Apache-2.0), curated during image build, plus an optional read-only exporter for NEXORA-approved examples.
+- A low-priority trainer process that periodically trains candidates while the inference server stays online.
 - A health endpoint at `/health` and an OpenAI-compatible endpoint at `/v1/chat/completions`.
 - A tiny bootstrap checkpoint generated from the repository's smoke-test corpus during image build. This lets the service start, but **is not a useful trained assistant**.
 
@@ -17,7 +18,7 @@ Render private services and persistent disks are paid resources. The blueprint u
 
 1. In Render, create a Blueprint from the `Corecmoy/NEXORA` repository and branch `main`.
 2. Review `render.yaml`. Confirm the private service plan and 10 GB disk cost before applying.
-3. When prompted for `DATABASE_URL`, enter the same PostgreSQL connection string already used by the existing NEXORA Node service. It is read only by the exporter, which selects rows from `nexora_approved_training_examples`; it does not read Telegram chat memory.
+3. No database credential is required for the public OASST1 corpus. If you later want to add NEXORA-approved examples, configure `DATABASE_URL` manually as an optional environment variable; the exporter opens it read-only and selects only `nexora_approved_training_examples`.
 4. Wait for the Docker build and service health check to complete.
 
 ## Connect the existing Telegram bot
@@ -32,13 +33,13 @@ Then redeploy the existing Node service. Both services must remain in Frankfurt.
 
 ## Training behavior and limits
 
-- The exporter refreshes train/validation/test JSONL files every 15 minutes from the approved table only.
-- Rows must pass the model trainer's review, license, privacy, and consent checks.
-- No approved examples currently means no candidate training run. The bootstrap checkpoint remains active.
+- The image build downloads a pinned revision of OpenAssistant OASST1, whose dataset card declares Apache-2.0 and lists Russian among its languages. The importer keeps only positive-reviewed, non-deleted Russian user-to-assistant pairs, redacts obvious contact details, and splits by conversation tree. Attribution and the source license are stored alongside the corpus.
+- The optional exporter merges that public corpus with rows from `nexora_approved_training_examples`; the database connection is read-only. Telegram memory and raw chat logs are never queried.
+- The trainer runs every 15 minutes by default, using new random training batches. It promotes a candidate only if validation loss does not regress; the test split is reserved for reporting, not model selection. Inference keeps serving the previous checkpoint during training.
 - New candidates are trained in a separate low-priority process, evaluated against the held-out test split, and atomically promoted only when they pass the configured comparison.
 - Inference hot-reloads a successfully promoted checkpoint without restarting the HTTP server.
 - The initial model is deliberately tiny (32-wide, 2 layers, 128-byte context) to fit a modest CPU service. It is a research prototype and should not be represented as ChatGPT-level or production-quality until there is a substantial reviewed corpus and independent evaluation.
-- Keep the test split representative and protected from training-data leakage. Do not populate the approved table with private chats or unlicensed text.
+- Keep the test split representative and protected from training-data leakage. Do not populate the approved table with private chats or unlicensed text. OASST1 is a modest historical dataset, not a guarantee of conversational quality.
 
 ## Verify
 
