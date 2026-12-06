@@ -10,7 +10,7 @@ from pathlib import Path
 import torch
 import torch.nn.functional as F
 
-from model import ByteTokenizer, ModelConfig, NexoraCore
+from model import ModelConfig, NexoraCore, tokenizer_from_metadata
 from train import load_text, validate_corpus_manifest
 
 
@@ -76,13 +76,13 @@ def main():
     payload = torch.load(checkpoint_path, map_location=device, weights_only=True)
     if payload.get("format") != "nexora-core-v1":
         parser.error("Unsupported checkpoint format")
-    if payload.get("tokenizer", {}).get("type") != "utf8-byte-v1":
-        parser.error("Checkpoint tokenizer does not match this evaluator")
+    try:
+        tokenizer = tokenizer_from_metadata(payload.get("tokenizer", {}))
+    except ValueError as error:
+        parser.error(str(error))
     config = ModelConfig(**payload["model_config"])
     model = NexoraCore(config).to(device)
     model.load_state_dict(payload["model_state_dict"])
-    tokenizer = ByteTokenizer()
-
     test_text = load_text(data_path)
     token_ids = torch.tensor(tokenizer.encode(test_text), dtype=torch.long)
     metrics = evaluate_loss(model, token_ids, device, args.max_windows)
