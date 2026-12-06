@@ -796,6 +796,30 @@ app.post("/api/checkout",requireUser,rateLimit({max:8}),async(req,res)=>{
  finally{client.release();}
 });
 
+async function generateRinImage(prompt) {
+  const apiKey=process.env.IMAGE_API_KEY || "";
+  let base=process.env.IMAGE_BASE_URL || "https://api.openai.com/v1";
+  while(base.endsWith("/")) base=base.slice(0,-1);
+  const model=process.env.IMAGE_MODEL || "gpt-image-1";
+  if(!apiKey) throw new Error("Генерация изображений ещё не подключена. Нужен IMAGE_API_KEY в настройках Render.");
+  const response=await fetch(base+"/images/generations",{
+    method:"POST",
+    headers:{"content-type":"application/json","authorization":"Bearer "+apiKey},
+    body:JSON.stringify({model,prompt:String(prompt||"").slice(0,3500),size:"1024x1024",n:1}),
+    signal:AbortSignal.timeout(120000)
+  });
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok) throw new Error(String(data.error?.message||"Сервис генерации изображений вернул ошибку HTTP "+response.status).slice(0,450));
+  const item=data.data?.[0];
+  if(item?.b64_json) return Buffer.from(item.b64_json,"base64");
+  if(item?.url) {
+    const imageResponse=await fetch(item.url,{signal:AbortSignal.timeout(30000)});
+    if(!imageResponse.ok) throw new Error("Не удалось скачать готовое изображение.");
+    return Buffer.from(await imageResponse.arrayBuffer());
+  }
+  throw new Error("Сервис не вернул изображение. Проверь IMAGE_MODEL и IMAGE_BASE_URL.");
+}
+
 app.post("/api/telegram-webhook", async (req, res) => {
   const supplied = req.get("x-telegram-bot-api-secret-token") || "";
   if (!WEBHOOK_SECRET || supplied.length !== WEBHOOK_SECRET.length ||
@@ -954,7 +978,31 @@ app.post("/api/telegram-webhook", async (req, res) => {
       await sendBot("🎨 ТВОЯ КОЛЛЕКЦИЯ\n\n"+body,mainKeyboard,targetChat);
     };
     if (message?.photo?.length) {
-      await sendBot("📷 Чтение фотографий временно отключено. Пока можешь отправить текст или поддерживаемый документ.", mainKeyboard);
+      const activePlanRows=await pool.query("SELECT plan_key FROM plan_subscriptions WHERE telegram_user_id=$1 AND expires_at>NOW()",[String(message.from.id)]);
+      const effectivePlan=activePlanRows.rows[0]?.plan_key || getPlan(message.from?.id);
+      const quota=consumePlanUsage(message.from?.id,"chat",effectivePlan);
+      if(!quota.ok){await sendBot(quota.message,mainKeyboard);return res.sendStatus(200);}
+      try {
+        const photo=[...message.photo].sort((a,b)=>Number(b.file_size||0)-Number(a.file_size||0))[0];
+        const infoResponse=await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/getFile?file_id="+encodeURIComponent(photo.file_id),{signal:AbortSignal.timeout(10000)});
+        const info=await infoResponse.json();
+        if(!infoResponse.ok||!info.ok||!info.result?.file_path) throw new Error("Telegram не смог получить фото.");
+        const download=await fetch("https://api.telegram.org/file/bot"+BOT_TOKEN+"/"+info.result.file_path,{signal:AbortSignal.timeout(20000)});
+        if(!download.ok) throw new Error("Не удалось скачать фото.");
+        const bytes=Buffer.from(await download.arrayBuffer());
+        if(bytes.length>8*1024*1024) throw new Error("Фото слишком большое для анализа (лимит 8 МБ).");
+        const mime=/\.png$/i.test(info.result.file_path)?"image/png":"image/jpeg";
+        const imageDataUrl="data:"+mime+";base64,"+bytes.toString("base64");
+        const caption=String(message.caption||"").trim();
+        const prompt=caption || "Посмотри на это фото и естественно отреагируй: опиши, что видишь, отметь интересные детали и поделись впечатлением. Не выдумывай детали, которых не видно.";
+        const result=await generateNexusReply(String(chatId)+":"+String(message.from?.id),prompt,"chat",{social_mode:await resolveRinMode(message.from.id),...rinPlayerContext(message.from)},imageDataUrl);
+        await sendBot("🤖 РИН\n\n"+result.text,mainKeyboard);
+        await sendMoodSticker(result.stickerEmoji);
+      } catch(error) {
+        const quotaRefunded=refundPlanUsage(message.from?.id,"chat");
+        const detail=String(error?.message||"ошибка обработки").slice(0,350);
+        await sendBot("⚠️ Не получилось разобрать фото. "+detail+(quotaRefunded?"\n\n↩️ Попытка возвращена в дневной лимит — списания за неё не осталось.":"\n\nПроверь лимит тарифа и попробуй позже."),mainKeyboard);
+      }
       return res.sendStatus(200);
     }
     if (message?.document) {
@@ -1031,7 +1079,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
       const firstName = String(message.from?.first_name || "игрок").replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
       const welcome = `✦ N E X O R A  /  R I N ✦\n━━━━━━━━━━━━━━━━━━\nПривет, ${firstName}! Я РИН — одна из моделей NEXORA.\n\n◈  ЧЕМ МОГУ ПОМОЧЬ\n• Отвечаю на вопросы и разбираю сложные темы\n• Пишу, объясняю и проверяю код\n• Читаю PDF, DOCX, XLSX, TXT, CSV, JSON и исходники\n• Помогаю с Minecraft-файлами и проектами
 • Режимы общения: TikTok, Друг, Подколы, Эксперт и другие
-\n◈  КАК НАЧАТЬ\nПросто напиши сообщение или прикрепи документ с вопросом.\n\n━━━━━━━━━━━━━━━━━━\n⭐ Тарифы увеличивают дневные лимиты.\n🎁 В каталоге доступны Telegram-подарки.`;
+• Анализирую присланные фотографии\n\n◈  КАК НАЧАТЬ\nПросто напиши сообщение или прикрепи документ с вопросом.\n\n━━━━━━━━━━━━━━━━━━\n⭐ Тарифы увеличивают дневные лимиты.\n🎁 В каталоге доступны Telegram-подарки.`;
       const form = new FormData();
       form.append("chat_id", String(chatId));
       form.append("photo", new Blob([WELCOME_IMAGE], { type: "image/jpeg" }), "nexora-welcome.jpg");
@@ -1048,11 +1096,31 @@ app.post("/api/telegram-webhook", async (req, res) => {
       return res.sendStatus(200);
     }
     if (message && ["/help","/menu"].includes(command)) {
-      await sendBot("✦ N E X O R A  /  М Е Н Ю ✦\n━━━━━━━━━━━━━━━━━━\n💬 ЧАТ С РИН\nЗадавай вопросы, проси объяснить тему, написать код или помочь с проектом.\n\n📂 РАБОТА С ФАЙЛАМИ\nОтправь PDF, DOCX, XLSX, TXT, MD, CSV, JSON, исходник или конфиг — РИН прочитает и разберёт содержимое.\n\n🎭 РЕЖИМЫ ОБЩЕНИЯ\n/mode — TikTok, Друг, Подколы, Эксперт, Ролевая история и обычный режим.\n\n🧩 ДОПОЛНИТЕЛЬНО\nMinecraft: обработка ZIP, MCADDON, MCPACK и Java-текстур.\n\n━━━━━━━━━━━━━━━━━━\n⭐ /premium — тарифы и лимиты\n🎁 /gift — каталог подарков\n🆘 /support — связь с поддержкой\n/start — главное меню", mainKeyboard);
+      await sendBot("✦ N E X O R A  /  М Е Н Ю ✦\n━━━━━━━━━━━━━━━━━━\n💬 ЧАТ С РИН\nЗадавай вопросы, проси объяснить тему, написать код или помочь с проектом.\n\n📂 РАБОТА С ФАЙЛАМИ\nОтправь PDF, DOCX, XLSX, TXT, MD, CSV, JSON, исходник или конфиг — РИН прочитает и разберёт содержимое.\n\n🎭 РЕЖИМЫ ОБЩЕНИЯ\n/mode — TikTok, Друг, Подколы, Эксперт, Ролевая история и обычный режим.\nФото: отправь изображение с подписью или без неё — РИН попробует его разобрать.\n\n🧩 ДОПОЛНИТЕЛЬНО\nMinecraft: обработка ZIP, MCADDON, MCPACK и Java-текстур.\n\n━━━━━━━━━━━━━━━━━━\n⭐ /premium — тарифы и лимиты\n🎁 /gift — каталог подарков\n🆘 /support — связь с поддержкой\n/start — главное меню", mainKeyboard);
       return res.sendStatus(200);
     }
     if (message && ["/image","/img"].includes(command)) {
-      await sendBot("🎨 Генерация изображений временно отключена.", mainKeyboard);
+      const prompt=args.join(" ").trim();
+      if(prompt.length<4) {
+        await sendBot("🎨 Напиши описание изображения после команды.\\nПример: /image маленький лис-фурри в неоновом городе, цифровой арт.");
+        return res.sendStatus(200);
+      }
+      const activePlanRows=await pool.query("SELECT plan_key FROM plan_subscriptions WHERE telegram_user_id=$1 AND expires_at>NOW()",[String(message.from.id)]);
+      const quota=consumePlanUsage(message.from?.id,"chat",activePlanRows.rows[0]?.plan_key||getPlan(message.from?.id));
+      if(!quota.ok){await sendBot(quota.message);return res.sendStatus(200);}
+      try {
+        await sendBot("🎨 Принял. Рисую…");
+        const imageBytes=await generateRinImage(prompt);
+        const form=new FormData();
+        form.append("chat_id",String(chatId));
+        form.append("photo",new Blob([imageBytes],{type:"image/png"}),"rin-image.png");
+        form.append("caption","🎨 Готово. Запрос: "+prompt.slice(0,700));
+        const sent=await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendPhoto",{method:"POST",body:form,signal:AbortSignal.timeout(35000)});
+        const sentData=await sent.json();
+        if(!sent.ok||!sentData.ok) throw new Error(String(sentData.description||"Telegram не смог отправить изображение.").slice(0,300));
+      } catch(error) {
+        await sendBot("⚠️ Не получилось создать изображение: "+String(error?.message||"ошибка").slice(0,450));
+      }
       return res.sendStatus(200);
     }
     if (message && command === "/ai") {
