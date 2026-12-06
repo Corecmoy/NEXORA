@@ -811,25 +811,10 @@ app.post("/api/checkout",requireUser,rateLimit({max:8}),async(req,res)=>{
  finally{client.release();}
 });
 
-async function generateRinImage(prompt) {
-  const localUrl=String(process.env.NEXORA_LOCAL_IMAGE_URL || "").replace(/\/+$/,"");
-  if(localUrl) {
-    const response=await fetch(localUrl+"/sdapi/v1/txt2img",{
-      method:"POST",
-      headers:{"content-type":"application/json"},
-      body:JSON.stringify({
-        prompt:String(prompt||"").slice(0,3500),
-        negative_prompt:"low quality, blurry, distorted anatomy, unreadable text",
-        steps:24, width:768, height:768, cfg_scale:7, batch_size:1
-      }),
-      signal:AbortSignal.timeout(180000)
-    });
-    const data=await response.json().catch(()=>({}));
-    if(!response.ok) throw new Error(String(data.error||"Локальный генератор изображений вернул HTTP "+response.status).slice(0,450));
-    if(!Array.isArray(data.images)||!data.images[0]) throw new Error("Локальный генератор не вернул изображение.");
-    return Buffer.from(String(data.images[0]).replace(/^data:image\/[^;]+;base64,/,""),"base64");
-  }
-  throw new Error("Собственный генератор изображений не подключён. Для генерации нужен локальный NEXORA_LOCAL_IMAGE_URL.");
+async function generateRinImage(_prompt) {
+  // No Stable Diffusion, hosted image APIs, or third-party model weights are used.
+  // This route stays disabled until the first-party NEXORA image generator is trained and deployed.
+  throw new Error("Собственная модель генерации изображений NEXORA ещё обучается. Сторонние генераторы отключены.");
 }
 
 app.post("/api/telegram-webhook", async (req, res) => {
