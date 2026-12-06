@@ -50,7 +50,7 @@ export function buildBedrockTexturePack(input, originalName = "textures.zip") {
     const size = Number(entry.header?.size || 0);
     unpacked += size;
     if (size > MAX_SINGLE_FILE || unpacked > MAX_UNPACKED_BYTES) throw new Error("Архив слишком большой после распаковки. Лимит — 100 МБ.");
-    if (!/\\.(png)$/i.test(name)) continue;
+    if (!/\.(png)$/i.test(name)) continue;
     const dest = textureDestination(name);
     if (!dest) continue;
     const data = entry.getData();
@@ -67,7 +67,7 @@ export function buildBedrockTexturePack(input, originalName = "textures.zip") {
     used.add(item.dest);
     output.addFile(item.dest, item.data);
   }
-  const packName = safeName(originalName.replace(/\\.(zip|jar|mcpack|mcaddon)$/i, ""));
+  const packName = safeName(originalName.replace(/\.(zip|jar|mcpack|mcaddon)$/i, ""));
   const uuid = () => crypto.randomUUID();
   const manifest = {
     format_version: 2,
@@ -90,7 +90,7 @@ export function buildBedrockTexturePack(input, originalName = "textures.zip") {
   ));
   const blocks = {}, items = {};
   for (const path of used) {
-    const file = path.split("/").pop().replace(/\\.png$/i, "");
+    const file = path.split("/").pop().replace(/\.png$/i, "");
     if (path.startsWith("textures/blocks/")) blocks[file] = { textures: "textures/blocks/" + file };
     if (path.startsWith("textures/items/")) items[file] = { textures: "textures/items/" + file };
   }
