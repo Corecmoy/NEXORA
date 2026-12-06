@@ -117,6 +117,11 @@ async function ensureDb() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+    CREATE TABLE IF NOT EXISTS bot_admins (
+      telegram_user_id BIGINT PRIMARY KEY,
+      added_by BIGINT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
     CREATE INDEX IF NOT EXISTS payment_support_open_idx ON payment_support_cases(status,created_at DESC);
     CREATE TABLE IF NOT EXISTS orders (
       id BIGSERIAL PRIMARY KEY, telegram_user_id BIGINT NOT NULL REFERENCES customers(telegram_user_id),
@@ -721,6 +726,17 @@ app.post("/api/telegram-webhook", async (req, res) => {
       [{ text: "🧩 Возможности", callback_data: "mc_features", style: "primary" }, { text: "⭐ Доступ", callback_data: "mc_premium", style: "primary" }],
       [{ text: "🆘 Поддержка", callback_data: "bot_support", style: "danger" }]
     ] };
+    const isBotAdmin = async (userId) => {
+      if (OWNER_ID && String(userId) === OWNER_ID) return true;
+      const result = await pool.query("SELECT 1 FROM bot_admins WHERE telegram_user_id=$1",[String(userId)]);
+      return result.rowCount > 0;
+    };
+    const isOwner = (userId) => Boolean(OWNER_ID && String(userId) === OWNER_ID);
+    const safeSecretMatch = (provided, expected) => {
+      if (!expected || typeof provided !== "string") return false;
+      const a=Buffer.from(provided), b=Buffer.from(expected);
+      return a.length===b.length && a.length>=24 && crypto.timingSafeEqual(a,b);
+    };
     const ensurePlayer = async (u) => {
       await pool.query("INSERT INTO game_players(telegram_user_id,nickname) VALUES($1,$2) ON CONFLICT DO NOTHING", [String(u.id), text(u.first_name,32)||"Игрок"]);
     };
@@ -992,8 +1008,50 @@ app.post("/api/telegram-webhook", async (req, res) => {
       }
       return res.sendStatus(200);
     }
+    if (message && command === "/adminclaim") {
+      const provided=args[0]||"";
+      if (!safeSecretMatch(provided,process.env.ADMIN_SETUP_CODE||"")) {
+        await sendBot("⛔ Код администратора неверный или не настроен.");
+        return res.sendStatus(200);
+      }
+      await pool.query("INSERT INTO bot_admins(telegram_user_id,added_by) VALUES($1,$2) ON CONFLICT(telegram_user_id) DO NOTHING",[String(message.from.id),OWNER_ID||String(message.from.id)]);
+      await pool.query("INSERT INTO admin_audit_log(admin_telegram_id,action,details) VALUES($1,'admin_claimed',$2::jsonb)",[String(message.from.id),JSON.stringify({via:"setup_code"})]);
+      await sendBot("✅ Права администратора выданы. Используй /adminhelp для списка команд.");
+      return res.sendStatus(200);
+    }
+    if (message && command === "/adminadd") {
+      if (!isOwner(message.from.id)) { await sendBot("⛔ Назначать администраторов может только владелец."); return res.sendStatus(200); }
+      const target=validId(args[0]);
+      if (!target) { await sendBot("Формат: /adminadd TELEGRAM_ID"); return res.sendStatus(200); }
+      await pool.query("INSERT INTO bot_admins(telegram_user_id,added_by) VALUES($1,$2) ON CONFLICT(telegram_user_id) DO NOTHING",[String(target),String(message.from.id)]);
+      await pool.query("INSERT INTO admin_audit_log(admin_telegram_id,action,details) VALUES($1,'admin_added',$2::jsonb)",[String(message.from.id),JSON.stringify({telegram_user_id:String(target)})]);
+      await sendBot("✅ Администратор "+target+" добавлен.");
+      return res.sendStatus(200);
+    }
+    if (message && command === "/adminremove") {
+      if (!isOwner(message.from.id)) { await sendBot("⛔ Снимать администраторов может только владелец."); return res.sendStatus(200); }
+      const target=validId(args[0]);
+      if (!target) { await sendBot("Формат: /adminremove TELEGRAM_ID"); return res.sendStatus(200); }
+      if (OWNER_ID && String(target)===OWNER_ID) { await sendBot("Владельца нельзя удалить из списка администраторов."); return res.sendStatus(200); }
+      await pool.query("DELETE FROM bot_admins WHERE telegram_user_id=$1",[String(target)]);
+      await pool.query("INSERT INTO admin_audit_log(admin_telegram_id,action,details) VALUES($1,'admin_removed',$2::jsonb)",[String(message.from.id),JSON.stringify({telegram_user_id:String(target)})]);
+      await sendBot("✅ Права администратора сняты с "+target+".");
+      return res.sendStatus(200);
+    }
+    if (message && command === "/admins") {
+      if (!(await isBotAdmin(message.from.id))) { await sendBot("⛔ Команда доступна только администраторам."); return res.sendStatus(200); }
+      const result=await pool.query("SELECT telegram_user_id,added_by,created_at FROM bot_admins ORDER BY created_at ASC");
+      const lines=result.rows.map(a=>"• "+a.telegram_user_id+" (добавил "+a.added_by+")");
+      await sendBot("🛡 АДМИНИСТРАТОРЫ\\n\\n"+(OWNER_ID?"• Владелец: "+OWNER_ID+"\\n":"")+(lines.join("\\n")||"Дополнительных администраторов пока нет.")+(isOwner(message.from.id)?"\\n\\nДобавить: /adminadd ID\\nСнять: /adminremove ID":""));
+      return res.sendStatus(200);
+    }
+    if (message && command === "/adminhelp") {
+      if (!(await isBotAdmin(message.from.id))) { await sendBot("⛔ Команда доступна только администраторам."); return res.sendStatus(200); }
+      await sendBot("🛡 КОМАНДЫ АДМИНИСТРАТОРА\\n/adminpay — обращения по оплате\\n/payreply ID текст — ответить\\n/payresolve ID — закрыть\\n/admins — список администраторов\\nТолько владелец: /adminadd ID, /adminremove ID");
+      return res.sendStatus(200);
+    }
     if (message && command === "/adminpay") {
-      if (!OWNER_ID || String(message.from.id)!==OWNER_ID) { await sendBot("⛔ Команда доступна только администратору."); return res.sendStatus(200); }
+      if (!(await isBotAdmin(message.from.id))) { await sendBot("⛔ Команда доступна только администратору."); return res.sendStatus(200); }
       const cases = await pool.query("SELECT id,telegram_user_id,username,order_reference,message,status,created_at FROM payment_support_cases WHERE status<>'resolved' ORDER BY created_at ASC LIMIT 20");
       const lines = cases.rows.map(c=>"#"+c.id+" · "+c.status+" · user "+c.telegram_user_id+" · заказ "+(c.order_reference||"не указан")+"\\n"+c.message.slice(0,350)).join("\\n\\n");
       await sendBot("🛠 ОБРАЩЕНИЯ ПО ОПЛАТЕ\\n\\n"+(lines||"Открытых обращений нет.")+"\\n\\nОтвет: /payreply ID текст ответа\\nЗакрыть: /payresolve ID");
@@ -1185,7 +1243,7 @@ ensureDb().then(async () => {
       {command:"plan",description:"Мой уровень и дневные лимиты"},
       {command:"premium",description:"Планы и функции Pack Lab"},
       {command:"help",description:"Помощь"},
-      {command:"support",description:"Поддержка"},{command:"paysupport",description:"Проблема с оплатой"},{command:"paystatus",description:"Статус обращения по оплате"},{command:"terms",description:"Условия и правила"}
+      {command:"support",description:"Поддержка"},{command:"paysupport",description:"Проблема с оплатой"},{command:"paystatus",description:"Статус обращения по оплате"},{command:"terms",description:"Условия и правила"},{command:"adminclaim",description:"Активация прав администратора"},{command:"adminhelp",description:"Команды администратора"}
     ];
     const commandResult = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/setMyCommands`, {
       method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify({commands}),
