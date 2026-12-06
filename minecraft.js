@@ -55,15 +55,15 @@ export function buildBedrockTexturePack(input, originalName="textures.zip") {
   if(!Buffer.isBuffer(input)||input.length<4||input.length>MAX_ARCHIVE_BYTES)throw new Error("Архив должен быть ZIP/JAR размером до 18 МБ.");
   let source;try{source=new AdmZip(input);}catch{throw new Error("Не удалось открыть ZIP/JAR.");}
   const entries=validateEntries(source),textures=[];
-  for(const e of entries){if(e.isDirectory)continue;const name=String(e.entryName||"").replace(/\\/g,"/");if(!/\\.png$/i.test(name))continue;const dest=textureDestination(name);if(!dest)continue;const data=e.getData();if(data?.length&&data.length<=MAX_SINGLE_FILE)textures.push({dest,data});}
+  for(const e of entries){if(e.isDirectory)continue;const name=String(e.entryName||"").replace(/\\/g,"/");if(!/\.png$/i.test(name))continue;const dest=textureDestination(name);if(!dest)continue;const data=e.getData();if(data?.length&&data.length<=MAX_SINGLE_FILE)textures.push({dest,data});}
   if(!textures.length)throw new Error("Не найдены PNG-текстуры в assets/<namespace>/textures/. Java-код Forge/Fabric не конвертируется.");
   const output=new AdmZip(),used=new Set();
   for(const t of textures){if(used.has(t.dest))continue;used.add(t.dest);output.addFile(t.dest,t.data);}
-  const packName=safeName(originalName.replace(/\\.(zip|jar|mcpack|mcaddon)$/i,"")),uuid=()=>crypto.randomUUID();
+  const packName=safeName(originalName.replace(/\.(zip|jar|mcpack|mcaddon)$/i,"")),uuid=()=>crypto.randomUUID();
   output.addFile("manifest.json",Buffer.from(JSON.stringify({format_version:2,header:{name:packName+" — Bedrock Texture Pack",description:"Textures converted by CRAFTORYX. Textures only; Java code and behavior are not converted.",uuid:uuid(),version:[1,0,0],min_engine_version:[1,20,0]},modules:[{type:"resources",uuid:uuid(),version:[1,0,0]}]},null,2)));
   output.addFile("README-CRAFTORYX.txt",Buffer.from("CRAFTORYX — Java textures to Bedrock resource pack\n\nImported PNG textures: "+used.size+"\nJava mod code, Forge/Fabric loaders, recipes, entities and behavior are not converted. Some textures may need manual atlas/material definitions.\n"));
   const blocks={},items={};
-  for(const path of used){const file=path.split("/").pop().replace(/\\.png$/i,"");if(path.startsWith("textures/blocks/"))blocks[file]={textures:"textures/blocks/"+file};if(path.startsWith("textures/items/"))items[file]={textures:"textures/items/"+file};}
+  for(const path of used){const file=path.split("/").pop().replace(/\.png$/i,"");if(path.startsWith("textures/blocks/"))blocks[file]={textures:"textures/blocks/"+file};if(path.startsWith("textures/items/"))items[file]={textures:"textures/items/"+file};}
   if(Object.keys(blocks).length)output.addFile("textures/terrain_texture.json",Buffer.from(JSON.stringify({resource_pack_name:packName,texture_name:"atlas.terrain",padding:8,num_mip_levels:4,texture_data:blocks},null,2)));
   if(Object.keys(items).length)output.addFile("textures/item_texture.json",Buffer.from(JSON.stringify({resource_pack_name:packName,texture_name:"atlas.items",texture_data:items},null,2)));
   return {buffer:zipBuffer(output),fileName:packName+".mcpack",report:"Перенесено PNG-текстур: "+used.size+". Это resource pack; Java-код и поведение не перенесены.",textureCount:used.size};
@@ -92,7 +92,7 @@ export function buildMcAddonFromZip(input, originalName="addon.zip") {
     for(const f of files){if(!f.name.startsWith(pack.root))continue;const rel=f.name.slice(pack.root.length);if(!rel||rel.split("/").includes(".."))continue;const dest=folder+"/"+rel;if(seen.has(dest))continue;seen.add(dest);out.addFile(dest,f.data);}
   }
   if(!seen.size)throw new Error("Манифест найден, но файлы пакета отсутствуют.");
-  const name=safeName(originalName.replace(/\\.(zip|mcaddon|mcpack)$/i,""));
+  const name=safeName(originalName.replace(/\.(zip|mcaddon|mcpack)$/i,""));
   const report="Проверено файлов: "+seen.size+". Найдено пакетов: "+types.size+" ("+[...types].join(", ")+").";
   out.addFile("README-CRAFTORYX.txt",Buffer.from("CRAFTORYX ZIP → MCADDON\n\n"+report+"\nИсходные файлы перенесены без изменения логики. Если в ZIP отсутствует behavior pack или resource pack, CRAFTORYX не создаёт его автоматически.\n"));
   return {buffer:zipBuffer(out),fileName:name+".mcaddon",report};
@@ -101,7 +101,7 @@ export function buildMcAddonFromZip(input, originalName="addon.zip") {
 export function buildPromptAddon(prompt) {
   const description=String(prompt||"").trim().slice(0,700);
   if(description.length<8)throw new Error("Опиши аддон подробнее — минимум 8 символов.");
-  const clean=description.replace(/[<>]/g," ").replace(/\\s+/g," ").trim();
+  const clean=description.replace(/[<>]/g," ").replace(/\s+/g," ").trim();
   const slug=safeName(clean.split(" ").slice(0,5).join("-"));
   const displayName=clean.slice(0,48);
   const bpUuid=crypto.randomUUID(),rpUuid=crypto.randomUUID(),bpModule=crypto.randomUUID(),rpModule=crypto.randomUUID();
