@@ -253,7 +253,7 @@ const voiceRules = "Ты парень. Всегда используй мужс�
         ? error
         : new Error( "Локальная модель: ошибка соединения или ответа — " + errorText.slice(0,180) + causeCode);
       console.error("[NEXORA] Local model failed:", provider.name, error?.cause?.code || error?.name || "unknown", errorText.slice(0,220));
-      if (!isVisionRequest || providerIndex === visionProviders.length - 1) {
+      if (!isVisionRequest || providerIndex === localVisionProvider.length - 1) {
         if (!isVisionRequest && /HTTP 429/.test(errorText)) {
           const isDailyLimit = /tokens per day|TPD|per day/i.test(errorText);
           throw new Error(isDailyLimit
