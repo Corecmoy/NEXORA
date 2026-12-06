@@ -53,16 +53,13 @@ def run_cycle(args, last_digest: str | None) -> str | None:
             return last_digest
 
     current_digest = digest(train_path) + digest(validation_path) + digest(test_path)
-    if current_digest == last_digest:
-        return last_digest
-
     root = Path(__file__).resolve().parent
     trainer = root / "train.py"
     evaluator = root / "evaluate.py"
     candidate = Path(args.candidate)
     candidate.parent.mkdir(parents=True, exist_ok=True)
-    report_path = candidate.with_suffix(".evaluation.json")
-    baseline_report = candidate.with_suffix(".baseline.json")
+    validation_report = candidate.with_suffix(".validation.json")
+    baseline_validation_report = candidate.with_suffix(".baseline-validation.json")
 
     command = [
         sys.executable, str(trainer),
@@ -77,6 +74,7 @@ def run_cycle(args, last_digest: str | None) -> str | None:
         "--heads", str(args.heads),
         "--eval-every", str(max(1, args.steps // 4)),
         "--device", args.device,
+        "--seed", str(int(time.time()) % 2147483647),
     ]
     if Path(args.active).is_file():
         command += ["--resume", args.active]
@@ -89,10 +87,10 @@ def run_cycle(args, last_digest: str | None) -> str | None:
         "TOKENIZERS_PARALLELISM": "false",
     })
 
-    common = [sys.executable, str(evaluator), "--data", str(test_path),
-              "--max-windows", str(args.max_windows), "--device", args.device]
-    subprocess.run(common + ["--checkpoint", str(candidate), "--out", str(report_path)], check=True)
-    candidate_loss = read_metrics(report_path)
+    common = [sys.executable, str(evaluator), "--max-windows", str(args.max_windows), "--device", args.device]
+    validation_command = common + ["--data", str(validation_path)]
+    subprocess.run(validation_command + ["--checkpoint", str(candidate), "--out", str(validation_report)], check=True)
+    candidate_loss = read_metrics(validation_report)
 
     active = Path(args.active)
     if active.is_file():
@@ -115,7 +113,11 @@ def run_cycle(args, last_digest: str | None) -> str | None:
     temporary = active.with_suffix(active.suffix + ".next")
     os.replace(candidate, temporary)
     os.replace(temporary, active)
-    print(f"[trainer] promoted checkpoint atomically; test_loss={candidate_loss:.4f}", flush=True)
+    test_report = active.with_suffix(".test-evaluation.json")
+    test_command = common + ["--data", str(test_path), "--checkpoint", str(active), "--out", str(test_report)]
+    subprocess.run(test_command, check=True)
+    test_loss = read_metrics(test_report)
+    print(f"[trainer] promoted checkpoint atomically; validation_loss={candidate_loss:.4f}; held_out_test_loss={test_loss:.4f}", flush=True)
     return current_digest
 
 
