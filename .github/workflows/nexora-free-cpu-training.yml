@@ -83,16 +83,33 @@ jobs:
           OPENBLAS_NUM_THREADS: "4"
           TOKENIZERS_PARALLELISM: "false"
         run: |
+          python - <<'PY'
+          import os, torch
+          payload = torch.load("checkpoints/nexora-core.pt", map_location="cpu", weights_only=True)
+          config = payload.get("model_config", {})
+          target = (
+              payload.get("tokenizer", {}).get("type") == "nexora-bpe-v1"
+              and int(config.get("vocab_size", -1)) == 2048
+              and int(config.get("context_length", -1)) == 256
+              and int(config.get("width", -1)) == 128
+              and int(config.get("layers", -1)) == 4
+              and int(config.get("heads", -1)) == 4
+              and payload.get("training", {}).get("objective") == "assistant-only-v1"
+          )
+          steps = 5000 if target else 50000
+          print(f"Selected training budget: {steps} steps; assistant-only target ready={target}")
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
+              env.write(f"NEXORA_TRAIN_STEPS={steps}\n")
+          PY
           python NEXORA-AI/own-model/online_train.py \
             --train /tmp/nexora-reviewed-corpus/train.jsonl \
             --validation /tmp/nexora-reviewed-corpus/validation.jsonl \
             --test /tmp/nexora-reviewed-corpus/test.jsonl \
             --active checkpoints/nexora-core.pt \
             --candidate checkpoints/nexora-core-candidate.pt \
-            --steps 50000 --batch-size 4 --context 256 \
+            --steps "$NEXORA_TRAIN_STEPS" --batch-size 4 --context 256 \
             --tokenizer-vocab-size 2048 --width 128 --layers 4 --heads 4 --threads 4 \
             --max-windows 200 --device cpu --once
-
       - name: Run held-out evaluation with real Russian prompts
         env:
           OMP_NUM_THREADS: "4"
@@ -104,10 +121,10 @@ jobs:
             --data /tmp/nexora-reviewed-corpus/test.jsonl \
             --out checkpoints/nexora-core.test-evaluation.json \
             --device cpu --max-windows 200 --max-new-tokens 100 \
-            --prompt "Пользователь: Привет! Как тебя зовут? РИН:" \
-            --prompt "Пользователь: Объясни простыми словами, что такое нейронная сеть. РИН:" \
-            --prompt "Пользователь: Сколько будет 17 умножить на 23? РИН:" \
-            --prompt "Пользователь: Напиши короткое дружелюбное приветствие. РИН:"
+            --prompt "Привет! Как тебя зовут?" \
+            --prompt "Объясни простыми словами, что такое нейронная сеть." \
+            --prompt "Сколько будет 17 умножить на 23?" \
+            --prompt "Напиши короткое дружелюбное приветствие."
 
       - name: Train first-party Vision Lite models from scratch
         env:
