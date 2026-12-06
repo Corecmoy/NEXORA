@@ -1,3 +1,4 @@
+import hashlib
 import json
 import sys
 import tempfile
@@ -70,11 +71,24 @@ class TrainingDataGateTests(unittest.TestCase):
             train_file = root / "train.txt"
             validation_file = root / "validation.txt"
             checkpoint = root / "nexora.pt"
+            manifest_file = root / "manifest.json"
             train_file.write_text("Русский текст для проверки обучения. " * 20, encoding="utf-8")
             validation_file.write_text("Отдельная проверочная выборка. " * 12, encoding="utf-8")
+            manifest_file.write_text(json.dumps({
+                "format": "nexora-corpus-manifest-v1",
+                "rights_reviewed": True,
+                "source_name": "Test corpus",
+                "source_url": "https://example.invalid/test",
+                "license": "CC0-1.0",
+                "split_counts": {
+                    "train": {"sha256": hashlib.sha256(train_file.read_bytes()).hexdigest()},
+                    "validation": {"sha256": hashlib.sha256(validation_file.read_bytes()).hexdigest()},
+                },
+            }), encoding="utf-8")
             common = [
                 "--data", str(train_file),
                 "--validation-data", str(validation_file),
+                "--manifest", str(manifest_file),
                 "--out", str(checkpoint),
                 "--steps", "1",
                 "--batch-size", "1",
@@ -94,6 +108,7 @@ class TrainingDataGateTests(unittest.TestCase):
 
             with patch("sys.argv", ["train.py", "--data", str(train_file),
                                     "--validation-data", str(validation_file),
+                                    "--manifest", str(manifest_file),
                                     "--resume", str(checkpoint), "--out", str(checkpoint),
                                     "--steps", "1", "--batch-size", "1",
                                     "--eval-every", "1", "--device", "cpu"]):
