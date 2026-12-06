@@ -28,7 +28,11 @@ def evaluate_loss(model: NexoraCore, token_ids: torch.Tensor, device: str, max_w
     if loss_mask is None:
         starts = range(0, len(token_ids) - context - 1, context)
     else:
-        starts = valid_starts[::context][:max_windows].tolist()
+        if len(valid_starts) > max_windows:
+            positions = torch.linspace(0, len(valid_starts) - 1, steps=max_windows).round().long()
+            starts = valid_starts[positions].tolist()
+        else:
+            starts = valid_starts.tolist()
     with torch.inference_mode():
         for start in starts:
             x = token_ids[start:start + context].unsqueeze(0).to(device)
@@ -107,7 +111,7 @@ def main():
     metrics = evaluate_loss(model, token_ids, device, args.max_windows, loss_mask, valid_starts)
     samples = []
     for prompt in args.prompt:
-        formatted_prompt = f"Пользователь: {prompt}\\nРИН:"
+        formatted_prompt = f"Пользователь: {prompt}\nРИН:"
         prompt_ids = torch.tensor([tokenizer.encode(formatted_prompt, add_eos=False)], dtype=torch.long, device=device)
         with torch.inference_mode():
             generated = model.generate(prompt_ids, max_new_tokens=args.max_new_tokens, temperature=0.8)
