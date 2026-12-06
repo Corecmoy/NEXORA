@@ -857,6 +857,18 @@ app.post("/api/telegram-webhook", async (req, res) => {
         signal:AbortSignal.timeout(8000)
       }).catch(()=>{});
     };
+    const styleKeyboard = (markup) => {
+      if (!markup || !Array.isArray(markup.inline_keyboard)) return markup;
+      const styled = markup.inline_keyboard.map((row) => row.map((button) => {
+        if (!button || typeof button !== "object" || !button.callback_data) return button;
+        const data = String(button.callback_data);
+        let style = "primary";
+        if (/^(buy_plan_|wallet_topup_|rinmode_(tiktok|friend|roast|expert|story|lyra)|gift_user_)/.test(data)) style = "success";
+        if (/^(cancel|delete|remove|refund)/i.test(data)) style = "danger";
+        return { ...button, style };
+      }));
+      return { ...markup, inline_keyboard: styled };
+    };
     const sendBot = async (textValue, reply_markup, targetChat=chatId) => {
       // Keep every answer visible. Deleting the previous bot message caused race conditions
       // when Telegram delivered several user updates close together.
@@ -866,7 +878,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
       const showMainMenu = Boolean(reply_markup) && message && ["/start","/menu","/help"].includes(command);
       return fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
         method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ chat_id: targetChat, text: textValue, ...(showMainMenu ? { reply_markup } : {}), ...(replyTo ? { reply_parameters: { message_id: replyTo, allow_sending_without_reply: true } } : {}), disable_web_page_preview: true }),
+        body: JSON.stringify({ chat_id: targetChat, text: textValue, ...(showMainMenu ? { reply_markup: styleKeyboard(reply_markup) } : {}), ...(replyTo ? { reply_parameters: { message_id: replyTo, allow_sending_without_reply: true } } : {}), disable_web_page_preview: true }),
         signal: AbortSignal.timeout(10000)
       });
     };
@@ -914,7 +926,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
     };
     const sendDirect = async (targetChat, textValue, reply_markup) => fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
       method:"POST", headers:{"content-type":"application/json"},
-      body:JSON.stringify({chat_id:targetChat,text:textValue,reply_markup,disable_web_page_preview:true}),
+      body:JSON.stringify({chat_id:targetChat,text:textValue,reply_markup:styleKeyboard(reply_markup),disable_web_page_preview:true}),
       signal:AbortSignal.timeout(10000)
     });
 
@@ -1068,7 +1080,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
       form.append("chat_id", String(chatId));
       form.append("photo", new Blob([WELCOME_IMAGE], { type: "image/jpeg" }), "nexora-welcome.jpg");
       form.append("caption", welcome);
-      form.append("reply_markup", JSON.stringify(mainKeyboard));
+      form.append("reply_markup", JSON.stringify(styleKeyboard(mainKeyboard)));
       const sent = await fetch("https://api.telegram.org/bot" + BOT_TOKEN + "/sendPhoto", {
         method: "POST", body: form, signal: AbortSignal.timeout(20000)
       });
