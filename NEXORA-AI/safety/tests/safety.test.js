@@ -20,9 +20,12 @@ test("persona remains RIN while conversation style stays natural", () => {
 
 test("safety and persona policies are wired into the production reply path", async () => {
   const source = await readFile(new URL("../../../craftoryx-nexus.js", import.meta.url), "utf8");
-  assert.match(source, /NEXORA_SAFETY_POLICY, NEXORA_CHAT_STYLE/);
-  assert.match(source, /NEXORA_CHAT_STYLE \+ "\\n" \+ NEXORA_REASONING_PROTOCOL/);
-  assert.match(source, /NEXORA_REASONING_PROTOCOL \+ "\\n" \+ NEXORA_SAFETY_POLICY/);
+  assert.match(source, /const localSystemPrompt = isVisionRequest/);
+  assert.match(source, /personaInstruction/);
+  assert.match(source, /selectedWorkMode/);
+  assert.match(source, /selectedSocialMode/);
+  assert.match(source, /не помогай с насилием/);
+  assert.match(source, /не раскрывай секреты и личные данные/);
   assert.match(source, /NEXORA_EMERGENCY_STOP === "true"/);
   assert.match(source, /NEXORA_SAFETY_POLICY/);
 });
