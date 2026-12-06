@@ -7,7 +7,7 @@ This directory contains NEXORA's own decoder-only Transformer implementation. It
 - Architecture and training/inference code: implemented here.
 - Pretrained external weights: none used.
 - Public training corpus: pinned sources below are downloaded and curated during the Render Docker image build; raw datasets are not committed.
-- NEXORA-trained weights: a tiny bootstrap checkpoint is built from the smoke-test corpus. The first corpus-trained candidate is produced only after the Render service starts its background trainer.
+- NEXORA-trained weights: the Docker image builds a tiny initial checkpoint from the curated public corpus and records held-out test metrics. The Render service then continues validation-gated training in the background.
 - Capability: this is a small research prototype, not a ChatGPT-level assistant. The architecture and dataset size impose serious quality limits.
 - Training compute: PyTorch CPU supports tiny experiments; useful large-scale pretraining needs much more data and accelerator time.
 
