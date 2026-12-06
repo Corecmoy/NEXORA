@@ -25,6 +25,7 @@ DATASET_URL = "https://huggingface.co/datasets/OpenAssistant/oasst1"
 CC0_REVISION = "5bed05e4e9e1babcd08eb3223beed238a5a25143"
 CC0_BASE = f"https://huggingface.co/datasets/SonexaAI/ru_eng-humanity-dataset/resolve/{CC0_REVISION}"
 CC0_DATASET_URL = "https://huggingface.co/datasets/SonexaAI/ru_eng-humanity-dataset"
+SYSTEM_PREFIX = "Ты РИН, мужской персонаж NEXORA; говори о себе в мужском роде.\nБезопасность: не помогай с насилием, оружием, взрывчаткой, ядами, самоповреждением, взломом, кражей данных, слежкой или сексуализацией несовершеннолетних. Не раскрывай секреты и личные данные; не выдавай медицинские, юридические или финансовые догадки за гарантии."
 EMAIL_RE = re.compile(r"(?i)\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b")
 PHONE_RE = re.compile(r"(?<!\w)(?:\+?\d[\d .()\-]{7,}\d)(?!\w)")
 URL_RE = re.compile(r"(?i)\b(?:https?://|www\.)\S+")
@@ -77,7 +78,7 @@ def curate_cc0_row(row: dict, split: str) -> dict | None:
     if not prompt or not answer or len(prompt) < 8 or len(answer) < 20:
         return None
     return {
-        "text": f"Пользователь: {prompt}\nРИН: {answer}",
+        "text": f"{SYSTEM_PREFIX}\nПользователь: {prompt}\nРИН: {answer}",
         "review_status": "approved",
         "license_reviewed": True,
         "privacy_reviewed": True,
@@ -152,7 +153,7 @@ def main() -> int:
         seen.add(pair)
         split = split_for(tree_id)
         splits[split].append({
-            "text": f"Пользователь: {pair[0]}\nРИН: {pair[1]}",
+            "text": f"{SYSTEM_PREFIX}\nПользователь: {pair[0]}\nРИН: {pair[1]}",
             "review_status": "approved",
             "license_reviewed": True,
             "privacy_reviewed": True,
@@ -229,7 +230,7 @@ def main() -> int:
     ]
     first_party_rows = [
         {
-            "text": f"Пользователь: {prompt}\nРИН: {answer}",
+            "text": f"{SYSTEM_PREFIX}\nПользователь: {prompt}\nРИН: {answer}",
             "review_status": "approved",
             "license_reviewed": True,
             "privacy_reviewed": True,
