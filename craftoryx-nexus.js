@@ -127,9 +127,9 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
   // Use the provider credentials already configured on the existing Render bot.
   // Values are read at runtime and are never written to logs or source control.
   const configuredKey = String(process.env.AI_API_KEY || "").trim();
-  const configuredBase = String(process.env.AI_BASE_URL || "").trim().replace(/\\/+$/, "");
+  const configuredBase = String(process.env.AI_BASE_URL || "").trim().replace(/\/+$/, "");
   const configuredModel = String(process.env.AI_MODEL || "").trim();
-  const configuredProvider = configuredKey && configuredBase && configuredModel && !isVisionRequest ? [{
+  const configuredProvider = configuredKey && configuredBase && configuredModel ? [{
     name: "NEXORA configured inference", apiKey: configuredKey, local: false,
     model: configuredModel, base: configuredBase
   }] : [];
