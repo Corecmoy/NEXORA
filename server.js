@@ -881,7 +881,8 @@ app.post("/api/telegram-webhook", async (req, res) => {
       await pool.query("UPDATE customers SET rin_mode='normal' WHERE telegram_user_id=$1",[String(userId)]);
       return "normal";
     };
-    const loadRinMemoryContext = async (userId) => {
+    const loadRinMemoryContext = async (userId, chatType) => {
+      if(chatType!=="private") return "";
       const setting=await pool.query("SELECT enabled FROM rin_memory_settings WHERE telegram_user_id=$1",[String(userId)]);
       if(!setting.rows[0]?.enabled) return "";
       const rows=await pool.query("SELECT id,memory_text FROM rin_long_term_memories WHERE telegram_user_id=$1 ORDER BY updated_at DESC,id DESC LIMIT 12",[String(userId)]);
@@ -1039,7 +1040,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
         const imageDataUrl="data:"+mime+";base64,"+bytes.toString("base64");
         const caption=String(message.caption||"").trim();
         const prompt=caption || "Посмотри на это фото и естественно отреагируй: опиши, что видишь, отметь интересные детали и поделись впечатлением. Не выдумывай детали, которых не видно.";
-        const result=await generateNexusReply(String(chatId)+":"+String(message.from?.id),prompt,"chat",{social_mode:await resolveRinMode(message.from.id),...rinPlayerContext(message.from),long_term_memory:await loadRinMemoryContext(message.from.id)},imageDataUrl);
+        const result=await generateNexusReply(String(chatId)+":"+String(message.from?.id),prompt,"chat",{social_mode:await resolveRinMode(message.from.id),...rinPlayerContext(message.from),long_term_memory:await loadRinMemoryContext(message.from.id,message.chat.type)},imageDataUrl);
         await sendBot("🤖 РИН\n\n"+result.text,mainKeyboard);
         await sendMoodSticker(result.stickerEmoji);
       } catch(error) {
@@ -1145,6 +1146,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
       return res.sendStatus(200);
     }
     if (message && command === "/memory") {
+      if(message.chat?.type!=="private"){await sendBot("🔒 Управление личной памятью доступно только в личном чате с ботом.");return res.sendStatus(200);}
       const userId=String(message.from.id);
       const setting=await pool.query("SELECT enabled FROM rin_memory_settings WHERE telegram_user_id=$1",[userId]);
       const count=await pool.query("SELECT COUNT(*)::int AS count FROM rin_long_term_memories WHERE telegram_user_id=$1",[userId]);
@@ -1160,6 +1162,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
       return res.sendStatus(200);
     }
     if (message && command === "/remember") {
+      if(message.chat?.type!=="private"){await sendBot("🔒 Управление личной памятью доступно только в личном чате с ботом.");return res.sendStatus(200);}
       const userId=String(message.from.id);
       const setting=await pool.query("SELECT enabled FROM rin_memory_settings WHERE telegram_user_id=$1",[userId]);
       if(!setting.rows[0]?.enabled) {
@@ -1182,6 +1185,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
       return res.sendStatus(200);
     }
     if (message && command === "/forget") {
+      if(message.chat?.type!=="private"){await sendBot("🔒 Управление личной памятью доступно только в личном чате с ботом.");return res.sendStatus(200);}
       const userId=String(message.from.id);
       const id=validId(args[0]);
       if(!id) { await sendBot("Укажи номер записи: /forget 12. Все записи можно удалить через /memory."); return res.sendStatus(200); }
@@ -1588,6 +1592,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
       await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/answerCallbackQuery",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({callback_query_id:q.id}),signal:AbortSignal.timeout(8000)}).catch(()=>{});
       if (q.data.startsWith("rinmem_")) {
         const userId=String(q.from.id), target=q.message.chat.id;
+        if(q.message.chat.type!=="private"){await sendDirect(target,"🔒 Управление личной памятью доступно только в личном чате с ботом.");return res.sendStatus(200);}
         if(q.data==="rinmem_enable") {
           await pool.query("INSERT INTO rin_memory_settings(telegram_user_id,enabled,consented_at) VALUES($1,TRUE,NOW()) ON CONFLICT(telegram_user_id) DO UPDATE SET enabled=TRUE,consented_at=NOW(),updated_at=NOW()",[userId]);
           await sendDirect(target,"✅ Долговременная память включена. Я буду использовать только записи, которые ты сам попросишь сохранить через /remember. История переписки целиком не записывается.");
