@@ -1807,6 +1807,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
 });
 
 ensureDb().then(async () => {
+  try {
   if (BOT_TOKEN && WEBHOOK_SECRET) {
     // Cancel legacy Telegram auto-renewals during migration to wallet-only plans.
     const legacyPlans=await pool.query("SELECT telegram_user_id,telegram_payment_charge_id FROM plan_subscriptions WHERE telegram_payment_charge_id IS NOT NULL AND is_cancelled=FALSE");
@@ -1874,6 +1875,9 @@ ensureDb().then(async () => {
     else console.log("Telegram menu button configured");
   } else {
     console.error("Telegram webhook not configured: BOT_TOKEN or TELEGRAM_WEBHOOK_SECRET is missing");
+  }
+  } catch (error) {
+    console.error("[NEXORA] Telegram startup configuration failed; keeping web service online:", String(error?.message || error).slice(0,240));
   }
   app.listen(PORT, () => console.log(`CRAFTORYX listening on ${PORT}`));
 }).catch(err => { console.error("Startup failed:", err.message); process.exit(1); });
