@@ -284,6 +284,7 @@ def make_handler(checkpoint_path, device, api_key, vision_checkpoint_path=None, 
                 with torch.inference_mode():
                     generated = model.generate(input_ids, max_new_tokens=max_tokens, temperature=temperature)
                 answer = tokenizer.decode(generated[0, input_ids.shape[1]:].tolist())
+                answer = format_structured_output(answer, str(request.get("mode", "chat")).lower())
                 return self._send(200, {
                     "id": "nexora-core-local", "object": "chat.completion",
                     "choices": [{"index": 0, "message": {"role": "assistant", "content": answer},
