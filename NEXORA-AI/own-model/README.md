@@ -107,7 +107,7 @@ POST /v1/chat/completions accepts a small OpenAI-compatible subset:
 {"model":"nexora-core","messages":[{"role":"user","content":"Привет"}],"max_tokens":80,"temperature":0.8}
 ~~~
 
-Response contains choices[0].message.content. Set NEXORA_MODEL_API_KEY to require a bearer token. Bind to localhost during development; use a private network/reverse proxy before exposing it publicly.
+An optional `mode` (`chat`, `code`, or `file`) selects the structured response contract used by the Telegram bot; generated source is explicitly marked as untested. Response contains choices[0].message.content. Set NEXORA_MODEL_API_KEY to require a bearer token. Bind to localhost during development; use a private network/reverse proxy before exposing it publicly.
 
 ## Limitations and next milestones
 
