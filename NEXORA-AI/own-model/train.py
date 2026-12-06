@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 from pathlib import Path
@@ -50,6 +51,7 @@ def main():
     parser.add_argument("--data", required=True, help="UTF-8 .txt or reviewed .jsonl training corpus")
     parser.add_argument("--validation-data", help="Optional separate reviewed validation corpus; prevents train/validation source leakage")
     parser.add_argument("--out", default="nexora-core.pt")
+    parser.add_argument("--resume", help="Resume from a NEXORA Core checkpoint, including optimizer state when available")
     parser.add_argument("--steps", type=int, default=1000)
     parser.add_argument("--batch-size", type=int, default=16)
     parser.add_argument("--context", type=int, default=256)
@@ -75,46 +77,66 @@ def main():
         parser.error("MPS requested but unavailable")
 
     tokenizer = ByteTokenizer()
+    checkpoint = None
+    if args.resume:
+        checkpoint = torch.load(args.resume, map_location=device, weights_only=True)
+        if checkpoint.get("format") != "nexora-core-v1":
+            parser.error("Resume file is not a supported NEXORA Core checkpoint")
+        if checkpoint.get("tokenizer", {}).get("type") != tokenizer.metadata()["type"]:
+            parser.error("Checkpoint tokenizer does not match the current trainer")
+        config = ModelConfig(**checkpoint["model_config"])
+    else:
+        config = ModelConfig(context_length=args.context, width=args.width, layers=args.layers, heads=args.heads)
+    config.validate()
+
     text = load_text(Path(args.data))
     encoded = torch.tensor(tokenizer.encode(text), dtype=torch.long)
-    if len(encoded) < args.context + 4:
+    if len(encoded) < config.context_length + 4:
         parser.error("Training corpus is too short for the selected context; add reviewed text or reduce --context")
     if args.validation_data:
         validation_text = load_text(Path(args.validation_data))
         validation_encoded = torch.tensor(tokenizer.encode(validation_text), dtype=torch.long)
-        if len(validation_encoded) < args.context + 4:
+        if len(validation_encoded) < config.context_length + 4:
             parser.error("Validation corpus is too short for the selected context; add reviewed validation text or reduce --context")
         train_tokens, val_tokens = encoded, validation_encoded
         print("Using a separately reviewed validation file; no random split is performed.")
     else:
         split = int(len(encoded) * 0.9)
-        if split >= args.context + 2 and len(encoded) - split >= args.context + 2:
+        if split >= config.context_length + 2 and len(encoded) - split >= config.context_length + 2:
             train_tokens, val_tokens = encoded[:split], encoded[split:]
         else:
             # Tiny smoke-test corpora cannot provide a meaningful held-out window.
             train_tokens = val_tokens = encoded
             print("WARNING: corpus too small for a held-out validation split; reporting training loss only.")
-    config = ModelConfig(context_length=args.context, width=args.width, layers=args.layers, heads=args.heads)
+
     model = NexoraCore(config).to(device)
+    start_step = 0
+    if checkpoint:
+        model.load_state_dict(checkpoint["model_state_dict"])
+        start_step = int(checkpoint.get("training", {}).get("completed_steps", checkpoint.get("training", {}).get("steps", 0)))
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.1)
-    print(f"Training NEXORA Core from random initialization: {sum(p.numel() for p in model.parameters()):,} parameters on {device}")
-    print(f"Corpus: {len(encoded):,} tokens; train={len(train_tokens):,}; validation={len(val_tokens):,}")
+    if checkpoint and checkpoint.get("optimizer_state_dict"):
+        optimizer.load_state_dict(checkpoint["optimizer_state_dict"])
+    initialization = "resumed" if checkpoint else "random"
+    print(f"Training NEXORA Core ({initialization} initialization): {sum(p.numel() for p in model.parameters()):,} parameters on {device}")
+    print(f"Corpus: {len(encoded):,} tokens; train={len(train_tokens):,}; validation={len(val_tokens):,}; prior_steps={start_step}")
 
     for step in range(1, args.steps + 1):
+        global_step = start_step + step
         model.train()
-        xb, yb = make_batches(train_tokens, args.batch_size, args.context, device)
+        xb, yb = make_batches(train_tokens, args.batch_size, config.context_length, device)
         _, loss = model(xb, yb)
         optimizer.zero_grad(set_to_none=True)
         loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
         optimizer.step()
-        if step == 1 or step % args.eval_every == 0 or step == args.steps:
+        if step == 1 or global_step % args.eval_every == 0 or step == args.steps:
             model.eval()
             with torch.no_grad():
-                vx, vy = make_batches(val_tokens, min(args.batch_size, 4), args.context, device)
+                vx, vy = make_batches(val_tokens, min(args.batch_size, 4), config.context_length, device)
                 _, val_loss = model(vx, vy)
             metric = "train-only" if val_tokens.data_ptr() == train_tokens.data_ptr() else f"val_loss={val_loss.item():.4f} val_ppl={math.exp(min(val_loss.item(), 20)):.2f}"
-            print(f"step {step:>6}/{args.steps} train_loss={loss.item():.4f} {metric}")
+            print(f"step {global_step:>6} (+{step}/{args.steps}) train_loss={loss.item():.4f} {metric}")
 
     output = Path(args.out)
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -123,8 +145,18 @@ def main():
         "model_config": model.config_dict(),
         "tokenizer": tokenizer.metadata(),
         "model_state_dict": model.cpu().state_dict(),
-        "training": {"steps": args.steps, "seed": args.seed, "corpus_bytes": len(encoded),
-                     "initialization": "random", "base_model": None},
+        "optimizer_state_dict": optimizer.state_dict(),
+        "training": {
+            "steps_this_run": args.steps,
+            "completed_steps": start_step + args.steps,
+            "seed": args.seed,
+            "corpus_bytes": len(text.encode("utf-8")),
+            "corpus_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
+            "validation_corpus_sha256": hashlib.sha256(validation_text.encode("utf-8")).hexdigest() if args.validation_data else None,
+            "initialization": initialization,
+            "resumed_from": str(args.resume) if args.resume else None,
+            "base_model": None,
+        },
     }, output)
     print(f"Saved first-party checkpoint: {output.resolve()}")
 
