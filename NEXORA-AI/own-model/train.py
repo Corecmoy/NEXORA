@@ -37,14 +37,14 @@ def load_examples(path: Path) -> list[tuple[str, str]]:
             continue
         text = row.get("text")
         if not text and row.get("instruction") and row.get("ideal_output"):
-            prompt = f"Пользователь: {str(row['instruction']).strip()}\nРИН:"
+            prompt = f"Пользователь: {str(row['instruction']).strip()}\nРИН: "
             answer = str(row["ideal_output"]).strip()
         elif isinstance(text, str) and text.strip():
             text = text.strip()
             marker = "\nРИН:"
             if marker in text:
                 prompt, answer = text.split(marker, 1)
-                prompt = prompt + marker
+                prompt = prompt + marker + " "
             else:
                 prompt, answer = "", text
             answer = answer.strip()
