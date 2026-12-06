@@ -697,26 +697,19 @@ app.post("/api/telegram-webhook", async (req, res) => {
       }).catch(()=>{});
     };
     const sendBot = async (textValue, reply_markup, targetChat=chatId) => {
-      const previous = botLastMessages.get(String(targetChat));
-      if (previous) { await deleteBotMessage(targetChat, previous); botLastMessages.delete(String(targetChat)); }
-      const response = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+      // Keep every answer visible. Deleting the previous bot message caused race conditions
+      // when Telegram delivered several user updates close together.
+      const replyTo = message?.chat?.id === targetChat ? message.message_id : undefined;
+      return fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
         method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ chat_id: targetChat, text: textValue, ...(reply_markup ? { reply_markup } : {}), disable_web_page_preview: true }),
+        body: JSON.stringify({ chat_id: targetChat, text: textValue, ...(reply_markup ? { reply_markup } : {}), ...(replyTo ? { reply_parameters: { message_id: replyTo, allow_sending_without_reply: true } } : {}), disable_web_page_preview: true }),
         signal: AbortSignal.timeout(10000)
       });
-      const data = await response.json().catch(()=>null);
-      if (response.ok && data?.ok && data.result?.message_id) botLastMessages.set(String(targetChat), data.result.message_id);
-      return response;
     };
     const clearLastBotMessage = async (targetChat=chatId) => {
       const previous = botLastMessages.get(String(targetChat));
       if (previous) { await deleteBotMessage(targetChat, previous); botLastMessages.delete(String(targetChat)); }
     };
-    // Remove the previous bot prompt/notice when the user continues the conversation.
-    if (message && chatId) {
-      const previous = botLastMessages.get(String(chatId));
-      if (previous) { await deleteBotMessage(chatId, previous); botLastMessages.delete(String(chatId)); }
-    }
     const modeKey = String(chatId || "");
     const currentMode = () => botModes.get(modeKey) || "home";
     const mainKeyboard = { inline_keyboard: [
@@ -797,7 +790,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
     if (message && command === "/start") {
       botModes.set(modeKey, "home");
       const firstName = String(message.from?.first_name || "игрок").replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
-      const welcome = `🧱 CRAFTORYX PACK LAB\nZIP → MCADDON • AI Code Lab • Java textures → MCPACK\n\nПривет, ${firstName}! Я NEXUS — цифровой инженер мастерской CRAFTORYX. Помогаю писать код, разбирать ошибки и создавать Minecraft Bedrock Add-On.\n\n💬 /ask вопрос — поговорить с NEXUS.\n💻 /code задача — создать файл с кодом.\n🧠 /generate описание — собрать .mcaddon.\n📦 Отправь ZIP/JAR для конвертации текстур и аддонов.`;
+      const welcome = `🧱 CRAFTORYX PACK LAB\nZIP → MCADDON • AI Code Lab • Java textures → MCPACK\n\nПривет, ${firstName}! Я NEXUS — цифровой инженер мастерской CRAFTORYX. Помогаю писать код, разбирать ошибки и создавать Minecraft Bedrock Add-On.\n\n💬 /ask вопрос — поговорить с NEXUS.\n💻 /code задача — создать файл с кодом.\n/file описание — создать файл любого поддерживаемого текстового формата.\n🧠 /generate описание — собрать .mcaddon.\n📦 Отправь ZIP/JAR для конвертации текстур и аддонов.`;
       await sendBot(welcome, mainKeyboard);
       return res.sendStatus(200);
     }
@@ -824,17 +817,17 @@ app.post("/api/telegram-webhook", async (req, res) => {
     }
     if (message && command === "/resetai") {
       botModes.set(modeKey, "nexus");
-      resetNexusSession(chatId);
+      resetNexusSession(String(chatId)+":"+String(message.from?.id));
       await sendBot("🧹 Контекст диалога NEXUS очищен.");
       return res.sendStatus(200);
     }
-    if (message && ["/ask","/code"].includes(command)) {
+    if (message && ["/ask","/code","/file"].includes(command)) {
       botModes.set(modeKey, "nexus");
-      const quota = consumePlanUsage(message.from?.id, command === "/code" ? "code" : "chat");
+      const quota = consumePlanUsage(message.from?.id, ["/code","/file"].includes(command) ? "code" : "chat");
       if (!quota.ok) { await sendBot(quota.message, mainKeyboard); return res.sendStatus(200); }
       const task = args.join(" ").trim();
       try {
-        const result = await generateNexusReply(chatId, task, command === "/code" ? "code" : "chat");
+        const result = await generateNexusReply(String(chatId)+":"+String(message.from?.id), task, ["/code","/file"].includes(command) ? "code" : "chat");
         if (result.mode === "code") {
           await sendBot("🤖 NEXUS\n" + result.text + "\n\nФайл: " + result.filename + "\nЯзык: " + result.language + "\nПроверь код перед запуском.");
           const form = new FormData();
@@ -890,7 +883,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
         const quota = consumePlanUsage(message.from?.id, "chat");
         if (!quota.ok) { await sendBot(quota.message, mainKeyboard); return res.sendStatus(200); }
         try {
-          const result = await generateNexusReply(chatId, rawText, "chat");
+          const result = await generateNexusReply(String(chatId)+":"+String(message.from?.id), rawText, "chat");
           if (result.mode === "code") {
             await sendBot("🤖 NEXUS\n" + result.text + "\n\nФайл: " + result.filename + "\nПроверь код перед запуском.");
             const form = new FormData();
@@ -1236,7 +1229,7 @@ ensureDb().then(async () => {
       {command:"convert",description:"ZIP → MCADDON или текстуры → MCPACK"},
       {command:"generate",description:"Создать Add-On по описанию"},
       {command:"ask",description:"Поговорить с NEXUS"},
-      {command:"code",description:"Сгенерировать код в файл"},
+      {command:"code",description:"Сгенерировать код в файл"},{command:"file",description:"Создать файл по описанию"},
       {command:"aboutai",description:"История и характер NEXUS"},
       {command:"resetai",description:"Очистить контекст NEXUS"},
       {command:"formats",description:"Поддерживаемые форматы"},
