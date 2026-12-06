@@ -114,6 +114,14 @@ def run_cycle(args, last_digest: str | None) -> str | None:
             candidate.unlink(missing_ok=True)
             return current_digest
     elif active.is_file():
+        if not args.allow_initial and candidate_loss > args.max_initial_test_loss:
+            print(
+                f"[trainer] rejected tokenizer migration: validation loss {candidate_loss:.4f} "
+                f"exceeds migration ceiling {args.max_initial_test_loss:.4f}; active model unchanged",
+                flush=True,
+            )
+            candidate.unlink(missing_ok=True)
+            return current_digest
         print(f"[trainer] tokenizer migration {active_tokenizer_type} -> {candidate_tokenizer_type}; token losses are not comparable", flush=True)
     elif not args.allow_initial and candidate_loss > args.max_initial_test_loss:
         print(
