@@ -22,6 +22,9 @@ BASE = f"https://huggingface.co/datasets/OpenAssistant/oasst1/resolve/{REVISION}
 DATA_URL = f"{BASE}/2023-04-12_oasst_ready.messages.jsonl.gz"
 LICENSE_URL = f"{BASE}/LICENSE"
 DATASET_URL = "https://huggingface.co/datasets/OpenAssistant/oasst1"
+CC0_REVISION = "5bed05e4e9e1babcd08eb3223beed238a5a25143"
+CC0_BASE = f"https://huggingface.co/datasets/SonexaAI/ru_eng-humanity-dataset/resolve/{CC0_REVISION}"
+CC0_DATASET_URL = "https://huggingface.co/datasets/SonexaAI/ru_eng-humanity-dataset"
 EMAIL_RE = re.compile(r"(?i)\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b")
 PHONE_RE = re.compile(r"(?<!\w)(?:\+?\d[\d .()\-]{7,}\d)(?!\w)")
 URL_RE = re.compile(r"(?i)\b(?:https?://|www\.)\S+")
@@ -59,6 +62,33 @@ def positive(row: dict) -> bool:
         if float(detox.get("toxicity") or 0) > 0.7:
             return False
     return True
+
+
+def curate_cc0_row(row: dict, split: str) -> dict | None:
+    if row.get("lang") != "ru" or row.get("license") != "CC0-1.0":
+        return None
+    messages = row.get("messages")
+    if not isinstance(messages, list) or len(messages) != 2:
+        return None
+    if messages[0].get("role") != "user" or messages[1].get("role") != "assistant":
+        return None
+    prompt = clean(str(messages[0].get("content") or ""))
+    answer = clean(str(messages[1].get("content") or ""))
+    if not prompt or not answer or len(prompt) < 8 or len(answer) < 20:
+        return None
+    return {
+        "text": f"Пользователь: {prompt}\\nРИН: {answer}",
+        "review_status": "approved",
+        "license_reviewed": True,
+        "privacy_reviewed": True,
+        "consent_status": "not_required",
+        "source": "SonexaAI/ru_eng-humanity-dataset",
+        "source_revision": CC0_REVISION,
+        "source_license": "CC0-1.0",
+        "source_url": CC0_DATASET_URL,
+        "quality_note": str(row.get("quality_note") or "Template-generated; use as supplemental data."),
+        "split": split,
+    }
 
 
 def split_for(tree_id: str) -> str:
@@ -139,6 +169,31 @@ def main() -> int:
     for split, rows in splits.items():
         atomic_jsonl(output / f"{split}.jsonl", rows)
     fetch(LICENSE_URL, output / "OASST1-LICENSE")
+
+    # Supplemental, explicitly synthetic CC0 instruction pairs. Cap the train
+    # subset so templated examples do not dominate the human dialogue corpus.
+    cc0_rows = {}
+    for split in ("train", "validation", "test"):
+        source_file = Path(temp_dir) / f"cc0-{split}.jsonl"
+        fetch(f"{CC0_BASE}/{split}.jsonl", source_file)
+        curated = []
+        with source_file.open("r", encoding="utf-8") as stream:
+            for line in stream:
+                if not line.strip():
+                    continue
+                item = curate_cc0_row(json.loads(line), split)
+                if item:
+                    curated.append(item)
+        if split == "train":
+            curated.sort(key=lambda item: hashlib.sha256(item["text"].encode("utf-8")).hexdigest())
+            curated = curated[:5000]
+        cc0_rows[split] = curated
+        splits[split].extend(curated)
+
+    fetch(f"{CC0_BASE}/README.md", output / "CC0-DATASET-CARD.md")
+    for split, rows in splits.items():
+        atomic_jsonl(output / f"{split}.jsonl", rows)
+
     attribution = (
         "Dataset: OpenAssistant/oasst1\n"
         "Revision: " + REVISION + "\n"
@@ -148,7 +203,7 @@ def main() -> int:
         "user-to-assistant direct reply pairs; contact data redacted; conversation-tree split.\n"
     )
     (output / "ATTRIBUTION.txt").write_text(attribution, encoding="utf-8")
-    print(json.dumps({k: len(v) for k, v in splits.items()}, ensure_ascii=False))
+    print(json.dumps({"total": {k: len(v) for k, v in splits.items()}, "cc0_supplement": {k: len(v) for k, v in cc0_rows.items()}}, ensure_ascii=False))
     return 0
 
 
