@@ -829,27 +829,7 @@ async function generateRinImage(prompt) {
     if(!Array.isArray(data.images)||!data.images[0]) throw new Error("Локальный генератор не вернул изображение.");
     return Buffer.from(String(data.images[0]).replace(/^data:image\/[^;]+;base64,/,""),"base64");
   }
-  const apiKey=process.env.NEXORA_ENABLE_EXTERNAL_IMAGE === "true" ? (process.env.IMAGE_API_KEY || "") : "";
-  let base=process.env.IMAGE_BASE_URL || "https://api.openai.com/v1";
-  while(base.endsWith("/")) base=base.slice(0,-1);
-  const model=process.env.IMAGE_MODEL || "gpt-image-1";
-  if(!apiKey) throw new Error("Локальный генератор изображений не подключён. Настрой NEXORA_LOCAL_IMAGE_URL с API-совместимым Stable Diffusion WebUI. Внешняя генерация выключена по умолчанию.");
-  const response=await fetch(base+"/images/generations",{
-    method:"POST",
-    headers:{"content-type":"application/json","authorization":"Bearer "+apiKey},
-    body:JSON.stringify({model,prompt:String(prompt||"").slice(0,3500),size:"1024x1024",n:1}),
-    signal:AbortSignal.timeout(120000)
-  });
-  const data=await response.json().catch(()=>({}));
-  if(!response.ok) throw new Error(String(data.error?.message||"Сервис генерации изображений вернул ошибку HTTP "+response.status).slice(0,450));
-  const item=data.data?.[0];
-  if(item?.b64_json) return Buffer.from(item.b64_json,"base64");
-  if(item?.url) {
-    const imageResponse=await fetch(item.url,{signal:AbortSignal.timeout(30000)});
-    if(!imageResponse.ok) throw new Error("Не удалось скачать готовое изображение.");
-    return Buffer.from(await imageResponse.arrayBuffer());
-  }
-  throw new Error("Сервис не вернул изображение. Проверь локальный генератор или параметры провайдера.");
+  throw new Error("Собственный генератор изображений не подключён. Для генерации нужен локальный NEXORA_LOCAL_IMAGE_URL.");
 }
 
 app.post("/api/telegram-webhook", async (req, res) => {
