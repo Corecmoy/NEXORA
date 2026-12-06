@@ -76,9 +76,13 @@ def main():
     encoded = torch.tensor(tokenizer.encode(text), dtype=torch.long)
     if len(encoded) < args.context + 4:
         parser.error("Corpus is too short for the selected context; add reviewed text or reduce --context")
-    split = max(args.context + 2, int(len(encoded) * 0.9))
-    split = min(split, len(encoded) - 2)
-    train_tokens, val_tokens = encoded[:split], encoded[split:]
+    split = int(len(encoded) * 0.9)
+    if split >= args.context + 2 and len(encoded) - split >= args.context + 2:
+        train_tokens, val_tokens = encoded[:split], encoded[split:]
+    else:
+        # Tiny smoke-test corpora cannot provide a meaningful held-out window.
+        train_tokens = val_tokens = encoded
+        print("WARNING: corpus too small for a held-out validation split; reporting training loss only.")
     config = ModelConfig(context_length=args.context, width=args.width, layers=args.layers, heads=args.heads)
     model = NexoraCore(config).to(device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.1)
@@ -98,7 +102,8 @@ def main():
             with torch.no_grad():
                 vx, vy = make_batches(val_tokens, min(args.batch_size, 4), args.context, device)
                 _, val_loss = model(vx, vy)
-            print(f"step {step:>6}/{args.steps} train_loss={loss.item():.4f} val_loss={val_loss.item():.4f} val_ppl={math.exp(min(val_loss.item(), 20)):.2f}")
+            metric = "train-only" if val_tokens.data_ptr() == train_tokens.data_ptr() else f"val_loss={val_loss.item():.4f} val_ppl={math.exp(min(val_loss.item(), 20)):.2f}"
+            print(f"step {step:>6}/{args.steps} train_loss={loss.item():.4f} {metric}")
 
     output = Path(args.out)
     output.parent.mkdir(parents=True, exist_ok=True)
