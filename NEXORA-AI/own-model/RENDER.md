@@ -24,11 +24,11 @@ Render private services and persistent disks are paid resources. The blueprint u
 
 In the existing Node service's Render environment, set:
 
-- `NEXORA_LOCAL_AI_URL=http://nexora-model:8088/v1`
+- `NEXORA_LOCAL_AI_URL=http://<internal-hostname>:8088/v1` (replace `<internal-hostname>` with the exact Service Address shown under the model service's **Connect → Internal** tab; Render may add a generated suffix)
 - `NEXORA_LOCAL_AI_MODEL=nexora-core`
 - Leave `NEXORA_LOCAL_AI_KEY` empty while the endpoint remains private on Render's internal network. If you choose to configure `NEXORA_MODEL_API_KEY` on the model service, set the exact same value as `NEXORA_LOCAL_AI_KEY` on the Node service.
 
-Then redeploy the existing Node service. The bot's runtime calls `/chat/completions` relative to the configured `/v1` base URL.
+Then redeploy the existing Node service. Both services must remain in Frankfurt. The existing free Node web service can send private-network requests to a paid private service in the same region. The bot's runtime calls `/chat/completions` relative to the configured `/v1` base URL.
 
 ## Training behavior and limits
 
