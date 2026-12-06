@@ -2,6 +2,7 @@ import express from "express";
 import pdfParse from "pdf-parse";
 import AdmZip from "adm-zip";
 import crypto from "node:crypto";
+import { readFileSync } from "node:fs";
 import pg from "pg";
 import { buildBedrockTexturePack, buildMcAddonFromZip } from "./minecraft.js";
 import { generateAiAddon } from "./craftoryx-ai.js";
@@ -9,6 +10,7 @@ import { generateNexusReply, resetNexusSession } from "./craftoryx-nexus.js";
 import { getPlan, consumePlanUsage, planSummary } from "./craftoryx-plans.js";
 
 
+const WELCOME_IMAGE = Buffer.from(readFileSync(new URL("./public/nexora-welcome.jpg.base64", import.meta.url), "utf8").trim(), "base64");
 const MAX_READABLE_FILE_BYTES = 18 * 1024 * 1024;
 const MAX_EXTRACTED_TEXT_CHARS = 18000;
 const decodeXmlEntities = value => String(value || "")
@@ -1062,7 +1064,19 @@ app.post("/api/telegram-webhook", async (req, res) => {
       const welcome = `✦ N E X O R A  /  R I N ✦\n━━━━━━━━━━━━━━━━━━\nПривет, ${firstName}! Я РИН — одна из моделей NEXORA.\n\n◈  ЧЕМ МОГУ ПОМОЧЬ\n• Отвечаю на вопросы и разбираю сложные темы\n• Пишу, объясняю и проверяю код\n• Читаю PDF, DOCX, XLSX, TXT, CSV, JSON и исходники\n• Помогаю с Minecraft-файлами и проектами
 • Режимы общения: TikTok, Друг, Подколы, Эксперт и другие
 • Анализирую присланные фотографии\n\n◈  КАК НАЧАТЬ\nПросто напиши сообщение или прикрепи документ с вопросом.\n\n━━━━━━━━━━━━━━━━━━\n⭐ Тарифы увеличивают дневные лимиты.\n🎁 В каталоге доступны Telegram-подарки.`;
-      await sendBot(welcome, mainKeyboard);
+      const form = new FormData();
+      form.append("chat_id", String(chatId));
+      form.append("photo", new Blob([WELCOME_IMAGE], { type: "image/jpeg" }), "nexora-welcome.jpg");
+      form.append("caption", welcome);
+      form.append("reply_markup", JSON.stringify(mainKeyboard));
+      const sent = await fetch("https://api.telegram.org/bot" + BOT_TOKEN + "/sendPhoto", {
+        method: "POST", body: form, signal: AbortSignal.timeout(20000)
+      });
+      const sentData = await sent.json().catch(() => ({}));
+      if (!sent.ok || !sentData.ok) {
+        console.error("[NEXORA] Welcome photo failed:", sentData.description || sent.status);
+        await sendBot(welcome, mainKeyboard);
+      }
       return res.sendStatus(200);
     }
     if (message && ["/help","/menu"].includes(command)) {
