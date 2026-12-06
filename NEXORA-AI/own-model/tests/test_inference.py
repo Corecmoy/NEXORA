@@ -82,6 +82,11 @@ class TrainingPipelineTests(unittest.TestCase):
         messages = [{"role": "user", "content": "Создай файл main.py"}]
         payload = json.loads(format_structured_output("```python\nprint(1)\n```", "code", messages))
         self.assertEqual(payload["filename"], "main")
+    def test_requested_extension_guides_file_language(self):
+        messages = [{"role": "user", "content": "Создай файл style.css"}]
+        payload = json.loads(format_structured_output("body { color: red; }", "file", messages))
+        self.assertEqual(payload["filename"], "style")
+        self.assertEqual(payload["language"], "css")
     def test_chat_mode_keeps_plain_text_unchanged(self):
         self.assertEqual(format_structured_output("Обычный ответ", "chat"), "Обычный ответ")
 
