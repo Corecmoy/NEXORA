@@ -773,6 +773,15 @@ app.post("/api/telegram-webhook", async (req, res) => {
       [{ text: "⭐ Купить подписку", callback_data: "mc_premium", style: "success" }],
       [{ text: "🆘 Поддержка", callback_data: "bot_support" }, { text: "❔ Help", callback_data: "nexus_chat_help" }]
     ] };
+    const getRinSettings = async id => {
+      await pool.query("INSERT INTO rin_user_settings(telegram_user_id) VALUES($1) ON CONFLICT DO NOTHING",[String(id)]);
+      const q=await pool.query("SELECT personality,custom_personality FROM rin_user_settings WHERE telegram_user_id=$1",[String(id)]); return q.rows[0];
+    };
+    const showRinSettings = async (chat,id) => {
+      const x=await getRinSettings(id);
+      const names={standard:"Стандартный",friendly:"Дружелюбный",serious:"Серьёзный",sarcastic:"Саркастичный",anime:"Аниме-герой",mentor:"Наставник",custom:"Свой характер"};
+      await sendDirect(chat,"🎭 НАСТРОЙКИ РИНА\\nСейчас: "+(names[x.personality]||names.standard)+"\\n\\nБесплатно: стандартный, дружелюбный, серьёзный.\\nRIN PLUS — 99 ⭐ / 30 дней: саркастичный, аниме-герой, наставник.\\nRIN ULTRA — 249 ⭐ / 30 дней: все характеры и свой характер.",{inline_keyboard:[[{text:"Стандартный · бесплатно",callback_data:"rin_char_standard"}],[{text:"Дружелюбный · бесплатно",callback_data:"rin_char_friendly"}],[{text:"Серьёзный · бесплатно",callback_data:"rin_char_serious"}],[{text:"Саркастичный · PLUS",callback_data:"rin_char_sarcastic"}],[{text:"Аниме-герой · PLUS",callback_data:"rin_char_anime"}],[{text:"Наставник · PLUS",callback_data:"rin_char_mentor"}],[{text:"Свой характер · ULTRA",callback_data:"rin_char_custom"}],[{text:"RIN PLUS · 99 ⭐",callback_data:"rin_buy_PLUS"}],[{text:"RIN ULTRA · 249 ⭐",callback_data:"rin_buy_ULTRA"}]]});
+    };
     const isBotAdmin = async (userId) => {
       if (OWNER_ID && String(userId) === OWNER_ID) return true;
       const result = await pool.query("SELECT 1 FROM bot_admins WHERE telegram_user_id=$1",[String(userId)]);
@@ -969,7 +978,17 @@ app.post("/api/telegram-webhook", async (req, res) => {
       } catch (error) { await sendBot("⚠️ Не удалось создать AI Add-On.\n"+String(error?.message || "Проверь описание").slice(0,500)+"\n\nПример: /generate добавь ледяного голема с атакой снежными снарядами, собственным видом и рецептом призыва"); }
       return res.sendStatus(200);
     }
+    if(message?.sticker) {
+      const st=message.sticker;
+      await pool.query("INSERT INTO rin_saved_stickers(telegram_user_id,file_id,file_unique_id,emoji,set_name,is_animated,is_video) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(telegram_user_id,file_unique_id) DO UPDATE SET file_id=EXCLUDED.file_id,updated_at=NOW()",[String(message.from.id),st.file_id,st.file_unique_id,st.emoji||"",st.set_name||"",Boolean(st.is_animated),Boolean(st.is_video)]);
+      await sendBot("🎴 Стикер получил и сохранил. Пока я умею сохранять и повторно отправлять его, но не распознаю само изображение.",mainKeyboard); return res.sendStatus(200);
+    }
     if (message && rawText && !rawText.startsWith("/")) {
+      if(currentMode()==="nexus" && /(?:отправь|пришли|покажи).{0,30}(?:последний|мой).{0,20}стикер/i.test(rawText)) {
+        const st=await pool.query("SELECT file_id FROM rin_saved_stickers WHERE telegram_user_id=$1 ORDER BY updated_at DESC LIMIT 1",[String(message.from.id)]);
+        if(st.rowCount) await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendSticker",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({chat_id:chatId,sticker:st.rows[0].file_id}),signal:AbortSignal.timeout(10000)}); else await sendBot("Сначала отправь мне стикер.",mainKeyboard);
+        return res.sendStatus(200);
+      }
       if (currentMode() === "addon") {
         const quota = consumePlanUsage(message.from?.id, "addon");
         if (!quota.ok) { await sendBot(quota.message, mainKeyboard); return res.sendStatus(200); }
@@ -1200,6 +1219,12 @@ app.post("/api/telegram-webhook", async (req, res) => {
     }
     if (update.callback_query) {
       const q=update.callback_query;
+      if(q.data==="rin_settings") await showRinSettings(q.message.chat.id,q.from.id);
+      if(q.data.startsWith("rin_char_")) {
+        const key=q.data.slice(9),free=["standard","friendly","serious"];
+        if(!["standard","friendly","serious"].includes(key)) await sendBot("Платные характеры скоро появятся в продаже. Пока выбери один из бесплатных.",null,q.message.chat.id);
+        else { await pool.query("INSERT INTO rin_user_settings(telegram_user_id,personality) VALUES($1,$2) ON CONFLICT(telegram_user_id) DO UPDATE SET personality=EXCLUDED.personality,updated_at=NOW()",[String(q.from.id),key]); await sendBot("✅ Характер Рина изменён.",mainKeyboard,q.message.chat.id); }
+      }
       if (q.data === "mode_nexus") {
         botModes.set(String(q.message.chat.id), "nexus");
         await sendBot("🤖 РИН готов. Напиши задачу обычным сообщением — отдельные режимы выбирать не нужно.", mainKeyboard, q.message.chat.id);
