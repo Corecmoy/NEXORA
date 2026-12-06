@@ -201,6 +201,7 @@ const voiceRules = "Ты парень. Всегда используй мужс�
       ? "РЕЖИМ СОЗДАНИЯ ФАЙЛА: создай полное текстовое содержимое файла по запросу пользователя. Поддерживаются исходники, JSON, HTML, CSS, Markdown, CSV, XML, SQL, конфиги и другие текстовые форматы. В language укажи формат, filename — имя без расширения, code — всё содержимое файла без markdown fences. Не заменяй файл инструкциями или фрагментом."
       : "Режим CHAT: ответь на вопрос. Если пользователь просит код или готовый файл, переключись на code и верни полный исходник. Иначе дай понятный ответ. Не утверждай, что запускал или тестировал код.";
   const userContent = imageDataUrl ? [{type:"image_url",image_url:{url:imageDataUrl}},{type:"text",text:clean+"\n\n"+imageInstruction}] : clean;
+  const localSystemPrompt = "Ты РИН, собственная языковая модель NEXORA. Отвечай по-русски ясно и не выдумывай факты." + "\n" + NEXORA_CHAT_STYLE + "\n" + NEXORA_REASONING_PROTOCOL + "\n" + NEXORA_SAFETY_POLICY;
   let response, body = {}, lastProviderError = null;
   for (let providerIndex = 0; providerIndex < providers.length; providerIndex++) {
     const provider = providers[providerIndex];
@@ -215,7 +216,7 @@ const voiceRules = "Ты парень. Всегда используй мужс�
           messages: [
                 { role: "system", content: isVisionRequest
                   ? "Ты — собственная модель анализа изображений NEXORA. Отвечай по-русски, описывай только видимое и не идентифицируй людей."
-                  : "Ты РИН, собственная языковая модель NEXORA. Отвечай по-русски ясно и не выдумывай факты." },
+                  : localSystemPrompt },
                 ...(isVisionRequest ? [] : history.slice(-2)),
                 ...(nexoraContext ? [{ role: "user", content: "[Контекст NEXORA]\\n" + nexoraContext }] : []),
                 { role: "user", content: userContent }
