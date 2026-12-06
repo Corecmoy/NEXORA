@@ -47,7 +47,8 @@ def make_batches(tokens: torch.Tensor, batch_size: int, context: int, device: st
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--data", required=True, help="UTF-8 .txt or reviewed .jsonl corpus")
+    parser.add_argument("--data", required=True, help="UTF-8 .txt or reviewed .jsonl training corpus")
+    parser.add_argument("--validation-data", help="Optional separate reviewed validation corpus; prevents train/validation source leakage")
     parser.add_argument("--out", default="nexora-core.pt")
     parser.add_argument("--steps", type=int, default=1000)
     parser.add_argument("--batch-size", type=int, default=16)
@@ -73,18 +74,26 @@ def main():
     if device == "mps" and not torch.backends.mps.is_available():
         parser.error("MPS requested but unavailable")
 
-    text = load_text(Path(args.data))
     tokenizer = ByteTokenizer()
+    text = load_text(Path(args.data))
     encoded = torch.tensor(tokenizer.encode(text), dtype=torch.long)
     if len(encoded) < args.context + 4:
-        parser.error("Corpus is too short for the selected context; add reviewed text or reduce --context")
-    split = int(len(encoded) * 0.9)
-    if split >= args.context + 2 and len(encoded) - split >= args.context + 2:
-        train_tokens, val_tokens = encoded[:split], encoded[split:]
+        parser.error("Training corpus is too short for the selected context; add reviewed text or reduce --context")
+    if args.validation_data:
+        validation_text = load_text(Path(args.validation_data))
+        validation_encoded = torch.tensor(tokenizer.encode(validation_text), dtype=torch.long)
+        if len(validation_encoded) < args.context + 4:
+            parser.error("Validation corpus is too short for the selected context; add reviewed validation text or reduce --context")
+        train_tokens, val_tokens = encoded, validation_encoded
+        print("Using a separately reviewed validation file; no random split is performed.")
     else:
-        # Tiny smoke-test corpora cannot provide a meaningful held-out window.
-        train_tokens = val_tokens = encoded
-        print("WARNING: corpus too small for a held-out validation split; reporting training loss only.")
+        split = int(len(encoded) * 0.9)
+        if split >= args.context + 2 and len(encoded) - split >= args.context + 2:
+            train_tokens, val_tokens = encoded[:split], encoded[split:]
+        else:
+            # Tiny smoke-test corpora cannot provide a meaningful held-out window.
+            train_tokens = val_tokens = encoded
+            print("WARNING: corpus too small for a held-out validation split; reporting training loss only.")
     config = ModelConfig(context_length=args.context, width=args.width, layers=args.layers, heads=args.heads)
     model = NexoraCore(config).to(device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.1)
