@@ -168,11 +168,13 @@ async function ensureDb() {
     ALTER TABLE customers ADD COLUMN IF NOT EXISTS wallet_stars INTEGER NOT NULL DEFAULT 0 CHECK(wallet_stars>=0);
     CREATE TABLE IF NOT EXISTS rin_mode_access (
       telegram_user_id BIGINT NOT NULL REFERENCES customers(telegram_user_id) ON DELETE CASCADE,
-      mode_key TEXT NOT NULL CHECK(mode_key IN ('tiktok','friend','roast','expert','story')),
+      mode_key TEXT NOT NULL CHECK(mode_key IN ('tiktok','friend','roast','expert','story','lyra')),
       expires_at TIMESTAMPTZ NOT NULL,
       purchased_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       PRIMARY KEY(telegram_user_id,mode_key)
     );
+    ALTER TABLE rin_mode_access DROP CONSTRAINT IF EXISTS rin_mode_access_mode_key_check;
+    ALTER TABLE rin_mode_access ADD CONSTRAINT rin_mode_access_mode_key_check CHECK(mode_key IN ('tiktok','friend','roast','expert','story','lyra'));
     CREATE TABLE IF NOT EXISTS wallet_topup_invoices (
       invoice_payload TEXT PRIMARY KEY, telegram_user_id BIGINT NOT NULL,
       amount_stars INTEGER NOT NULL CHECK(amount_stars IN (50,100,250,500)),
@@ -1176,8 +1178,8 @@ app.post("/api/telegram-webhook", async (req, res) => {
     }
     if (message && command === "/mode") {
       const current=await loadRinMode(message.from.id);
-      const labels={normal:"Обычный",tiktok:"TikTok",friend:"Друг",roast:"Подколы",expert:"Эксперт",story:"Ролевая история"};
-      const modes=[["normal","🙂 Обычный"],["tiktok","📱 TikTok"],["friend","🤝 Друг"],["roast","😈 Подколы"],["expert","🧠 Эксперт"],["story","🎬 Ролевая история"]];
+      const labels={normal:"Обычный",tiktok:"TikTok",friend:"Друг",roast:"Подколы",expert:"Эксперт",story:"Ролевая история",lyra:"Лира"};
+      const modes=[["normal","🙂 Обычный"],["tiktok","📱 TikTok"],["friend","🤝 Друг"],["roast","😈 Подколы"],["expert","🧠 Эксперт"],["story","🎬 Ролевая история"],["lyra","🌙 Лира · девушка Рина"]];
       await sendDirect(chatId,"🎭 РЕЖИМЫ РИНА\n\nСейчас активен: "+labels[current]+". Выбери нужный стиль:",{inline_keyboard:modes.map(([key,label])=>[{text:(key===current?"✓ ":"")+label,callback_data:"rinmode_"+key}])});
       return res.sendStatus(200);
     }
@@ -1387,17 +1389,17 @@ app.post("/api/telegram-webhook", async (req, res) => {
       }
       if (q.data === "rin_modes") {
         const current=await resolveRinMode(q.from.id);
-        const modes=[["normal","🙂 Обычный · бесплатно"],["tiktok","📱 TikTok · 25 ⭐ / 30 дней"],["friend","🤝 Друг · 20 ⭐ / 30 дней"],["roast","😈 Подколы · 20 ⭐ / 30 дней"],["expert","🧠 Эксперт · 35 ⭐ / 30 дней"],["story","🎬 Ролевая история · 30 ⭐ / 30 дней"]];
-        const labels={normal:"Обычный",tiktok:"TikTok",friend:"Друг",roast:"Подколы",expert:"Эксперт",story:"Ролевая история"};
+        const modes=[["normal","🙂 Обычный · бесплатно"],["tiktok","📱 TikTok · 25 ⭐ / 30 дней"],["friend","🤝 Друг · 20 ⭐ / 30 дней"],["roast","😈 Подколы · 20 ⭐ / 30 дней"],["expert","🧠 Эксперт · 35 ⭐ / 30 дней"],["story","🎬 Ролевая история · 30 ⭐ / 30 дней"],["lyra","🌙 Лира · 25 ⭐ / 30 дней"]];
+        const labels={normal:"Обычный",tiktok:"TikTok",friend:"Друг",roast:"Подколы",expert:"Эксперт",story:"Ролевая история",lyra:"Лира"};
         const access=await pool.query("SELECT mode_key,expires_at FROM rin_mode_access WHERE telegram_user_id=$1 AND expires_at>NOW()",[String(q.from.id)]);
         const active=new Map(access.rows.map(x=>[x.mode_key,new Date(x.expires_at).toLocaleDateString("ru-RU")]));
         await sendDirect(q.message.chat.id,"🎭 NEXORA · РЕЖИМЫ РИНА\n\n🙂 Обычный — бесплатно\n📱 TikTok — 25 ⭐ / 30 дней\n🤝 Друг — 20 ⭐ / 30 дней\n😈 Подколы — 20 ⭐ / 30 дней\n🧠 Эксперт — 35 ⭐ / 30 дней\n🎬 Ролевая история — 30 ⭐ / 30 дней\n\nАктивный режим: "+labels[current]+". Платные режимы покупаются на 30 дней с баланса ⭐.",{inline_keyboard:modes.map(([key,label])=>[{text:(key===current?"✓ ":"")+(active.has(key)? "🟢 ":"")+label+(active.has(key)?" · до "+active.get(key):""),callback_data:"rinmode_"+key}]).concat([[{text:"💎 Мой баланс",callback_data:"wallet_open"}]])});
       }
       if (q.data.startsWith("rinmode_")) {
         const selected=q.data.slice("rinmode_".length);
-        const labels={normal:"Обычный",tiktok:"TikTok",friend:"Друг",roast:"Подколы",expert:"Эксперт",story:"Ролевая история"};
+        const labels={normal:"Обычный",tiktok:"TikTok",friend:"Друг",roast:"Подколы",expert:"Эксперт",story:"Ролевая история",lyra:"Лира"};
         if(labels[selected]) {
-          const prices={tiktok:25,friend:20,roast:20,expert:35,story:30};
+          const prices={tiktok:25,friend:20,roast:20,expert:35,story:30,lyra:25};
           let access={rowCount:0,rows:[]};
           if(selected!=="normal") {
             access=await pool.query("SELECT expires_at FROM rin_mode_access WHERE telegram_user_id=$1 AND mode_key=$2 AND expires_at>NOW()",[String(q.from.id),selected]);
