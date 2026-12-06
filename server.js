@@ -7,6 +7,7 @@ import pg from "pg";
 import { buildBedrockTexturePack, buildMcAddonFromZip } from "./minecraft.js";
 import { generateAiAddon } from "./craftoryx-ai.js";
 import { generateNexusReply, resetNexusSession } from "./craftoryx-nexus.js";
+import { isPrivateTelegramConversation, buildConversationContext, buildConversationEntry } from "./NEXORA-AI/memory/conversation.js";
 import { getPlan, consumePlanUsage, refundPlanUsage, planSummary } from "./craftoryx-plans.js";
 
 
@@ -882,14 +883,14 @@ app.post("/api/telegram-webhook", async (req, res) => {
         "SELECT role,content FROM rin_chat_memory WHERE telegram_user_id=$1 AND chat_id=$2 ORDER BY id DESC LIMIT 30",
         [String(userId),String(chatId)]
       );
-      return rows.rows.reverse().map(row => (row.role==="user"?"Участник":"РИН")+": "+row.content).join("\n").slice(-6000);
+      return buildConversationContext(rows.rows,6000);
     };
     const generateRinReplyWithMemory = async (sessionKey, prompt, mode, settings = {}, imageDataUrl = "") => {
       const [chatId,userId] = String(sessionKey).split(":");
-      const privateChat = Boolean(userId && chatId && chatId === userId);
+      const privateChat = isPrivateTelegramConversation("private",chatId,userId);
       if(privateChat) {
         await pool.query("INSERT INTO rin_chat_memory(telegram_user_id,chat_id,role,content) VALUES($1,$2,'user',$3)",
-          [userId,chatId,String(prompt||"").slice(0,8000) || (imageDataUrl?"[Пользователь отправил изображение]":"[пустое сообщение]")]);
+          [userId,chatId,buildConversationEntry(prompt,imageDataUrl)]);
         settings = {...settings,long_term_memory:await loadRinMemoryContext(userId,chatId,"private")};
       }
       const result = await generateNexusReply(sessionKey,prompt,mode,settings,imageDataUrl);
