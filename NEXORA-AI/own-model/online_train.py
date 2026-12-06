@@ -52,7 +52,7 @@ def run_cycle(args, last_digest: str | None) -> str | None:
             print(f"[trainer] waiting: missing/empty reviewed split: {item}", flush=True)
             return last_digest
 
-    current_digest = digest(train_path) + digest(validation_path)
+    current_digest = digest(train_path) + digest(validation_path) + digest(test_path)
     if current_digest == last_digest:
         return last_digest
 
@@ -152,6 +152,10 @@ def main():
 
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGINT, stop)
+    try:
+        os.nice(10)
+    except (AttributeError, OSError):
+        print("[trainer] could not lower process priority; keep this worker on a resource-limited host", flush=True)
     last_digest = None
     while not STOP:
         try:
