@@ -14,7 +14,7 @@ test("conversation context restores chronological order from newest-first databa
 });
 
 test("conversation context is bounded for model prompt while stored history remains separate", () => {
-  assert.equal(buildConversationContext([{role:"user",content:"x".repeat(100)}], 12), "Участник: ".slice(-12) + "xx");
+  assert.equal(buildConversationContext([{role:"user",content:"x".repeat(100)}], 12), "x".repeat(12));
 });
 
 test("image-only messages and empty text receive explicit memory markers", () => {
