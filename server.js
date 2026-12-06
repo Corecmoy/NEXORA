@@ -1037,6 +1037,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
               if (!sent.ok || !data.ok) throw new Error("Не удалось отправить созданный файл.");
             } else {
               await sendBot("🤖 РИН\n\n" + result.text);
+              await sendMoodSticker(result.stickerEmoji);
             }
           }
         } catch (error) {
