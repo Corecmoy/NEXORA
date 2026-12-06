@@ -27,6 +27,20 @@ const EXTENSIONS = {
 const safeName = value => String(value || "nexus-code").toLowerCase()
   .replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "nexus-code";
 
+function getRinModelLabel() {
+  const configured = String(process.env.NEXORA_DISPLAY_MODEL || "").trim();
+  if (configured) return configured.toUpperCase().startsWith("RIN ") ? configured.toUpperCase() : "RIN " + configured.toUpperCase();
+  const endpoint = String(process.env.NEXORA_LOCAL_AI_URL || "").trim();
+  const model = String(process.env.NEXORA_LOCAL_AI_MODEL || "").trim();
+  if (!endpoint || !model) return "RIN LIGHT";
+  if (/nexora[-_ ]?core|rin[-_ ]?core/i.test(model)) return "RIN CORE";
+  return model.toUpperCase().startsWith("RIN ") ? model.toUpperCase() : "RIN " + model.toUpperCase();
+}
+
+function withRinModelLabel(text) {
+  return "[" + getRinModelLabel() + "]\\n\\n" + String(text || "");
+}
+
 function generateLocalBasicReply(chatId, prompt, mode = "chat", rinSettings = {}) {
   const clean = String(prompt || "").trim().slice(0, 8000);
   const q = clean.toLowerCase();
@@ -38,7 +52,7 @@ function generateLocalBasicReply(chatId, prompt, mode = "chat", rinSettings = {}
   const history = sessions.get(String(chatId)) || persistedHistory;
   const remember = answer => {
     sessions.set(String(chatId), [...history, { role: "user", content: clean }, { role: "assistant", content: answer }].slice(-12));
-    return { mode: "chat", text: answer, stickerEmoji: "" };
+    return { mode: "chat", text: withRinModelLabel(answer), stickerEmoji: "" };
   };
   if (persistedHistory.length && /(что ты помнишь обо мне|что знаешь обо мне|о чём мы говорили|что обсуждали)/i.test(q)) {
     return remember("Я помню контекст нашего разговора:\\n" + persistedHistory.slice(-8).map(item=>(item.role==="user"?"Ты":"Я")+": "+item.content).join("\\n"));
@@ -238,7 +252,7 @@ const voiceRules = "Ты парень. Всегда используй мужс�
     const cleanVisionText = visionText.replace(/^\s*```(?:\\w+)?\s*/i, "").replace(/\s*```\s*$/, "").slice(0, 12000);
     const russianText = cleanVisionText.slice(0, 12000);
     sessions.set(String(chatId), [{ role: "user", content: "[Пользователь прислал изображение для анализа]" }, { role: "assistant", content: russianText }]);
-    return { mode: "chat", text: russianText, stickerEmoji: "" };
+    return { mode: "chat", text: withRinModelLabel(russianText), stickerEmoji: "" };
   }
   let result;
   try {
@@ -263,7 +277,7 @@ const voiceRules = "Ты парень. Всегда используй мужс�
   }
   sessions.set(String(chatId), [...history, { role: "user", content: clean }, { role: "assistant", content: answer }].slice(-12));
   const stickerEmoji = ["😀","😁","😂","🤣","😊","😏","😼","😻","😿","😔","😢","😭","😡","🤬","🤨","🙄","😳","🥺","😴","🤔","❤️","💔","👍","👎","🔥","✨","🎉"].includes(result.sticker_emoji) ? result.sticker_emoji : ""; 
-  return { mode: "chat", text: answer, stickerEmoji };
+  return { mode: "chat", text: withRinModelLabel(answer), stickerEmoji };
 }
 
 export function resetNexusSession(chatId) {
