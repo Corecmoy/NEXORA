@@ -852,13 +852,13 @@ app.post("/api/telegram-webhook", async (req, res) => {
     if (message && command === "/start") {
       botModes.set(modeKey, "home");
       const firstName = String(message.from?.first_name || "игрок").replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
-      const welcome = `🤖 NEXORA — ИИ-ПОМОЩНИК\n\nПривет, ${firstName}! Я РИН. Просто напиши, что нужно сделать: ответить на вопрос, создать файл или код, собрать Add-On, конвертировать архив или помочь с другими функциями проекта.\n\nВсе задачи выполняются через обычный диалог. Файлы можешь просто прикрепить к сообщению.\n\n⭐ Подписка — кнопка ниже. Поддержка и помощь тоже в меню.`;
+      const welcome = `🤖 NEXORA — РИН\n\nПривет, ${firstName}! Я РИН. Пиши обычным сообщением — отвечу, помогу с кодом или файлами. Без лишних режимов и меню.\n\n⭐ Подписки дают больше дневных лимитов.\n🎁 Можно отправить Telegram-подарок с фирменной подписью РИН.`;
       await sendBot(welcome, mainKeyboard);
       return res.sendStatus(200);
     }
     if (message && ["/help","/menu"].includes(command)) {
       botModes.set(modeKey, "nexus");
-      await sendBot("🤖 NEXORA — ПОМОЩЬ\n\nПросто напиши задачу обычным сообщением. РИН поможет с вопросами, кодом, файлами, Minecraft Add-On и конвертацией поддерживаемых архивов. Документы и изображения прикрепляй прямо в чат.\n\n⭐ Покупка подписки — кнопка «Купить подписку».\n🆘 Если что-то не работает — «Поддержка».\n\nКоманды меню: /ai, /premium, /support, /help.", mainKeyboard);
+      await sendBot("🤖 Просто напиши РИН, что нужно. Она отвечает на вопросы и помогает с кодом и файлами.\n\n⭐ /premium — тарифы и дневные лимиты.\n🎁 /gift — отправить Telegram-подарок.\n🆘 /support — поддержка.", mainKeyboard);
       return res.sendStatus(200);
     }
     if (message && command === "/collection") { await showCollection(message.from); return res.sendStatus(200); }
@@ -900,17 +900,15 @@ app.post("/api/telegram-webhook", async (req, res) => {
     if (message && command === "/premium") {
       const rows=await pool.query("SELECT plan_key,expires_at FROM plan_subscriptions WHERE telegram_user_id=$1 AND expires_at>NOW()",[String(message.from.id)]);
       const active=rows.rows[0];
-      const lines=["⭐ NEXORA — ПЛАТНЫЕ ПОДПИСКИ","Все тарифы оплачиваются Telegram Stars и автоматически продлеваются каждые 30 дней.","",
-        "✨ CREATOR — 299 ⭐ / 30 дней","40 диалогов · 12 файлов · 8 Add-On в сутки",
-        "⚡ PRO FORGE — 699 ⭐ / 30 дней","120 диалогов · 40 файлов · 25 Add-On в сутки",
-        "🏢 STUDIO — 1499 ⭐ / 30 дней","250 диалогов · 80 файлов · 50 Add-On в сутки","",
-        active ? ("Текущий тариф: "+active.plan_key+" до "+new Date(active.expires_at).toLocaleDateString("ru-RU")) : "Сейчас активного платного тарифа нет.",
-        "Нажми кнопку нужного тарифа — Telegram откроет защищённый счёт."];
-      const keyboard={inline_keyboard:[
-        [{text:"Купить CREATOR · 299 ⭐",callback_data:"buy_plan_CREATOR"}],
-        [{text:"Купить PRO FORGE · 699 ⭐",callback_data:"buy_plan_PRO_FORGE"}],
-        [{text:"Купить STUDIO · 1499 ⭐",callback_data:"buy_plan_STUDIO"}]
-      ]};
+      const lines=["⭐ NEXORA — ПОДПИСКИ НА 30 ДНЕЙ","Больше дневных лимитов для общения, кода и Add-On.","",
+        "STARTER — 25 ⭐ · 25 диалогов / 5 файлов / 2 Add-On в сутки",
+        "BASIC — 99 ⭐ · 60 / 15 / 5",
+        "PLUS — 249 ⭐ · 150 / 40 / 15",
+        "PRO — 499 ⭐ · 350 / 100 / 40",
+        "MAX — 999 ⭐ · 800 / 250 / 100","",
+        active ? ("Текущий тариф: "+active.plan_key+" до "+new Date(active.expires_at).toLocaleDateString("ru-RU")) : "Сейчас активен бесплатный тариф.",
+        "Оплата Telegram Stars. Автопродление можно отключить командой /cancelpremium."];
+      const keyboard={inline_keyboard:Object.values(PLAN_CATALOG).map(p=>[{text:p.title+" · "+p.price+" ⭐",callback_data:"buy_plan_"+p.title}])};
       await sendDirect(chatId,lines.join("\n"),keyboard);
       return res.sendStatus(200);
     }
@@ -1221,24 +1219,6 @@ app.post("/api/telegram-webhook", async (req, res) => {
       const q=update.callback_query;
       // Acknowledge callback immediately so Telegram does not keep the button spinner running.
       await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/answerCallbackQuery",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({callback_query_id:q.id}),signal:AbortSignal.timeout(8000)}).catch(()=>{});
-      if(q.data==="rin_settings") await showRinSettings(q.message.chat.id,q.from.id);
-      if(q.data.startsWith("rin_mode_")) {
-        const key=q.data.slice(9),free=["normal","concise","detailed"],plus=["steps","developer"],ultra=["project"];
-        const tier=ultra.includes(key)?"RIN_ULTRA":(plus.includes(key)?"RIN_PLUS":"");
-        let allowed=true;
-        if(tier) { const access=await pool.query("SELECT plan_key FROM rin_personality_access WHERE telegram_user_id=$1 AND expires_at>NOW()",[String(q.from.id)]); allowed=Boolean(access.rowCount && (tier==="RIN_PLUS" || access.rows[0].plan_key==="RIN_ULTRA")); }
-        if(!free.includes(key)&&!plus.includes(key)&&!ultra.includes(key)) allowed=false;
-        if(!allowed) await sendBot("Этот режим доступен в "+tier+".",mainKeyboard,q.message.chat.id);
-        else { await pool.query("INSERT INTO rin_user_settings(telegram_user_id,work_mode) VALUES($1,$2) ON CONFLICT(telegram_user_id) DO UPDATE SET work_mode=EXCLUDED.work_mode,updated_at=NOW()",[String(q.from.id),key]); await sendBot("Режим работы изменён. Характер РИНА остался прежним.",mainKeyboard,q.message.chat.id); }
-      }
-      if(q.data==="rin_buy_PLUS" || q.data==="rin_buy_ULTRA") {
-        const tier=q.data.endsWith("PLUS")?"RIN_PLUS":"RIN_ULTRA",amount=tier==="RIN_PLUS"?99:249,payload="rin_"+tier.toLowerCase()+"_"+crypto.randomUUID();
-        try {
-          await pool.query("INSERT INTO rin_personality_invoices(invoice_payload,telegram_user_id,plan_key,amount_stars) VALUES($1,$2,$3,$4)",[payload,String(q.from.id),tier,amount]);
-          const inv=await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendInvoice",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({chat_id:q.message.chat.id,title:tier,description:"Дополнительные режимы работы РИНА на 30 дней.",payload,provider_token:"",currency:"XTR",prices:[{label:tier,amount}]}),signal:AbortSignal.timeout(12000)});
-          const data=await inv.json(); if(!inv.ok||!data.ok) throw new Error(data.description||"Не удалось создать счёт");
-        } catch(e) { await sendBot("Не удалось создать счёт: "+String(e.message||"ошибка").slice(0,160),mainKeyboard,q.message.chat.id); }
-      }
       if (q.data === "mode_nexus") {
         botModes.set(String(q.message.chat.id), "nexus");
         await sendBot("🤖 РИН готов. Напиши задачу обычным сообщением — отдельные режимы выбирать не нужно.", mainKeyboard, q.message.chat.id);
@@ -1256,22 +1236,16 @@ app.post("/api/telegram-webhook", async (req, res) => {
       if(q.data==="mc_generate_help") { botModes.set(String(q.message.chat.id), "addon"); await sendBot("✨ Генератор аддонов по промту\n\nНапиши команду и описание идеи одной строкой:\n/generate магический кристалл, который светится в руке\n\nСейчас генератор создаёт стартовый аддон с пользовательским предметом, Behavior Pack, Resource Pack и текстурой-заглушкой. Сложные мобы и скриптовые механики пока требуют ручной доработки.",mainKeyboard,q.message.chat.id); }
       if(q.data==="mc_features") await sendBot("🧩 CRAFTORYX умеет: упаковывать готовые Bedrock Behavior/Resource Packs из ZIP в .mcaddon; создавать стартовый аддон-предмет по промту; извлекать PNG-текстуры из Java ZIP/JAR в .mcpack. Полная автоматическая конвертация Java-кода, AI-мобов и сложных скриптов не поддерживается.",mainKeyboard,q.message.chat.id);
       if(q.data==="mc_premium") {
-        const lines=["⭐ NEXORA — ПЛАТНЫЕ ПОДПИСКИ","","✨ CREATOR — 299 ⭐ / 30 дней · 40 диалогов / 12 файлов / 8 Add-On в сутки","⚡ PRO FORGE — 699 ⭐ / 30 дней · 120 / 40 / 25","🏢 STUDIO — 1499 ⭐ / 30 дней · 250 / 80 / 50","","Подписка автоматически продлевается раз в 30 дней. Для покупки выбери тариф:"];
-        await sendDirect(q.message.chat.id,lines.join("\n"),{inline_keyboard:[[{text:"CREATOR · 299 ⭐",callback_data:"buy_plan_CREATOR"}],[{text:"PRO FORGE · 699 ⭐",callback_data:"buy_plan_PRO_FORGE"}],[{text:"STUDIO · 1499 ⭐",callback_data:"buy_plan_STUDIO"}]]});
+        const lines=["⭐ NEXORA — ПОДПИСКИ НА 30 ДНЕЙ","","STARTER · 25 ⭐ — 25 диалогов / 5 файлов / 2 Add-On в сутки","BASIC · 99 ⭐ — 60 / 15 / 5","PLUS · 249 ⭐ — 150 / 40 / 15","PRO · 499 ⭐ — 350 / 100 / 40","MAX · 999 ⭐ — 800 / 250 / 100","","Выбери тариф. Автопродление можно отключить через /cancelpremium."];
+        await sendDirect(q.message.chat.id,lines.join("\n"),{inline_keyboard:Object.values(PLAN_CATALOG).map(p=>[{text:p.title+" · "+p.price+" ⭐",callback_data:"buy_plan_"+p.title}])});
       }
       if(q.data.startsWith("buy_plan_")) {
-        const planKey=q.data.slice("buy_plan_".length).replace(/_/g," ");
+        const planKey=q.data.slice("buy_plan_".length);
         try {
           const active=await pool.query("SELECT plan_key,expires_at FROM plan_subscriptions WHERE telegram_user_id=$1 AND expires_at>NOW()",[String(q.from.id)]);
-          if(active.rowCount) {
-            await sendBot("У тебя уже активен тариф "+active.rows[0].plan_key+" до "+new Date(active.rows[0].expires_at).toLocaleString("ru-RU")+". Сначала отключи автопродление командой /cancelpremium; новый тариф можно купить после окончания текущего.",null,q.message.chat.id);
-          } else {
-          const invoiceUrl=await createPlanInvoice(q.from.id,planKey);
-          await sendDirect(q.message.chat.id,"💳 Счёт на подписку "+planKey+" создан. После оплаты тариф включится автоматически.",{inline_keyboard:[[{text:"Оплатить в Telegram ⭐",url:invoiceUrl}]]});
-          }
-        } catch(error) {
-          await sendBot("Не удалось создать счёт: "+String(error.message||"ошибка").slice(0,250),null,q.message.chat.id);
-        }
+          if(active.rowCount) await sendBot("У тебя уже активен тариф "+active.rows[0].plan_key+" до "+new Date(active.rows[0].expires_at).toLocaleString("ru-RU")+". Отключи автопродление командой /cancelpremium.",null,q.message.chat.id);
+          else { const invoiceUrl=await createPlanInvoice(q.from.id,planKey); await sendDirect(q.message.chat.id,"Счёт на "+planKey+" создан. После оплаты лимиты включатся автоматически.",{inline_keyboard:[[{text:"Оплатить в Telegram ⭐",url:invoiceUrl}]]}); }
+        } catch(error) { await sendBot("Не удалось создать счёт: "+String(error.message||"ошибка").slice(0,250),null,q.message.chat.id); }
       }
       if(q.data==="bot_profile") await showProfile(q.from,q.message.chat.id);
       if(q.data==="bot_daily") {
