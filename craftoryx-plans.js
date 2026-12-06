@@ -29,8 +29,8 @@ function currentUsage(userId) {
   return entry;
 }
 
-export function consumePlanUsage(userId, kind) {
-  const plan = getPlan(userId);
+export function consumePlanUsage(userId, kind, planOverride) {
+  const plan = TIERS[planOverride] ? planOverride : getPlan(userId);
   const limits = TIERS[plan];
   if (!Object.hasOwn(limits, kind)) return { ok: false, message: "Неизвестный тип запроса." };
   const entry = currentUsage(userId);
