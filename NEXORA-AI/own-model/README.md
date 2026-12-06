@@ -74,10 +74,9 @@ python NEXORA-AI/own-model/vision_serve.py --checkpoint checkpoints/nexora-visio
 The Docker image trains this checkpoint during build and the Render startup script serves it separately from NEXORA Core.
 ## Background / incremental training
 
-The Render startup script launches four separate processes in one private service:
+The Render startup script launches three separate processes in one private service:
 
-- the text inference HTTP server;
-- the first-party Vision Lite HTTP server;
+- one HTTP server exposing the text, geometric vision-analysis, and geometric image-generation endpoints;
 - a low-priority trainer, defaulting to 100 steps every 15 minutes;
 - an exporter that merges the pinned public corpus with optional approved database rows.
 
