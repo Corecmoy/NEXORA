@@ -24,11 +24,27 @@ const safeName = value => String(value || "nexus-code").toLowerCase()
 
 export async function generateNexusReply(chatId, prompt, mode = "chat", rinSettings = {}, imageDataUrl = "") {
   const isVisionRequest=Boolean(imageDataUrl);
-  const apiKey = (isVisionRequest ? process.env.VISION_API_KEY : process.env.AI_API_KEY) || "";
-  const model = (isVisionRequest ? process.env.VISION_MODEL : process.env.AI_MODEL) || "";
-  const base = ((isVisionRequest ? process.env.VISION_BASE_URL : process.env.AI_BASE_URL) || "https://api.groq.com/openai/v1").replace(/\/+$/, "");
-  if (!apiKey || !model) {
-    if (isVisionRequest) throw new Error("Анализ фото временно недоступен: Vision-модуль не настроен.");
+  const visionProviders = isVisionRequest ? [
+    ...(process.env.VISION_API_KEY2 ? [{
+      name: "Moondream",
+      apiKey: process.env.VISION_API_KEY2,
+      model: process.env.VISION_MODEL2 || "moondream3.1-9B-A2B",
+      base: (process.env.VISION_BASE_URL2 || "https://api.moondream.ai/v1").replace(/\/+$/, "")
+    }] : []),
+    ...(process.env.VISION_API_KEY ? [{
+      name: "Groq",
+      apiKey: process.env.VISION_API_KEY,
+      model: process.env.VISION_MODEL || "",
+      base: (process.env.VISION_BASE_URL || "https://api.groq.com/openai/v1").replace(/\/+$/, "")
+    }] : [])
+  ] : [{
+    name: "AI",
+    apiKey: process.env.AI_API_KEY || "",
+    model: process.env.AI_MODEL || "",
+    base: (process.env.AI_BASE_URL || "https://api.groq.com/openai/v1").replace(/\/+$/, "")
+  }];
+  if (!visionProviders.length || !visionProviders[0].apiKey || !visionProviders[0].model) {
+    if (isVisionRequest) throw new Error("Анализ фото временно недоступен: добавь VISION_API_KEY2 для Moondream или VISION_API_KEY для Groq в Render.");
     throw new Error("РИН пока не подключён: проверь AI_API_KEY и AI_MODEL в Render.");
   }
   const clean = String(prompt || "").trim().slice(0, 22000);
@@ -78,45 +94,57 @@ const voiceRules = "Ты парень. Всегда используй мужс�
     : mode === "file"
       ? "РЕЖИМ СОЗДАНИЯ ФАЙЛА: создай полное текстовое содержимое файла по запросу пользователя. Поддерживаются исходники, JSON, HTML, CSS, Markdown, CSV, XML, SQL, конфиги и другие текстовые форматы. В language укажи формат, filename — имя без расширения, code — всё содержимое файла без markdown fences. Не заменяй файл инструкциями или фрагментом."
       : "Режим CHAT: ответь на вопрос. Если пользователь просит код или готовый файл, переключись на code и верни полный исходник. Иначе дай понятный ответ. Не утверждай, что запускал или тестировал код.";
-  const userContent = imageDataUrl ? [{type:"text",text:clean+"\n\n"+imageInstruction},{type:"image_url",image_url:{url:imageDataUrl}}] : clean;
-  const response = await fetch(base + "/chat/completions", {
-    method: "POST",
-    headers: { "content-type": "application/json", authorization: "Bearer " + apiKey },
-    body: JSON.stringify({
-      model,
-      temperature: 0.72,
-      max_completion_tokens: 7000,
-      response_format: { type: "json_object" },
-      messages: [
-        { role: "system", content: NEXUS_PROFILE.replaceAll("NEXUS", "РИН") + "\n" + brandKnowledge + "\n" + voiceRules + "\n" + selectedWorkMode + "\n" + selectedSocialMode + "\n" + selectedPersonaMode + "\n" + modeAccessRules + "\n" + playerContext + "\n" + imageInstruction + "\n\n" + task + `
+  const userContent = imageDataUrl ? [{type:"image_url",image_url:{url:imageDataUrl}},{type:"text",text:clean+"\\n\\n"+imageInstruction}] : clean;
+  let response, body = {}, lastProviderError = null;
+  for (let providerIndex = 0; providerIndex < visionProviders.length; providerIndex++) {
+    const provider = visionProviders[providerIndex];
+    try {
+      response = await fetch(provider.base + "/chat/completions", {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: "Bearer " + provider.apiKey },
+        body: JSON.stringify({
+          model: provider.model,
+          temperature: 0.72,
+          max_completion_tokens: isVisionRequest ? 3000 : 7000,
+          ...(isVisionRequest ? {} : { response_format: { type: "json_object" } }),
+          messages: [
+            { role: "system", content: NEXUS_PROFILE.replaceAll("NEXUS", "РИН") + "\\n" + brandKnowledge + "\\n" + voiceRules + "\\n" + selectedWorkMode + "\\n" + selectedSocialMode + "\\n" + selectedPersonaMode + "\\n" + modeAccessRules + "\\n" + playerContext + "\\n" + imageInstruction + "\\n\\n" + task + `
 Верни только JSON:
 {"mode":"chat или code","text":"ответ/объяснение","language":"язык кода или пусто","filename":"имя файла без расширения","code":"исходник или пустая строка","sticker_emoji":"один эмодзи настроения из списка или пустая строка"}
 Для режима CHAT дополнительно выбери один эмодзи, который передаёт твоё настроение в этой реплике. Допустимые значения: 😀 😁 😂 🤣 😊 😏 😼 😻 😿 😔 😢 😭 😡 🤬 🤨 🙄 😳 🥺 😴 🤔 ❤️ 💔 👍 👎 🔥 ✨ 🎉. Верни его только в поле sticker_emoji, без слов и пояснений. Выбирай по настроению, иногда можешь вернуть пустую строку; не нужно отправлять эмодзи в поле text. Для code/file всегда sticker_emoji пустая строка. Безопасность: не включай секреты, вредоносный код, кражу данных, обход защиты, самораспространение. Не запускай инструменты и не заявляй о выполнении действий. Код предназначен для просмотра пользователем; предупреждай о необходимости проверить его перед запуском. Для Minecraft различай Bedrock и Java и уточняй версию, если это важно.` },
-        ...history,
-        { role: "user", content: userContent }
-      ]
-    }),
-    signal: AbortSignal.timeout(90000)
-  });
-  const body = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const providerMessage=String(body?.error?.message || body?.message || "").slice(0,220);
-    if (isVisionRequest && response.status===429) {
-      const retryAfter=response.headers.get("retry-after");
-      const reset=response.headers.get("x-ratelimit-reset-requests") || response.headers.get("x-ratelimit-reset-tokens");
-      const wait=retryAfter ? Math.max(1,Math.ceil(Number(retryAfter)) || 1)+" сек." : (reset ? "примерно "+reset : "после обновления лимита");
-      throw new Error("Groq временно ограничил запросы (HTTP 429): достигнут лимит запросов или токенов. Повтори через "+wait+".");
+            ...history,
+            { role: "user", content: userContent }
+          ]
+        }),
+        signal: AbortSignal.timeout(90000)
+      });
+      body = await response.json().catch(() => ({}));
+      if (response.ok) break;
+      const providerMessage = String(body?.error?.message || body?.message || "").slice(0,220);
+      lastProviderError = new Error(provider.name + " отклонил запрос (HTTP " + response.status + "). " + (providerMessage || "Проверь ключ, модель и доступ."));
+      if (!isVisionRequest || providerIndex === visionProviders.length - 1) {
+        if (isVisionRequest && response.status === 429) {
+          const retryAfter = response.headers.get("retry-after");
+          const reset = response.headers.get("x-ratelimit-reset-requests") || response.headers.get("x-ratelimit-reset-tokens");
+          const wait = retryAfter ? Math.max(1,Math.ceil(Number(retryAfter)) || 1)+" сек." : (reset ? "примерно "+reset : "после обновления лимита");
+          throw new Error(provider.name + ": достигнут лимит запросов или токенов (HTTP 429). Повтори через "+wait+".");
+        }
+        if (isVisionRequest && response.status === 401)
+          throw new Error(provider.name + ": ключ не принят (HTTP 401). Проверь соответствующую переменную API-ключа в Render.");
+        if (isVisionRequest && response.status === 403)
+          throw new Error(provider.name + " запретил доступ (HTTP 403). Проверь права ключа и доступность модели. " + (providerMessage || ""));
+        if (isVisionRequest && [400,404].includes(response.status))
+          throw new Error(provider.name + " не принял запрос (HTTP "+response.status+"). Проверь модель и формат изображения. " + (providerMessage || ""));
+        if (isVisionRequest && response.status >= 500)
+          throw new Error(provider.name + " временно недоступен (HTTP "+response.status+"). " + (providerMessage || ""));
+        throw lastProviderError;
+      }
+    } catch (error) {
+      if (!isVisionRequest || providerIndex === visionProviders.length - 1) throw error;
+      lastProviderError = error;
     }
-    if (isVisionRequest && response.status===401)
-      throw new Error("Groq не авторизовал Vision-запрос (HTTP 401). Проверь, что VISION_API_KEY — действующий Groq API key без пробелов и что Render получил последнее значение.");
-    if (isVisionRequest && response.status===403)
-      throw new Error("Groq запретил доступ к Vision-модели (HTTP 403). Проверь разрешения модели в настройках Organization → Limits и Project → Limits в Groq Console. "+(providerMessage ? "Ответ Groq: "+providerMessage : "Ключ может быть действительным, но проекту/организации запрещён доступ к этой модели."));
-    if (isVisionRequest && [404,400].includes(response.status))
-      throw new Error("Groq не принял Vision-запрос (HTTP "+response.status+"). Проверь VISION_MODEL, формат изображения и размер до 8 МБ."+ (providerMessage ? " "+providerMessage : ""));
-    if (isVisionRequest && response.status>=500)
-      throw new Error("Сервис Groq временно недоступен (HTTP "+response.status+"). Попробуй позже.");
-    throw new Error("Ошибка ИИ (" + response.status + "): " + (providerMessage || "проверь модель и лимиты"));
   }
+  if (!response?.ok) throw lastProviderError || new Error("Все Vision-провайдеры недоступны.");
   const raw = body?.choices?.[0]?.message?.content;
   let result;
   try { result = JSON.parse(raw); } catch { throw new Error("NEXUS вернул некорректный ответ. Попробуй ещё раз."); }
