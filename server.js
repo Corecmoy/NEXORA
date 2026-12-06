@@ -1,7 +1,6 @@
 import express from "express";
 import crypto from "node:crypto";
 import pg from "pg";
-import sharp from "sharp";
 import { buildBedrockTexturePack, buildMcAddonFromZip } from "./minecraft.js";
 import { generateAiAddon } from "./craftoryx-ai.js";
 import { generateNexusReply, resetNexusSession } from "./craftoryx-nexus.js";
@@ -15,6 +14,9 @@ const OWNER_ID = String(process.env.OWNER_TELEGRAM_ID || "");
 // Telegram bot mode is isolated per chat: home, nexus, addon, or convert.
 const botModes = new Map();
 const botLastMessages = new Map();
+const pendingGiftRecipients = new Map();
+const giftSelections = new Map();
+const giftCatalogs = new Map();
 const TERMS_VERSION = "2026-12-05";
 const pool = process.env.DATABASE_URL ? new pg.Pool({
   connectionString: process.env.DATABASE_URL,
@@ -746,73 +748,12 @@ app.post("/api/telegram-webhook", async (req, res) => {
       signal:AbortSignal.timeout(10000)
     });
 
-    const rinModeCards = [
-      {key:"normal",title:"ОБЫЧНЫЙ РЕЖИМ",subtitle:"Спокойный баланс и живой диалог",accent:"#8b5cf6",symbol:"✦",description:"Универсальный режим на каждый день."},
-      {key:"concise",title:"КРАТКИЕ ОТВЕТЫ",subtitle:"Только суть. Никакой воды.",accent:"#22d3ee",symbol:"⚡",description:"Коротко, чётко и по делу."},
-      {key:"detailed",title:"ПОДРОБНЫЙ РЕЖИМ",subtitle:"Глубина, примеры и нюансы",accent:"#c084fc",symbol:"◈",description:"Разбирает тему подробно и понятно."},
-      {key:"steps",title:"ПОШАГОВАЯ ПОМОЩЬ",subtitle:"План → действия → результат",accent:"#34d399",symbol:"➜",description:"Ведёт по этапам и помогает проверить результат."},
-      {key:"developer",title:"РЕЖИМ РАЗРАБОТЧИКА",subtitle:"Код, архитектура и отладка",accent:"#60a5fa",symbol:"⌘",description:"Фокус на качестве кода и технических решениях."},
-      {key:"project",title:"ПРОЕКТНЫЙ РЕЖИМ",subtitle:"От идеи до готового проекта",accent:"#f472b6",symbol:"◇",description:"Собирает цельный план реализации и критерии готовности."}
-    ];
-    const rinModeImageCache = new Map();
-    const renderRinModeCard = async card => {
-      if (rinModeImageCache.has(card.key)) return rinModeImageCache.get(card.key);
-      const esc = value => String(value).replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="960" height="600" viewBox="0 0 960 600">
-        <defs>
-          <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#080a12"/><stop offset=".55" stop-color="#171326"/><stop offset="1" stop-color="#080b13"/></linearGradient>
-          <radialGradient id="glow"><stop stop-color="${card.accent}" stop-opacity=".42"/><stop offset="1" stop-color="${card.accent}" stop-opacity="0"/></radialGradient>
-          <linearGradient id="coat" x2="1" y2="1"><stop stop-color="#303044"/><stop offset="1" stop-color="#090a12"/></linearGradient>
-          <linearGradient id="hair" x2="1" y2="1"><stop stop-color="#252333"/><stop offset="1" stop-color="#05060b"/></linearGradient>
-        </defs>
-        <rect width="960" height="600" rx="34" fill="url(#bg)"/>
-        <circle cx="330" cy="285" r="290" fill="url(#glow)"/>
-        <path d="M35 90H925M35 510H925" stroke="${card.accent}" stroke-opacity=".22"/>
-        <path d="M65 120L180 120M780 470L895 470" stroke="${card.accent}" stroke-width="3" stroke-linecap="round"/>
-        <circle cx="720" cy="180" r="100" fill="none" stroke="${card.accent}" stroke-opacity=".17" stroke-width="2"/>
-        <circle cx="720" cy="180" r="72" fill="none" stroke="${card.accent}" stroke-opacity=".13" stroke-width="2" stroke-dasharray="5 12"/>
-        <g transform="translate(125 72)">
-          <path d="M95 425Q110 315 170 292L265 292Q335 320 350 425Z" fill="url(#coat)" stroke="#55516c" stroke-width="3"/>
-          <path d="M178 300L218 370L260 300L278 425H160Z" fill="#080910"/>
-          <path d="M182 283L220 333L258 283L245 270H195Z" fill="#d5b9b2"/>
-          <path d="M165 160Q164 70 220 65Q294 69 286 172L275 245Q255 286 218 286Q178 278 160 235Z" fill="#d6b7b0"/>
-          <path d="M153 190Q118 90 181 43Q226 4 282 52Q322 86 289 190L275 144L253 117L226 145L205 112L178 152L170 213Z" fill="url(#hair)" stroke="#454052" stroke-width="4"/>
-          <path d="M163 170Q185 135 205 151M236 151Q258 135 278 163" fill="none" stroke="#181522" stroke-width="9" stroke-linecap="round"/>
-          <path d="M183 190L204 190M239 190L260 190" stroke="${card.accent}" stroke-width="7" stroke-linecap="round"/>
-          <path d="M213 225L229 225" stroke="#8f626b" stroke-width="4" stroke-linecap="round"/>
-          <path d="M171 249Q218 270 266 245" fill="none" stroke="#9d7778" stroke-width="3"/>
-          <path d="M144 319L108 405M295 318L335 405" stroke="#55516c" stroke-width="9" stroke-linecap="round"/>
-          <path d="M178 296L218 352L258 296" fill="none" stroke="${card.accent}" stroke-opacity=".8" stroke-width="3"/>
-          <path d="M170 100L198 78L214 111L238 74L272 104" fill="none" stroke="#55516c" stroke-width="4"/>
-        </g>
-        <g fill="${card.accent}" font-family="Arial,sans-serif">
-          <text x="535" y="270" font-size="54" font-weight="800" letter-spacing="2">${esc(card.symbol)}</text>
-          <text x="535" y="330" font-size="34" font-weight="800" letter-spacing="1.5" fill="#f5f2ff">${esc(card.title)}</text>
-          <text x="535" y="375" font-size="21" fill="#c9c4d7">${esc(card.subtitle)}</text>
-          <text x="535" y="445" font-size="17" letter-spacing="4" fill="#8f8aa2">R I N  /  N E X O R A</text>
-        </g>
-        <path d="M535 400H865" stroke="${card.accent}" stroke-opacity=".55" stroke-width="2"/>
-      </svg>`;
-      const rendered = await sharp(Buffer.from(svg)).png().toBuffer();
-      rinModeImageCache.set(card.key, rendered);
-      return rendered;
-    };
-    const sendRinModeCard = async (targetChat, card) => {
-      const photo = await renderRinModeCard(card);
-      const form = new FormData();
-      form.append("chat_id", String(targetChat));
-      form.append("photo", new Blob([photo], {type:"image/png"}), "rin-" + card.key + ".png");
-      form.append("caption", card.title + "\n" + card.subtitle + "\n\n" + card.description);
-      form.append("reply_markup", JSON.stringify({inline_keyboard:[[{text:"Выбрать режим",callback_data:"rin_mode_"+card.key}]]}));
-      const response = await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendPhoto",{method:"POST",body:form,signal:AbortSignal.timeout(20000)});
-      const result = await response.json();
-      if(!response.ok || !result.ok) throw new Error(result.description || "Не удалось отправить карточку режима");
-      return result;
-    };
     const PLAN_CATALOG = {
-      CREATOR: { title:"CREATOR", price:299, chat:40, code:12, addon:8 },
-      "PRO FORGE": { title:"PRO FORGE", price:699, chat:120, code:40, addon:25 },
-      STUDIO: { title:"STUDIO", price:1499, chat:250, code:80, addon:50 }
+      STARTER: { title:"STARTER", price:25, chat:25, code:5, addon:2 },
+      BASIC: { title:"BASIC", price:99, chat:60, code:15, addon:5 },
+      PLUS: { title:"PLUS", price:249, chat:150, code:40, addon:15 },
+      PRO: { title:"PRO", price:499, chat:350, code:100, addon:40 },
+      MAX: { title:"MAX", price:999, chat:800, code:250, addon:100 }
     };
     const createPlanInvoice = async (userId, planKey) => {
       const plan=PLAN_CATALOG[planKey];
@@ -836,30 +777,10 @@ app.post("/api/telegram-webhook", async (req, res) => {
     const modeKey = String(chatId || "");
     const currentMode = () => botModes.get(modeKey) || "nexus";
     const mainKeyboard = { inline_keyboard: [
-      [{ text: "🤖 ИИ РИН", callback_data: "mode_nexus", style: "primary" }],
-      [{ text: "⚙️ Режимы работы РИНА", callback_data: "rin_settings" }],
-      [{ text: "⭐ Купить подписку", callback_data: "mc_premium", style: "success" }],
-      [{ text: "🆘 Поддержка", callback_data: "bot_support" }, { text: "❔ Help", callback_data: "nexus_chat_help" }]
+      [{ text: "🤖 Общаться с РИН", callback_data: "mode_nexus" }],
+      [{ text: "⭐ Подписка и лимиты", callback_data: "mc_premium" }, { text: "🎁 Telegram-подарки", callback_data: "gift_catalog" }],
+      [{ text: "🆘 Поддержка", callback_data: "bot_support" }]
     ] };
-    const getRinSettings = async id => {
-      await pool.query("INSERT INTO rin_user_settings(telegram_user_id) VALUES($1) ON CONFLICT DO NOTHING",[String(id)]);
-      const q=await pool.query("SELECT work_mode FROM rin_user_settings WHERE telegram_user_id=$1",[String(id)]); return q.rows[0];
-    };
-    const showRinSettings = async (chat,id) => {
-      const x=await getRinSettings(id);
-      const names={normal:"Обычный",concise:"Краткие ответы",detailed:"Подробные объяснения",steps:"Пошаговая помощь",developer:"Разработчик",project:"Проектный режим"};
-      const access=await pool.query("SELECT plan_key FROM rin_personality_access WHERE telegram_user_id=$1 AND expires_at>NOW()",[String(id)]);
-      const tier=access.rows[0]?.plan_key||"";
-      await sendDirect(chat,"⚙️ РЕЖИМЫ РАБОТЫ РИНА\nЛичность РИНА постоянна и не меняется. Здесь выбирается только формат помощи.\nСейчас: "+(names[x.work_mode]||names.normal)+"\n\nВыбери карточку режима ниже. У каждого режима — свой образ РИНА.\nБесплатно: обычный, краткий, подробный.\nRIN PLUS — 99 ⭐ / 30 дней: пошаговая помощь и режим разработчика.\nRIN ULTRA — 249 ⭐ / 30 дней: все режимы и проектный режим.\nТекущий доступ: "+(tier||"бесплатный"));
-      try {
-        for (const card of rinModeCards) await sendRinModeCard(chat,card);
-      } catch (error) {
-        console.error("RIN mode cards error:", error?.message || error);
-        await sendDirect(chat,"Не удалось загрузить одну из картинок. Режимы всё равно доступны кнопками ниже.");
-        await sendDirect(chat,"Выбери режим:",{inline_keyboard:rinModeCards.map(card=>[{text:card.title,callback_data:"rin_mode_"+card.key}])});
-      }
-      await sendDirect(chat,"⭐ ДОПОЛНИТЕЛЬНЫЙ ДОСТУП\nRIN PLUS — 99 ⭐ / 30 дней\nRIN ULTRA — 249 ⭐ / 30 дней",{inline_keyboard:[[{text:"RIN PLUS · 99 ⭐",callback_data:"rin_buy_PLUS"}],[{text:"RIN ULTRA · 249 ⭐",callback_data:"rin_buy_ULTRA"}]]});
-    };
     const isBotAdmin = async (userId) => {
       if (OWNER_ID && String(userId) === OWNER_ID) return true;
       const result = await pool.query("SELECT 1 FROM bot_admins WHERE telegram_user_id=$1",[String(userId)]);
