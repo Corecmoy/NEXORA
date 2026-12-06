@@ -25,3 +25,14 @@ jobs:
         run: python -m unittest discover -s NEXORA-AI/own-model/tests -v && python -m unittest discover -s NEXORA-AI/training/tests -v
       - name: Check Python syntax
         run: python -m compileall -q NEXORA-AI/own-model NEXORA-AI/training
+      - name: Validate Kaggle notebook JSON and code cells
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          notebook = json.loads(Path("NEXORA-AI/training/kaggle_nexora_core.ipynb").read_text(encoding="utf-8"))
+          for index, cell in enumerate(notebook.get("cells", [])):
+              if cell.get("cell_type") == "code":
+                  compile("".join(cell.get("source", [])), f"kaggle-cell-{index}", "exec")
+          print("Notebook JSON and code cells are valid.")
+          PY
