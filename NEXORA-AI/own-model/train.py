@@ -10,7 +10,7 @@ import random
 
 import torch
 
-from model import ByteTokenizer, ModelConfig, NexoraCore
+from model import BpeTokenizer, ModelConfig, NexoraCore, tokenizer_from_metadata
 
 
 def load_text(path: Path) -> str:
@@ -78,6 +78,8 @@ def main():
     parser.add_argument("--steps", type=int, default=1000)
     parser.add_argument("--batch-size", type=int, default=16)
     parser.add_argument("--context", type=int, default=256)
+    parser.add_argument("--tokenizer-vocab-size", type=int, default=1024)
+    parser.add_argument("--tokenizer-min-frequency", type=int, default=2)
     parser.add_argument("--width", type=int, default=128)
     parser.add_argument("--layers", type=int, default=4)
     parser.add_argument("--heads", type=int, default=4)
@@ -99,7 +101,7 @@ def main():
     if device == "mps" and not torch.backends.mps.is_available():
         parser.error("MPS requested but unavailable")
 
-    tokenizer = ByteTokenizer()
+    tokenizer = None
     manifest_path = Path(args.manifest) if args.manifest else None
     bootstrap_path = (Path(__file__).resolve().parent / "data" / "bootstrap_ru.txt").resolve()
     corpora_to_check = [(Path(args.data), "train")]
@@ -121,14 +123,25 @@ def main():
         checkpoint = torch.load(args.resume, map_location=device, weights_only=True)
         if checkpoint.get("format") != "nexora-core-v1":
             parser.error("Resume file is not a supported NEXORA Core checkpoint")
-        if checkpoint.get("tokenizer", {}).get("type") != tokenizer.metadata()["type"]:
-            parser.error("Checkpoint tokenizer does not match the current trainer")
+        try:
+            tokenizer = tokenizer_from_metadata(checkpoint.get("tokenizer", {}))
+        except ValueError as error:
+            parser.error(str(error))
         config = ModelConfig(**checkpoint["model_config"])
     else:
-        config = ModelConfig(context_length=args.context, width=args.width, layers=args.layers, heads=args.heads)
+        text = load_text(Path(args.data))
+        tokenizer = BpeTokenizer.train(
+            text, vocab_size=args.tokenizer_vocab_size,
+            min_frequency=args.tokenizer_min_frequency,
+        )
+        config = ModelConfig(
+            vocab_size=tokenizer.vocab_size, context_length=args.context,
+            width=args.width, layers=args.layers, heads=args.heads,
+        )
     config.validate()
 
-    text = load_text(Path(args.data))
+    if "text" not in locals():
+        text = load_text(Path(args.data))
     encoded = torch.tensor(tokenizer.encode(text), dtype=torch.long)
     if len(encoded) < config.context_length + 4:
         parser.error("Training corpus is too short for the selected context; add reviewed text or reduce --context")
