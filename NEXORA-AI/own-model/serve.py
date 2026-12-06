@@ -79,8 +79,8 @@ def build_prompt_ids(tokenizer, messages, context_length: int) -> list[int]:
     history_ids = tokenizer.encode(history_text, add_bos=False, add_eos=False) if history_text else []
     latest_ids = tokenizer.encode(latest_text, add_bos=False, add_eos=False)
 
-    system_budget = min(len(system_ids), max(1, context_length // 4))
-    latest_budget = min(len(latest_ids), max(1, context_length // 2))
+    system_budget = min(len(system_ids), max(1, context_length // 2))
+    latest_budget = min(len(latest_ids), max(1, context_length // 3))
     if system_budget + latest_budget > context_length:
         latest_budget = context_length - system_budget
     if latest_budget < 1:
