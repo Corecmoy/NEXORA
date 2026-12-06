@@ -1305,6 +1305,20 @@ ensureDb().then(async () => {
     });
     const commandJson = await commandResult.json();
     if (!commandResult.ok || !commandJson.ok) console.error("[CRAFTORYX] setMyCommands failed:", commandJson.description || commandResult.status);
+    const profileDescription = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/setMyDescription`, {
+      method:"POST", headers:{"content-type":"application/json"},
+      body:JSON.stringify({description:"РИН — ИИ-компаньон NEXORA. Общение, помощь с кодом и файлами, дневные лимиты по подписке и отправка Telegram-подарков с фирменной подписью."}),
+      signal:AbortSignal.timeout(10000)
+    });
+    const profileDescriptionJson = await profileDescription.json();
+    if (!profileDescription.ok || !profileDescriptionJson.ok) console.error("[NEXORA] setMyDescription failed:", profileDescriptionJson.description || profileDescription.status);
+    const shortDescription = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/setMyShortDescription`, {
+      method:"POST", headers:{"content-type":"application/json"},
+      body:JSON.stringify({short_description:"ИИ РИН · общение, код, подписки и Telegram-подарки"}),
+      signal:AbortSignal.timeout(10000)
+    });
+    const shortDescriptionJson = await shortDescription.json();
+    if (!shortDescription.ok || !shortDescriptionJson.ok) console.error("[NEXORA] setMyShortDescription failed:", shortDescriptionJson.description || shortDescription.status);
     const menuResult = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/setChatMenuButton`, {
       method:"POST", headers:{"content-type":"application/json"},
       body:JSON.stringify({menu_button:{type:"commands"}}),
