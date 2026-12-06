@@ -23,7 +23,7 @@ def load_text(path: Path) -> str:
             row = json.loads(line)
         except json.JSONDecodeError as exc:
             raise ValueError(f"Invalid JSONL at line {line_number}: {exc}") from exc
-        if row.get("review_status") in {"rejected", "pending"}:
+        if row.get("review_status") not in {"approved", "reviewed"}:
             continue
         text = row.get("text")
         if not text and row.get("title") and row.get("content"):
