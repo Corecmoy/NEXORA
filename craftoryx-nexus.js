@@ -162,7 +162,7 @@ const voiceRules = "Ты парень. Всегда используй мужс�
     if (visionText.length < 8) throw new Error("Модель вернула пустое или слишком короткое описание фото. Попробуй отправить снимок чётче.");
     const cleanVisionText = visionText.replace(/^\s*```(?:\\w+)?\s*/i, "").replace(/\s*```\s*$/, "").slice(0, 12000);
     const translationKey = process.env.AI_API_KEY;
-    const translationBase = (process.env.AI_BASE_URL || "https://api.groq.com/openai/v1").replace(/\\/+$/, "");
+    const translationBase = (process.env.AI_BASE_URL || "https://api.groq.com/openai/v1").replace(/\/+$/, "");
     const translationModel = process.env.AI_MODEL;
     if (!translationKey || !translationModel) throw new Error("Не настроена языковая модель для перевода описания фото на русский: проверь AI_API_KEY и AI_MODEL в Render.");
     const translationResponse = await fetch(translationBase + "/chat/completions", {
