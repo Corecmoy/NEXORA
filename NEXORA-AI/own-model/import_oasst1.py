@@ -22,10 +22,10 @@ BASE = f"https://huggingface.co/datasets/OpenAssistant/oasst1/resolve/{REVISION}
 DATA_URL = f"{BASE}/2023-04-12_oasst_ready.messages.jsonl.gz"
 LICENSE_URL = f"{BASE}/LICENSE"
 DATASET_URL = "https://huggingface.co/datasets/OpenAssistant/oasst1"
-EMAIL_RE = re.compile(r"(?i)\\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}\\b")
-PHONE_RE = re.compile(r"(?<!\\w)(?:\\+?\\d[\\d .()\\-]{7,}\\d)(?!\\w)")
-URL_RE = re.compile(r"(?i)\\b(?:https?://|www\\.)\\S+")
-SPACE_RE = re.compile(r"[ \\t]+")
+EMAIL_RE = re.compile(r"(?i)\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b")
+PHONE_RE = re.compile(r"(?<!\w)(?:\+?\d[\d .()\-]{7,}\d)(?!\w)")
+URL_RE = re.compile(r"(?i)\b(?:https?://|www\.)\S+")
+SPACE_RE = re.compile(r"[ \t]+")
 
 
 def fetch(url: str, target: Path) -> None:
@@ -39,13 +39,13 @@ def fetch(url: str, target: Path) -> None:
 
 
 def clean(text: str) -> str:
-    text = text.replace("\\r\\n", "\\n").replace("\\r", "\\n")
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
     text = EMAIL_RE.sub("[email removed]", text)
     text = PHONE_RE.sub("[phone removed]", text)
     text = URL_RE.sub("[link removed]", text)
-    text = "".join(ch for ch in text if ch in "\\n\\t" or ord(ch) >= 32)
+    text = "".join(ch for ch in text if ch in "\n\t" or ord(ch) >= 32)
     text = SPACE_RE.sub(" ", text)
-    text = re.sub(r"\\n{3,}", "\\n\\n", text).strip()
+    text = re.sub(r"\n{3,}", "\n\n", text).strip()
     return text
 
 
@@ -71,7 +71,7 @@ def atomic_jsonl(path: Path, rows: list[dict]) -> None:
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as stream:
             for row in rows:
-                stream.write(json.dumps(row, ensure_ascii=False) + "\\n")
+                stream.write(json.dumps(row, ensure_ascii=False) + "\n")
             stream.flush()
         Path(temporary).replace(path)
     finally:
@@ -122,7 +122,7 @@ def main() -> int:
         seen.add(pair)
         split = split_for(tree_id)
         splits[split].append({
-            "text": f"Пользователь: {pair[0]}\\nРИН: {pair[1]}",
+            "text": f"Пользователь: {pair[0]}\nРИН: {pair[1]}",
             "review_status": "approved",
             "license_reviewed": True,
             "privacy_reviewed": True,
@@ -140,12 +140,12 @@ def main() -> int:
         atomic_jsonl(output / f"{split}.jsonl", rows)
     fetch(LICENSE_URL, output / "OASST1-LICENSE")
     attribution = (
-        "Dataset: OpenAssistant/oasst1\\n"
-        "Revision: " + REVISION + "\\n"
-        "License: Apache License 2.0\\n"
-        "Source: " + DATASET_URL + "\\n"
+        "Dataset: OpenAssistant/oasst1\n"
+        "Revision: " + REVISION + "\n"
+        "License: Apache License 2.0\n"
+        "Source: " + DATASET_URL + "\n"
         "Curated by NEXORA importer: Russian language only; positive review; non-deleted; "
-        "user-to-assistant direct reply pairs; contact data redacted; conversation-tree split.\\n"
+        "user-to-assistant direct reply pairs; contact data redacted; conversation-tree split.\n"
     )
     (output / "ATTRIBUTION.txt").write_text(attribution, encoding="utf-8")
     print(json.dumps({k: len(v) for k, v in splits.items()}, ensure_ascii=False))
