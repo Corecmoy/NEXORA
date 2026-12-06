@@ -133,6 +133,7 @@ def format_structured_output(answer: str, mode: str, messages=None) -> str:
     if mode == "code" and language == "text":
         return original
     filename = "nexora-output"
+    requested_language = ""
     extensions = {"py", "js", "ts", "html", "css", "json", "md", "sql", "yml", "yaml", "sh", "txt", "java", "cpp", "c", "go", "rs", "php", "rb"}
     for message in reversed(messages if isinstance(messages, list) else []):
         if not isinstance(message, dict) or message.get("role") != "user":
@@ -146,9 +147,13 @@ def format_structured_output(answer: str, mode: str, messages=None) -> str:
                 stem, extension = token.rsplit(".", 1)
                 if stem and extension.lower() in extensions:
                     filename = stem
+                    requested_language = extension.lower()
                     break
         if filename != "nexora-output":
             break
+    requested_language = aliases.get(requested_language, requested_language)
+    if language == "text" and requested_language in allowed:
+        language = requested_language
     payload = {
         "mode": "code",
         "text": "Файл подготовлен. Я не запускал и не проверял его — проверь перед использованием.",
