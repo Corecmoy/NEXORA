@@ -1,3 +1,4 @@
+<!-- NEXORA-AUTHORSHIP-FINGERPRINT: NXR-KRITER-2026-12-06-7F3C91 -->
 # NEXORA
 
 **NEXORA** — независимый цифровой проект с Telegram-ботом и ИИ-персонажем RIN.
