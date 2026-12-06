@@ -26,7 +26,7 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
   const model = process.env.AI_MODEL || "";
   const base = (process.env.AI_BASE_URL || "https://api.groq.com/openai/v1").replace(/\/+$/, "");
   if (!apiKey || !model) throw new Error("РИН пока не подключён: проверь AI_API_KEY и AI_MODEL в Render.");
-  const clean = String(prompt || "").trim().slice(0, 6000);
+  const clean = String(prompt || "").trim().slice(0, 22000);
   if (clean.length < 2) throw new Error("Напиши, что нужно сделать.");
   const history = sessions.get(String(chatId)) || [];
   // Режимы меняют только формат и глубину ответа. Личность РИНА всегда задаётся NEXUS_PROFILE.
