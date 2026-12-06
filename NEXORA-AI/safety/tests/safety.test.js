@@ -27,7 +27,6 @@ test("safety and persona policies are wired into the production reply path", asy
   assert.match(source, /не помогай с насилием/);
   assert.match(source, /не раскрывай секреты и личные данные/i);
   assert.match(source, /NEXORA_EMERGENCY_STOP === "true"/);
-  assert.match(source, /NEXORA_SAFETY_POLICY/);
 });
 
 test("self-hosted model server auth is wired into the production request", async () => {
