@@ -1170,11 +1170,11 @@ app.post("/api/telegram-webhook", async (req, res) => {
       const rows=await pool.query("SELECT plan_key,expires_at FROM plan_subscriptions WHERE telegram_user_id=$1 AND expires_at>NOW()",[String(message.from.id)]);
       const active=rows.rows[0];
       const lines=["⭐ NEXORA — ПОДПИСКИ НА 30 ДНЕЙ","Больше дневных лимитов для общения, кода и Add-On.","",
-        "STARTER — 25 ⭐ · 25 диалогов / 5 файлов / 2 Add-On в сутки",
-        "BASIC — 99 ⭐ · 60 / 15 / 5",
-        "PLUS — 249 ⭐ · 150 / 40 / 15",
-        "PRO — 499 ⭐ · 350 / 100 / 40",
-        "MAX — 999 ⭐ · 800 / 250 / 100","",
+        "STARTER — 25 ⭐ · 30 диалогов / 5 файлов / 2 Add-On в сутки",
+        "BASIC — 99 ⭐ · 72 / 15 / 5",
+        "PLUS — 249 ⭐ · 180 / 40 / 15",
+        "PRO — 499 ⭐ · 420 / 100 / 40",
+        "MAX — 999 ⭐ · 960 / 250 / 100","",
         active ? ("Текущий тариф: "+active.plan_key+" до "+new Date(active.expires_at).toLocaleDateString("ru-RU")) : "Сейчас активен бесплатный тариф.",
         "Оплата только из NEXORA Wallet. Тариф действует 30 дней, без автопродления."];
       const keyboard={inline_keyboard:Object.values(PLAN_CATALOG).map(p=>[{text:p.title+" · "+p.price+" ⭐",callback_data:"buy_plan_"+p.title}])};
