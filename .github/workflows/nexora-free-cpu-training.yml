@@ -95,9 +95,14 @@ jobs:
               and int(config.get("width", -1)) == 128
               and int(config.get("layers", -1)) == 4
               and int(config.get("heads", -1)) == 4
-              and payload.get("training", {}).get("objective") == "assistant-only-v1"
           )
-          steps = 5000 if target else 50000
+          training = payload.get("training", {})
+          if target and training.get("system_prompt_version") == "rin-system-v1":
+              steps = 5000
+          elif target:
+              steps = 20000
+          else:
+              steps = 50000
           print(f"Selected training budget: {steps} steps; assistant-only target ready={target}")
           with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
               env.write(f"NEXORA_TRAIN_STEPS={steps}\n")
