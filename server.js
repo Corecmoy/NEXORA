@@ -835,6 +835,14 @@ app.post("/api/telegram-webhook", async (req, res) => {
       const saved=await pool.query("SELECT rin_mode FROM customers WHERE telegram_user_id=$1",[String(userId)]);
       return saved.rows[0]?.rin_mode || "normal";
     };
+    const resolveRinMode = async (userId) => {
+      const mode=await loadRinMode(userId);
+      if(mode==="normal") return mode;
+      const active=await pool.query("SELECT 1 FROM rin_mode_access WHERE telegram_user_id=$1 AND mode_key=$2 AND expires_at>NOW()",[String(userId),mode]);
+      if(active.rowCount) return mode;
+      await pool.query("UPDATE customers SET rin_mode='normal' WHERE telegram_user_id=$1",[String(userId)]);
+      return "normal";
+    };
     const deleteBotMessage = async (targetChat, messageId) => {
       if (!targetChat || !messageId) return;
       await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/deleteMessage`, {
@@ -984,7 +992,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
         const imageDataUrl="data:"+mime+";base64,"+bytes.toString("base64");
         const caption=String(message.caption||"").trim();
         const prompt=caption || "Посмотри на это фото и естественно отреагируй: опиши, что видишь, отметь интересные детали и поделись впечатлением. Не выдумывай детали, которых не видно.";
-        const result=await generateNexusReply(String(chatId)+":"+String(message.from?.id),prompt,"chat",{social_mode:await loadRinMode(message.from.id)},imageDataUrl);
+        const result=await generateNexusReply(String(chatId)+":"+String(message.from?.id),prompt,"chat",{social_mode:await resolveRinMode(message.from.id)},imageDataUrl);
         await sendBot("🤖 РИН\n\n"+result.text,mainKeyboard);
         await sendMoodSticker(result.stickerEmoji);
       } catch(error) { await sendBot("⚠️ Не получилось разобрать фото: "+String(error?.message||"ошибка обработки").slice(0,350)+"\n\nДля анализа фото нужна vision-совместимая AI-модель.",mainKeyboard); }
@@ -1232,7 +1240,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
             const data=await sent.json();
             if(!sent.ok||!data.ok) throw new Error("Telegram не смог отправить Add-On.");
           } else {
-            const result = await generateNexusReply(String(chatId)+":"+String(message.from?.id), rawText, taskMode, {social_mode:getRinMode(chatId,message.from.id)});
+            const result = await generateNexusReply(String(chatId)+":"+String(message.from?.id), rawText, taskMode, {social_mode:await resolveRinMode(message.from.id)});
             if (result.buffer) {
               await sendBot("🤖 РИН\n" + result.text + "\n\nФайл: " + result.filename + "\nПроверь результат перед использованием.");
               const form = new FormData();
