@@ -18,6 +18,7 @@ function getKnowledgePool() {
 
 const seedFiles = [
   new URL("./data/knowledge_seed.jsonl", import.meta.url),
+  new URL("./data/knowledge_seed_ru.jsonl", import.meta.url),
   new URL("./data/programming_math_seed.jsonl", import.meta.url)
 ];
 
@@ -53,10 +54,13 @@ function findKnowledgeInFiles(query, limit = 3) {
 
 async function findKnowledge(query, limit = 3) {
   const pool = getKnowledgePool();
+  const terms = [...new Set(normalize(query))].slice(0, 20);
+  if (!terms.length) return [];
+  const tsQuery = terms.map(term => "'" + term.replace(/'/g, "''") + "'").join(" | ");
   if (pool) {
     try {
       const result = await pool.query(
-        `WITH query AS (SELECT plainto_tsquery('simple', $1) AS terms)
+        `WITH query AS (SELECT to_tsquery('simple', $1) AS terms)
          SELECT k.id,k.topic,k.subtopic,k.title,k.content,k.language,k.item_type,k.confidence,k.tags,
                 s.url AS source_url,
                 ts_rank(to_tsvector('simple', concat_ws(' ',k.topic,k.subtopic,k.title,k.content,k.tags::text)),query.terms) AS score
@@ -66,7 +70,7 @@ async function findKnowledge(query, limit = 3) {
          WHERE to_tsvector('simple', concat_ws(' ',k.topic,k.subtopic,k.title,k.content,k.tags::text)) @@ query.terms
          ORDER BY score DESC,k.confidence DESC
          LIMIT $2`,
-        [String(query || "").slice(0,1200), limit]
+        [tsQuery, limit]
       );
       if (result.rows.length) return result.rows.map(row => ({
         ...row,
