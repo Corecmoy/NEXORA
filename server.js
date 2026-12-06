@@ -1039,7 +1039,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
         const imageDataUrl="data:"+mime+";base64,"+bytes.toString("base64");
         const caption=String(message.caption||"").trim();
         const prompt=caption || "Посмотри на это фото и естественно отреагируй: опиши, что видишь, отметь интересные детали и поделись впечатлением. Не выдумывай детали, которых не видно.";
-        const result=await generateNexusReply(String(chatId)+":"+String(message.from?.id),prompt,"chat",{social_mode:await resolveRinMode(message.from.id),...rinPlayerContext(message.from)},imageDataUrl);
+        const result=await generateNexusReply(String(chatId)+":"+String(message.from?.id),prompt,"chat",{social_mode:await resolveRinMode(message.from.id),...rinPlayerContext(message.from),long_term_memory:await loadRinMemoryContext(message.from.id)},imageDataUrl);
         await sendBot("🤖 РИН\n\n"+result.text,mainKeyboard);
         await sendMoodSticker(result.stickerEmoji);
       } catch(error) {
@@ -1220,7 +1220,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
         const quota=consumePlanUsage(message.from?.id,"chat",activePlanRows.rows[0]?.plan_key||getPlan(message.from?.id));
         if(!quota.ok){await sendBot(quota.message);return res.sendStatus(200);}
         try {
-          const result=await generateNexusReply(String(chatId)+":"+String(message.from?.id),prompt,"chat",{...rinPlayerContext(message.from),social_mode:await resolveRinMode(message.from.id)});
+          const result=await generateNexusReply(String(chatId)+":"+String(message.from?.id),prompt,"chat",{...rinPlayerContext(message.from),social_mode:await resolveRinMode(message.from.id),long_term_memory:await loadRinMemoryContext(message.from.id)});
           await sendBot("🤖 РИН\n\n"+result.text);
           if (!result.buffer) await sendMoodSticker(result.stickerEmoji);
           if(result.buffer){const form=new FormData();form.append("chat_id",String(chatId));form.append("document",new Blob([result.buffer],{type:"application/octet-stream"}),result.filename||"nexora-file.txt");await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendDocument",{method:"POST",body:form,signal:AbortSignal.timeout(30000)});}
