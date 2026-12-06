@@ -1266,6 +1266,39 @@ app.post("/api/telegram-webhook", async (req, res) => {
       await sendBot("Я здесь. Напиши, что нужно сделать, обычным сообщением.", mainKeyboard);
       return res.sendStatus(200);
     }
+    if (message && command === "/promo") {
+      const code=String(args[0]||"").toUpperCase();
+      if(!/^[A-Z0-9_-]{4,32}$/.test(code)){await sendBot("Формат: /promo КОД");return res.sendStatus(200);}
+      const id=String(message.from.id),client=await pool.connect();
+      try{
+        await pool.query("INSERT INTO customers(telegram_user_id,username,first_name) VALUES($1,$2,$3) ON CONFLICT(telegram_user_id) DO UPDATE SET username=COALESCE(EXCLUDED.username,customers.username),first_name=COALESCE(EXCLUDED.first_name,customers.first_name),updated_at=NOW()",[id,message.from.username||null,message.from.first_name||null]);
+        await pool.query("INSERT INTO game_players(telegram_user_id,nickname) VALUES($1,$2) ON CONFLICT DO NOTHING",[id,text(message.from.first_name,32)||"Игрок"]);
+        await client.query("BEGIN");
+        const q=await client.query("SELECT * FROM promo_codes WHERE code=$1 AND active=TRUE AND (expires_at IS NULL OR expires_at>NOW()) AND (max_uses=0 OR uses<max_uses) FOR UPDATE",[code]);
+        if(!q.rowCount){await client.query("ROLLBACK");await sendBot("Промокод не найден, отключён, истёк или закончились его активации.");return res.sendStatus(200);}
+        const p=q.rows[0],already=await client.query("SELECT 1 FROM promo_redemptions WHERE promo_id=$1 AND telegram_user_id=$2",[p.id,id]);
+        if(already.rowCount){await client.query("ROLLBACK");await sendBot("Ты уже активировал этот промокод.");return res.sendStatus(200);}
+        const amount=Number(p.reward_amount),key=p.reward_key;
+        if(p.reward_type==="wallet_stars"){
+          await client.query("UPDATE customers SET wallet_stars=wallet_stars+$2 WHERE telegram_user_id=$1",[id,amount]);
+          await client.query("INSERT INTO wallet_transactions(telegram_user_id,amount_stars,kind,reference) VALUES($1,$2,'promo_credit',$3)",[id,amount,"promo:"+p.id+":"+id]);
+        }else if(p.reward_type==="mode"){
+          if(!["tiktok","friend","roast","expert","story","lyra"].includes(key))throw Error("В промокоде указан неизвестный режим");
+          await client.query("INSERT INTO rin_mode_access(telegram_user_id,mode_key,expires_at) VALUES($1,$2,NOW()+($3*INTERVAL '1 day')) ON CONFLICT(telegram_user_id,mode_key) DO UPDATE SET expires_at=GREATEST(rin_mode_access.expires_at,NOW())+($3*INTERVAL '1 day'),purchased_at=NOW()",[id,key,amount]);
+        }else if(p.reward_type==="plan"){
+          const planKey=String(key||"").toUpperCase();if(!PLAN_CATALOG[planKey])throw Error("В промокоде указан неизвестный тариф");
+          await client.query("INSERT INTO plan_subscriptions(telegram_user_id,plan_key,invoice_payload,telegram_payment_charge_id,expires_at,is_cancelled,updated_at) VALUES($1,$2,$3,NULL,NOW()+($4*INTERVAL '1 day'),TRUE,NOW()) ON CONFLICT(telegram_user_id) DO UPDATE SET plan_key=EXCLUDED.plan_key,invoice_payload=EXCLUDED.invoice_payload,telegram_payment_charge_id=NULL,expires_at=GREATEST(plan_subscriptions.expires_at,NOW())+($4*INTERVAL '1 day'),is_cancelled=TRUE,updated_at=NOW()",[id,planKey,"promo_plan:"+p.id+":"+id,amount]);
+        }else if(["coins","tickets","xp"].includes(p.reward_type)){
+          const col={coins:"coins",tickets:"spin_tickets",xp:"xp"}[p.reward_type];await client.query(`UPDATE game_players SET ${col}=${col}+$2,updated_at=NOW() WHERE telegram_user_id=$1`,[id,amount]);
+        }else throw Error("Неизвестный тип награды");
+        await client.query("INSERT INTO promo_redemptions(promo_id,telegram_user_id) VALUES($1,$2)",[p.id,id]);
+        await client.query("UPDATE promo_codes SET uses=uses+1 WHERE id=$1",[p.id]);
+        await client.query("COMMIT");
+        await sendBot("🎉 Промокод "+code+" активирован! Награда: "+p.reward_type+" "+(key||amount)+(key?" · "+amount+" дней":"")+".");
+      }catch(e){await client.query("ROLLBACK").catch(()=>{});await sendBot("Не удалось активировать промокод: "+String(e.message||"ошибка").slice(0,220));}
+      finally{client.release();}
+      return res.sendStatus(200);
+    }
     if (message && ["/wallet","/balance"].includes(command)) {
       const w=await pool.query("SELECT wallet_stars FROM customers WHERE telegram_user_id=$1",[String(message.from.id)]);
       const balance=Number(w.rows[0]?.wallet_stars||0);
@@ -1345,7 +1378,73 @@ app.post("/api/telegram-webhook", async (req, res) => {
     }
     if (message && command === "/adminhelp") {
       if (!(await isBotAdmin(message.from.id))) { await sendBot("⛔ Команда доступна только администраторам."); return res.sendStatus(200); }
-      await sendBot("🛡 КОМАНДЫ АДМИНИСТРАТОРА\n/adminpay — обращения по оплате\n/payreply ID текст — ответить\n/payresolve ID — закрыть\n/admins — список администраторов\nТолько владелец: /adminadd ID, /adminremove ID");
+      await sendBot("🛡 КОМАНДЫ АДМИНИСТРАТОРА\n/grant ID stars AMOUNT — выдать звёзды\n/grant ID mode lyra DAYS — выдать режим\n/grant ID plan PRO DAYS — выдать тариф\n/grant ID coins|tickets|xp AMOUNT — игровая награда\n/grant ID vip DAYS — VIP\n/promocreate CODE wallet_stars AMOUNT [USES] [VALID_DAYS]\n/promocreate CODE mode lyra DAYS [USES] [VALID_DAYS]\n/promocreate CODE plan PRO DAYS [USES] [VALID_DAYS]\n/promolist, /promodelete CODE\n/promo CODE — активация игроком\n/adminpay — обращения по оплате\n/payreply ID текст — ответить\n/payresolve ID — закрыть\n/admins — список администраторов\nТолько владелец: /adminadd ID, /adminremove ID");
+      return res.sendStatus(200);
+    }
+    if (message && command === "/grant") {
+      if (!(await isBotAdmin(message.from.id))) { await sendBot("⛔ Команда доступна только администраторам."); return res.sendStatus(200); }
+      const target=validId(args[0]),type=String(args[1]||"").toLowerCase(),client=await pool.connect();
+      if(!target){await sendBot("Формат: /grant ID stars AMOUNT | /grant ID mode lyra DAYS | /grant ID plan PRO DAYS | /grant ID coins AMOUNT");return res.sendStatus(200);}
+      try{
+        await client.query("BEGIN");
+        await client.query("INSERT INTO customers(telegram_user_id) VALUES($1) ON CONFLICT DO NOTHING",[String(target)]);
+        await client.query("INSERT INTO game_players(telegram_user_id,nickname) VALUES($1,'Игрок') ON CONFLICT DO NOTHING",[String(target)]);
+        if(type==="stars"){
+          const amount=Number(args[2]);if(!Number.isSafeInteger(amount)||amount<1||amount>1000000)throw Error("Количество звёзд должно быть от 1 до 1 000 000.");
+          await client.query("UPDATE customers SET wallet_stars=wallet_stars+$2 WHERE telegram_user_id=$1",[String(target),amount]);
+          await client.query("INSERT INTO wallet_transactions(telegram_user_id,amount_stars,kind,reference) VALUES($1,$2,'admin_grant',$3)",[String(target),amount,"admin_grant:"+crypto.randomUUID()]);
+        }else if(type==="mode"){
+          const key=String(args[2]||"").toLowerCase(),days=Number(args[3]);if(!["tiktok","friend","roast","expert","story","lyra"].includes(key)||!Number.isInteger(days)||days<1||days>3650)throw Error("Режим: tiktok/friend/roast/expert/story/lyra; срок: 1–3650 дней.");
+          await client.query("INSERT INTO rin_mode_access(telegram_user_id,mode_key,expires_at) VALUES($1,$2,NOW()+($3*INTERVAL '1 day')) ON CONFLICT(telegram_user_id,mode_key) DO UPDATE SET expires_at=GREATEST(rin_mode_access.expires_at,NOW())+($3*INTERVAL '1 day'),purchased_at=NOW()",[String(target),key,days]);
+        }else if(type==="plan"){
+          const key=String(args[2]||"").toUpperCase(),days=Number(args[3]);if(!PLAN_CATALOG[key]||!Number.isInteger(days)||days<1||days>3650)throw Error("Укажи тариф STARTER/BASIC/PLUS/PRO/MAX и срок 1–3650 дней.");
+          await client.query("INSERT INTO plan_subscriptions(telegram_user_id,plan_key,invoice_payload,telegram_payment_charge_id,expires_at,is_cancelled,updated_at) VALUES($1,$2,$3,NULL,NOW()+($4*INTERVAL '1 day'),TRUE,NOW()) ON CONFLICT(telegram_user_id) DO UPDATE SET plan_key=EXCLUDED.plan_key,invoice_payload=EXCLUDED.invoice_payload,telegram_payment_charge_id=NULL,expires_at=GREATEST(plan_subscriptions.expires_at,NOW())+($4*INTERVAL '1 day'),is_cancelled=TRUE,updated_at=NOW()",[String(target),key,"admin_plan:"+crypto.randomUUID(),days]);
+        }else if(["coins","tickets","xp"].includes(type)){
+          const amount=Number(args[2]);if(!Number.isSafeInteger(amount)||amount<1||amount>1000000)throw Error("Количество награды должно быть от 1 до 1 000 000.");
+          const col={coins:"coins",tickets:"spin_tickets",xp:"xp"}[type];await client.query(`UPDATE game_players SET ${col}=${col}+$2,updated_at=NOW() WHERE telegram_user_id=$1`,[String(target),amount]);
+        }else if(type==="vip"){
+          const days=Number(args[2]);if(!Number.isInteger(days)||days<1||days>3650)throw Error("Срок VIP должен быть от 1 до 3650 дней.");
+          await client.query("UPDATE game_players SET vip_until=GREATEST(COALESCE(vip_until,NOW()),NOW())+($2*INTERVAL '1 day'),updated_at=NOW() WHERE telegram_user_id=$1",[String(target),days]);
+        }else throw Error("Тип: stars, mode, plan, coins, tickets, xp или vip.");
+        await client.query("INSERT INTO admin_audit_log(admin_telegram_id,action,details) VALUES($1,'admin_grant',$2::jsonb)",[String(message.from.id),JSON.stringify({target,type,args:args.slice(2)})]);
+        await client.query("COMMIT");
+        await sendBot("✅ Выдача выполнена пользователю "+target+".",null);
+        await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendMessage",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({chat_id:target,text:"🎁 Администратор NEXORA выдал тебе награду: "+type+"."}),signal:AbortSignal.timeout(8000)}).catch(()=>{});
+      }catch(e){await client.query("ROLLBACK").catch(()=>{});await sendBot("Не удалось выдать награду: "+String(e.message||"ошибка").slice(0,250));}
+      finally{client.release();}
+      return res.sendStatus(200);
+    }
+    if (message && command === "/promocreate") {
+      if (!(await isBotAdmin(message.from.id))) { await sendBot("⛔ Команда доступна только администраторам."); return res.sendStatus(200); }
+      const code=String(args[0]||"").toUpperCase(),type=String(args[1]||"").toLowerCase();
+      const keyed=["mode","plan"].includes(type),key=keyed?String(args[2]||"").toLowerCase():"",amount=Number(args[keyed?3:2]),uses=Number(args[keyed?4:3]||0),validDays=Number(args[keyed?5:4]||0);
+      const allowedModes=["tiktok","friend","roast","expert","story","lyra"];
+      const allowedPlans=Object.keys(PLAN_CATALOG);
+      const validType=["wallet_stars","mode","plan","coins","tickets","xp"].includes(type);
+      const validAmount=Number.isInteger(amount)&&amount>=1&&amount<=1000000;
+      const validUses=Number.isInteger(uses)&&uses>=0&&uses<=1000000;
+      const validExpiry=Number.isInteger(validDays)&&validDays>=0&&validDays<=3650;
+      if(!/^[A-Z0-9_-]{4,32}$/.test(code)||!validType||!validAmount||!validUses||!validExpiry||(type==="mode"&&!allowedModes.includes(key))||(type==="plan"&&!allowedPlans.includes(key.toUpperCase()))){
+        await sendBot("Формат промокода:\n/promocreate CODE wallet_stars AMOUNT [USES] [VALID_DAYS]\n/promocreate CODE mode lyra DAYS [USES] [VALID_DAYS]\n/promocreate CODE plan PRO DAYS [USES] [VALID_DAYS]\nТакже доступны coins, tickets, xp. USES=0 — без лимита, VALID_DAYS=0 — без срока.");
+        return res.sendStatus(200);
+      }
+      try{
+        const result=await pool.query("INSERT INTO promo_codes(code,reward_type,reward_key,reward_amount,max_uses,expires_at,created_by) VALUES($1,$2,$3,$4,$5,CASE WHEN $6::int>0 THEN NOW()+($6::int*INTERVAL '1 day') ELSE NULL END,$7) RETURNING id,code",[code,type,keyed?(type==="plan"?key.toUpperCase():key):null,amount,uses,validDays,String(message.from.id)]);
+        await pool.query("INSERT INTO admin_audit_log(admin_telegram_id,action,details) VALUES($1,'promo_created',$2::jsonb)",[String(message.from.id),JSON.stringify({promo_id:result.rows[0].id,code,type,key,amount,uses,validDays})]);
+        await sendBot("✅ Промокод "+code+" создан. Награда: "+type+" "+(key||amount)+(keyed?" · "+amount+" дней":"")+"; использований: "+(uses||"без лимита")+".");
+      }catch(e){await sendBot("Не удалось создать промокод: "+String(e.message||"ошибка").slice(0,220));}
+      return res.sendStatus(200);
+    }
+    if (message && command === "/promolist") {
+      if (!(await isBotAdmin(message.from.id))) { await sendBot("⛔ Команда доступна только администраторам."); return res.sendStatus(200); }
+      const rows=await pool.query("SELECT code,reward_type,reward_key,reward_amount,uses,max_uses,expires_at,active FROM promo_codes ORDER BY created_at DESC LIMIT 20");
+      await sendBot("🎟 ПРОМОКОДЫ\n\n"+(rows.rows.map(x=>x.code+" · "+x.reward_type+" "+(x.reward_key||x.reward_amount)+" · "+x.uses+"/"+(x.max_uses||"∞")+" · "+(x.active?"активен":"выключен")).join("\n")||"Промокодов пока нет."));
+      return res.sendStatus(200);
+    }
+    if (message && command === "/promodelete") {
+      if (!(await isBotAdmin(message.from.id))) { await sendBot("⛔ Команда доступна только администраторам."); return res.sendStatus(200); }
+      const code=String(args[0]||"").toUpperCase();const result=await pool.query("UPDATE promo_codes SET active=FALSE WHERE code=$1 RETURNING code",[code]);
+      await sendBot(result.rowCount?"Промокод "+code+" отключён.":"Промокод не найден.");
       return res.sendStatus(200);
     }
     if (message && command === "/adminpay") {
