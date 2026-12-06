@@ -13,8 +13,8 @@ const MAX_READABLE_FILE_BYTES = 18 * 1024 * 1024;
 const MAX_EXTRACTED_TEXT_CHARS = 18000;
 const decodeXmlEntities = value => String(value || "")
   .replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">")
-  .replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&#(\\d+);/g,(_,n)=>String.fromCodePoint(Number(n)))
-  .replace(/&#x([\\da-f]+);/gi,(_,n)=>String.fromCodePoint(parseInt(n,16)));
+  .replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&#(\d+);/g,(_,n)=>String.fromCodePoint(Number(n)))
+  .replace(/&#x([\da-f]+);/gi,(_,n)=>String.fromCodePoint(parseInt(n,16)));
 async function extractReadableDocument(bytes, filename) {
   const ext = String(filename || "").toLowerCase().split(".").pop();
   let text = "";
@@ -25,33 +25,33 @@ async function extractReadableDocument(bytes, filename) {
     const zip = new AdmZip(bytes);
     const xml = zip.readAsText("word/document.xml");
     if (!xml) throw new Error("В DOCX не найден текстовый документ.");
-    text = [...xml.matchAll(/<w:t[^>]*>([\\s\\S]*?)<\\/w:t>/g)].map(m=>decodeXmlEntities(m[1])).join(" ");
+    text = [...xml.matchAll(/<w:t[^>]*>([\s\S]*?)<\/w:t>/g)].map(m=>decodeXmlEntities(m[1])).join(" ");
   } else if (ext === "xlsx") {
     const zip = new AdmZip(bytes);
     const sharedXml = zip.readAsText("xl/sharedStrings.xml") || "";
-    const shared = [...sharedXml.matchAll(/<si[^>]*>([\\s\\S]*?)<\\/si>/g)].map(m=>[...m[1].matchAll(/<t[^>]*>([\\s\\S]*?)<\\/t>/g)].map(x=>decodeXmlEntities(x[1])).join(""));
-    const sheets = zip.getEntries().filter(e=>/^xl\\/worksheets\\/sheet\\d+\\.xml$/.test(e.entryName)).sort((a,b)=>a.entryName.localeCompare(b.entryName));
+    const shared = [...sharedXml.matchAll(/<si[^>]*>([\s\S]*?)<\/si>/g)].map(m=>[...m[1].matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map(x=>decodeXmlEntities(x[1])).join(""));
+    const sheets = zip.getEntries().filter(e=>/^xl\/worksheets\/sheet\d+\.xml$/.test(e.entryName)).sort((a,b)=>a.entryName.localeCompare(b.entryName));
     if (!sheets.length) throw new Error("В XLSX не найдены листы таблицы.");
     text = sheets.map((entry,index)=>{
       const xml=entry.getData().toString("utf8");
-      const rows=[...xml.matchAll(/<row[^>]*>([\\s\\S]*?)<\\/row>/g)].map(row=>{
-        const cells=[...row[1].matchAll(/<c([^>]*)>([\\s\\S]*?)<\\/c>/g)].map(cell=>{
-          const type=(cell[1].match(/\\bt="([^"]+)"/)||[])[1];
-          const value=(cell[2].match(/<v[^>]*>([\\s\\S]*?)<\\/v>/)||[])[1];
+      const rows=[...xml.matchAll(/<row[^>]*>([\s\S]*?)<\/row>/g)].map(row=>{
+        const cells=[...row[1].matchAll(/<c([^>]*)>([\s\S]*?)<\/c>/g)].map(cell=>{
+          const type=(cell[1].match(/\bt="([^"]+)"/)||[])[1];
+          const value=(cell[2].match(/<v[^>]*>([\s\S]*?)<\/v>/)||[])[1];
           if(type==="s" && value!==undefined) return shared[Number(value)] || "";
-          const inline=[...cell[2].matchAll(/<t[^>]*>([\\s\\S]*?)<\\/t>/g)].map(x=>decodeXmlEntities(x[1])).join("");
+          const inline=[...cell[2].matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map(x=>decodeXmlEntities(x[1])).join("");
           return inline || decodeXmlEntities(value || "");
         });
         return cells.join(" | ");
       });
-      return "Лист "+(index+1)+" ("+entry.entryName+"):\\n"+rows.join("\\n");
-    }).join("\\n\\n");
+      return "Лист "+(index+1)+" ("+entry.entryName+"):\n"+rows.join("\n");
+    }).join("\n\n");
   } else if (["txt","md","markdown","csv","json","js","mjs","cjs","ts","py","html","htm","css","xml","yaml","yml","log","sql","sh","ini","toml","java","c","cpp","h","hpp","go","rs","php","rb","swift","kt","properties"].includes(ext)) {
     text = new TextDecoder("utf-8",{fatal:false}).decode(bytes);
   } else {
     throw new Error("Формат пока не поддерживается. Пришли PDF, DOCX, XLSX или текстовый файл (TXT, MD, CSV, JSON, код и конфиги).");
   }
-  text=String(text).replace(/\\u0000/g,"").trim();
+  text=String(text).replace(/\u0000/g,"").trim();
   if (!text) throw new Error("Не удалось извлечь текст. Возможно, документ пустой, отсканирован как изображение или защищён.");
   return text.slice(0,MAX_EXTRACTED_TEXT_CHARS);
 }
