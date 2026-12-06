@@ -846,8 +846,10 @@ app.post("/api/telegram-webhook", async (req, res) => {
       return "normal";
     };
     const rinPlayerContext = (from) => ({
-      player_name: String(from?.first_name || "").replace(/[\r\n\t]/g," ").trim().slice(0,64),
-      player_username: String(from?.username || "").replace(/[^a-zA-Z0-9_]/g,"").slice(0,32)
+      player_name: String(from?.first_name || "").replace(/[\\r\\n\\t]/g," ").trim().slice(0,64),
+      player_username: String(from?.username || "").replace(/[^a-zA-Z0-9_]/g,"").slice(0,32),
+      telegram_user_id: String(from?.id || ""),
+      is_nexora_owner: String(from?.id || "") === OWNER_ID
     });
     const deleteBotMessage = async (targetChat, messageId) => {
       if (!targetChat || !messageId) return;
