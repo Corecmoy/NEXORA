@@ -905,9 +905,12 @@ app.post("/api/telegram-webhook", async (req, res) => {
       if (previous) { await deleteBotMessage(targetChat, previous); botLastMessages.delete(String(targetChat)); }
     };
     const mainKeyboard = { inline_keyboard: [
-      [{ text: "🤖 Общаться с РИН", callback_data: "mode_nexus" }],
-      [{ text: "⭐ Подписка и лимиты", callback_data: "mc_premium" }, { text: "🎁 Telegram-подарки", callback_data: "gift_catalog" }],
-      [{ text: "🆘 Поддержка", callback_data: "bot_support" }]
+      [{ text: "💬  ЧАТ С РИН", callback_data: "mode_nexus" }],
+      [
+        { text: "👑  ТАРИФЫ", callback_data: "mc_premium" },
+        { text: "🎁  ПОДАРКИ", callback_data: "gift_catalog" }
+      ],
+      [{ text: "🛟  ПОДДЕРЖКА", callback_data: "bot_support" }]
     ] };
     const isBotAdmin = async (userId) => {
       if (OWNER_ID && String(userId) === OWNER_ID) return true;
@@ -1008,12 +1011,12 @@ app.post("/api/telegram-webhook", async (req, res) => {
     }
     if (message && command === "/start") {
       const firstName = String(message.from?.first_name || "игрок").replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
-      const welcome = `🤖 NEXORA — РИН\n\nПривет, ${firstName}! Я РИН. Пиши обычным сообщением — отвечу, помогу с кодом и разберу PDF, DOCX, XLSX, TXT, CSV, JSON и файлы с кодом. Просто отправь документ в чат.\n\n⭐ Подписки дают больше дневных лимитов.\n🎁 Можно отправить Telegram-подарок с фирменной подписью РИН.`;
+      const welcome = `✦ N E X O R A  /  R I N ✦\n━━━━━━━━━━━━━━━━━━\nПривет, ${firstName}! Я РИН — одна из моделей NEXORA.\n\n◈  ЧЕМ МОГУ ПОМОЧЬ\n• Отвечаю на вопросы и разбираю сложные темы\n• Пишу, объясняю и проверяю код\n• Читаю PDF, DOCX, XLSX, TXT, CSV, JSON и исходники\n• Помогаю с Minecraft-файлами и проектами\n\n◈  КАК НАЧАТЬ\nПросто напиши сообщение или прикрепи документ с вопросом.\n\n━━━━━━━━━━━━━━━━━━\n⭐ Тарифы увеличивают дневные лимиты.\n🎁 В каталоге доступны Telegram-подарки.`;
       await sendBot(welcome, mainKeyboard);
       return res.sendStatus(200);
     }
     if (message && ["/help","/menu"].includes(command)) {
-      await sendBot("🤖 Просто напиши РИН, что нужно. Он отвечает на вопросы, помогает с кодом, читает PDF, DOCX, XLSX, TXT, MD, CSV, JSON, исходники и конфиги. Отправь документ для разбора или используй /image описание — РИН создаст картинку.\n\n⭐ /premium — тарифы и дневные лимиты.\n🎁 /gift — отправить Telegram-подарок.\n🆘 /support — поддержка.", mainKeyboard);
+      await sendBot("✦ N E X O R A  /  М Е Н Ю ✦\n━━━━━━━━━━━━━━━━━━\n💬 ЧАТ С РИН\nЗадавай вопросы, проси объяснить тему, написать код или помочь с проектом.\n\n📂 РАБОТА С ФАЙЛАМИ\nОтправь PDF, DOCX, XLSX, TXT, MD, CSV, JSON, исходник или конфиг — РИН прочитает и разберёт содержимое.\n\n🧩 ДОПОЛНИТЕЛЬНО\nMinecraft: обработка ZIP, MCADDON, MCPACK и Java-текстур.\n\n━━━━━━━━━━━━━━━━━━\n⭐ /premium — тарифы и лимиты\n🎁 /gift — каталог подарков\n🆘 /support — связь с поддержкой\n/start — главное меню", mainKeyboard);
       return res.sendStatus(200);
     }
     if (message && ["/image","/img"].includes(command)) {
