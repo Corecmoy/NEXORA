@@ -1,6 +1,7 @@
 import json
 import sys
 import threading
+import tempfile
 import unittest
 from http.server import ThreadingHTTPServer
 from pathlib import Path
@@ -65,7 +66,15 @@ class InferenceApiTests(unittest.TestCase):
     def setUpClass(cls):
         config = ModelConfig(context_length=32, width=32, layers=1, heads=4, dropout=0)
         cls.model = NexoraCore(config)
-        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(cls.model, __import__("model").ByteTokenizer(), "cpu", "test-secret"))
+        cls.temp_dir = tempfile.TemporaryDirectory()
+        cls.checkpoint = Path(cls.temp_dir.name) / "nexora.pt"
+        torch.save({
+            "format": "nexora-core-v1",
+            "model_config": cls.model.config_dict(),
+            "tokenizer": {"type": "utf8-byte-v1"},
+            "model_state_dict": cls.model.state_dict(),
+        }, cls.checkpoint)
+        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(str(cls.checkpoint), "cpu", "test-secret"))
         cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
         cls.thread.start()
         cls.base_url = f"http://127.0.0.1:{cls.server.server_port}"
@@ -75,6 +84,7 @@ class InferenceApiTests(unittest.TestCase):
         cls.server.shutdown()
         cls.server.server_close()
         cls.thread.join(timeout=2)
+        cls.temp_dir.cleanup()
 
     def request(self, payload, token="test-secret"):
         request = Request(
