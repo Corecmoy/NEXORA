@@ -1306,7 +1306,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
       if (!quota.ok) { await sendBot(quota.message, mainKeyboard); return res.sendStatus(200); }
       const task = args.join(" ").trim();
       try {
-        const result = await generateNexusReply(String(chatId)+":"+String(message.from?.id), task, command === "/file" ? "file" : command === "/code" ? "code" : "chat", {social_mode:await resolveRinMode(message.from.id),...rinPlayerContext(message.from)});
+        const result = await generateNexusReply(String(chatId)+":"+String(message.from?.id), task, command === "/file" ? "file" : command === "/code" ? "code" : "chat", {social_mode:await resolveRinMode(message.from.id),...rinPlayerContext(message.from),long_term_memory:await loadRinMemoryContext(message.from.id,message.chat.type)});
         if (result.mode === "code") {
           await sendBot("🤖 РИН\n" + result.text + "\n\nФайл: " + result.filename + "\nЯзык: " + result.language + "\nПроверь код перед запуском.");
           const form = new FormData();
@@ -1353,7 +1353,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
             const data=await sent.json();
             if(!sent.ok||!data.ok) throw new Error("Telegram не смог отправить Add-On.");
           } else {
-            const result = await generateNexusReply(String(chatId)+":"+String(message.from?.id), rawText, taskMode, {social_mode:await resolveRinMode(message.from.id),...rinPlayerContext(message.from)});
+            const result = await generateNexusReply(String(chatId)+":"+String(message.from?.id), rawText, taskMode, {social_mode:await resolveRinMode(message.from.id),...rinPlayerContext(message.from),long_term_memory:await loadRinMemoryContext(message.from.id,message.chat.type)});
             if (result.buffer) {
               await sendBot("🤖 РИН\n" + result.text + "\n\nФайл: " + result.filename + "\nПроверь результат перед использованием.");
               const form = new FormData();
