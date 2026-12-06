@@ -1146,7 +1146,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
         const gifts=data.result.gifts.filter(g=>Number(g.star_count)>0 && g.personal_remaining_count!==0 && g.remaining_count!==0 && !g.is_premium);
         giftCatalogs.set(String(message.from.id),gifts);
         const keyboard=gifts.slice(0,20).map((g,i)=>[{text:"🎁 "+(g.sticker?.emoji||"Подарок")+" · "+g.star_count+" ⭐",callback_data:"gift_choose_"+i}]);
-        await sendDirect(chatId,gifts.length?"Выбери подарок. Затем выбери получателя кнопкой из списка пользователей NEXORA. Оплата — Telegram Stars; после подтверждения подарок отправится автоматически.":"Сейчас нет доступных подарков.",{inline_keyboard:keyboard});
+        await sendDirect(chatId,gifts.length?"Выбери подарок и получателя из списка NEXORA. Стоимость спишется из NEXORA Wallet; если отправка не удастся, звёзды вернутся на баланс.":"Сейчас нет доступных подарков.",{inline_keyboard:keyboard});
       }
       return res.sendStatus(200);
     }
@@ -1665,10 +1665,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
     }
     if (update.pre_checkout_query) {
       const q = update.pre_checkout_query;
-      const check = await pool.query(
-        "SELECT telegram_user_id,total_stars AS amount FROM orders WHERE invoice_payload=$1 AND status='pending' UNION ALL SELECT telegram_user_id,amount_stars AS amount FROM plan_invoice_payloads WHERE invoice_payload=$1 UNION ALL SELECT buyer_telegram_user_id AS telegram_user_id,amount_stars AS amount FROM telegram_gift_purchases WHERE invoice_payload=$1 AND status='pending' UNION ALL SELECT telegram_user_id,amount_stars AS amount FROM wallet_topup_invoices WHERE invoice_payload=$1",
-        [q.invoice_payload]
-      );
+      const check = await pool.query("SELECT telegram_user_id,amount_stars AS amount FROM wallet_topup_invoices WHERE invoice_payload=$1",[q.invoice_payload]);
       const valid = Boolean(check.rowCount &&
         String(check.rows[0].telegram_user_id) === String(q.from?.id) &&
         Number(check.rows[0].amount) === Number(q.total_amount) && q.currency === "XTR");
@@ -1813,6 +1810,7 @@ ensureDb().then(async () => {
       {command:"ai",description:"Общаться с РИН"},
       {command:"mode",description:"Выбрать режим общения РИН"},
       {command:"wallet",description:"Баланс и пополнение NEXORA Wallet"},
+      {command:"promo",description:"Активировать промокод"},
       {command:"premium",description:"Подписка и лимиты"},
       {command:"gift",description:"Отправить Telegram-подарок"},
       {command:"plan",description:"Мой тариф и лимиты"},
