@@ -1,5 +1,6 @@
 name: NEXORA Core model tests
 # Covers response-only training masks, versioned prompts, and unified text/vision serving.
+# Also validates the current Telegram prompt composition and first-party-only runtime routing.
 on:
   push:
     branches: [main]
