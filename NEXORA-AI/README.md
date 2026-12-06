@@ -5,16 +5,16 @@ NEXORA AI is a separate research and development project for building an indepen
 ## Project goals
 
 1. Build a curated, traceable knowledge base that can be extended over time.
-2. Use retrieval-augmented generation (RAG) to let a model consult that knowledge.
-3. Prepare licensed, reviewed examples for optional LoRA/QLoRA fine-tuning.
-4. Evaluate quality before changing the production bot.
-5. Run an independently hosted open-weight model without third-party inference APIs.
+2. Implement and train NEXORA's own decoder-only Transformer from random initialization.
+3. Prepare licensed, reviewed corpora and instruction examples; keep source provenance.
+4. Evaluate each NEXORA checkpoint before changing the production bot.
+5. Add retrieval, supervised instruction tuning, and multimodal components as separate measured milestones.
 
 ## Important distinction
 
 - **Knowledge base:** facts and documents stored with source, date, license, and confidence metadata. The model retrieves these at answer time.
 - **Training dataset:** reviewed input/output examples used to adjust model weights. A knowledge document is not automatically a training example.
-- **Base model:** an independently licensed open-weight model. NEXORA does not copy ChatGPT's private weights or internal parameters.
+- **NEXORA Core:** the first-party architecture, tokenizer, training loop, checkpoint format, and inference server in `own-model/`. It starts with random weights; no third-party pretrained weights are loaded.
 
 ## Repository layout
 
@@ -23,10 +23,11 @@ NEXORA AI is a separate research and development project for building an indepen
 - `docs/KNOWLEDGE_BASE_GUIDE.md` — how to add, verify, retrieve, and maintain knowledge.
 - `training/README.md` — staged phone-first cloud training plan.
 - `evaluation/README.md` — quality and safety test plan.
+- `own-model/` — NEXORA Core Transformer, UTF-8 byte tokenizer, from-scratch trainer, local inference API, and tests.
 
 ## Current status
 
-Foundation only. No model has been trained or deployed yet. The initial data is a small seed, not a large or exhaustive knowledge corpus.
+The first-party model architecture and local training/inference code are now in `own-model/`. No trained NEXORA checkpoint exists yet. The included bootstrap corpus is a tiny smoke-test sample, not enough to create a useful assistant.
 
 ## Principles
 
@@ -37,9 +38,9 @@ Foundation only. No model has been trained or deployed yet. The initial data is 
 - Back up data before migrations and keep the existing NEXORA bot untouched until a tested integration is approved.
 
 
-## Self-hosted language model
+## First-party model
 
-A deployable llama.cpp server configuration is provided in `model-server/`. It runs the open-weight Qwen3-4B GGUF model behind an API key and exposes an OpenAI-compatible endpoint. Follow `model-server/README.md` to deploy it, then set `NEXORA_LOCAL_AI_URL`, `NEXORA_LOCAL_AI_MODEL`, and `NEXORA_LOCAL_AI_KEY` on the Telegram bot service. The model weights are downloaded to the model host; the bot does not call a third-party inference API. This is a ready-to-deploy configuration, not a model already running: a separate host with several GB of RAM is still required.
+NEXORA Core is implemented from scratch in `own-model/`. It uses its own byte tokenizer and randomly initialized Transformer weights. It does not depend on Qwen, Llama, GPT, or another pretrained model. Training instructions, supported data formats, and the local inference API are documented in `own-model/README.md`. The old `model-server/` configuration is an optional third-party pretrained-model experiment only; it is not NEXORA Core and is not the project's own model.
 
 ## Runtime identity, languages, vision, and image generation
 
