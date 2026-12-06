@@ -1,7 +1,7 @@
 import express from "express";
 import crypto from "node:crypto";
 import pg from "pg";
-import { buildBedrockTexturePack } from "./minecraft.js";
+import { buildBedrockTexturePack, buildMcAddonFromZip, buildPromptAddon } from "./minecraft.js";
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -671,7 +671,8 @@ app.post("/api/telegram-webhook", async (req, res) => {
       signal: AbortSignal.timeout(10000)
     });
     const mainKeyboard = { inline_keyboard: [
-      [{ text: "📦 Конвертировать ZIP/JAR", callback_data: "mc_convert_help", style: "primary" }],
+      [{ text: "📦 ZIP → MCADDON", callback_data: "mc_convert_help", style: "primary" }],
+      [{ text: "✨ Генератор по промту", callback_data: "mc_generate_help" }],
       [{ text: "🧩 Как это работает", callback_data: "mc_features" }, { text: "⭐ Тарифы", callback_data: "mc_premium" }],
       [{ text: "🆘 Поддержка", callback_data: "bot_support" }]
     ] };
@@ -694,15 +695,15 @@ app.post("/api/telegram-webhook", async (req, res) => {
     if (message?.document) {
       const doc = message.document, name = String(doc.file_name || "minecraft-mod.zip");
       const ext = name.toLowerCase().split(".").pop();
-      if (!["zip","jar"].includes(ext)) {
-        await sendBot("Пока принимаю ZIP и JAR. Отправь архив Java-мода или Java resource pack как файл (не как фото).", mainKeyboard);
+      if (!["zip","jar","mcaddon","mcpack"].includes(ext)) {
+        await sendBot("Принимаю ZIP/MCADDON для упаковки Bedrock Add-On и ZIP/JAR с Java-текстурами. Отправь файл как документ.", mainKeyboard);
         return res.sendStatus(200);
       }
       if (Number(doc.file_size || 0) > 18 * 1024 * 1024) {
         await sendBot("Файл слишком большой. Лимит загрузки — 18 МБ.", mainKeyboard);
         return res.sendStatus(200);
       }
-      await sendBot("🔎 Проверяю архив и ищу PNG-текстуры. Это может занять несколько секунд…");
+      await sendBot("🔎 Проверяю архив: ищу готовые Behavior/Resource Packs или Java-текстуры…");
       try {
         const fileInfoResponse = await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/getFile?file_id="+encodeURIComponent(doc.file_id), {signal:AbortSignal.timeout(10000)});
         const fileInfo = await fileInfoResponse.json();
@@ -710,16 +711,20 @@ app.post("/api/telegram-webhook", async (req, res) => {
         const download = await fetch("https://api.telegram.org/file/bot"+BOT_TOKEN+"/"+fileInfo.result.file_path, {signal:AbortSignal.timeout(20000)});
         if (!download.ok) throw new Error("Не удалось скачать архив из Telegram.");
         const bytes = Buffer.from(await download.arrayBuffer());
-        const converted = buildBedrockTexturePack(bytes, name);
+        let converted;
+        if (["zip","mcaddon","mcpack"].includes(ext)) {
+          try { converted = buildMcAddonFromZip(bytes, name); }
+          catch (addonError) { if (ext !== "zip") throw addonError; converted = buildBedrockTexturePack(bytes, name); }
+        } else { converted = buildBedrockTexturePack(bytes, name); }
         const form = new FormData();
         form.append("chat_id", String(chatId));
         form.append("document", new Blob([converted.buffer], {type:"application/zip"}), converted.fileName);
-        form.append("caption", "✅ Bedrock resource pack готов.\n"+converted.report);
+        form.append("caption", "✅ Файл Minecraft готов.\n"+converted.report);
         const sent = await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendDocument", {method:"POST",body:form,signal:AbortSignal.timeout(30000)});
         const sentData = await sent.json();
         if (!sent.ok || !sentData.ok) throw new Error("Telegram не смог отправить готовый файл.");
       } catch (error) {
-        await sendBot("⚠️ Не получилось собрать пак.\n\n"+String(error?.message || "Ошибка обработки архива").slice(0,700)+"\n\nВажно: Java-код Forge/Fabric не конвертируется автоматически. Сейчас переносим найденные PNG-текстуры в Bedrock resource pack.", mainKeyboard);
+        await sendBot("⚠️ Не получилось обработать архив.\n\n"+String(error?.message || "Ошибка обработки архива").slice(0,700)+"\n\nZIP должен содержать корректные Bedrock manifest.json, либо Java-архив должен содержать PNG в assets/<namespace>/textures/.", mainKeyboard);
       }
       return res.sendStatus(200);
     }
@@ -739,12 +744,26 @@ app.post("/api/telegram-webhook", async (req, res) => {
       await sendBot("📦 КОНВЕРТАЦИЯ В BEDROCK\n\n1. Пришли ZIP или JAR файлом.\n2. Я проверю архив и извлеку PNG из assets/<namespace>/textures/.\n3. Соберу .mcpack с manifest.json и отчётом.\n\nПоддержка: Java resource packs и мод-архивы, в которых есть стандартные PNG-текстуры. Java-код, Forge/Fabric API, рецепты, сущности и поведение блоков не конвертируются автоматически.", mainKeyboard);
       return res.sendStatus(200);
     }
+    if (message && command === "/generate") {
+      const prompt = args.join(" ").trim();
+      try {
+        const generated = buildPromptAddon(prompt);
+        const form = new FormData();
+        form.append("chat_id", String(chatId));
+        form.append("document", new Blob([generated.buffer], {type:"application/zip"}), generated.fileName);
+        form.append("caption", "✨ CRAFTORYX собрал стартовый Add-On по описанию.\n"+generated.report);
+        const sent = await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendDocument", {method:"POST",body:form,signal:AbortSignal.timeout(30000)});
+        const data = await sent.json();
+        if (!sent.ok || !data.ok) throw new Error("Telegram не смог отправить файл.");
+      } catch (error) { await sendBot("⚠️ Не удалось создать Add-On.\n"+String(error?.message || "Проверь описание").slice(0,500)+"\n\nПример: /generate магический кристалл, который светится в руке"); }
+      return res.sendStatus(200);
+    }
     if (message && command === "/premium") {
       await sendBot("⭐ PACK LAB — ПРЕДЛОЖЕНИЕ ПО ТАРИФАМ\n\n🆓 FREE — 2 архива в день, до 18 МБ, базовый перенос текстур.\n\n✨ CREATOR — ориентир 99 ⭐/мес: до 20 архивов в день, пакетная загрузка до 5 файлов, история и настройка названия/иконки пака.\n\n⚡ PRO — ориентир 299 ⭐/мес: до 50 архивов в день, отчёт совместимости, приоритетная очередь, мастер текстур по описанию после подключения генерации изображений.\n\n🏢 STUDIO — ориентир 699 ⭐/мес: пакетная обработка до 50 файлов за задачу, шаблоны аддонов и расширенная помощь с адаптацией.\n\nЭто предварительные идеи, а не активные предложения. Оплата отключена; тарифы нельзя купить.", mainKeyboard);
       return res.sendStatus(200);
     }
     if (message && rawText && !rawText.startsWith("/")) {
-      await sendBot("🎨 Чтобы собрать пак, отправь ZIP/JAR архив файлом. Текстовое описание можно прислать вместе с архивом — пока оно используется как пожелание к структуре, но генерация новых PNG по промпту ещё не подключена.", mainKeyboard);
+      await sendBot("✨ Для генерации используй команду:\n/generate магический кристалл, который светится в руке\n\n📦 Для упаковки готового аддона отправь ZIP с manifest.json. Для Java-текстур отправь ZIP/JAR.", mainKeyboard);
       return res.sendStatus(200);
     }
     const showShop = async (targetChat=chatId) => {
@@ -821,8 +840,9 @@ app.post("/api/telegram-webhook", async (req, res) => {
     }
     if (update.callback_query) {
       const q=update.callback_query;
-      if(q.data==="mc_convert_help") await sendBot("📦 Отправь ZIP или JAR файлом. Я извлеку подходящие PNG-текстуры и соберу .mcpack. Java-код мода не переносится автоматически.",mainKeyboard,q.message.chat.id);
-      if(q.data==="mc_features") await sendBot("🧩 Сейчас: проверка ZIP/JAR, поиск Minecraft PNG-текстур, сборка Bedrock manifest и .mcpack. Следующий этап: отчёт по блокам/предметам, шаблоны поведения и мастер создания паков.",mainKeyboard,q.message.chat.id);
+      if(q.data==="mc_convert_help") await sendBot("📦 Отправь ZIP с готовым Bedrock Add-On: я проверю manifest.json и соберу .mcaddon. Если ZIP содержит Java-текстуры, попробую собрать .mcpack. JAR поддерживает только перенос PNG-текстур — Java-код не конвертируется.",mainKeyboard,q.message.chat.id);
+      if(q.data==="mc_generate_help") await sendBot("✨ Генератор аддонов по промту\n\nНапиши команду и описание идеи одной строкой:\n/generate магический кристалл, который светится в руке\n\nСейчас генератор создаёт стартовый аддон с пользовательским предметом, Behavior Pack, Resource Pack и текстурой-заглушкой. Сложные мобы и скриптовые механики пока требуют ручной доработки.",mainKeyboard,q.message.chat.id);
+      if(q.data==="mc_features") await sendBot("🧩 CRAFTORYX умеет: упаковывать готовые Bedrock Behavior/Resource Packs из ZIP в .mcaddon; создавать стартовый аддон-предмет по промту; извлекать PNG-текстуры из Java ZIP/JAR в .mcpack. Полная автоматическая конвертация Java-кода, AI-мобов и сложных скриптов не поддерживается.",mainKeyboard,q.message.chat.id);
       if(q.data==="mc_premium") await sendBot("⭐ В планах: пакетная обработка, приоритетная очередь, расширенные отчёты, шаблоны аддонов и ручная адаптация. Платёжная часть пока не включена.",mainKeyboard,q.message.chat.id);
       if(q.data==="bot_profile") await showProfile(q.from,q.message.chat.id);
       if(q.data==="bot_daily") {
@@ -958,7 +978,8 @@ ensureDb().then(async () => {
     console.log("Telegram webhook configured");
     const commands = [
       {command:"start",description:"Открыть CRAFTORYX Pack Lab"},
-      {command:"convert",description:"Конвертировать ZIP/JAR в Bedrock pack"},
+      {command:"convert",description:"ZIP → MCADDON или текстуры → MCPACK"},
+      {command:"generate",description:"Создать Add-On по описанию"},
       {command:"formats",description:"Поддерживаемые форматы"},
       {command:"premium",description:"Планы и функции Pack Lab"},
       {command:"help",description:"Помощь"},
