@@ -890,7 +890,6 @@ app.post("/api/telegram-webhook", async (req, res) => {
       if(privateChat) {
         await pool.query("INSERT INTO rin_chat_memory(telegram_user_id,chat_id,role,content) VALUES($1,$2,'user',$3)",
           [userId,chatId,String(prompt||"").slice(0,8000) || (imageDataUrl?"[Пользователь отправил изображение]":"[пустое сообщение]")]);
-        await pool.query("DELETE FROM rin_chat_memory WHERE telegram_user_id=$1 AND chat_id=$2 AND id NOT IN (SELECT id FROM rin_chat_memory WHERE telegram_user_id=$1 AND chat_id=$2 ORDER BY id DESC LIMIT 80)",[userId,chatId]);
         settings = {...settings,long_term_memory:await loadRinMemoryContext(userId,chatId,"private")};
       }
       const result = await generateNexusReply(sessionKey,prompt,mode,settings,imageDataUrl);
@@ -933,9 +932,10 @@ app.post("/api/telegram-webhook", async (req, res) => {
       // Inline navigation belongs only to explicit entry/menu commands.
       // Attaching the full keyboard to every answer creates a wall of duplicate buttons.
       const showMainMenu = Boolean(reply_markup) && message && ["/start","/menu","/help"].includes(command);
+      const menuWithClear = showMainMenu ? {...reply_markup,inline_keyboard:[...(reply_markup.inline_keyboard||[]),[{text:"🧹 Очистить историю",callback_data:"rin_clear_history"}]]} : null;
       return fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
         method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ chat_id: targetChat, text: textValue, ...(showMainMenu ? { reply_markup: styleKeyboard(reply_markup) } : {}), ...(replyTo ? { reply_parameters: { message_id: replyTo, allow_sending_without_reply: true } } : {}), disable_web_page_preview: true }),
+        body: JSON.stringify({ chat_id: targetChat, text: textValue, ...(showMainMenu ? { reply_markup: styleKeyboard(menuWithClear) } : {}), ...(replyTo ? { reply_parameters: { message_id: replyTo, allow_sending_without_reply: true } } : {}), disable_web_page_preview: true }),
         signal: AbortSignal.timeout(10000)
       });
     };
@@ -1154,7 +1154,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
       return res.sendStatus(200);
     }
     if (message && ["/help","/menu"].includes(command)) {
-      await sendBot("✦ N E X O R A  /  М Е Н Ю ✦\n━━━━━━━━━━━━━━━━━━\n💬 ЧАТ С РИН\nЗадавай вопросы, проси объяснить тему, написать код или помочь с проектом.\n\n📂 РАБОТА С ФАЙЛАМИ\nОтправь PDF, DOCX, XLSX, TXT, MD, CSV, JSON, исходник или конфиг — РИН прочитает и разберёт содержимое.\n\n🎭 РЕЖИМЫ ОБЩЕНИЯ\n/mode — TikTok, Друг, Подколы, Эксперт, Ролевая история и обычный режим.\nИсторию разговора можно очистить командой /clear.\nФото: отправь изображение с подписью или без неё — РИН попробует его разобрать.\n\n🧩 ДОПОЛНИТЕЛЬНО\nMinecraft: обработка ZIP, MCADDON, MCPACK и Java-текстур.\n\n━━━━━━━━━━━━━━━━━━\n⭐ /premium — тарифы и лимиты\n🎁 /gift — каталог подарков\n🆘 /support — связь с поддержкой\n/start — главное меню", mainKeyboard);
+      await sendBot("✦ N E X O R A  /  М Е Н Ю ✦\n━━━━━━━━━━━━━━━━━━\n💬 ЧАТ С РИН\nЗадавай вопросы, проси объяснить тему, написать код или помочь с проектом.\n\n📂 РАБОТА С ФАЙЛАМИ\nОтправь PDF, DOCX, XLSX, TXT, MD, CSV, JSON, исходник или конфиг — РИН прочитает и разберёт содержимое.\n\n🎭 РЕЖИМЫ ОБЩЕНИЯ\n/mode — TikTok, Друг, Подколы, Эксперт, Ролевая история и обычный режим.\nИстория сохраняется автоматически. Для полного удаления нажми кнопку «Очистить историю».\nФото: отправь изображение с подписью или без неё — РИН попробует его разобрать.\n\n🧩 ДОПОЛНИТЕЛЬНО\nMinecraft: обработка ZIP, MCADDON, MCPACK и Java-текстур.\n\n━━━━━━━━━━━━━━━━━━\n⭐ /premium — тарифы и лимиты\n🎁 /gift — каталог подарков\n🆘 /support — связь с поддержкой\n/start — главное меню", mainKeyboard);
       return res.sendStatus(200);
     }
     if (message && ["/image","/img"].includes(command)) {
@@ -1188,7 +1188,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
         const quota=consumePlanUsage(message.from?.id,"chat",activePlanRows.rows[0]?.plan_key||getPlan(message.from?.id));
         if(!quota.ok){await sendBot(quota.message);return res.sendStatus(200);}
         try {
-          const result=await generateRinReplyWithMemory(String(chatId)+":"+String(message.from?.id),prompt,"chat",{...rinPlayerContext(message.from),social_mode:await resolveRinMode(message.from.id),long_term_memory:await loadRinMemoryContext(message.from.id,message.chat.type)});
+          const result=await generateRinReplyWithMemory(String(chatId)+":"+String(message.from?.id),prompt,"chat",{...rinPlayerContext(message.from),social_mode:await resolveRinMode(message.from.id),long_term_memory:await loadRinMemoryContext(message.from.id,chatId,message.chat.type)});
           await sendBot("🤖 РИН\n\n"+result.text);
           if (!result.buffer) await sendMoodSticker(result.stickerEmoji);
           if(result.buffer){const form=new FormData();form.append("chat_id",String(chatId));form.append("document",new Blob([result.buffer],{type:"application/octet-stream"}),result.filename||"nexora-file.txt");await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendDocument",{method:"POST",body:form,signal:AbortSignal.timeout(30000)});}
@@ -1256,12 +1256,6 @@ app.post("/api/telegram-webhook", async (req, res) => {
     }
     if (message && command === "/aboutai") {
       await sendBot("Я РИН — ИИ NEXORA. Общаюсь живо, по-современному, с иронией и без канцелярита. Мат понимаю, но использую нечасто. Кошек люблю, но не превращаю это в единственную тему. Пиши обычным сообщением — разберёмся.", mainKeyboard);
-      return res.sendStatus(200);
-    }
-    if (message && ["/resetai","/clear"].includes(command)) {
-      resetNexusSession(String(chatId)+":"+String(message.from?.id));
-      await pool.query("DELETE FROM rin_chat_memory WHERE telegram_user_id=$1 AND chat_id=$2",[String(message.from?.id),String(chatId)]);
-      await sendBot("🧹 История нашего разговора очищена. Начинаем с чистого листа.");
       return res.sendStatus(200);
     }
     if (message && ["/ask","/code","/file"].includes(command)) {
@@ -1555,6 +1549,18 @@ app.post("/api/telegram-webhook", async (req, res) => {
       const q=update.callback_query;
       // Acknowledge callback immediately so Telegram does not keep the button spinner running.
       await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/answerCallbackQuery",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({callback_query_id:q.id}),signal:AbortSignal.timeout(8000)}).catch(()=>{});
+      if (q.data === "rin_clear_history") {
+        const targetChat=String(q.message?.chat?.id || "");
+        const userId=String(q.from?.id || "");
+        if(q.message?.chat?.type!=="private" || targetChat!==userId) {
+          await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/answerCallbackQuery",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({callback_query_id:q.id,text:"Очистка личной истории доступна только в личном чате.",show_alert:true}),signal:AbortSignal.timeout(8000)}).catch(()=>{});
+          return res.sendStatus(200);
+        }
+        resetNexusSession(targetChat+":"+userId);
+        await pool.query("DELETE FROM rin_chat_memory WHERE telegram_user_id=$1 AND chat_id=$2",[userId,targetChat]);
+        await sendDirect(targetChat,"🧹 История нашего разговора удалена. Начинаем с чистого листа.",{inline_keyboard:[[{text:"💬 Продолжить общение",callback_data:"mode_nexus"}]]});
+        return res.sendStatus(200);
+      }
       if (q.data === "mode_nexus") {
         await sendBot("🤖 РИН готов. Напиши задачу обычным сообщением. Режим общения можно выбрать через /mode.", mainKeyboard, q.message.chat.id);
       }
