@@ -88,7 +88,7 @@ jobs:
             --test /tmp/nexora-reviewed-corpus/test.jsonl \
             --active checkpoints/nexora-core.pt \
             --candidate checkpoints/nexora-core-candidate.pt \
-            --steps 2000 --batch-size 4 --context 128 \
+            --steps 20000 --batch-size 4 --context 128 \
             --width 64 --layers 2 --heads 4 --threads 4 \
             --max-windows 200 --device cpu --once --allow-initial
 
