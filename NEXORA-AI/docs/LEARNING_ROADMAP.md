@@ -4,7 +4,9 @@ This roadmap tracks the first-party NEXORA Core model and its supporting data sy
 
 ## Completed foundation
 
-- First-party decoder-only Transformer, UTF-8 byte tokenizer, training loop, checkpoint format, and local inference API in `own-model/`.
+- First-party decoder-only Transformer, corpus-trained BPE tokenizer (plus legacy byte-checkpoint support), training loop, checkpoint format, and local inference API in `own-model/`.
+- First-party Vision Lite CNN classifier and conditional geometric image generator, trained from random initialization on procedurally generated data; separate endpoints are wired into the local inference server.
+- GitHub Actions CPU workflow publishes accepted text checkpoints and Vision Lite checkpoints to the `model-state` branch; Deepnote provides a scheduled validation-gated CPU continuation.
 - CPU tests for architecture, tokenizer, inference, training-data gates, resumable checkpoints, and held-out evaluation.
 - Live Neon PostgreSQL schema for source provenance, approved knowledge, documents/chunks, supervised training examples, and consent-gated conversation samples.
 - PostgreSQL migrations `003_postgres_knowledge.sql` and `004_training_view_evidence.sql` applied to the live `main` branch.
@@ -19,25 +21,25 @@ This roadmap tracks the first-party NEXORA Core model and its supporting data sy
 
 ## Not complete yet
 
-- No trained NEXORA Core checkpoint exists.
+- An experimental NEXORA Core checkpoint exists, but its Russian generations remain incoherent and it is not production-ready.
 - No large Russian or multilingual corpus has passed rights review and been prepared.
 - No GPU training run has been completed.
-- The current byte tokenizer and small Transformer are research baselines, not a capable general assistant.
+- The current BPE tokenizer and small Transformer remain research baselines, not a capable general assistant.
 - No production inference endpoint for the first-party checkpoint is running.
-- Vision and image-generation models are separate milestones and are not connected to NEXORA Core.
-- Production Telegram bot has not been switched to an untrained experimental model.
+- Vision Lite is limited to simple synthetic geometric shapes; it is not a general-purpose photo analyzer or photorealistic image generator.
+- Production Telegram bot has not been switched to the experimental text checkpoint; Render has not been deployed.
 
 ## Next engineering stages
 
-1. Verify the exact revision and rights of a candidate public-domain Russian corpus; record its provenance before download.
-2. Prepare a small corpus slice with `prepare_corpus.py`; inspect its manifest, source-group splits, OCR noise, duplicates, and language quality.
-3. Run a small from-scratch NEXORA Core training experiment on an available free GPU session. Save checkpoints outside Git and resume after session limits.
-4. Evaluate on a held-out test split and fixed Russian prompts. Track loss/perplexity, but do not mistake those metrics for conversational competence.
-5. Improve tokenizer, context length, architecture, and data only when experiments demonstrate a measurable benefit.
+1. Continue validation-gated BPE training from the accepted checkpoint and inspect fixed Russian prompt generations after every run.
+2. Increase model capacity and context only in separately evaluated experiments; keep the held-out test split untouched.
+3. Expand the licensed Russian corpus only after exact revisions and rights are reviewed.
+4. Evaluate factuality, Russian fluency, multilingual behavior, instruction following, safety, repetition, and latency across checkpoints.
+5. Validate Vision Lite held-out metrics and generated images; keep its narrow geometric scope explicit.
 6. Build a separate supervised instruction set from licensed/synthetic/reviewed examples; never convert private chat history into training data automatically.
-7. Evaluate factuality, Russian fluency, multilingual behavior, instruction following, safety, and latency across checkpoints.
-8. Only after a checkpoint passes release gates, add an opt-in feature flag and a rollback path for Telegram integration.
-9. Treat image understanding and image generation as separate first-party model projects with their own datasets, compute, and evaluations.
+7. Test text, vision, and image-generation endpoints together through the Telegram bot in a staging environment.
+8. Only after text and multimodal checkpoints pass release gates, enable an opt-in feature flag and rollback path for Telegram integration.
+9. Select an inference host without assuming a guaranteed free always-on GPU service; do not create paid infrastructure without approval.
 
 ## Data and privacy gates
 
