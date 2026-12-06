@@ -909,7 +909,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
       const data=await response.json();
       if(!response.ok||!data.ok||!Array.isArray(data.result?.gifts)) await sendBot("Telegram сейчас не отдаёт каталог подарков. Попробуй позже.",mainKeyboard);
       else {
-        const gifts=data.result.gifts.filter(g=>Number(g.star_count)>0 && g.personal_remaining_count!==0);
+        const gifts=data.result.gifts.filter(g=>Number(g.star_count)>0 && g.personal_remaining_count!==0 && g.remaining_count!==0 && !g.is_premium);
         giftCatalogs.set(String(message.from.id),gifts);
         const keyboard=gifts.slice(0,20).map((g,i)=>[{text:"🎁 "+(g.sticker?.emoji||"Подарок")+" · "+g.star_count+" ⭐",callback_data:"gift_choose_"+i}]);
         await sendDirect(chatId,gifts.length?"Выбери подарок. Затем введи числовой Telegram ID получателя. В стоимость входит подпись РИН и @craftoryxbot.":"Сейчас нет доступных подарков.",{inline_keyboard:keyboard});
@@ -1002,7 +1002,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
     if (message && rawText && pendingGiftRecipients.has(String(message.from?.id))) {
       const buyer=String(message.from.id),recipient=rawText.trim(),gift=giftSelections.get(buyer);
       if(!gift) { pendingGiftRecipients.delete(buyer); await sendBot("Выбор подарка потерялся. Открой /gift заново."); return res.sendStatus(200); }
-      if(!/^\d{5,20}$/.test(recipient)||recipient===buyer) { await sendBot("Нужен числовой Telegram ID другого пользователя. Попробуй ещё раз или отправь /cancel."); return res.sendStatus(200); }
+      if(!/^\d{5,20}$/.test(recipient)||!Number.isSafeInteger(Number(recipient))||recipient===buyer) { await sendBot("Нужен числовой Telegram ID другого пользователя. Попробуй ещё раз или отправь /cancel."); return res.sendStatus(200); }
       const payload="gift_"+crypto.randomUUID();
       await pool.query("INSERT INTO telegram_gift_purchases(invoice_payload,buyer_telegram_user_id,recipient_telegram_user_id,gift_id,amount_stars) VALUES($1,$2,$3,$4,$5)",[payload,buyer,recipient,gift.id,Number(gift.star_count)]);
       const inv=await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendInvoice",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({chat_id:chatId,title:"Telegram подарок",description:"Telegram-подарок с фирменной подписью РИН и @craftoryxbot.",payload,provider_token:"",currency:"XTR",prices:[{label:"Telegram подарок",amount:Number(gift.star_count)}]}),signal:AbortSignal.timeout(12000)});
@@ -1036,7 +1036,6 @@ app.post("/api/telegram-webhook", async (req, res) => {
         return res.sendStatus(200);
       }
       if (currentMode() === "nexus") {
-        const rin=await getRinSettings(message.from.id);
         const addonIntent = /(?:создай|сделай|сгенерируй|собери|напиши)\\s+(?:мне\\s+)?(?:minecraft\\s+)?(?:bedrock\\s+)?(?:аддон|addon|мод для minecraft|mcaddon)|\\.mcaddon/i.test(rawText);
         const fileIntent = /(?:создай|сделай|сгенерируй|подготовь|сохрани)\\s+(?:мне\\s+)?(?:файл|документ|таблицу|конфиг|презентац|pdf|xlsx|csv|json)/i.test(rawText);
         const codeIntent = /(?:напиши|создай|сделай|сгенерируй)\\s+(?:мне\\s+)?(?:код|скрипт|программу|бота|сайт|приложение)/i.test(rawText);
@@ -1056,7 +1055,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
             const data=await sent.json();
             if(!sent.ok||!data.ok) throw new Error("Telegram не смог отправить Add-On.");
           } else {
-            const result = await generateNexusReply(String(chatId)+":"+String(message.from?.id), rawText, taskMode, rin);
+            const result = await generateNexusReply(String(chatId)+":"+String(message.from?.id), rawText, taskMode, {});
             if (result.buffer) {
               await sendBot("🤖 РИН\n" + result.text + "\n\nФайл: " + result.filename + "\nПроверь результат перед использованием.");
               const form = new FormData();
