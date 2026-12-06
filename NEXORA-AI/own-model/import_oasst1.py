@@ -186,7 +186,7 @@ def main() -> int:
                     curated.append(item)
         if split == "train":
             curated.sort(key=lambda item: hashlib.sha256(item["text"].encode("utf-8")).hexdigest())
-            curated = curated[:5000]
+            curated = curated[:2500]
         source_file.unlink(missing_ok=True)
         cc0_rows[split] = curated
         splits[split].extend(curated)
@@ -196,16 +196,16 @@ def main() -> int:
         atomic_jsonl(output / f"{split}.jsonl", rows)
 
     attribution = (
-        "Dataset: OpenAssistant/oasst1\\n"
-        "Revision: " + REVISION + "\\n"
-        "License: Apache License 2.0\\n"
-        "Source: " + DATASET_URL + "\\n"
-        "Curated: Russian, positive-reviewed, non-deleted user-to-assistant pairs; contact data redacted; conversation-tree split.\\n\\n"
-        "Supplement: SonexaAI/ru_eng-humanity-dataset\\n"
-        "Revision: " + CC0_REVISION + "\\n"
-        "License: CC0-1.0\\n"
-        "Source: " + CC0_DATASET_URL + "\\n"
-        "Curated: Russian-only prompt/response rows; up to 5,000 training rows; synthetic template-generated supplement.\\n"
+        "Dataset: OpenAssistant/oasst1\n"
+        "Revision: " + REVISION + "\n"
+        "License: Apache License 2.0\n"
+        "Source: " + DATASET_URL + "\n"
+        "Curated: Russian, positive-reviewed, non-deleted user-to-assistant pairs; contact data redacted; conversation-tree split.\n\n"
+        "Supplement: SonexaAI/ru_eng-humanity-dataset\n"
+        "Revision: " + CC0_REVISION + "\n"
+        "License: CC0-1.0\n"
+        "Source: " + CC0_DATASET_URL + "\n"
+        "Curated: Russian-only prompt/response rows; up to 2,500 training rows; synthetic template-generated supplement.\n"
     )
     (output / "ATTRIBUTION.txt").write_text(attribution, encoding="utf-8")
     print(json.dumps({"total": {k: len(v) for k, v in splits.items()}, "cc0_supplement": {k: len(v) for k, v in cc0_rows.items()}}, ensure_ascii=False))
