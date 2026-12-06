@@ -1574,7 +1574,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
         const target=await pool.query("SELECT telegram_user_id FROM customers WHERE telegram_user_id=$1",[recipient]);
         if(!draft.rowCount||!target.rowCount||recipient===buyer) await sendBot("Не удалось подтвердить выбор. Начни заново командой /gift.",null,q.message.chat.id);
         else {
-          const payload="gift_wallet_"+crypto.randomUUID(),amount=Number(draft.rows[0].amount_stars),client=await pool.connect();
+          const payload="gift_wallet_"+String(q.id),amount=Number(draft.rows[0].amount_stars),client=await pool.connect();
           try{
             await client.query("BEGIN");
             await client.query("SELECT telegram_user_id FROM customers WHERE telegram_user_id=$1 FOR UPDATE",[buyer]);
