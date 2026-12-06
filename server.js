@@ -1010,7 +1010,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
       }
       if (currentMode() === "nexus") {
         const rin=await getRinSettings(message.from.id);
-        if(rin.personality==="custom") { await pool.query("UPDATE rin_user_settings SET custom_personality=$2 WHERE telegram_user_id=$1",[String(message.from.id),rawText.slice(0,300)]); await sendBot("Твой характер Рина сохранён.",mainKeyboard); return res.sendStatus(200); }
+        if(rin.personality==="custom" && !rin.custom_personality) { await pool.query("UPDATE rin_user_settings SET custom_personality=$2 WHERE telegram_user_id=$1",[String(message.from.id),rawText.slice(0,300)]); await sendBot("Твой характер Рина сохранён.",mainKeyboard); return res.sendStatus(200); }
         const addonIntent = /(?:создай|сделай|сгенерируй|собери|напиши)\\s+(?:мне\\s+)?(?:minecraft\\s+)?(?:bedrock\\s+)?(?:аддон|addon|мод для minecraft|mcaddon)|\\.mcaddon/i.test(rawText);
         const fileIntent = /(?:создай|сделай|сгенерируй|подготовь|сохрани)\\s+(?:мне\\s+)?(?:файл|документ|таблицу|конфиг|презентац|pdf|xlsx|csv|json)/i.test(rawText);
         const codeIntent = /(?:напиши|создай|сделай|сгенерируй)\\s+(?:мне\\s+)?(?:код|скрипт|программу|бота|сайт|приложение)/i.test(rawText);
