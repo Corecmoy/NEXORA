@@ -1000,6 +1000,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
         await sendMoodSticker(result.stickerEmoji);
       } catch(error) {
         const quotaRefunded=refundPlanUsage(message.from?.id,"chat");
+        console.error("[NEXORA] Photo processing failed:", error?.cause?.code || error?.name || "unknown", String(error?.message || error).slice(0,350));
         const detail=String(error?.message||"ошибка обработки").slice(0,350);
         await sendBot("⚠️ Не получилось разобрать фото. "+detail+(quotaRefunded?"\n\n↩️ Попытка возвращена в дневной лимит — списания за неё не осталось.":"\n\nПроверь лимит тарифа и попробуй позже."),mainKeyboard);
       }
