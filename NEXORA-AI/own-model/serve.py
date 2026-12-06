@@ -106,7 +106,9 @@ def format_structured_output(answer: str, mode: str, messages=None) -> str:
         if len(lines) >= 3 and lines[-1].strip() == chr(96) * 3:
             language = lines[0].strip().lstrip("`").strip().lower()
             code = "\n".join(lines[1:-1]).strip()
-    allowed = {"python", "javascript", "typescript", "html", "css", "json", "markdown", "sql", "bash", "java", "cpp", "c", "go", "rust", "php", "ruby", "text"}
+    aliases = {"py": "python", "js": "javascript", "ts": "typescript", "sh": "bash", "md": "markdown", "yml": "yaml"}
+    language = aliases.get(language, language)
+    allowed = {"python", "javascript", "typescript", "html", "css", "json", "markdown", "sql", "bash", "java", "cpp", "c", "go", "rust", "php", "ruby", "yaml", "text"}
     if language not in allowed:
         language = ""
     if not language:
