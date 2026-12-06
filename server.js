@@ -680,6 +680,8 @@ app.post("/api/telegram-webhook", async (req, res) => {
       }).catch(()=>{});
     };
     const sendBot = async (textValue, reply_markup, targetChat=chatId) => {
+      const previous = botLastMessages.get(String(targetChat));
+      if (previous) { await deleteBotMessage(targetChat, previous); botLastMessages.delete(String(targetChat)); }
       const response = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
         method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({ chat_id: targetChat, text: textValue, ...(reply_markup ? { reply_markup } : {}), disable_web_page_preview: true }),
@@ -700,7 +702,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
       [{ text: "📦  КОНВЕРТЕР ZIP → MCADDON", callback_data: "mode_convert", style: "primary" }],
       [{ text: "✨  AI-ГЕНЕРАТОР ADD-ON", callback_data: "mode_addon", style: "success" }],
       [{ text: "🤖  ЧАТ С NEXUS", callback_data: "mode_nexus", style: "primary" }],
-      [{ text: "🧩 Возможности", callback_data: "mc_features", style: "secondary" }, { text: "⭐ Доступ", callback_data: "mc_premium", style: "secondary" }],
+      [{ text: "🧩 Возможности", callback_data: "mc_features", style: "primary" }, { text: "⭐ Доступ", callback_data: "mc_premium", style: "primary" }],
       [{ text: "🆘 Поддержка", callback_data: "bot_support", style: "danger" }]
     ] };
     const ensurePlayer = async (u) => {
@@ -841,12 +843,12 @@ app.post("/api/telegram-webhook", async (req, res) => {
           const form = new FormData();
           form.append("chat_id", String(chatId));
           form.append("document", new Blob([generated.buffer], {type:"application/zip"}), generated.fileName);
-          form.append("caption", "🧠 CRAFTORYX AI создал Bedrock Add-On.\\n"+generated.report.slice(0,850));
+          form.append("caption", "🧠 CRAFTORYX AI создал Bedrock Add-On.\n"+generated.report.slice(0,850));
           const sent = await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendDocument", {method:"POST",body:form,signal:AbortSignal.timeout(30000)});
           const data = await sent.json();
           if (!sent.ok || !data.ok) throw new Error("Telegram не смог отправить файл.");
         } catch (error) {
-          await sendBot("⚠️ Не удалось создать AI Add-On.\\n"+String(error?.message || "Проверь описание").slice(0,500));
+          await sendBot("⚠️ Не удалось создать AI Add-On.\n"+String(error?.message || "Проверь описание").slice(0,500));
         }
         return res.sendStatus(200);
       }
@@ -856,7 +858,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
         try {
           const result = await generateNexusReply(chatId, rawText, "chat");
           if (result.mode === "code") {
-            await sendBot("🤖 NEXUS\\n" + result.text + "\\n\\nФайл: " + result.filename + "\\nПроверь код перед запуском.");
+            await sendBot("🤖 NEXUS\n" + result.text + "\n\nФайл: " + result.filename + "\nПроверь код перед запуском.");
             const form = new FormData();
             form.append("chat_id", String(chatId));
             form.append("document", new Blob([result.buffer], {type:"application/octet-stream"}), result.filename);
@@ -864,7 +866,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
             const data = await sent.json();
             if (!sent.ok || !data.ok) throw new Error("Не удалось отправить файл с кодом.");
           } else {
-            await sendBot("🤖 NEXUS\\n\\n" + result.text, mainKeyboard);
+            await sendBot("🤖 NEXUS\n\n" + result.text, mainKeyboard);
           }
         } catch (error) {
           await sendBot("⚠️ NEXUS пока не ответил: " + String(error?.message || "ошибка").slice(0,400));
