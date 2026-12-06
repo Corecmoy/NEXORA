@@ -775,7 +775,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
           } catch { continue; }
         }
         for (const sticker of cached.stickers) {
-          if (sticker?.file_id && sticker.emoji === emoji && !sticker.is_animated && !sticker.is_video) candidates.push(sticker.file_id);
+          if (sticker?.file_id && sticker.emoji === emoji) candidates.push(sticker.file_id);
         }
       }
       if (!candidates.length) return;
