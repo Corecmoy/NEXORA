@@ -24,6 +24,55 @@ const EXTENSIONS = {
 const safeName = value => String(value || "nexus-code").toLowerCase()
   .replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "nexus-code";
 
+function generateLocalBasicReply(chatId, prompt, mode = "chat") {
+  const clean = String(prompt || "").trim().slice(0, 8000);
+  const q = clean.toLowerCase();
+  const history = sessions.get(String(chatId)) || [];
+  const remember = answer => {
+    sessions.set(String(chatId), [...history, { role: "user", content: clean }, { role: "assistant", content: answer }].slice(-12));
+    return { mode: "chat", text: answer, stickerEmoji: "" };
+  };
+  if (mode === "code" || mode === "file") {
+    return remember("Пока я работаю в базовом автономном режиме: могу поддержать простой диалог и решить часть вычислительных задач, но полноценная генерация исходного кода пока недоступна без языковой модели. Я не буду выдавать шаблон за готовый код.");
+  }
+  if (/^(привет|здравствуй|хай|hello|hi|ку|доброе утро|добрый вечер)[!., ]*$/i.test(q)) {
+    return remember("О, привет. Я РИН — базовый автономный режим NEXORA на связи. Пока умею простые диалоги и вычисления. 😼");
+  }
+  if (/(как тебя зовут|кто ты|ты кто)/i.test(q)) {
+    return remember("Я РИН — ИИ-персонаж проекта NEXORA. Сейчас работаю в базовом автономном режиме прямо в Telegram-боте.");
+  }
+  if (/(что ты умеешь|твои возможност|что можешь)/i.test(q)) {
+    return remember("Пока мой автономный набор небольшой: поддерживаю простой разговор, отвечаю на несколько базовых вопросов и решаю простые арифметические примеры. Сложные знания, анализ фото, поиск в интернете и генерация больших программ ещё не подключены.");
+  }
+  if (/(nexora|нексора)/i.test(q) && /(что|проект|бот|создал|основал)/i.test(q)) {
+    return remember("NEXORA — проект с Telegram-ботом @craftoryxbot и персонажем РИН. Сейчас мы постепенно собираем собственное ядро, базу знаний и автономные функции.");
+  }
+  const mathMatch = q.match(/(?:сколько будет|посчитай|вычисли|реши)\\s*(-?\\d+(?:[.,]\\d+)?)\\s*([+*/xх-])\\s*(-?\\d+(?:[.,]\\d+)?)/i)
+    || q.match(/^\\s*(-?\\d+(?:[.,]\\d+)?)\\s*([+*/xх-])\\s*(-?\\d+(?:[.,]\\d+)?)\\s*[?=]?\\s*$/i);
+  if (mathMatch) {
+    const a = Number(mathMatch[1].replace(",", "."));
+    const b = Number(mathMatch[3].replace(",", "."));
+    const op = mathMatch[2];
+    let value;
+    if (op === "+") value = a + b;
+    else if (op === "-") value = a - b;
+    else if (["*", "x", "х"].includes(op.toLowerCase())) value = a * b;
+    else if (op === "/" && b !== 0) value = a / b;
+    else if (op === "/" && b === 0) return remember("На ноль делить нельзя. Даже я не настолько дерзкий.");
+    if (Number.isFinite(value)) return remember(String(value));
+  }
+  if (/(спасибо|благодарю|пасиб)/i.test(q)) return remember("Да без проблем 😏");
+  if (/(пока|до свидания|увидимся)/i.test(q)) return remember("Давай, не пропадай.");
+  if (/(что такое искусственный интеллект|что такое ии|что такое ai)/i.test(q)) {
+    return remember("Искусственный интеллект — это набор методов, позволяющих программам выполнять задачи вроде распознавания, поиска закономерностей и генерации текста. Полноценные языковые модели обучаются на больших наборах данных; мой текущий автономный режим пока гораздо проще.");
+  }
+  const lastAssistant = [...history].reverse().find(item => item.role === "assistant")?.content;
+  if (lastAssistant && /^(да|нет|почему|зачем|как именно|и что\??)$/i.test(q)) {
+    return remember("Уточни, к какой части предыдущего ответа относится вопрос — я пока не умею надёжно понимать все короткие ссылки на контекст.");
+  }
+  return remember("Я пока в базовом автономном режиме и не подключён к полноценной языковой модели. Поэтому не буду выдумывать ответ. Могу обработать простой вопрос, приветствие или арифметический пример. Новые знания и более сложный диалог добавим постепенно.");
+}
+
 export async function generateNexusReply(chatId, prompt, mode = "chat", rinSettings = {}, imageDataUrl = "") {
   const isVisionRequest=Boolean(imageDataUrl);
   const localBase = String(process.env.NEXORA_LOCAL_AI_URL || "").replace(/\/+$/, "");
@@ -53,7 +102,8 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
     ? [...localProvider, ...(allowExternalFallback ? externalProviders : [])]
     : externalProviders;
   if (!visionProviders.length || !visionProviders[0].model || (!visionProviders[0].local && !visionProviders[0].apiKey)) {
-    throw new Error("Локальная модель NEXORA не подключена. Разверни собственный сервер модели и задай NEXORA_LOCAL_AI_URL и NEXORA_LOCAL_AI_MODEL.");
+    if (!isVisionRequest) return generateLocalBasicReply(chatId, prompt, mode);
+    throw new Error("Автономный режим NEXORA пока не поддерживает анализ изображений. Для фото нужна отдельная локальная модель зрения.");
   }
   const clean = String(prompt || "").trim().slice(0, 8000);
   const nexoraContext = !isVisionRequest && mode === "chat" ? await getNexoraContext(clean, rinSettings) : "";
