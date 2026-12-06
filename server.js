@@ -165,6 +165,24 @@ async function ensureDb() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
     ALTER TABLE customers ADD COLUMN IF NOT EXISTS rin_mode TEXT NOT NULL DEFAULT 'normal';
+    ALTER TABLE customers ADD COLUMN IF NOT EXISTS wallet_stars INTEGER NOT NULL DEFAULT 0 CHECK(wallet_stars>=0);
+    CREATE TABLE IF NOT EXISTS rin_mode_access (
+      telegram_user_id BIGINT NOT NULL REFERENCES customers(telegram_user_id) ON DELETE CASCADE,
+      mode_key TEXT NOT NULL CHECK(mode_key IN ('tiktok','friend','roast','expert','story')),
+      expires_at TIMESTAMPTZ NOT NULL,
+      purchased_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY(telegram_user_id,mode_key)
+    );
+    CREATE TABLE IF NOT EXISTS wallet_topup_invoices (
+      invoice_payload TEXT PRIMARY KEY, telegram_user_id BIGINT NOT NULL,
+      amount_stars INTEGER NOT NULL CHECK(amount_stars IN (50,100,250,500)),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE TABLE IF NOT EXISTS wallet_transactions (
+      id BIGSERIAL PRIMARY KEY, telegram_user_id BIGINT NOT NULL,
+      amount_stars INTEGER NOT NULL, kind TEXT NOT NULL,
+      reference TEXT UNIQUE NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
     CREATE TABLE IF NOT EXISTS payment_support_cases (
       id BIGSERIAL PRIMARY KEY,
       telegram_user_id BIGINT NOT NULL,
@@ -1236,6 +1254,12 @@ app.post("/api/telegram-webhook", async (req, res) => {
       await sendBot("Я здесь. Напиши, что нужно сделать, обычным сообщением.", mainKeyboard);
       return res.sendStatus(200);
     }
+    if (message && ["/wallet","/balance"].includes(command)) {
+      const w=await pool.query("SELECT wallet_stars FROM customers WHERE telegram_user_id=$1",[String(message.from.id)]);
+      const balance=Number(w.rows[0]?.wallet_stars||0);
+      await sendDirect(chatId,"💎 NEXORA WALLET\n\nБаланс: "+balance+" ⭐\nВыбери сумму пополнения:",{inline_keyboard:[[50,100],[250,500]].map(row=>row.map(n=>({text:"➕ "+n+" ⭐",callback_data:"wallet_topup_"+n})))});
+      return res.sendStatus(200);
+    }
     if (message && command === "/terms") {
       await sendBot("Документы CRAFTORYX: https://nexora-v06c.onrender.com/legal.html\n\nПеред покупкой ознакомься с Пользовательским соглашением, Политикой конфиденциальности и правилами возврата Stars.");
       return res.sendStatus(200);
@@ -1351,14 +1375,38 @@ app.post("/api/telegram-webhook", async (req, res) => {
       }
       if (q.data === "rin_modes") {
         const current=await loadRinMode(q.from.id);
-        const modes=[["normal","🙂 Обычный"],["tiktok","📱 TikTok"],["friend","🤝 Друг"],["roast","😈 Подколы"],["expert","🧠 Эксперт"],["story","🎬 Ролевая история"]];
+        const modes=[["normal","🙂 Обычный · бесплатно"],["tiktok","📱 TikTok · 25 ⭐ / 30 дней"],["friend","🤝 Друг · 20 ⭐ / 30 дней"],["roast","😈 Подколы · 20 ⭐ / 30 дней"],["expert","🧠 Эксперт · 35 ⭐ / 30 дней"],["story","🎬 Ролевая история · 30 ⭐ / 30 дней"]];
         const labels={normal:"Обычный",tiktok:"TikTok",friend:"Друг",roast:"Подколы",expert:"Эксперт",story:"Ролевая история"};
-        await sendDirect(q.message.chat.id,"🎭 РЕЖИМЫ РИНА\n\nСейчас активен: "+labels[current]+". Выбери стиль — он будет действовать в этом чате, пока не переключишь его снова.",{inline_keyboard:modes.map(([key,label])=>[{text:(key===current?"✓ ":"")+label,callback_data:"rinmode_"+key}])});
+        const access=await pool.query("SELECT mode_key,expires_at FROM rin_mode_access WHERE telegram_user_id=$1 AND expires_at>NOW()",[String(q.from.id)]);
+        const active=new Map(access.rows.map(x=>[x.mode_key,new Date(x.expires_at).toLocaleDateString("ru-RU")]));
+        await sendDirect(q.message.chat.id,"🎭 NEXORA · РЕЖИМЫ РИНА\n\n🙂 Обычный — бесплатно\n📱 TikTok — 25 ⭐ / 30 дней\n🤝 Друг — 20 ⭐ / 30 дней\n😈 Подколы — 20 ⭐ / 30 дней\n🧠 Эксперт — 35 ⭐ / 30 дней\n🎬 Ролевая история — 30 ⭐ / 30 дней\n\nАктивный режим: "+labels[current]+". Платные режимы покупаются на 30 дней с баланса ⭐.",{inline_keyboard:modes.map(([key,label])=>[{text:(key===current?"✓ ":"")+(active.has(key)? "🟢 ":"")+label+(active.has(key)?" · до "+active.get(key):""),callback_data:"rinmode_"+key}]).concat([[{text:"💎 Мой баланс",callback_data:"wallet_open"}]])});
       }
       if (q.data.startsWith("rinmode_")) {
         const selected=q.data.slice("rinmode_".length);
         const labels={normal:"Обычный",tiktok:"TikTok",friend:"Друг",roast:"Подколы",expert:"Эксперт",story:"Ролевая история"};
-        if(labels[selected]) { rinChatModes.set(rinModeKey(q.message.chat.id,q.from.id),selected); await pool.query("UPDATE customers SET rin_mode=$1 WHERE telegram_user_id=$2",[selected,String(q.from.id)]); await sendBot("🎭 Режим изменён: "+labels[selected]+". Можешь сразу писать или отправлять фото.",null,q.message.chat.id); }
+        if(labels[selected]) {
+          const prices={tiktok:25,friend:20,roast:20,expert:35,story:30};
+          if(selected!=="normal") {
+            const access=await pool.query("SELECT expires_at FROM rin_mode_access WHERE telegram_user_id=$1 AND mode_key=$2 AND expires_at>NOW()",[String(q.from.id),selected]);
+            if(!access.rowCount) {
+              const price=prices[selected];
+              const charged=await pool.query("UPDATE customers SET wallet_stars=wallet_stars-$2 WHERE telegram_user_id=$1 AND wallet_stars >= $2 RETURNING wallet_stars",[String(q.from.id),price]);
+              if(!charged.rowCount) {
+                const bal=await pool.query("SELECT wallet_stars FROM customers WHERE telegram_user_id=$1",[String(q.from.id)]);
+                await sendDirect(q.message.chat.id,"💎 Недостаточно звёзд на балансе. Нужно "+price+" ⭐, сейчас "+Number(bal.rows[0]?.wallet_stars||0)+" ⭐.",{inline_keyboard:[[{text:"➕ Пополнить баланс",callback_data:"wallet_open"}]]});
+                return res.sendStatus(200);
+              }
+              await pool.query("INSERT INTO rin_mode_access(telegram_user_id,mode_key,expires_at) VALUES($1,$2,NOW()+INTERVAL '30 days') ON CONFLICT(telegram_user_id,mode_key) DO UPDATE SET expires_at=GREATEST(rin_mode_access.expires_at,NOW())+INTERVAL '30 days',purchased_at=NOW()",[String(q.from.id),selected]);
+              await pool.query("INSERT INTO wallet_transactions(telegram_user_id,amount_stars,kind,reference) VALUES($1,$2,'mode_purchase',$3)",[String(q.from.id),-price,"mode:"+selected+":"+crypto.randomUUID()]);
+              await sendDirect(q.message.chat.id,"✅ Режим «"+labels[selected]+"» открыт на 30 дней. Списано "+price+" ⭐. Остаток: "+charged.rows[0].wallet_stars+" ⭐.",{inline_keyboard:[[{text:"🎭 К режимам",callback_data:"rin_modes"},{text:"💎 Баланс",callback_data:"wallet_open"}]]});
+            }
+          }
+          rinChatModes.set(rinModeKey(q.message.chat.id,q.from.id),selected);
+          await pool.query("UPDATE customers SET rin_mode=$1 WHERE telegram_user_id=$2",[selected,String(q.from.id)]);
+          if(selected==="normal") await sendBot("🙂 Бесплатный обычный режим включён.",null,q.message.chat.id);
+          else if(access?.rowCount) await sendBot("🎭 Режим «"+labels[selected]+"» активен до "+new Date(access.rows[0].expires_at).toLocaleDateString("ru-RU")+".",null,q.message.chat.id);
+          else await sendBot("🎭 Режим «"+labels[selected]+"» включён. Можешь писать или отправлять фото.",null,q.message.chat.id);
+        }
       }
       if(q.data==="gift_catalog") {
         const response=await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/getAvailableGifts",{signal:AbortSignal.timeout(12000)});
@@ -1426,6 +1474,21 @@ app.post("/api/telegram-webhook", async (req, res) => {
           else { const invoiceUrl=await createPlanInvoice(q.from.id,planKey); await sendDirect(q.message.chat.id,"Счёт на "+planKey+" создан. После оплаты лимиты включатся автоматически.",{inline_keyboard:[[{text:"Оплатить в Telegram ⭐",url:invoiceUrl}]]}); }
         } catch(error) { await sendBot("Не удалось создать счёт: "+String(error.message||"ошибка").slice(0,250),null,q.message.chat.id); }
       }
+      if(q.data==="wallet_open") {
+        const w=await pool.query("SELECT wallet_stars FROM customers WHERE telegram_user_id=$1",[String(q.from.id)]);
+        const balance=Number(w.rows[0]?.wallet_stars||0);
+        await sendDirect(q.message.chat.id,"💎 NEXORA WALLET\n\nТвой баланс: "+balance+" ⭐\n\nПополняй кошелёк Telegram Stars и оплачивай ими платные режимы. Баланс хранится в аккаунте.",{inline_keyboard:[[50,100],[250,500]].map(row=>row.map(n=>({text:"➕ "+n+" ⭐",callback_data:"wallet_topup_"+n})))});
+      }
+      if(q.data.startsWith("wallet_topup_")) {
+        const amount=Number(q.data.slice("wallet_topup_".length));
+        if(![50,100,250,500].includes(amount)) { await sendBot("Некорректная сумма пополнения.",null,q.message.chat.id); return res.sendStatus(200); }
+        const payload="nxwallet_"+crypto.randomUUID();
+        await pool.query("INSERT INTO wallet_topup_invoices(invoice_payload,telegram_user_id,amount_stars) VALUES($1,$2,$3)",[payload,String(q.from.id),amount]);
+        const invoice=await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendInvoice",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({chat_id:q.message.chat.id,title:"Пополнение NEXORA Wallet",description:"Зачисление "+amount+" Telegram Stars на внутренний баланс NEXORA.",payload,provider_token:"",currency:"XTR",prices:[{label:"NEXORA Wallet",amount}}]}),signal:AbortSignal.timeout(12000)});
+        const data=await invoice.json();
+        if(!invoice.ok||!data.ok) await sendBot("Не удалось создать счёт: "+String(data.description||"ошибка").slice(0,180),null,q.message.chat.id);
+        else await sendBot("Счёт на "+amount+" ⭐ создан. После успешной оплаты звёзды автоматически поступят на баланс.",null,q.message.chat.id);
+      }
       if(q.data==="bot_support") await sendBot("🆘 Опиши проблему одним сообщением. По платежам используй /paysupport.",mainKeyboard,q.message.chat.id);
       await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/answerCallbackQuery`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({callback_query_id:q.id}),signal:AbortSignal.timeout(10000)}).catch(()=>{});
       return res.sendStatus(200);
@@ -1433,7 +1496,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
     if (update.pre_checkout_query) {
       const q = update.pre_checkout_query;
       const check = await pool.query(
-        "SELECT telegram_user_id,total_stars AS amount FROM orders WHERE invoice_payload=$1 AND status='pending' UNION ALL SELECT telegram_user_id,amount_stars AS amount FROM plan_invoice_payloads WHERE invoice_payload=$1 UNION ALL SELECT buyer_telegram_user_id AS telegram_user_id,amount_stars AS amount FROM telegram_gift_purchases WHERE invoice_payload=$1 AND status='pending'",
+        "SELECT telegram_user_id,total_stars AS amount FROM orders WHERE invoice_payload=$1 AND status='pending' UNION ALL SELECT telegram_user_id,amount_stars AS amount FROM plan_invoice_payloads WHERE invoice_payload=$1 UNION ALL SELECT buyer_telegram_user_id AS telegram_user_id,amount_stars AS amount FROM telegram_gift_purchases WHERE invoice_payload=$1 AND status='pending' UNION ALL SELECT telegram_user_id,amount_stars AS amount FROM wallet_topup_invoices WHERE invoice_payload=$1",
         [q.invoice_payload]
       );
       const valid = Boolean(check.rowCount &&
@@ -1447,6 +1510,22 @@ app.post("/api/telegram-webhook", async (req, res) => {
     }
     const payment = update.message?.successful_payment;
     if (payment) {
+      const topup=await pool.query("SELECT * FROM wallet_topup_invoices WHERE invoice_payload=$1",[payment.invoice_payload]);
+      if(topup.rowCount) {
+        const item=topup.rows[0];
+        if(String(item.telegram_user_id)!==String(update.message.from?.id)||Number(item.amount_stars)!==Number(payment.total_amount)||payment.currency!=="XTR") throw new Error("Wallet payment validation failed");
+        const client=await pool.connect();
+        try {
+          await client.query("BEGIN");
+          const inserted=await client.query("INSERT INTO wallet_transactions(telegram_user_id,amount_stars,kind,reference) VALUES($1,$2,'topup',$3) ON CONFLICT(reference) DO NOTHING RETURNING id",[String(item.telegram_user_id),Number(item.amount_stars),payment.telegram_payment_charge_id]);
+          if(inserted.rowCount) await client.query("UPDATE customers SET wallet_stars=wallet_stars+$2 WHERE telegram_user_id=$1",[String(item.telegram_user_id),Number(item.amount_stars)]);
+          await client.query("COMMIT");
+        } catch(e) { await client.query("ROLLBACK").catch(()=>{}); throw e; } finally { client.release(); }
+        await pool.query("DELETE FROM wallet_topup_invoices WHERE invoice_payload=$1",[payment.invoice_payload]);
+        const w=await pool.query("SELECT wallet_stars FROM customers WHERE telegram_user_id=$1",[String(item.telegram_user_id)]);
+        await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendMessage",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({chat_id:item.telegram_user_id,text:"✅ Баланс пополнен на "+item.amount_stars+" ⭐. Теперь на кошельке "+Number(w.rows[0]?.wallet_stars||0)+" ⭐."}),signal:AbortSignal.timeout(10000)}).catch(()=>{});
+        return res.sendStatus(200);
+      }
       const giftPayment=await pool.query("SELECT * FROM telegram_gift_purchases WHERE invoice_payload=$1",[payment.invoice_payload]);
       if(giftPayment.rowCount) {
         const gift=giftPayment.rows[0];
@@ -1563,6 +1642,7 @@ ensureDb().then(async () => {
     const commands = [
       {command:"ai",description:"Общаться с РИН"},
       {command:"mode",description:"Выбрать режим общения РИН"},
+      {command:"wallet",description:"Баланс и пополнение NEXORA Wallet"},
       {command:"premium",description:"Подписка и лимиты"},
       {command:"gift",description:"Отправить Telegram-подарок"},
       {command:"plan",description:"Мой тариф и лимиты"},
