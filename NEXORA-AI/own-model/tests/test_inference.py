@@ -214,6 +214,13 @@ class VisionApiTests(unittest.TestCase):
             payload = json.loads(response.read())
         self.assertTrue(payload["vision"]["available"])
 
+    def test_rejects_non_geometric_image_prompts_with_clear_error(self):
+        with self.assertRaises(HTTPError) as error:
+            self.post("/v1/images/generations", {"prompt": "photorealistic cat in a forest"})
+        self.assertEqual(error.exception.code, 400)
+        payload = json.loads(error.exception.read())
+        self.assertIn("supports only", payload["message"])
+
     def test_first_party_image_generation_endpoint(self):
         with self.post("/v1/images/generations", {"prompt": "синий круг на жёлтом фоне"}) as response:
             payload = json.loads(response.read())
