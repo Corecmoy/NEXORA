@@ -56,7 +56,7 @@ test("paid modes and server-side mode access rules remain present", async () => 
 
 
 test("Lyra remains a paid 30-day mode at the published price", async () => {
-  const source = await readFile(new URL("../../../../server.js", import.meta.url), "utf8");
+  const source = await readFile(new URL("../../../server.js", import.meta.url), "utf8");
   assert.match(source, /lyra:\s*25/);
   assert.match(source, /lyra.*25 ⭐ \/ 30 дней/);
   assert.match(source, /NOW\(\)\+INTERVAL '30 days'/);
