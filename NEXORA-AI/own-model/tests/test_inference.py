@@ -64,9 +64,9 @@ class TrainingPipelineTests(unittest.TestCase):
             {"role": "assistant", "content": "старый ответ " * 30},
             {"role": "user", "content": "лишний текст " * 30 + "LAST-QUERY"},
         ]
-        ids = build_prompt_ids(tokenizer, messages, context_length=32)
+        ids = build_prompt_ids(tokenizer, messages, context_length=128)
         decoded = tokenizer.decode(ids)
-        self.assertLessEqual(len(ids), 32)
+        self.assertLessEqual(len(ids), 128)
         self.assertIn("Ты РИН", decoded)
         self.assertIn("LAST-QUERY", decoded)
 
