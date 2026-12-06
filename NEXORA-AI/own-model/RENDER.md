@@ -6,12 +6,12 @@ This blueprint adds a **separate private Python service**. It does not replace t
 
 - Private service `nexora-model` in Frankfurt.
 - CPU-only PyTorch inference for the first-party NEXORA decoder-only model on port 8088.
-- A separate NEXORA Vision Lite service on port 8089, containing a first-party geometric image classifier and conditional image generator trained from random initialization on procedurally generated scenes.
+- NEXORA Vision Lite endpoints loaded into the same local inference server on port 8088, containing a first-party geometric image classifier and conditional image generator trained from random initialization on procedurally generated scenes.
 - A 10 GB persistent disk at `/var/data` for text-model checkpoints and reviewed dataset exports.
 - A pinned OpenAssistant OASST1 Russian dialogue subset (Apache-2.0) plus a capped, explicitly synthetic Russian instruction supplement (CC0-1.0), both curated during image build; an optional read-only exporter can add NEXORA-approved examples.
 - A low-priority trainer process that periodically trains candidates while the inference server stays online.
 - A text-model health endpoint at `/health` and OpenAI-compatible endpoint at `/v1/chat/completions` on port 8088.
-- Vision service health at `http://<internal-hostname>:8089/health`, image analysis at `/v1/chat/completions`, and geometric image generation at `/v1/images/generations`.
+- Vision status is included in `http://<internal-hostname>:8088/health`; image analysis is handled at `/v1/chat/completions`, and geometric image generation at `/v1/images/generations` on the same port.
 - A tiny initial checkpoint trained from the curated public corpus during image build and evaluated on the held-out test split. It lets the service start with corpus-trained weights, but **is not a capable assistant**.
 
 Render private services and persistent disks are paid resources. The blueprint uses the 1 CPU / 2 GB RAM plan (currently listed at $25/month) plus a 10 GB disk (currently $0.25/GB/month, about $2.50/month): roughly $27.50/month before taxes or usage changes. Check current pricing in Render before applying; do not apply it if you do not want a paid service/disk. No paid resource is created by committing this file.
@@ -34,12 +34,12 @@ In the existing Node service's Render environment, set:
 Then redeploy the existing Node service. Both services must remain in Frankfurt. The existing free Node web service can send private-network requests to the paid private service in the same region.
 
 Set these additional variables on the Node service:
-- `NEXORA_LOCAL_VISION_URL=http://<internal-hostname>:8089/v1`
+- `NEXORA_LOCAL_VISION_URL=http://<internal-hostname>:8088/v1`
 - `NEXORA_LOCAL_VISION_MODEL=nexora-vision-lite`
-- `NEXORA_LOCAL_IMAGE_URL=http://<internal-hostname>:8089/v1`
+- `NEXORA_LOCAL_IMAGE_URL=http://<internal-hostname>:8088/v1`
 - `NEXORA_LOCAL_VISION_KEY` — same secret value configured on the private model service (optional only while the private service is not exposed outside the private network).
 
-The text model remains on port 8088. The vision service is separate on port 8089 and supports only simple colored geometric shapes; it is not a general-purpose photo model and does not identify people or read text. Image generation produces simple geometric compositions, not photorealistic images. These are first-party models trained from random initialization on synthetic data, not third-party pretrained weights.
+The text, vision-analysis, and image-generation endpoints share port 8088. Vision Lite supports only simple colored geometric shapes; it is not a general-purpose photo model and does not identify people or read text. Image generation produces simple geometric compositions, not photorealistic images. These are first-party models trained from random initialization on synthetic data, not third-party pretrained weights.
 
 ## Training behavior and limits
 
