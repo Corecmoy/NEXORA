@@ -730,18 +730,18 @@ app.post("/api/telegram-webhook", async (req, res) => {
     }
     if (message && command === "/start") {
       const firstName = String(message.from?.first_name || "игрок").replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
-      const welcome = "🧱 CRAFTORYX PACK LAB\nJava → Bedrock • ZIP/JAR → MCpack\n\nПривет, " + firstName + "! Я проверяю архивы Minecraft, нахожу PNG-текстуры и собираю из них Bedrock resource pack (.mcpack).\n\n📦 Отправь ZIP или JAR файлом.\n🧩 Для Java-модов переношу найденные текстуры; код Forge/Fabric, рецепты и поведение блоков автоматически не переписываются.\n\nНажми «Конвертировать», чтобы увидеть инструкцию.";
+      const welcome = "🧱 CRAFTORYX PACK LAB\nZIP → MCADDON • Prompt → Add-On • Java textures → MCPACK\n\nПривет, " + firstName + "! Я упаковываю готовые Bedrock Add-On из ZIP, создаю стартовые аддоны по описанию и переношу PNG-текстуры из Java-архивов.\n\n📦 Отправь ZIP с Bedrock manifest.json, чтобы собрать .mcaddon.\n✨ Используй /generate и опиши предмет для генерации аддона.\n🧩 Java-код Forge/Fabric автоматически не конвертируется.";
       await sendBot(welcome, mainKeyboard);
       return res.sendStatus(200);
     }
     if (message && ["/help","/menu"].includes(command)) {
-      await sendBot("🧱 CRAFTORYX PACK LAB\n\n/convert — как конвертировать архив\n/formats — поддерживаемые форматы\n/premium — будущие платные функции\n/support — поддержка\n\nОтправь ZIP/JAR файлом, чтобы собрать Bedrock resource pack.", mainKeyboard);
+      await sendBot("🧱 CRAFTORYX PACK LAB\n\n/convert — ZIP → MCADDON или текстуры → MCPACK\n/generate описание — создать стартовый Add-On по промту\n/formats — поддерживаемые форматы\n/premium — будущие платные функции\n/support — поддержка\n\nОтправь ZIP с Bedrock manifest.json для упаковки .mcaddon.", mainKeyboard);
       return res.sendStatus(200);
     }
     if (message && command === "/collection") { await showCollection(message.from); return res.sendStatus(200); }
     if (message && command === "/profile") { await showProfile(message.from); return res.sendStatus(200); }
     if (message && ["/convert","/formats"].includes(command)) {
-      await sendBot("📦 КОНВЕРТАЦИЯ В BEDROCK\n\n1. Пришли ZIP или JAR файлом.\n2. Я проверю архив и извлеку PNG из assets/<namespace>/textures/.\n3. Соберу .mcpack с manifest.json и отчётом.\n\nПоддержка: Java resource packs и мод-архивы, в которых есть стандартные PNG-текстуры. Java-код, Forge/Fabric API, рецепты, сущности и поведение блоков не конвертируются автоматически.", mainKeyboard);
+      await sendBot("📦 КОНВЕРТАЦИЯ В BEDROCK\n\n• ZIP с Bedrock manifest.json → .mcaddon (Behavior/Resource Pack).\n• ZIP/JAR с Java PNG в assets/<namespace>/textures/ → .mcpack.\n• /generate описание → стартовый .mcaddon с пользовательским предметом.\n\nПоддержка: Java resource packs и мод-архивы, в которых есть стандартные PNG-текстуры. Java-код, Forge/Fabric API, рецепты, сущности и поведение блоков не конвертируются автоматически.", mainKeyboard);
       return res.sendStatus(200);
     }
     if (message && command === "/generate") {
