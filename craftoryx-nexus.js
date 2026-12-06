@@ -26,7 +26,7 @@ const safeName = value => String(value || "nexus-code").toLowerCase()
 
 export async function generateNexusReply(chatId, prompt, mode = "chat", rinSettings = {}, imageDataUrl = "") {
   const isVisionRequest=Boolean(imageDataUrl);
-  const localBase = String(process.env.NEXORA_LOCAL_AI_URL || "").replace(/\\/+$/, "");
+  const localBase = String(process.env.NEXORA_LOCAL_AI_URL || "").replace(/\/+$/, "");
   const localModel = String(process.env.NEXORA_LOCAL_AI_MODEL || "").trim();
   const localProvider = localBase && localModel ? [{
     name: isVisionRequest ? "NEXORA Local Vision" : "NEXORA Local",
@@ -36,17 +36,17 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
     ...(process.env.VISION_API_KEY2 ? [{
       name: "Moondream", apiKey: process.env.VISION_API_KEY2,
       model: process.env.VISION_MODEL2 || process.env.MOONDREAM_MODEL || "moondream3.1-9B-A2B",
-      base: (process.env.VISION_BASE_URL2 || process.env.MOONDREAM_BASE_URL || "https://api.moondream.ai/v1").replace(/\\/+$/, "")
+      base: (process.env.VISION_BASE_URL2 || process.env.MOONDREAM_BASE_URL || "https://api.moondream.ai/v1").replace(/\/+$/, "")
     }] : []),
     ...(process.env.VISION_API_KEY ? [{
       name: "Groq", apiKey: process.env.VISION_API_KEY,
       model: process.env.VISION_MODEL || "",
-      base: (process.env.VISION_BASE_URL || "https://api.groq.com/openai/v1").replace(/\\/+$/, "")
+      base: (process.env.VISION_BASE_URL || "https://api.groq.com/openai/v1").replace(/\/+$/, "")
     }] : [])
   ] : [{
     name: "AI", apiKey: process.env.AI_API_KEY || "",
     model: process.env.AI_MODEL || "",
-    base: (process.env.AI_BASE_URL || "https://api.groq.com/openai/v1").replace(/\\/+$/, "")
+    base: (process.env.AI_BASE_URL || "https://api.groq.com/openai/v1").replace(/\/+$/, "")
   }];
   const allowExternalFallback = process.env.NEXORA_ALLOW_EXTERNAL_AI_FALLBACK === "true";
   const visionProviders = localProvider.length
