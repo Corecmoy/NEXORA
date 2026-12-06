@@ -105,15 +105,24 @@ def validate_corpus_manifest(manifest_path: Path, corpus_path: Path, split: str)
     return manifest
 
 
-def make_batches(tokens: torch.Tensor, batch_size: int, context: int, device: str):
+def make_batches(tokens: torch.Tensor, batch_size: int, context: int, device: str,
+                 loss_mask: torch.Tensor | None = None, valid_starts: torch.Tensor | None = None):
     max_start = len(tokens) - context - 1
     if max_start < 1:
-        raise ValueError(f"Dataset needs at least {context + 2} encoded bytes; got {len(tokens)}")
-    starts = torch.randint(0, max_start, (batch_size,))
+        raise ValueError(f"Dataset needs at least {context + 2} tokens; got {len(tokens)}")
+    if loss_mask is None:
+        starts = torch.randint(0, max_start + 1, (batch_size,))
+    else:
+        if valid_starts is None:
+            valid_starts = make_valid_starts(loss_mask, context)
+        choices = torch.randint(0, len(valid_starts), (batch_size,))
+        starts = valid_starts[choices]
     x = torch.stack([tokens[i:i + context] for i in starts])
     y = torch.stack([tokens[i + 1:i + context + 1] for i in starts])
+    if loss_mask is not None:
+        masks = torch.stack([loss_mask[i + 1:i + context + 1] for i in starts])
+        y = y.masked_fill(~masks, -100)
     return x.to(device), y.to(device)
-
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
