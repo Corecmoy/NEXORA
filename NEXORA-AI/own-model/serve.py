@@ -103,7 +103,7 @@ def format_structured_output(answer: str, mode: str) -> str:
     language = ""
     if code.startswith("```"):
         lines = code.splitlines()
-        if len(lines) >= 3 and lines[-1].strip() == "```:"[:-1]:
+        if len(lines) >= 3 and lines[-1].strip() == chr(96) * 3:
             language = lines[0].strip().lstrip("`").strip().lower()
             code = "\n".join(lines[1:-1]).strip()
     allowed = {"python", "javascript", "typescript", "html", "css", "json", "markdown", "sql", "bash", "java", "cpp", "c", "go", "rust", "php", "ruby", "text"}
