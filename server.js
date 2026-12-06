@@ -8,8 +8,7 @@ import { buildBedrockTexturePack, buildMcAddonFromZip } from "./minecraft.js";
 import { generateAiAddon } from "./craftoryx-ai.js";
 import { generateNexusReply, resetNexusSession } from "./craftoryx-nexus.js";
 import { getPlan, consumePlanUsage, refundPlanUsage, planSummary } from "./craftoryx-plans.js";
-import { validateMemoryText, buildMemoryContext } from "./NEXORA-AI/memory/policy.js";
-import { formatNexoraRuntimeInfo } from "./NEXORA-AI/runtime.js";
+
 
 
 const WELCOME_IMAGE = Buffer.from(readFileSync(new URL("./public/nexora-welcome.jpg.base64", import.meta.url), "utf8").trim(), "base64");
@@ -374,23 +373,18 @@ async function ensureDb() {
     ) AS v(title,description,price,category,reward_type,amount,ref)
     WHERE NOT EXISTS(SELECT 1 FROM products p WHERE p.title=v.title);
   `);
-  // Long-term memory is opt-in. No conversation transcript is stored.
+  // Per-user conversation memory is retained until the user clears it from the bot.
   await pool.query(`
-    CREATE TABLE IF NOT EXISTS rin_memory_settings (
-      telegram_user_id BIGINT PRIMARY KEY REFERENCES customers(telegram_user_id) ON DELETE CASCADE,
-      enabled BOOLEAN NOT NULL DEFAULT FALSE,
-      consented_at TIMESTAMPTZ,
-      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-    );
-    CREATE TABLE IF NOT EXISTS rin_long_term_memories (
+    CREATE TABLE IF NOT EXISTS rin_chat_memory (
       id BIGSERIAL PRIMARY KEY,
       telegram_user_id BIGINT NOT NULL REFERENCES customers(telegram_user_id) ON DELETE CASCADE,
-      memory_text TEXT NOT NULL CHECK(length(memory_text) BETWEEN 3 AND 500),
-      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      chat_id BIGINT NOT NULL,
+      role TEXT NOT NULL CHECK(role IN ('user','assistant')),
+      content TEXT NOT NULL CHECK(length(content) BETWEEN 1 AND 8000),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
-    CREATE INDEX IF NOT EXISTS rin_long_term_memories_user_idx
-      ON rin_long_term_memories(telegram_user_id, updated_at DESC);
+    CREATE INDEX IF NOT EXISTS rin_chat_memory_lookup_idx
+      ON rin_chat_memory(telegram_user_id, chat_id, id DESC);
   `);
 }
 
@@ -882,12 +876,29 @@ app.post("/api/telegram-webhook", async (req, res) => {
       await pool.query("UPDATE customers SET rin_mode='normal' WHERE telegram_user_id=$1",[String(userId)]);
       return "normal";
     };
-    const loadRinMemoryContext = async (userId, chatType) => {
+    const loadRinMemoryContext = async (userId, chatId, chatType) => {
       if(chatType!=="private") return "";
-      const setting=await pool.query("SELECT enabled FROM rin_memory_settings WHERE telegram_user_id=$1",[String(userId)]);
-      if(!setting.rows[0]?.enabled) return "";
-      const rows=await pool.query("SELECT id,memory_text FROM rin_long_term_memories WHERE telegram_user_id=$1 ORDER BY updated_at DESC,id DESC LIMIT 12",[String(userId)]);
-      return buildMemoryContext(rows.rows);
+      const rows=await pool.query(
+        "SELECT role,content FROM rin_chat_memory WHERE telegram_user_id=$1 AND chat_id=$2 ORDER BY id DESC LIMIT 30",
+        [String(userId),String(chatId)]
+      );
+      return rows.rows.reverse().map(row => (row.role==="user"?"Участник":"РИН")+": "+row.content).join("\n").slice(-6000);
+    };
+    const generateRinReplyWithMemory = async (sessionKey, prompt, mode, settings = {}, imageDataUrl = "") => {
+      const [chatId,userId] = String(sessionKey).split(":");
+      const privateChat = Boolean(userId && chatId);
+      if(privateChat) {
+        await pool.query("INSERT INTO rin_chat_memory(telegram_user_id,chat_id,role,content) VALUES($1,$2,'user',$3)",
+          [userId,chatId,String(prompt||"").slice(0,8000) || (imageDataUrl?"[Пользователь отправил изображение]":"[пустое сообщение]")]);
+        await pool.query("DELETE FROM rin_chat_memory WHERE telegram_user_id=$1 AND chat_id=$2 AND id NOT IN (SELECT id FROM rin_chat_memory WHERE telegram_user_id=$1 AND chat_id=$2 ORDER BY id DESC LIMIT 80)",[userId,chatId]);
+        settings = {...settings,long_term_memory:await loadRinMemoryContext(userId,chatId,"private")};
+      }
+      const result = await generateNexusReply(sessionKey,prompt,mode,settings,imageDataUrl);
+      if(privateChat && result?.text) {
+        await pool.query("INSERT INTO rin_chat_memory(telegram_user_id,chat_id,role,content) VALUES($1,$2,'assistant',$3)",
+          [userId,chatId,String(result.text).slice(0,8000)]);
+      }
+      return result;
     };
     const rinPlayerContext = (from) => ({
       player_name: String(from?.first_name || "").replace(/[\\r\\n\\t]/g," ").trim().slice(0,64),
@@ -1041,7 +1052,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
         const imageDataUrl="data:"+mime+";base64,"+bytes.toString("base64");
         const caption=String(message.caption||"").trim();
         const prompt=caption || "Посмотри на это фото и естественно отреагируй: опиши, что видишь, отметь интересные детали и поделись впечатлением. Не выдумывай детали, которых не видно.";
-        const result=await generateNexusReply(String(chatId)+":"+String(message.from?.id),prompt,"chat",{social_mode:await resolveRinMode(message.from.id),...rinPlayerContext(message.from),long_term_memory:await loadRinMemoryContext(message.from.id,message.chat.type)},imageDataUrl);
+        const result=await generateRinReplyWithMemory(String(chatId)+":"+String(message.from?.id),prompt,"chat",{social_mode:await resolveRinMode(message.from.id),...rinPlayerContext(message.from),long_term_memory:await loadRinMemoryContext(message.from.id,chatId,message.chat.type)},imageDataUrl);
         await sendBot("🤖 РИН\n\n"+result.text,mainKeyboard);
         await sendMoodSticker(result.stickerEmoji);
       } catch(error) {
@@ -1142,60 +1153,8 @@ app.post("/api/telegram-webhook", async (req, res) => {
       }
       return res.sendStatus(200);
     }
-    if (message && ["/model","/models","/движок"].includes(command)) {
-      await sendBot("🧠 NEXORA — ТЕКУЩИЕ ВОЗМОЖНОСТИ\n\n"+formatNexoraRuntimeInfo()+"\n\nЭто сведения из текущей конфигурации сервера, а не догадка РИНА.");
-      return res.sendStatus(200);
-    }
     if (message && ["/help","/menu"].includes(command)) {
-      await sendBot("✦ N E X O R A  /  М Е Н Ю ✦\n━━━━━━━━━━━━━━━━━━\n💬 ЧАТ С РИН\nЗадавай вопросы, проси объяснить тему, написать код или помочь с проектом.\n\n📂 РАБОТА С ФАЙЛАМИ\nОтправь PDF, DOCX, XLSX, TXT, MD, CSV, JSON, исходник или конфиг — РИН прочитает и разберёт содержимое.\n\n🎭 РЕЖИМЫ ОБЩЕНИЯ\n/mode — TikTok, Друг, Подколы, Эксперт, Ролевая история и обычный режим.\n🧠 ПАМЯТЬ\n/memory — управление долговременной памятью; /remember — сохранить заметку; /forget — удалить запись.\n/model — точная информация о подключённой модели, зрении и генераторе изображений.\nФото: отправь изображение с подписью или без неё — РИН попробует его разобрать.\n\n🧩 ДОПОЛНИТЕЛЬНО\nMinecraft: обработка ZIP, MCADDON, MCPACK и Java-текстур.\n\n━━━━━━━━━━━━━━━━━━\n⭐ /premium — тарифы и лимиты\n🎁 /gift — каталог подарков\n🆘 /support — связь с поддержкой\n/start — главное меню", mainKeyboard);
-      return res.sendStatus(200);
-    }
-    if (message && command === "/memory") {
-      if(message.chat?.type!=="private"){await sendBot("🔒 Управление личной памятью доступно только в личном чате с ботом.");return res.sendStatus(200);}
-      const userId=String(message.from.id);
-      const setting=await pool.query("SELECT enabled FROM rin_memory_settings WHERE telegram_user_id=$1",[userId]);
-      const count=await pool.query("SELECT COUNT(*)::int AS count FROM rin_long_term_memories WHERE telegram_user_id=$1",[userId]);
-      const enabled=Boolean(setting.rows[0]?.enabled);
-      await sendDirect(chatId,
-        "🧠 ПАМЯТЬ РИНА\n\nСтатус: "+(enabled?"включена":"выключена")+"\nСохранено записей: "+Number(count.rows[0]?.count||0)+"\n\nПамять включается только с твоего разрешения. РИН не сохраняет переписку целиком — только то, что ты явно попросишь запомнить командой /remember.\n\nМожно отключить использование памяти или удалить все записи.",
-        {inline_keyboard:[
-          [{text:enabled?"🟢 Память включена":"Включить память",callback_data:"rinmem_enable"}],
-          [{text:"📚 Показать сохранённое",callback_data:"rinmem_show"}],
-          [{text:"⏸ Отключить память",callback_data:"rinmem_disable"}],
-          [{text:"🗑 Удалить всю память",callback_data:"rinmem_clear_prompt"}]
-        ]});
-      return res.sendStatus(200);
-    }
-    if (message && command === "/remember") {
-      if(message.chat?.type!=="private"){await sendBot("🔒 Управление личной памятью доступно только в личном чате с ботом.");return res.sendStatus(200);}
-      const userId=String(message.from.id);
-      const setting=await pool.query("SELECT enabled FROM rin_memory_settings WHERE telegram_user_id=$1",[userId]);
-      if(!setting.rows[0]?.enabled) {
-        await sendBot("Сначала включи память командой /memory и дай согласие. По умолчанию память выключена.");
-        return res.sendStatus(200);
-      }
-      const candidate=args.join(" ").trim();
-      const checked=validateMemoryText(candidate);
-      if(!checked.ok) { await sendBot("⚠️ "+checked.reason); return res.sendStatus(200); }
-      const count=await pool.query("SELECT COUNT(*)::int AS count FROM rin_long_term_memories WHERE telegram_user_id=$1",[userId]);
-      if(Number(count.rows[0]?.count||0)>=40) {
-        await sendBot("Память заполнена (максимум 40 записей). Удали ненужные через /memory, затем добавь новую.");
-        return res.sendStatus(200);
-      }
-      const saved=await pool.query(
-        "INSERT INTO rin_long_term_memories(telegram_user_id,memory_text) VALUES($1,$2) RETURNING id",
-        [userId,checked.text]
-      );
-      await sendBot("🧠 Запомнил запись №"+saved.rows[0].id+": "+checked.text+"\n\nПосмотреть всё: /memory");
-      return res.sendStatus(200);
-    }
-    if (message && command === "/forget") {
-      if(message.chat?.type!=="private"){await sendBot("🔒 Управление личной памятью доступно только в личном чате с ботом.");return res.sendStatus(200);}
-      const userId=String(message.from.id);
-      const id=validId(args[0]);
-      if(!id) { await sendBot("Укажи номер записи: /forget 12. Все записи можно удалить через /memory."); return res.sendStatus(200); }
-      const removed=await pool.query("DELETE FROM rin_long_term_memories WHERE telegram_user_id=$1 AND id=$2 RETURNING id",[userId,id]);
-      await sendBot(removed.rowCount?"🗑 Запись №"+id+" удалена.":"Не нашёл такую запись в твоей памяти.");
+      await sendBot("✦ N E X O R A  /  М Е Н Ю ✦\n━━━━━━━━━━━━━━━━━━\n💬 ЧАТ С РИН\nЗадавай вопросы, проси объяснить тему, написать код или помочь с проектом.\n\n📂 РАБОТА С ФАЙЛАМИ\nОтправь PDF, DOCX, XLSX, TXT, MD, CSV, JSON, исходник или конфиг — РИН прочитает и разберёт содержимое.\n\n🎭 РЕЖИМЫ ОБЩЕНИЯ\n/mode — TikTok, Друг, Подколы, Эксперт, Ролевая история и обычный режим.\nФото: отправь изображение с подписью или без неё — РИН попробует его разобрать.\n\n🧩 ДОПОЛНИТЕЛЬНО\nMinecraft: обработка ZIP, MCADDON, MCPACK и Java-текстур.\n\n━━━━━━━━━━━━━━━━━━\n⭐ /premium — тарифы и лимиты\n🎁 /gift — каталог подарков\n🆘 /support — связь с поддержкой\n/start — главное меню", mainKeyboard);
       return res.sendStatus(200);
     }
     if (message && ["/image","/img"].includes(command)) {
@@ -1299,9 +1258,10 @@ app.post("/api/telegram-webhook", async (req, res) => {
       await sendBot("Я РИН — ИИ NEXORA. Общаюсь живо, по-современному, с иронией и без канцелярита. Мат понимаю, но использую нечасто. Кошек люблю, но не превращаю это в единственную тему. Пиши обычным сообщением — разберёмся.", mainKeyboard);
       return res.sendStatus(200);
     }
-    if (message && command === "/resetai") {
+    if (message && ["/resetai","/clear"].includes(command)) {
       resetNexusSession(String(chatId)+":"+String(message.from?.id));
-      await sendBot("🧹 Контекст диалога РИН очищен.");
+      await pool.query("DELETE FROM rin_chat_memory WHERE telegram_user_id=$1 AND chat_id=$2",[String(message.from?.id),String(chatId)]);
+      await sendBot("🧹 История нашего разговора очищена. Начинаем с чистого листа.");
       return res.sendStatus(200);
     }
     if (message && ["/ask","/code","/file"].includes(command)) {
