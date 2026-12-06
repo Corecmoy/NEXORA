@@ -754,7 +754,9 @@ app.post("/api/telegram-webhook", async (req, res) => {
       {key:"developer",title:"РЕЖИМ РАЗРАБОТЧИКА",subtitle:"Код, архитектура и отладка",accent:"#60a5fa",symbol:"⌘",description:"Фокус на качестве кода и технических решениях."},
       {key:"project",title:"ПРОЕКТНЫЙ РЕЖИМ",subtitle:"От идеи до готового проекта",accent:"#f472b6",symbol:"◇",description:"Собирает цельный план реализации и критерии готовности."}
     ];
+    const rinModeImageCache = new Map();
     const renderRinModeCard = async card => {
+      if (rinModeImageCache.has(card.key)) return rinModeImageCache.get(card.key);
       const esc = value => String(value).replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="960" height="600" viewBox="0 0 960 600">
         <defs>
@@ -791,7 +793,9 @@ app.post("/api/telegram-webhook", async (req, res) => {
         </g>
         <path d="M535 400H865" stroke="${card.accent}" stroke-opacity=".55" stroke-width="2"/>
       </svg>`;
-      return sharp(Buffer.from(svg)).png().toBuffer();
+      const rendered = await sharp(Buffer.from(svg)).png().toBuffer();
+      rinModeImageCache.set(card.key, rendered);
+      return rendered;
     };
     const sendRinModeCard = async (targetChat, card) => {
       const photo = await renderRinModeCard(card);
@@ -847,7 +851,13 @@ app.post("/api/telegram-webhook", async (req, res) => {
       const access=await pool.query("SELECT plan_key FROM rin_personality_access WHERE telegram_user_id=$1 AND expires_at>NOW()",[String(id)]);
       const tier=access.rows[0]?.plan_key||"";
       await sendDirect(chat,"⚙️ РЕЖИМЫ РАБОТЫ РИНА\nЛичность РИНА постоянна и не меняется. Здесь выбирается только формат помощи.\nСейчас: "+(names[x.work_mode]||names.normal)+"\n\nВыбери карточку режима ниже. У каждого режима — свой образ РИНА.\nБесплатно: обычный, краткий, подробный.\nRIN PLUS — 99 ⭐ / 30 дней: пошаговая помощь и режим разработчика.\nRIN ULTRA — 249 ⭐ / 30 дней: все режимы и проектный режим.\nТекущий доступ: "+(tier||"бесплатный"));
-      for (const card of rinModeCards) await sendRinModeCard(chat,card);
+      try {
+        for (const card of rinModeCards) await sendRinModeCard(chat,card);
+      } catch (error) {
+        console.error("RIN mode cards error:", error?.message || error);
+        await sendDirect(chat,"Не удалось загрузить одну из картинок. Режимы всё равно доступны кнопками ниже.");
+        await sendDirect(chat,"Выбери режим:",{inline_keyboard:rinModeCards.map(card=>[{text:card.title,callback_data:"rin_mode_"+card.key}])});
+      }
       await sendDirect(chat,"⭐ ДОПОЛНИТЕЛЬНЫЙ ДОСТУП\nRIN PLUS — 99 ⭐ / 30 дней\nRIN ULTRA — 249 ⭐ / 30 дней",{inline_keyboard:[[{text:"RIN PLUS · 99 ⭐",callback_data:"rin_buy_PLUS"}],[{text:"RIN ULTRA · 249 ⭐",callback_data:"rin_buy_ULTRA"}]]});
     };
     const isBotAdmin = async (userId) => {
@@ -1288,6 +1298,8 @@ app.post("/api/telegram-webhook", async (req, res) => {
     }
     if (update.callback_query) {
       const q=update.callback_query;
+      // Acknowledge callback immediately so Telegram does not keep the button spinner running.
+      await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/answerCallbackQuery",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({callback_query_id:q.id}),signal:AbortSignal.timeout(8000)}).catch(()=>{});
       if(q.data==="rin_settings") await showRinSettings(q.message.chat.id,q.from.id);
       if(q.data.startsWith("rin_mode_")) {
         const key=q.data.slice(9),free=["normal","concise","detailed"],plus=["steps","developer"],ultra=["project"];
