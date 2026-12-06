@@ -894,7 +894,8 @@ app.post("/api/telegram-webhook", async (req, res) => {
       const active=rows.rows[0];
       const plan=active?.plan_key || getPlan(message.from?.id);
       const summary=planSummary(plan);
-      await sendBot(active ? summary.replace("Повышенные уровни сейчас доступны только для тестирования через настройки владельца сервера. Оплата и покупка уровней отключены.","Подписка оплачена и активна до "+new Date(active.expires_at).toLocaleString("ru-RU")+".") : summary,mainKeyboard);
+      const status=active ? "\\n\\nПодписка оплачена до "+new Date(active.expires_at).toLocaleString("ru-RU")+". "+(active.is_cancelled?"Автопродление отключено.":"Автопродление включено.") : "";
+      await sendBot(summary+status,mainKeyboard);
       return res.sendStatus(200);
     }
     if (message && command === "/aboutai") {
@@ -1361,7 +1362,7 @@ ensureDb().then(async () => {
       {command:"resetai",description:"Очистить контекст NEXUS"},
       {command:"formats",description:"Поддерживаемые форматы"},
       {command:"plan",description:"Мой уровень и дневные лимиты"},
-      {command:"premium",description:"Планы и функции Pack Lab"},
+      {command:"premium",description:"Купить подписку за Telegram Stars"},{command:"cancelpremium",description:"Отключить автопродление"},
       {command:"help",description:"Помощь"},
       {command:"support",description:"Поддержка"},{command:"paysupport",description:"Проблема с оплатой"},{command:"paystatus",description:"Статус обращения по оплате"},{command:"terms",description:"Условия и правила"},{command:"adminclaim",description:"Активация прав администратора"},{command:"adminhelp",description:"Команды администратора"}
     ];
