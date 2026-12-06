@@ -108,7 +108,7 @@ const voiceRules = "Ты парень. Всегда используй мужс�
         body: JSON.stringify(isMoondream ? {
           model: provider.model,
           image_url: imageDataUrl,
-          question: (clean || "Опиши изображение.").slice(0, 4000) + "\n\nОтветь по-русски естественно и грамотно. Опиши только видимое, без повторов и догадок."
+          question: "Describe the image accurately in clear, natural English. Identify visible objects, people, actions, scene details, and any readable text. Do not guess hidden information, location, price, identity, or context. If something is unclear, say so. Use 2–5 concise sentences. No headings, repetition, or speculation."
         } : {
           model: provider.model,
           temperature: isVisionRequest ? 0.2 : 0.72,
@@ -161,8 +161,33 @@ const voiceRules = "Ты парень. Всегда используй мужс�
     const visionText = (typeof raw === "string" ? raw : Array.isArray(raw) ? raw.map(part => part?.text || "").join("\n") : "").trim();
     if (visionText.length < 8) throw new Error("Модель вернула пустое или слишком короткое описание фото. Попробуй отправить снимок чётче.");
     const cleanVisionText = visionText.replace(/^\s*```(?:\\w+)?\s*/i, "").replace(/\s*```\s*$/, "").slice(0, 12000);
-    sessions.set(String(chatId), [{ role: "user", content: "[Пользователь прислал изображение для анализа]" }, { role: "assistant", content: cleanVisionText }]);
-    return { mode: "chat", text: cleanVisionText, stickerEmoji: "" };
+    const translationKey = process.env.AI_API_KEY;
+    const translationBase = (process.env.AI_BASE_URL || "https://api.groq.com/openai/v1").replace(/\\/+$/, "");
+    const translationModel = process.env.AI_MODEL;
+    if (!translationKey || !translationModel) throw new Error("Не настроена языковая модель для перевода описания фото на русский: проверь AI_API_KEY и AI_MODEL в Render.");
+    const translationResponse = await fetch(translationBase + "/chat/completions", {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: "Bearer " + translationKey },
+      body: JSON.stringify({
+        model: translationModel,
+        temperature: 0.1,
+        max_completion_tokens: 1200,
+        messages: [
+          { role: "system", content: "Translate the following image description into fluent, grammatically correct Russian. Preserve every factual detail and uncertainty. Do not add, remove, infer, summarize, or comment. Return only the Russian translation." },
+          { role: "user", content: cleanVisionText }
+        ]
+      }),
+      signal: AbortSignal.timeout(45000)
+    });
+    const translationBody = await translationResponse.json().catch(() => ({}));
+    const translated = translationBody?.choices?.[0]?.message?.content;
+    if (!translationResponse.ok || typeof translated !== "string" || translated.trim().length < 5) {
+      console.error("[NEXORA] Vision translation failed:", translationResponse.status, String(translationBody?.error?.message || "").slice(0,180));
+      throw new Error("Фото распознано, но перевод описания на русский временно не удался. Попробуй ещё раз.");
+    }
+    const russianText = translated.trim().slice(0, 12000);
+    sessions.set(String(chatId), [{ role: "user", content: "[Пользователь прислал изображение для анализа]" }, { role: "assistant", content: russianText }]);
+    return { mode: "chat", text: russianText, stickerEmoji: "" };
   }
   let result;
   try {
