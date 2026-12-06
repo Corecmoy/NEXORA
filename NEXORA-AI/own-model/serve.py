@@ -56,6 +56,8 @@ def make_handler(model, tokenizer, device, api_key):
                     content = message.get("content", "")
                     label = "Инструкция" if role == "system" else ("РИН" if role == "assistant" else "Пользователь")
                     turns.append(f"{label}: {content}")
+                if not turns:
+                    return self._send(400, {"error": "messages_required"})
                 prompt = "\n".join(turns) + "\nРИН:"
                 if not prompt:
                     return self._send(400, {"error": "messages_required"})
