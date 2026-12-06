@@ -20,6 +20,25 @@ The starter corpus is only a smoke test. A useful language model requires a much
 6. Compare checkpoints on fixed Russian, multilingual, instruction-following, reasoning, and safety evaluations.
 7. Do not integrate a checkpoint into the Telegram bot until it passes the quality and safety gates.
 
+## Preparing a pretraining corpus
+
+Use `prepare_corpus.py` on a directory containing one UTF-8 `.txt` file per work/document. The script normalizes Unicode and whitespace, removes control characters, deduplicates exact documents by SHA-256, groups files by their top-level source folder, and assigns entire groups to deterministic train/validation/test splits. This reduces source leakage between splits.
+
+Example after checking the exact dataset revision, rights, and source metadata:
+
+```sh
+python NEXORA-AI/training/prepare_corpus.py \
+  --input-dir ./licensed-russian-corpus \
+  --output-dir ./prepared-corpus \
+  --source-name "Reviewed Russian corpus" \
+  --source-url "https://example.org/dataset" \
+  --license "CC0-1.0" \
+  --rights-reviewed \
+  --rights-review-notes "Exact revision and included works checked"
+```
+
+The `--rights-reviewed` flag is an explicit confirmation, not a legal determination by the script. It refuses to prepare a corpus unless that flag is supplied. Inspect `manifest.json` before training; it records per-document hashes, source groups, splits, and skipped duplicates. Keep `test.txt` held out.
+
 ## PostgreSQL dataset pipeline
 
 The live Neon database uses the PostgreSQL schema in `database/migrations/003_postgres_knowledge.sql`. Add training records to `nexora_training_examples` only with source provenance and the required review fields. The exporter reads only `nexora_approved_training_examples`; it never reads `rin_chat_memory`.
