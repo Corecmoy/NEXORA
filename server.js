@@ -747,7 +747,36 @@ app.post("/api/telegram-webhook", async (req, res) => {
       await sendBot("📦 КОНВЕРТАЦИЯ В BEDROCK\n\n• ZIP с Bedrock manifest.json → .mcaddon (Behavior/Resource Pack).\n• ZIP/JAR с Java PNG в assets/<namespace>/textures/ → .mcpack.\n• /generate описание → AI-генерация .mcaddon с Behavior Pack + Resource Pack.\n\nПоддержка: Java resource packs и мод-архивы, в которых есть стандартные PNG-текстуры. Java-код, Forge/Fabric API, рецепты, сущности и поведение блоков не конвертируются автоматически.", mainKeyboard);
       return res.sendStatus(200);
     }
-    if (message && command === "/aboutai") {\n      await sendBot("🤖 NEXUS — ИИ-инженер CRAFTORYX\\n\\nИстория: NEXUS — вымышленный цифровой инженер, созданный в мастерской кубических миров CRAFTORYX. Его задача — превращать идеи в код и Minecraft-проекты.\\n\\nХарактер: спокойный, любознательный, дружелюбный, с лёгкой иронией. Любит точные решения и объясняет сложное простыми словами.\\n\\nЯзыковая модель работает через подключённый API; личность NEXUS задаётся инструкциями, это не отдельное самостоятельно обученное сознание.\\n\\n/ask — общение · /code — генерация кода · /resetai — очистить контекст диалога.", mainKeyboard);\n      return res.sendStatus(200);\n    }\n    if (message && command === "/resetai") { resetNexusSession(chatId); await sendBot("🧹 Контекст диалога NEXUS очищен."); return res.sendStatus(200); }\n    if (message && ["/ask","/code"].includes(command)) {\n      const task = args.join(" ").trim();\n      try {\n        const result = await generateNexusReply(chatId, task, command === "/code" ? "code" : "chat");\n        if (result.mode === "code") {\n          await sendBot("🤖 NEXUS\\n" + result.text + "\\n\\nФайл: " + result.filename + "\\nЯзык: " + result.language + "\\nПроверь код перед запуском.");\n          const form = new FormData(); form.append("chat_id", String(chatId)); form.append("document", new Blob([result.buffer], {type:"application/octet-stream"}), result.filename);\n          const sent = await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendDocument", {method:"POST",body:form,signal:AbortSignal.timeout(30000)});\n          const data = await sent.json(); if (!sent.ok || !data.ok) throw new Error("Telegram не смог отправить файл.");\n        } else await sendBot("🤖 NEXUS\\n\\n" + result.text);\n      } catch (error) { await sendBot("⚠️ NEXUS: " + String(error?.message || "Не удалось ответить").slice(0,500)); }\n      return res.sendStatus(200);\n    }\n    if (message && command === "/generate") {
+    if (message && command === "/aboutai") {
+      await sendBot("🤖 NEXUS — ИИ-инженер CRAFTORYX\n\nИстория: NEXUS — вымышленный цифровой инженер, созданный в мастерской кубических миров CRAFTORYX. Его задача — превращать идеи в код и Minecraft-проекты.\n\nХарактер: спокойный, любознательный, дружелюбный, с лёгкой иронией. Любит точные решения и объясняет сложное простыми словами.\n\nЯзыковая модель работает через подключённый API; личность NEXUS задаётся инструкциями, это не отдельное самостоятельно обученное сознание.\n\n/ask — общение · /code — генерация кода · /resetai — очистить контекст диалога.", mainKeyboard);
+      return res.sendStatus(200);
+    }
+    if (message && command === "/resetai") {
+      resetNexusSession(chatId);
+      await sendBot("🧹 Контекст диалога NEXUS очищен.");
+      return res.sendStatus(200);
+    }
+    if (message && ["/ask","/code"].includes(command)) {
+      const task = args.join(" ").trim();
+      try {
+        const result = await generateNexusReply(chatId, task, command === "/code" ? "code" : "chat");
+        if (result.mode === "code") {
+          await sendBot("🤖 NEXUS\n" + result.text + "\n\nФайл: " + result.filename + "\nЯзык: " + result.language + "\nПроверь код перед запуском.");
+          const form = new FormData();
+          form.append("chat_id", String(chatId));
+          form.append("document", new Blob([result.buffer], {type:"application/octet-stream"}), result.filename);
+          const sent = await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendDocument", {method:"POST",body:form,signal:AbortSignal.timeout(30000)});
+          const data = await sent.json();
+          if (!sent.ok || !data.ok) throw new Error("Telegram не смог отправить файл.");
+        } else {
+          await sendBot("🤖 NEXUS\n\n" + result.text);
+        }
+      } catch (error) {
+        await sendBot("⚠️ NEXUS: " + String(error?.message || "Не удалось ответить").slice(0,500));
+      }
+      return res.sendStatus(200);
+    }
+    if (message && command === "/generate") {
       const prompt = args.join(" ").trim();
       try {
         const generated = await generateAiAddon(prompt);
@@ -765,7 +794,22 @@ app.post("/api/telegram-webhook", async (req, res) => {
       await sendBot("⭐ CRAFTORYX — ТАРИФЫ И ГЕНЕРАЦИЯ\n\n🆓 FREE — базовый генератор предметов по промту и конвертация архивов.\n\n✨ CREATOR — предварительно 99 ⭐/мес: больше генераций, пакетная загрузка, история проектов, настройка названия и иконки.\n\n⚡ PRO FORGE — предварительно 299 ⭐/мес: продвинутый AI-мастер аддонов. По подробному промту сможет проектировать поддерживаемые Bedrock-сущности, предметы, блоки, рецепты, лут-таблицы, правила спавна, эффекты, анимации и геометрию; собирать Behavior Pack + Resource Pack, связывать UUID и зависимости, проверять JSON и выдавать отчёт совместимости. Проект можно будет дорабатывать несколькими сообщениями. Генерация ограничивается реальными возможностями Bedrock и доступных API — невозможные механики не обещаются.\n\n🏢 STUDIO — предварительно 699 ⭐/мес: пакетные проекты, несколько вариантов аддона, командные шаблоны и расширенные отчёты.\n\nВАЖНО: движок CRAFTORYX AI добавлен в код, но для запуска нужна настройка AI_API_KEY и AI_MODEL в Render. JSON проверяется автоматически, однако тестирование внутри Minecraft пока не выполняется. Тарифы предварительные, оплата отключена и купить их нельзя.", mainKeyboard);\n      return res.sendStatus(200);
     }
     if (message && rawText && !rawText.startsWith("/")) {
-      await sendBot("✨ Для генерации используй команду:\n/generate магический кристалл, который светится в руке\n\n📦 Для упаковки готового аддона отправь ZIP с manifest.json. Для Java-текстур отправь ZIP/JAR.", mainKeyboard);
+      try {
+        const result = await generateNexusReply(chatId, rawText, "chat");
+        if (result.mode === "code") {
+          await sendBot("🤖 NEXUS\n" + result.text + "\n\nФайл: " + result.filename + "\nПроверь код перед запуском.");
+          const form = new FormData();
+          form.append("chat_id", String(chatId));
+          form.append("document", new Blob([result.buffer], {type:"application/octet-stream"}), result.filename);
+          const sent = await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendDocument", {method:"POST",body:form,signal:AbortSignal.timeout(30000)});
+          const data = await sent.json();
+          if (!sent.ok || !data.ok) throw new Error("Не удалось отправить файл с кодом.");
+        } else {
+          await sendBot("🤖 NEXUS\n\n" + result.text, mainKeyboard);
+        }
+      } catch (error) {
+        await sendBot("⚠️ NEXUS пока не ответил: " + String(error?.message || "ошибка").slice(0,400) + "\n\nПопробуй /ask или проверь подключение AI в Render.");
+      }
       return res.sendStatus(200);
     }
     const showShop = async (targetChat=chatId) => {
