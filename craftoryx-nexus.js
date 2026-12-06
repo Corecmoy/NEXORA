@@ -26,14 +26,19 @@ const EXTENSIONS = {
 const safeName = value => String(value || "nexus-code").toLowerCase()
   .replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "nexus-code";
 
-function generateLocalBasicReply(chatId, prompt, mode = "chat") {
+function generateLocalBasicReply(chatId, prompt, mode = "chat", rinSettings = {}) {
   const clean = String(prompt || "").trim().slice(0, 8000);
   const q = clean.toLowerCase();
+  const memoryContext = String(rinSettings.long_term_memory || "");
+  const savedMemoryItems = [...memoryContext.matchAll(/^- \\[\\d+\\] (.+)$/gm)].map(match => match[1]).slice(0,12);
   const history = sessions.get(String(chatId)) || [];
   const remember = answer => {
     sessions.set(String(chatId), [...history, { role: "user", content: clean }, { role: "assistant", content: answer }].slice(-12));
     return { mode: "chat", text: answer, stickerEmoji: "" };
   };
+  if (savedMemoryItems.length && /(что ты помнишь обо мне|что знаешь обо мне|что сохранено|мои сохранённые записи|мои предпочтения)/i.test(q)) {
+    return remember("Вот что ты сам попросил сохранить:\\n" + savedMemoryItems.map((item,index)=>(index+1)+". "+item).join("\\n"));
+  }
   if (mode === "chat") {
     try {
       const reasoned = reasonLocally(clean, history);
@@ -118,7 +123,7 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
     ? [...localProvider, ...(allowExternalFallback ? externalProviders : [])]
     : externalProviders;
   if (!visionProviders.length || !visionProviders[0].model || (!visionProviders[0].local && !visionProviders[0].apiKey)) {
-    if (!isVisionRequest) return generateLocalBasicReply(chatId, prompt, mode);
+    if (!isVisionRequest) return generateLocalBasicReply(chatId, prompt, mode, rinSettings);
     throw new Error("Автономный режим NEXORA пока не поддерживает анализ изображений. Для фото нужна отдельная локальная модель зрения.");
   }
   const clean = String(prompt || "").trim().slice(0, 8000);
