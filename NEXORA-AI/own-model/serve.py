@@ -47,6 +47,52 @@ def load_vision_checkpoint(path: str | None, device: str):
     return generator, classifier, payload.get("metrics", {})
 
 
+
+def build_prompt_ids(tokenizer, messages, context_length: int) -> list[int]:
+    """Fit system instructions, recent history, and the latest turn into the model context."""
+    system_parts = []
+    dialogue_parts = []
+    for message in messages:
+        if not isinstance(message, dict):
+            continue
+        role = str(message.get("role", "user"))
+        content = message.get("content", "")
+        if isinstance(content, list):
+            content = " ".join(
+                str(part.get("text", ""))
+                for part in content
+                if isinstance(part, dict) and part.get("type") == "text"
+            )
+        content = str(content)
+        if role == "system":
+            system_parts.append(content)
+        else:
+            label = "РИН" if role == "assistant" else "Пользователь"
+            dialogue_parts.append(f"{label}: {content}")
+    if not dialogue_parts:
+        raise ValueError("messages_required")
+
+    system_text = "\\n".join(system_parts) or "Ты РИН. Отвечай на русском и не выдумывай факты."
+    latest_text = dialogue_parts[-1] + "\\nРИН:"
+    history_text = "\\n".join(dialogue_parts[:-1][-2:])
+    system_ids = tokenizer.encode(system_text, add_bos=True, add_eos=False)
+    history_ids = tokenizer.encode(history_text, add_bos=False, add_eos=False) if history_text else []
+    latest_ids = tokenizer.encode(latest_text, add_bos=False, add_eos=False)
+
+    system_budget = min(len(system_ids), max(1, context_length // 4))
+    latest_budget = min(len(latest_ids), max(1, context_length // 2))
+    if system_budget + latest_budget > context_length:
+        latest_budget = context_length - system_budget
+    if latest_budget < 1:
+        system_budget = context_length - 1
+        latest_budget = 1
+    history_budget = max(0, context_length - system_budget - latest_budget)
+
+    history_slice = history_ids[-history_budget:] if history_budget else []
+    latest_slice = latest_ids[-latest_budget:]
+    prompt_ids = system_ids[:system_budget] + history_slice + latest_slice
+    return prompt_ids[-context_length:]
+
 def make_handler(checkpoint_path, device, api_key, vision_checkpoint_path=None, vision_api_key=""):
     checkpoint = Path(checkpoint_path)
     state_lock = threading.Lock()
@@ -188,7 +234,7 @@ def make_handler(checkpoint_path, device, api_key, vision_checkpoint_path=None, 
                 max_tokens = max(1, min(int(request.get("max_tokens", 96)), 2048))
                 temperature = max(0.0, min(float(request.get("temperature", 0.8)), 2.0))
                 model, tokenizer = current_model()
-                input_ids = torch.tensor([tokenizer.encode(prompt, add_eos=False)], dtype=torch.long, device=device)
+                input_ids = torch.tensor([build_prompt_ids(tokenizer, messages, model.config.context_length)], dtype=torch.long, device=device)
                 with torch.inference_mode():
                     generated = model.generate(input_ids, max_new_tokens=max_tokens, temperature=temperature)
                 answer = tokenizer.decode(generated[0, input_ids.shape[1]:].tolist())
