@@ -42,6 +42,8 @@ The live Neon PostgreSQL database now has a dedicated migration: `database/migra
 
 The migration has been applied to the live Neon `main` branch. It creates schema objects only; it does not import private chat history or turn chat messages into training examples. Raw `rin_chat_memory` is never an automatic training source. Conversation-derived training requires explicit consent, minimization/redaction, rights and age-eligibility review, and a separate reviewer approval.
 
+The retrieval module can read the approved PostgreSQL knowledge view when `DATABASE_URL` is configured. It remains behind the existing `NEXORA_AI_TEST_MODE` and owner/tester allowlist, so the new database corpus is not silently exposed to all production conversations. If PostgreSQL retrieval is unavailable, the module falls back to the local reviewed seed files.
+
 For a new environment, apply the migration with a PostgreSQL client against its own database after reviewing the SQL:
 ```sh
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f NEXORA-AI/database/migrations/003_postgres_knowledge.sql
