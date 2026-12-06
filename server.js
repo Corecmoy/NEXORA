@@ -135,6 +135,16 @@ async function ensureDb() {
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
     CREATE INDEX IF NOT EXISTS plan_subscriptions_expiry_idx ON plan_subscriptions(expires_at);
+    ALTER TABLE plan_subscriptions DROP CONSTRAINT IF EXISTS plan_subscriptions_plan_key_check;
+    ALTER TABLE plan_subscriptions ADD CONSTRAINT plan_subscriptions_plan_key_check CHECK(plan_key IN ('STARTER','BASIC','PLUS','PRO','MAX','CREATOR','PRO FORGE','STUDIO'));
+    ALTER TABLE plan_invoice_payloads DROP CONSTRAINT IF EXISTS plan_invoice_payloads_plan_key_check;
+    ALTER TABLE plan_invoice_payloads ADD CONSTRAINT plan_invoice_payloads_plan_key_check CHECK(plan_key IN ('STARTER','BASIC','PLUS','PRO','MAX','CREATOR','PRO FORGE','STUDIO'));
+    CREATE TABLE IF NOT EXISTS telegram_gift_purchases (
+      invoice_payload TEXT PRIMARY KEY, buyer_telegram_user_id BIGINT NOT NULL, recipient_telegram_user_id BIGINT NOT NULL,
+      gift_id TEXT NOT NULL, amount_stars INTEGER NOT NULL CHECK(amount_stars>0), telegram_payment_charge_id TEXT UNIQUE,
+      status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','sent','refunded','failed')),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), sent_at TIMESTAMPTZ, error_text TEXT
+    );
     CREATE TABLE IF NOT EXISTS rin_user_settings (telegram_user_id BIGINT PRIMARY KEY, personality TEXT NOT NULL DEFAULT 'standard', custom_personality TEXT NOT NULL DEFAULT '', work_mode TEXT NOT NULL DEFAULT 'normal', updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
     ALTER TABLE rin_user_settings ADD COLUMN IF NOT EXISTS work_mode TEXT NOT NULL DEFAULT 'normal';
     CREATE TABLE IF NOT EXISTS rin_saved_stickers (telegram_user_id BIGINT NOT NULL, file_id TEXT NOT NULL, file_unique_id TEXT NOT NULL, emoji TEXT NOT NULL DEFAULT '', set_name TEXT NOT NULL DEFAULT '', is_animated BOOLEAN NOT NULL DEFAULT FALSE, is_video BOOLEAN NOT NULL DEFAULT FALSE, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), PRIMARY KEY(telegram_user_id,file_unique_id));
