@@ -78,7 +78,7 @@ def main():
     parser.add_argument("--steps", type=int, default=1000)
     parser.add_argument("--batch-size", type=int, default=16)
     parser.add_argument("--context", type=int, default=256)
-    parser.add_argument("--tokenizer-vocab-size", type=int, default=1024)
+    parser.add_argument("--tokenizer-vocab-size", type=int, default=2048)
     parser.add_argument("--tokenizer-min-frequency", type=int, default=2)
     parser.add_argument("--width", type=int, default=128)
     parser.add_argument("--layers", type=int, default=4)
