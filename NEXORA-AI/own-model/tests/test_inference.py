@@ -14,6 +14,7 @@ import torch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from model import BpeTokenizer, ModelConfig, NexoraCore
+from vision_model import ConditionedShapeGenerator, ShapeVisionClassifier
 from serve import load_checkpoint, make_handler
 from train import load_text, make_batches
 
@@ -150,6 +151,85 @@ class InferenceApiTests(unittest.TestCase):
         self.assertEqual(payload["object"], "chat.completion")
         self.assertEqual(payload["choices"][0]["message"]["role"], "assistant")
         self.assertIsInstance(payload["choices"][0]["message"]["content"], str)
+
+
+class VisionApiTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.temp_dir = tempfile.TemporaryDirectory()
+        root = Path(cls.temp_dir.name)
+        config = ModelConfig(context_length=32, width=16, layers=1, heads=2, dropout=0)
+        text_model = NexoraCore(config)
+        cls.text_checkpoint = root / "text.pt"
+        torch.save({
+            "format": "nexora-core-v1",
+            "model_config": text_model.config_dict(),
+            "tokenizer": {"type": "utf8-byte-v1"},
+            "model_state_dict": text_model.state_dict(),
+        }, cls.text_checkpoint)
+        generator = ConditionedShapeGenerator()
+        classifier = ShapeVisionClassifier()
+        cls.vision_checkpoint = root / "vision.pt"
+        torch.save({
+            "format": "nexora-vision-v1",
+            "generator_state_dict": generator.state_dict(),
+            "classifier_state_dict": classifier.state_dict(),
+            "metrics": {"test": True},
+        }, cls.vision_checkpoint)
+        cls.server = ThreadingHTTPServer(
+            ("127.0.0.1", 0),
+            make_handler(str(cls.text_checkpoint), "cpu", "text-secret",
+                         str(cls.vision_checkpoint), "vision-secret"),
+        )
+        cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
+        cls.thread.start()
+        cls.base_url = f"http://127.0.0.1:{cls.server.server_port}"
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+        cls.thread.join(timeout=2)
+        cls.temp_dir.cleanup()
+
+    def post(self, path, payload, token="vision-secret"):
+        request = Request(
+            self.base_url + path,
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json", "Authorization": f"Bearer {token}"},
+            method="POST",
+        )
+        return urlopen(request, timeout=15)
+
+    def test_vision_health_is_reported(self):
+        with urlopen(self.base_url + "/health", timeout=5) as response:
+            payload = json.loads(response.read())
+        self.assertTrue(payload["vision"]["available"])
+
+    def test_first_party_image_generation_endpoint(self):
+        with self.post("/v1/images/generations", {"prompt": "синий круг на жёлтом фоне"}) as response:
+            payload = json.loads(response.read())
+        image_bytes = __import__("base64").b64decode(payload["data"][0]["b64_json"])
+        self.assertTrue(image_bytes.startswith(b"\\x89PNG\\r\\n\\x1a\\n"))
+        self.assertEqual(payload["model"], "nexora-vision-lite")
+
+    def test_first_party_vision_chat_endpoint(self):
+        import base64
+        with self.post("/v1/images/generations", {"prompt": "красный квадрат"}) as response:
+            generated = json.loads(response.read())["data"][0]["b64_json"]
+        payload = {
+            "messages": [{
+                "role": "user",
+                "content": [
+                    {"type": "image_url", "image_url": {"url": "data:image/png;base64," + generated}},
+                    {"type": "text", "text": "Что изображено?"},
+                ],
+            }],
+        }
+        with self.post("/v1/chat/completions", payload) as response:
+            result = json.loads(response.read())
+        self.assertEqual(result["model"], "nexora-vision-lite")
+        self.assertIn("геометрическую форму", result["choices"][0]["message"]["content"])
 
 
 if __name__ == "__main__":
