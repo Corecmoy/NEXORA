@@ -47,7 +47,7 @@ test("Telegram stores private conversation context automatically and clears it o
   assert.doesNotMatch(server, /command === "\/model"/);
 });
 
-test("RIN receives saved notes only through an explicit memory context", async () => {
+test("RIN receives persistent conversation context through the memory prompt", async () => {
   const nexus = await readFile(new URL("../../../craftoryx-nexus.js", import.meta.url), "utf8");
   assert.match(nexus, /rinSettings\.long_term_memory/);
   assert.match(nexus, /memoryInstruction/);
@@ -60,9 +60,9 @@ test("persistent conversation context is private-chat only", async () => {
   assert.match(server, /loadRinMemoryContext = async \(userId, chatId, chatType\) => \{\s*if\(chatType!=="private"\) return ""/);
 });
 
-test("offline fallback can recall user-approved memory notes", async () => {
+test("offline fallback can recall persistent conversation context", async () => {
   const nexus = await readFile(new URL("../../../craftoryx-nexus.js", import.meta.url), "utf8");
   assert.match(nexus, /function generateLocalBasicReply\(chatId, prompt, mode = "chat", rinSettings = \{\}\)/);
-  assert.match(nexus, /savedMemoryItems/);
+  assert.match(nexus, /persistedHistory/);
   assert.match(nexus, /что ты помнишь обо мне/);
 });
