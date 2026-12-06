@@ -130,17 +130,37 @@ class ShapeVisionClassifier(nn.Module):
 
 def parse_prompt(prompt: str) -> tuple[int, int, int, int, int, int]:
     text = str(prompt or "").lower()
-    shape = next((idx for idx, words in SHAPE_WORDS.items() if any(word in text for word in words)), 0)
-    color = next((idx for idx, stem in enumerate(COLOR_STEMS) if any(part in text for part in stem.split("|"))), 1)
-    background = (color + 3) % 6
+    shape_match = next(
+        ((idx, words) for idx, words in SHAPE_WORDS.items() if any(word in text for word in words)),
+        None,
+    )
+    if shape_match is None:
+        raise ValueError("NEXORA Vision Lite supports only circles, squares, and triangles.")
+    shape = shape_match[0]
+
     import re
     background_match = re.search(
-        r"(?:на|with|on)\s+(красн\w*|син\w*|зел[её]н\w*|ж[её]лт\w*|фиолетов\w*|оранжев\w*|red\w*|blue\w*|green\w*|yellow\w*|purple\w*|orange\w*)\s+(?:фон|background)",
+        r"(?:на|with|on)\\s+(красн\\w*|син\\w*|зел[её]н\\w*|ж[её]лт\\w*|фиолетов\\w*|оранжев\\w*|red\\w*|blue\\w*|green\\w*|yellow\\w*|purple\\w*|orange\\w*)\\s+(?:фон|background)",
         text,
     )
+    foreground_text = text
+    background = 4
     if background_match:
         value = background_match.group(1)
-        background = next((idx for idx, stem in enumerate(COLOR_STEMS) if any(part in value for part in stem.split("|"))), background)
+        background = next(
+            (idx for idx, stem in enumerate(COLOR_STEMS)
+             if any(part in value for part in stem.split("|"))),
+            background,
+        )
+        foreground_text = text[:background_match.start()] + text[background_match.end():]
+    color = next(
+        (idx for idx, stem in enumerate(COLOR_STEMS)
+         if any(part in foreground_text for part in stem.split("|"))),
+        1,
+    )
+    if background == color:
+        background = (color + 3) % 6
+
     x, y = 3, 3
     if any(word in text for word in ("слева", "левый", "left")):
         x = 1
@@ -154,7 +174,6 @@ def parse_prompt(prompt: str) -> tuple[int, int, int, int, int, int]:
     if any(word in text for word in ("средний", "средняя", "medium")):
         size = 2
     return shape, color, background, x, y, size
-
 
 def generate_image(generator: ConditionedShapeGenerator, prompt: str, device: str = "cpu", output_size: int = 512) -> Image.Image:
     condition = torch.tensor([parse_prompt(prompt)], dtype=torch.long, device=device)
