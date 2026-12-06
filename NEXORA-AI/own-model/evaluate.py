@@ -11,7 +11,7 @@ import torch
 import torch.nn.functional as F
 
 from model import ByteTokenizer, ModelConfig, NexoraCore
-from train import load_text
+from train import load_text, validate_corpus_manifest
 
 
 def evaluate_loss(model: NexoraCore, token_ids: torch.Tensor, device: str, max_windows: int = 1000) -> dict:
@@ -46,6 +46,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--checkpoint", required=True)
     parser.add_argument("--data", required=True, help="Held-out .txt or approved/reviewed .jsonl test corpus")
+    parser.add_argument("--manifest", help="Required provenance manifest for prepared test.txt corpora")
     parser.add_argument("--out", default="nexora-evaluation.json")
     parser.add_argument("--device", default="auto", choices=["auto", "cpu", "cuda", "mps"])
     parser.add_argument("--max-windows", type=int, default=1000)
@@ -65,6 +66,13 @@ def main():
 
     checkpoint_path = Path(args.checkpoint)
     data_path = Path(args.data)
+    if data_path.suffix.lower() in {".txt", ".text"}:
+        if not args.manifest:
+            parser.error("--manifest is required for held-out test.txt corpora")
+        try:
+            validate_corpus_manifest(Path(args.manifest), data_path, "test")
+        except (OSError, ValueError) as error:
+            parser.error(str(error))
     payload = torch.load(checkpoint_path, map_location=device, weights_only=True)
     if payload.get("format") != "nexora-core-v1":
         parser.error("Unsupported checkpoint format")
