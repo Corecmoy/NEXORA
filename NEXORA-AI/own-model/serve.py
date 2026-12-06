@@ -94,6 +94,51 @@ def build_prompt_ids(tokenizer, messages, context_length: int) -> list[int]:
     prompt_ids = system_ids[:system_budget] + history_slice + latest_slice
     return prompt_ids[-context_length:]
 
+def format_structured_output(answer: str, mode: str) -> str:
+    """Wrap code/file output in the JSON contract expected by the Telegram bot."""
+    if mode not in {"code", "file"}:
+        return answer
+    original = str(answer or "").strip()
+    code = original
+    language = ""
+    if code.startswith("```"):
+        lines = code.splitlines()
+        if len(lines) >= 3 and lines[-1].strip() == "```:"[:-1]:
+            language = lines[0].strip().lstrip("`").strip().lower()
+            code = "\n".join(lines[1:-1]).strip()
+    allowed = {"python", "javascript", "typescript", "html", "css", "json", "markdown", "sql", "bash", "java", "cpp", "c", "go", "rust", "php", "ruby", "text"}
+    if language not in allowed:
+        language = ""
+    if not language:
+        if code.startswith(("def ", "class ", "from ", "import ")) or "print(" in code:
+            language = "python"
+        elif code.startswith(("const ", "let ", "var ", "function ")) or "console.log(" in code:
+            language = "javascript"
+        elif code.startswith(("{", "[")):
+            try:
+                json.loads(code)
+                language = "json"
+            except json.JSONDecodeError:
+                pass
+        elif code.lower().startswith(("<!doctype html", "<html")):
+            language = "html"
+        elif code.startswith("#include"):
+            language = "cpp"
+        elif code.startswith("# "):
+            language = "markdown"
+    if not language:
+        language = "text"
+    if mode == "code" and language == "text":
+        return original
+    payload = {
+        "mode": "code",
+        "text": "Файл подготовлен. Я не запускал и не проверял его — проверь перед использованием.",
+        "code": code,
+        "language": language,
+        "filename": "nexora-output",
+    }
+    return json.dumps(payload, ensure_ascii=False)
+
 def make_handler(checkpoint_path, device, api_key, vision_checkpoint_path=None, vision_api_key=""):
     checkpoint = Path(checkpoint_path)
     state_lock = threading.Lock()
