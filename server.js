@@ -145,11 +145,6 @@ async function ensureDb() {
     );
     ALTER TABLE telegram_gift_purchases DROP CONSTRAINT IF EXISTS telegram_gift_purchases_status_check;
     ALTER TABLE telegram_gift_purchases ADD CONSTRAINT telegram_gift_purchases_status_check CHECK(status IN ('pending','sending','sent','refunded','failed'));
-    CREATE TABLE IF NOT EXISTS rin_user_settings (telegram_user_id BIGINT PRIMARY KEY, personality TEXT NOT NULL DEFAULT 'standard', custom_personality TEXT NOT NULL DEFAULT '', work_mode TEXT NOT NULL DEFAULT 'normal', updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
-    ALTER TABLE rin_user_settings ADD COLUMN IF NOT EXISTS work_mode TEXT NOT NULL DEFAULT 'normal';
-    CREATE TABLE IF NOT EXISTS rin_saved_stickers (telegram_user_id BIGINT NOT NULL, file_id TEXT NOT NULL, file_unique_id TEXT NOT NULL, emoji TEXT NOT NULL DEFAULT '', set_name TEXT NOT NULL DEFAULT '', is_animated BOOLEAN NOT NULL DEFAULT FALSE, is_video BOOLEAN NOT NULL DEFAULT FALSE, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), PRIMARY KEY(telegram_user_id,file_unique_id));
-    CREATE TABLE IF NOT EXISTS rin_personality_access (telegram_user_id BIGINT PRIMARY KEY, plan_key TEXT NOT NULL, expires_at TIMESTAMPTZ NOT NULL, telegram_payment_charge_id TEXT NOT NULL UNIQUE, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
-    CREATE TABLE IF NOT EXISTS rin_personality_invoices (invoice_payload TEXT PRIMARY KEY, telegram_user_id BIGINT NOT NULL, plan_key TEXT NOT NULL, amount_stars INTEGER NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
     CREATE TABLE IF NOT EXISTS plan_invoice_payloads (
       invoice_payload TEXT PRIMARY KEY,
       telegram_user_id BIGINT NOT NULL,
@@ -997,11 +992,6 @@ app.post("/api/telegram-webhook", async (req, res) => {
       } catch (error) { await sendBot("⚠️ Не удалось создать AI Add-On.\n"+String(error?.message || "Проверь описание").slice(0,500)+"\n\nПример: /generate добавь ледяного голема с атакой снежными снарядами, собственным видом и рецептом призыва"); }
       return res.sendStatus(200);
     }
-    if(message?.sticker) {
-      const st=message.sticker;
-      await pool.query("INSERT INTO rin_saved_stickers(telegram_user_id,file_id,file_unique_id,emoji,set_name,is_animated,is_video) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(telegram_user_id,file_unique_id) DO UPDATE SET file_id=EXCLUDED.file_id,updated_at=NOW()",[String(message.from.id),st.file_id,st.file_unique_id,st.emoji||"",st.set_name||"",Boolean(st.is_animated),Boolean(st.is_video)]);
-      await sendBot("🎴 Стикер получил и сохранил. Пока я умею сохранять и повторно отправлять его, но не распознаю само изображение.",mainKeyboard); return res.sendStatus(200);
-    }
     if (message && rawText && pendingGiftRecipients.has(String(message.from?.id))) {
       const buyer=String(message.from.id),gift=giftSelections.get(buyer); let recipient=rawText.trim();
       if(!gift) { pendingGiftRecipients.delete(buyer); await sendBot("Выбор подарка потерялся. Открой /gift заново."); return res.sendStatus(200); }
@@ -1391,14 +1381,6 @@ app.post("/api/telegram-webhook", async (req, res) => {
         } catch(error) { await client.query("ROLLBACK").catch(()=>{}); throw error; }
         finally { client.release(); }
         await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({chat_id:record.telegram_user_id,text:"🎉 Подписка "+record.plan_key+" активирована до "+expiresAt.toLocaleString("ru-RU")+". Спасибо за оплату в Telegram Stars!"}),signal:AbortSignal.timeout(10000)}).catch(()=>{});
-        return res.sendStatus(200);
-      }
-      const rin=await pool.query("SELECT telegram_user_id,plan_key,amount_stars FROM rin_personality_invoices WHERE invoice_payload=$1",[payment.invoice_payload]);
-      if(rin.rowCount) {
-        const x=rin.rows[0],charge=payment.telegram_payment_charge_id;
-        if(String(x.telegram_user_id)!==String(update.message.from?.id)||Number(x.amount_stars)!==Number(payment.total_amount)||payment.currency!=="XTR") throw new Error("RIN payment validation failed");
-        await pool.query("INSERT INTO rin_personality_access(telegram_user_id,plan_key,expires_at,telegram_payment_charge_id) VALUES($1,$2,NOW()+INTERVAL '30 days',$3) ON CONFLICT(telegram_user_id) DO UPDATE SET plan_key=EXCLUDED.plan_key,expires_at=GREATEST(rin_personality_access.expires_at,NOW())+INTERVAL '30 days',telegram_payment_charge_id=EXCLUDED.telegram_payment_charge_id,updated_at=NOW()",[String(x.telegram_user_id),x.plan_key,charge]);
-        await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendMessage",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({chat_id:x.telegram_user_id,text:"🎉 "+x.plan_key+" активирован на 30 дней. Открой режимы работы РИНА, чтобы выбрать инструменты."}),signal:AbortSignal.timeout(10000)}).catch(()=>{});
         return res.sendStatus(200);
       }
       const client=await pool.connect();
