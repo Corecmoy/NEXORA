@@ -112,7 +112,7 @@ const voiceRules = "Ты парень. Всегда используй мужс�
         } : {
           model: provider.model,
           temperature: isVisionRequest ? 0.2 : 0.72,
-          max_completion_tokens: isVisionRequest ? 1200 : 7000,
+          max_completion_tokens: isVisionRequest ? 1200 : (mode === "code" || mode === "file" ? 7000 : 1800),
           ...(isVisionRequest ? {} : { response_format: { type: "json_object" } }),
           messages: [
             { role: "system", content: isVisionRequest
@@ -150,9 +150,21 @@ const voiceRules = "Ты парень. Всегда используй мужс�
       }
     } catch (error) {
       const causeCode = error?.cause?.code ? " (" + error.cause.code + ")" : "";
-      lastProviderError = new Error(provider.name + ": ошибка соединения или ответа — " + String(error?.message || error).slice(0,180) + causeCode);
-      console.error("[NEXORA] Vision provider failed:", provider.name, error?.cause?.code || error?.name || "unknown", String(error?.message || error).slice(0,180));
-      if (!isVisionRequest || providerIndex === visionProviders.length - 1) throw lastProviderError;
+      const errorText = String(error?.message || error);
+      const isHttpError = /отклонил запрос \(HTTP \d+\)/.test(errorText);
+      lastProviderError = isHttpError
+        ? error
+        : new Error(provider.name + ": ошибка соединения или ответа — " + errorText.slice(0,180) + causeCode);
+      console.error("[NEXORA] Provider failed:", provider.name, error?.cause?.code || error?.name || "unknown", errorText.slice(0,220));
+      if (!isVisionRequest || providerIndex === visionProviders.length - 1) {
+        if (!isVisionRequest && /HTTP 429/.test(errorText)) {
+          const isDailyLimit = /tokens per day|TPD|per day/i.test(errorText);
+          throw new Error(isDailyLimit
+            ? "Достигнут дневной лимит токенов языковой модели (HTTP 429, TPD). Это ограничение провайдера, а не ошибка бота. Попробуй позже после обновления лимита или подключи модель с доступным лимитом."
+            : "Провайдер временно ограничил запросы (HTTP 429). Подожди немного и попробуй снова.");
+        }
+        throw lastProviderError;
+      }
     }
   }
   if (!response?.ok) throw lastProviderError || new Error("Все Vision-провайдеры недоступны.");
