@@ -1,4 +1,5 @@
 import { getNexoraContext } from "./NEXORA-AI/retrieval.js";
+import { reasonLocally } from "./NEXORA-AI/reasoning/kernel.js";
 
 // NEXORA-AUTHORSHIP-FINGERPRINT: NXR-KRITER-2026-12-06-7F3C91
 const sessions = new Map();
@@ -32,6 +33,14 @@ function generateLocalBasicReply(chatId, prompt, mode = "chat") {
     sessions.set(String(chatId), [...history, { role: "user", content: clean }, { role: "assistant", content: answer }].slice(-12));
     return { mode: "chat", text: answer, stickerEmoji: "" };
   };
+  if (mode === "chat") {
+    try {
+      const reasoned = reasonLocally(clean, history);
+      if (reasoned) return remember(reasoned);
+    } catch (error) {
+      console.error("[NEXORA] Local reasoning kernel failed:", String(error?.message || error).slice(0, 180));
+    }
+  }
   if (mode === "code" || mode === "file") {
     return remember("Пока я работаю в базовом автономном режиме: могу поддержать простой диалог и решить часть вычислительных задач, но полноценная генерация исходного кода пока недоступна без языковой модели. Я не буду выдавать шаблон за готовый код.");
   }
