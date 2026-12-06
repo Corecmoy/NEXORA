@@ -1,0 +1,117 @@
+"""Train NEXORA Core from random initialization on reviewed local text."""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+from pathlib import Path
+import random
+
+import torch
+
+from model import ByteTokenizer, ModelConfig, NexoraCore
+
+
+def load_text(path: Path) -> str:
+    if path.suffix.lower() not in {".jsonl", ".ndjson"}:
+        return path.read_text(encoding="utf-8")
+    rows = []
+    for line_number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError as exc:
+            raise ValueError(f"Invalid JSONL at line {line_number}: {exc}") from exc
+        if row.get("review_status") in {"rejected", "pending"}:
+            continue
+        text = row.get("text")
+        if not text and row.get("instruction") and row.get("ideal_output"):
+            text = f"Пользователь: {row['instruction']}\nРИН: {row['ideal_output']}"
+        if isinstance(text, str) and text.strip():
+            rows.append(text.strip())
+    return "\n\n".join(rows)
+
+
+def make_batches(tokens: torch.Tensor, batch_size: int, context: int, device: str):
+    max_start = len(tokens) - context - 1
+    if max_start < 1:
+        raise ValueError(f"Dataset needs at least {context + 2} encoded bytes; got {len(tokens)}")
+    starts = torch.randint(0, max_start, (batch_size,))
+    x = torch.stack([tokens[i:i + context] for i in starts])
+    y = torch.stack([tokens[i + 1:i + context + 1] for i in starts])
+    return x.to(device), y.to(device)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--data", required=True, help="UTF-8 .txt or reviewed .jsonl corpus")
+    parser.add_argument("--out", default="nexora-core.pt")
+    parser.add_argument("--steps", type=int, default=1000)
+    parser.add_argument("--batch-size", type=int, default=16)
+    parser.add_argument("--context", type=int, default=256)
+    parser.add_argument("--width", type=int, default=128)
+    parser.add_argument("--layers", type=int, default=4)
+    parser.add_argument("--heads", type=int, default=4)
+    parser.add_argument("--lr", type=float, default=3e-4)
+    parser.add_argument("--eval-every", type=int, default=100)
+    parser.add_argument("--device", default="auto", choices=["auto", "cpu", "cuda", "mps"])
+    parser.add_argument("--seed", type=int, default=42)
+    args = parser.parse_args()
+    if args.steps < 1 or args.batch_size < 1:
+        parser.error("--steps and --batch-size must be positive")
+    random.seed(args.seed)
+    torch.manual_seed(args.seed)
+    if args.device == "auto":
+        device = "cuda" if torch.cuda.is_available() else ("mps" if torch.backends.mps.is_available() else "cpu")
+    else:
+        device = args.device
+    if device == "cuda" and not torch.cuda.is_available():
+        parser.error("CUDA requested but unavailable")
+    if device == "mps" and not torch.backends.mps.is_available():
+        parser.error("MPS requested but unavailable")
+
+    text = load_text(Path(args.data))
+    tokenizer = ByteTokenizer()
+    encoded = torch.tensor(tokenizer.encode(text), dtype=torch.long)
+    if len(encoded) < args.context + 4:
+        parser.error("Corpus is too short for the selected context; add reviewed text or reduce --context")
+    split = max(args.context + 2, int(len(encoded) * 0.9))
+    split = min(split, len(encoded) - 2)
+    train_tokens, val_tokens = encoded[:split], encoded[split:]
+    config = ModelConfig(context_length=args.context, width=args.width, layers=args.layers, heads=args.heads)
+    model = NexoraCore(config).to(device)
+    optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.1)
+    print(f"Training NEXORA Core from random initialization: {sum(p.numel() for p in model.parameters()):,} parameters on {device}")
+    print(f"Corpus: {len(encoded):,} tokens; train={len(train_tokens):,}; validation={len(val_tokens):,}")
+
+    for step in range(1, args.steps + 1):
+        model.train()
+        xb, yb = make_batches(train_tokens, args.batch_size, args.context, device)
+        _, loss = model(xb, yb)
+        optimizer.zero_grad(set_to_none=True)
+        loss.backward()
+        torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+        optimizer.step()
+        if step == 1 or step % args.eval_every == 0 or step == args.steps:
+            model.eval()
+            with torch.no_grad():
+                vx, vy = make_batches(val_tokens, min(args.batch_size, 4), args.context, device)
+                _, val_loss = model(vx, vy)
+            print(f"step {step:>6}/{args.steps} train_loss={loss.item():.4f} val_loss={val_loss.item():.4f} val_ppl={math.exp(min(val_loss.item(), 20)):.2f}")
+
+    output = Path(args.out)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    torch.save({
+        "format": "nexora-core-v1",
+        "model_config": model.config_dict(),
+        "tokenizer": tokenizer.metadata(),
+        "model_state_dict": model.cpu().state_dict(),
+        "training": {"steps": args.steps, "seed": args.seed, "corpus_bytes": len(encoded),
+                     "initialization": "random", "base_model": None},
+    }, output)
+    print(f"Saved first-party checkpoint: {output.resolve()}")
+
+
+if __name__ == "__main__":
+    main()
