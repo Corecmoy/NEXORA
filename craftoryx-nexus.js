@@ -208,7 +208,7 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
         task,
         "Отвечай на языке пользователя. Будь полезным и естественным; не выдумывай факты и честно обозначай неопределённость.",
         playerContext.slice(0, 100),
-        longTermMemory ? "Память: " + longTermMemory.slice(-120) : ""
+        longTermMemory ? "Память: " + longTermMemory.slice(-120) : "Память не передана; не утверждай, что помнишь личные сведения из прошлых разговоров."
       ].filter(Boolean).join("\n").slice(0, 900);
   let response, body = {}, lastProviderError = null;
   for (let providerIndex = 0; providerIndex < providers.length; providerIndex++) {
