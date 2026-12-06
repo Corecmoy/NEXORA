@@ -1,24 +1,31 @@
-# CRAFTORYX
+# NEXORA
 
-Node.js + Express storefront for Render and Neon PostgreSQL.
+**NEXORA** — независимый цифровой проект с Telegram-ботом и ИИ-персонажем RIN.
 
-## Render configuration
-- Runtime: Docker
-- Dockerfile: `Dockerfile`
-- Port: `3000`
-- Required environment variables:
-  - `DATABASE_URL` — Neon connection string
-  - `BOT_TOKEN` — Telegram bot token (secret; never commit)
-  - `TELEGRAM_WEBHOOK_SECRET` — Telegram webhook secret token (secret; never commit)
-  - `OWNER_TELEGRAM_ID` — numeric Telegram user ID of the owner
+- **Основатель и владелец проекта:** Критер (публичный псевдоним).
+- **ИИ-персонаж:** RIN — вымышленный мужской ИИ-помощник проекта.
+- **Официальный Telegram-бот:** [@NexOraGame7Bot](https://t.me/NexOraGame7Bot).
 
-Telegram webhook URL: `https://YOUR_HOST/api/telegram-webhook`.
-Set its `secret_token` to the same value as `TELEGRAM_WEBHOOK_SECRET`.
+## О проекте
 
-## Security and status
-- Mini App `initData` is verified server-side for protected routes.
-- Owner product creation checks the verified Telegram identity against `OWNER_TELEGRAM_ID`.
-- Stars invoice amounts are read from the database, not trusted from the browser.
-- Payment webhook checks its secret header, pending order, payload, currency and amount.
-- This is an initial migration scaffold and has not been production-validated. Test payments in Telegram's official test environment before accepting real payments.
-- Never commit secrets or database credentials.
+NEXORA объединяет ИИ-общение и цифровые инструменты в одном Telegram-проекте. RIN — голос и характер проекта: сдержанный, ироничный и прямолинейный, но прежде всего полезный и компетентный помощник.
+
+NEXORA развивается как самостоятельный бренд. Название, персонаж RIN, оригинальные тексты и другие созданные для проекта материалы обозначаются как материалы NEXORA.
+
+## Авторство и использование
+
+Проект публично представлен под псевдонимом **Критер**. Не публикуйте личные данные владельца и не приписывайте проект другим лицам.
+
+© Критер / NEXORA. Все права на оригинальные материалы проекта сохраняются за правообладателем, если для конкретного файла не указано иное. Публичный просмотр репозитория не означает разрешения на перепродажу, выдачу материалов за свои или создание впечатления официальной связи с NEXORA.
+
+В репозитории могут находиться сторонние библиотеки и компоненты, которые регулируются собственными лицензиями. Этот текст не заменяет их лицензии и не является юридическим подтверждением регистрации товарного знака.
+
+## Безопасность
+
+- Не добавляйте в GitHub токены Telegram, API-ключи, пароли, строки подключения к БД и другие секреты.
+- Секреты должны храниться в защищённых переменных окружения хостинга.
+- Публичный GitHub-репозиторий можно просматривать, клонировать и скачивать. Чтобы не раскрывать исходный код, храните его в приватном репозитории, а публично размещайте только презентационные материалы.
+
+## Документация
+
+- [Паспорт бренда](BRAND.md)
