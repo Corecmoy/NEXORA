@@ -134,6 +134,8 @@ async function ensureDb() {
     CREATE INDEX IF NOT EXISTS plan_subscriptions_expiry_idx ON plan_subscriptions(expires_at);
     CREATE TABLE IF NOT EXISTS rin_user_settings (telegram_user_id BIGINT PRIMARY KEY, personality TEXT NOT NULL DEFAULT 'standard', custom_personality TEXT NOT NULL DEFAULT '', updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
     CREATE TABLE IF NOT EXISTS rin_saved_stickers (telegram_user_id BIGINT NOT NULL, file_id TEXT NOT NULL, file_unique_id TEXT NOT NULL, emoji TEXT NOT NULL DEFAULT '', set_name TEXT NOT NULL DEFAULT '', is_animated BOOLEAN NOT NULL DEFAULT FALSE, is_video BOOLEAN NOT NULL DEFAULT FALSE, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), PRIMARY KEY(telegram_user_id,file_unique_id));
+    CREATE TABLE IF NOT EXISTS rin_personality_access (telegram_user_id BIGINT PRIMARY KEY, plan_key TEXT NOT NULL, expires_at TIMESTAMPTZ NOT NULL, telegram_payment_charge_id TEXT NOT NULL UNIQUE, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
+    CREATE TABLE IF NOT EXISTS rin_personality_invoices (invoice_payload TEXT PRIMARY KEY, telegram_user_id BIGINT NOT NULL, plan_key TEXT NOT NULL, amount_stars INTEGER NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
     CREATE TABLE IF NOT EXISTS plan_invoice_payloads (
       invoice_payload TEXT PRIMARY KEY,
       telegram_user_id BIGINT NOT NULL,
@@ -1225,6 +1227,14 @@ app.post("/api/telegram-webhook", async (req, res) => {
         if(!["standard","friendly","serious"].includes(key)) await sendBot("Платные характеры скоро появятся в продаже. Пока выбери один из бесплатных.",null,q.message.chat.id);
         else { await pool.query("INSERT INTO rin_user_settings(telegram_user_id,personality) VALUES($1,$2) ON CONFLICT(telegram_user_id) DO UPDATE SET personality=EXCLUDED.personality,updated_at=NOW()",[String(q.from.id),key]); await sendBot("✅ Характер Рина изменён.",mainKeyboard,q.message.chat.id); }
       }
+      if(q.data==="rin_buy_PLUS" || q.data==="rin_buy_ULTRA") {
+        const tier=q.data.endsWith("PLUS")?"RIN_PLUS":"RIN_ULTRA",amount=tier==="RIN_PLUS"?99:249,payload="rin_"+tier.toLowerCase()+"_"+crypto.randomUUID();
+        try {
+          await pool.query("INSERT INTO rin_personality_invoices(invoice_payload,telegram_user_id,plan_key,amount_stars) VALUES($1,$2,$3,$4)",[payload,String(q.from.id),tier,amount]);
+          const inv=await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendInvoice",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({chat_id:q.message.chat.id,title:tier,description:"Дополнительные характеры Рина на 30 дней.",payload,provider_token:"",currency:"XTR",prices:[{label:tier,amount}]}),signal:AbortSignal.timeout(12000)});
+          const data=await inv.json(); if(!inv.ok||!data.ok) throw new Error(data.description||"Не удалось создать счёт");
+        } catch(e) { await sendBot("Не удалось создать счёт: "+String(e.message||"ошибка").slice(0,160),mainKeyboard,q.message.chat.id); }
+      }
       if (q.data === "mode_nexus") {
         botModes.set(String(q.message.chat.id), "nexus");
         await sendBot("🤖 РИН готов. Напиши задачу обычным сообщением — отдельные режимы выбирать не нужно.", mainKeyboard, q.message.chat.id);
@@ -1304,7 +1314,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
     if (update.pre_checkout_query) {
       const q = update.pre_checkout_query;
       const check = await pool.query(
-        "SELECT telegram_user_id,total_stars AS amount FROM orders WHERE invoice_payload=$1 AND status='pending' UNION ALL SELECT telegram_user_id,amount_stars AS amount FROM plan_invoice_payloads WHERE invoice_payload=$1",
+        "SELECT telegram_user_id,total_stars AS amount FROM orders WHERE invoice_payload=$1 AND status='pending' UNION ALL SELECT telegram_user_id,amount_stars AS amount FROM plan_invoice_payloads WHERE invoice_payload=$1 UNION ALL SELECT telegram_user_id,amount_stars AS amount FROM rin_personality_invoices WHERE invoice_payload=$1",
         [q.invoice_payload]
       );
       const valid = Boolean(check.rowCount &&
@@ -1335,6 +1345,14 @@ app.post("/api/telegram-webhook", async (req, res) => {
         } catch(error) { await client.query("ROLLBACK").catch(()=>{}); throw error; }
         finally { client.release(); }
         await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({chat_id:record.telegram_user_id,text:"🎉 Подписка "+record.plan_key+" активирована до "+expiresAt.toLocaleString("ru-RU")+". Спасибо за оплату в Telegram Stars!"}),signal:AbortSignal.timeout(10000)}).catch(()=>{});
+        return res.sendStatus(200);
+      }
+      const rin=await pool.query("SELECT telegram_user_id,plan_key,amount_stars FROM rin_personality_invoices WHERE invoice_payload=$1",[payment.invoice_payload]);
+      if(rin.rowCount) {
+        const x=rin.rows[0],charge=payment.telegram_payment_charge_id;
+        if(String(x.telegram_user_id)!==String(update.message.from?.id)||Number(x.amount_stars)!==Number(payment.total_amount)||payment.currency!=="XTR") throw new Error("RIN payment validation failed");
+        await pool.query("INSERT INTO rin_personality_access(telegram_user_id,plan_key,expires_at,telegram_payment_charge_id) VALUES($1,$2,NOW()+INTERVAL '30 days',$3) ON CONFLICT(telegram_user_id) DO UPDATE SET plan_key=EXCLUDED.plan_key,expires_at=GREATEST(rin_personality_access.expires_at,NOW())+INTERVAL '30 days',telegram_payment_charge_id=EXCLUDED.telegram_payment_charge_id,updated_at=NOW()",[String(x.telegram_user_id),x.plan_key,charge]);
+        await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendMessage",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({chat_id:x.telegram_user_id,text:"🎉 "+x.plan_key+" активирован на 30 дней. Открой настройки Рина, чтобы выбрать характер."}),signal:AbortSignal.timeout(10000)}).catch(()=>{});
         return res.sendStatus(200);
       }
       const client=await pool.connect();
