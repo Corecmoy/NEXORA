@@ -762,6 +762,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
       return res.sendStatus(200);
     }
     if (message && command === "/start") {
+      botModes.set(modeKey, "home");
       const firstName = String(message.from?.first_name || "игрок").replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
       const welcome = `🧱 CRAFTORYX PACK LAB\nZIP → MCADDON • AI Code Lab • Java textures → MCPACK\n\nПривет, ${firstName}! Я NEXUS — цифровой инженер мастерской CRAFTORYX. Помогаю писать код, разбирать ошибки и создавать Minecraft Bedrock Add-On.\n\n💬 /ask вопрос — поговорить с NEXUS.\n💻 /code задача — создать файл с кодом.\n🧠 /generate описание — собрать .mcaddon.\n📦 Отправь ZIP/JAR для конвертации текстур и аддонов.`;
       await sendBot(welcome, mainKeyboard);
@@ -966,9 +967,9 @@ app.post("/api/telegram-webhook", async (req, res) => {
         botModes.set(String(q.message.chat.id), "convert");
         await sendBot("📦 РЕЖИМ КОНВЕРТЕРА ВКЛЮЧЁН\\n\\nПришли ZIP/MCADDON/MCpack или ZIP/JAR с текстурами как документ.", mainKeyboard, q.message.chat.id);
       }
-      if(q.data==="nexus_chat_help") await sendBot("🤖 Я NEXUS — помощник CRAFTORYX. Просто напиши мне сообщение, используй /ask для вопроса или /code чтобы получить готовый файл с кодом. /aboutai расскажет мою историю.",mainKeyboard,q.message.chat.id);
-      if(q.data==="mc_convert_help") await sendBot("📦 Отправь ZIP с готовым Bedrock Add-On: я проверю manifest.json и соберу .mcaddon. Если ZIP содержит Java-текстуры, попробую собрать .mcpack. JAR поддерживает только перенос PNG-текстур — Java-код не конвертируется.",mainKeyboard,q.message.chat.id);
-      if(q.data==="mc_generate_help") await sendBot("✨ Генератор аддонов по промту\n\nНапиши команду и описание идеи одной строкой:\n/generate магический кристалл, который светится в руке\n\nСейчас генератор создаёт стартовый аддон с пользовательским предметом, Behavior Pack, Resource Pack и текстурой-заглушкой. Сложные мобы и скриптовые механики пока требуют ручной доработки.",mainKeyboard,q.message.chat.id);
+      if(q.data==="nexus_chat_help") { botModes.set(String(q.message.chat.id), "nexus"); await sendBot("🤖 Я NEXUS — помощник CRAFTORYX. Просто напиши мне сообщение, используй /ask для вопроса или /code чтобы получить готовый файл с кодом. /aboutai расскажет мою историю.",mainKeyboard,q.message.chat.id); }
+      if(q.data==="mc_convert_help") { botModes.set(String(q.message.chat.id), "convert"); await sendBot("📦 Отправь ZIP с готовым Bedrock Add-On: я проверю manifest.json и соберу .mcaddon. Если ZIP содержит Java-текстуры, попробую собрать .mcpack. JAR поддерживает только перенос PNG-текстур — Java-код не конвертируется.",mainKeyboard,q.message.chat.id); }
+      if(q.data==="mc_generate_help") { botModes.set(String(q.message.chat.id), "addon"); await sendBot("✨ Генератор аддонов по промту\n\nНапиши команду и описание идеи одной строкой:\n/generate магический кристалл, который светится в руке\n\nСейчас генератор создаёт стартовый аддон с пользовательским предметом, Behavior Pack, Resource Pack и текстурой-заглушкой. Сложные мобы и скриптовые механики пока требуют ручной доработки.",mainKeyboard,q.message.chat.id); }
       if(q.data==="mc_features") await sendBot("🧩 CRAFTORYX умеет: упаковывать готовые Bedrock Behavior/Resource Packs из ZIP в .mcaddon; создавать стартовый аддон-предмет по промту; извлекать PNG-текстуры из Java ZIP/JAR в .mcpack. Полная автоматическая конвертация Java-кода, AI-мобов и сложных скриптов не поддерживается.",mainKeyboard,q.message.chat.id);
       if(q.data==="mc_premium") await sendBot("⭐ В планах: пакетная обработка, приоритетная очередь, расширенные отчёты, шаблоны аддонов и ручная адаптация. Платёжная часть пока не включена.",mainKeyboard,q.message.chat.id);
       if(q.data==="bot_profile") await showProfile(q.from,q.message.chat.id);
