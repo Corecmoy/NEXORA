@@ -34,7 +34,7 @@ app.use((req, res, next) => {
   next();
 });
 app.use(express.json({ limit: "100kb", strict: true }));
-app.get(["/","/index.html"], (_req,res) => res.redirect(302, "https://t.me/NexOraGame7Bot"));
+app.get(["/","/index.html"], (_req,res) => res.redirect(302, "https://t.me/craftoryxbot"));
 app.use(express.static("public", { extensions: ["html"] }));
 
 const rateBuckets = new Map();
@@ -1143,7 +1143,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
           await pool.query("INSERT INTO telegram_gift_drafts(buyer_telegram_user_id,gift_id,amount_stars) VALUES($1,$2,$3) ON CONFLICT(buyer_telegram_user_id) DO UPDATE SET gift_id=EXCLUDED.gift_id,amount_stars=EXCLUDED.amount_stars,updated_at=NOW()",[String(q.from.id),String(gift.id),Number(gift.star_count)]);
           const users=await pool.query("SELECT telegram_user_id,username,first_name FROM customers WHERE telegram_user_id<>$1 ORDER BY updated_at DESC LIMIT 8",[String(q.from.id)]);
           const keyboard=users.rows.map(u=>[{text:((u.first_name||"Пользователь").slice(0,24))+(u.username?" · @"+u.username:""),callback_data:"gift_user_"+String(u.telegram_user_id)}]);
-          if(!users.rowCount) await sendBot("Пока нет других пользователей, которые запускали бота. Получатель должен сначала открыть @NexOraGame7Bot и нажать /start.",null,q.message.chat.id);
+          if(!users.rowCount) await sendBot("Пока нет других пользователей, которые запускали бота. Получатель должен сначала открыть @craftoryxbot и нажать /start.",null,q.message.chat.id);
           else {
             const total=await pool.query("SELECT COUNT(*)::int AS count FROM customers WHERE telegram_user_id<>$1",[String(q.from.id)]);
             if(Number(total.rows[0].count)>8) keyboard.push([{text:"Следующие пользователи →",callback_data:"gift_users_8"}]);
