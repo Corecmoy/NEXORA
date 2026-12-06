@@ -1169,7 +1169,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
         await sendBot("Сначала включи память командой /memory и дай согласие. По умолчанию память выключена.");
         return res.sendStatus(200);
       }
-      const candidate=rawText.slice(command.length).trim();
+      const candidate=args.join(" ").trim();
       const checked=validateMemoryText(candidate);
       if(!checked.ok) { await sendBot("⚠️ "+checked.reason); return res.sendStatus(200); }
       const count=await pool.query("SELECT COUNT(*)::int AS count FROM rin_long_term_memories WHERE telegram_user_id=$1",[userId]);
