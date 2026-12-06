@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getNexoraRuntimeInfo, formatNexoraRuntimeInfo } from "../runtime.js";
+import { getNexoraRuntimeInfo, formatNexoraRuntimeInfo, NEXORA_LANGUAGE_PROTOCOL } from "../runtime.js";
 
 test("reports the configured local model without credentials", () => {
   const info = getNexoraRuntimeInfo({ NEXORA_LOCAL_AI_URL: "http://localhost:8000/v1", NEXORA_LOCAL_AI_MODEL: "nexora-test", BOT_TOKEN: "never-show" });
@@ -27,4 +27,10 @@ test("image generation and vision are reported independently", () => {
   const info = getNexoraRuntimeInfo({ NEXORA_LOCAL_IMAGE_URL: "http://localhost:7860", NEXORA_LOCAL_AI_URL: "http://localhost:8000/v1", NEXORA_LOCAL_AI_MODEL: "text-model", NEXORA_LOCAL_VISION_MODEL: "vision-model" });
   assert.equal(info.imageGeneration.available, true);
   assert.equal(info.vision.available, true);
+});
+
+test("multilingual policy covers language matching and avoids unsupported fluency claims", () => {
+  assert.match(NEXORA_LANGUAGE_PROTOCOL, /отвечай на нём/);
+  assert.match(NEXORA_LANGUAGE_PROTOCOL, /английским, немецким/);
+  assert.match(NEXORA_LANGUAGE_PROTOCOL, /не заявляй о свободном владении языком/);
 });
