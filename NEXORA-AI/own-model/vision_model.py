@@ -130,8 +130,16 @@ class ShapeVisionClassifier(nn.Module):
 
 def parse_prompt(prompt: str) -> tuple[int, int, int, int, int, int]:
     text = str(prompt or "").lower()
+    import re
     shape_match = next(
-        ((idx, words) for idx, words in SHAPE_WORDS.items() if any(word in text for word in words)),
+        (
+            (idx, words)
+            for idx, words in SHAPE_WORDS.items()
+            if any(
+                re.search(r"(?<![a-zа-яё])" + re.escape(word) + r"(?![a-zа-яё])", text)
+                for word in words
+            )
+        ),
         None,
     )
     if shape_match is None:
@@ -140,7 +148,7 @@ def parse_prompt(prompt: str) -> tuple[int, int, int, int, int, int]:
 
     import re
     background_match = re.search(
-        r"(?:на|with|on)\\s+(красн\\w*|син\\w*|зел[её]н\\w*|ж[её]лт\\w*|фиолетов\\w*|оранжев\\w*|red\\w*|blue\\w*|green\\w*|yellow\\w*|purple\\w*|orange\\w*)\\s+(?:фон|background)",
+        r"(?:на|with|on)\s+(красн\w*|син\w*|зел[её]н\w*|ж[её]лт\w*|фиолетов\w*|оранжев\w*|red\w*|blue\w*|green\w*|yellow\w*|purple\w*|orange\w*)\s+(?:фон|background)",
         text,
     )
     foreground_text = text
