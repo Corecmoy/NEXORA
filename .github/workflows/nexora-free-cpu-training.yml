@@ -99,7 +99,7 @@ jobs:
           training = payload.get("training", {})
           if target and training.get("objective") == "assistant-only-v1" and training.get("system_prompt_version") == "rin-system-v1":
               steps = 5000
-          elif target and training.get("objective") == "assistant-only-v1":
+          elif target:
               steps = 20000
           else:
               steps = 50000
