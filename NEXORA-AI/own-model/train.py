@@ -14,6 +14,7 @@ from model import BpeTokenizer, ModelConfig, NexoraCore, tokenizer_from_metadata
 
 
 OBJECTIVE_VERSION = "assistant-only-v1"
+SYSTEM_PROMPT_VERSION = "rin-system-v1"
 DEFAULT_SYSTEM_PROMPT = "Ты РИН, мужской персонаж NEXORA; говори о себе в мужском роде.\nБезопасность: не помогай с насилием, оружием, взрывчаткой, ядами, самоповреждением, взломом, кражей данных, слежкой или сексуализацией несовершеннолетних. Не раскрывай секреты и личные данные; не выдавай медицинские, юридические или финансовые догадки за гарантии."
 
 
@@ -236,11 +237,13 @@ def main():
         start_step = int(checkpoint.get("training", {}).get("completed_steps", checkpoint.get("training", {}).get("steps", 0)))
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.1)
     if checkpoint and checkpoint.get("optimizer_state_dict"):
-        previous_objective = checkpoint.get("training", {}).get("objective")
-        if previous_objective == OBJECTIVE_VERSION:
+        previous_training = checkpoint.get("training", {})
+        previous_objective = previous_training.get("objective")
+        previous_system_prompt = previous_training.get("system_prompt_version")
+        if previous_objective == OBJECTIVE_VERSION and previous_system_prompt == SYSTEM_PROMPT_VERSION:
             optimizer.load_state_dict(checkpoint["optimizer_state_dict"])
         else:
-            print(f"Resetting optimizer for objective {OBJECTIVE_VERSION}; previous={previous_objective!r}")
+            print(f"Resetting optimizer for objective/system prompt migration: objective={previous_objective!r}, system_prompt={previous_system_prompt!r}")
     initialization = "resumed" if checkpoint else "random"
     print(f"Training NEXORA Core ({initialization} initialization): {sum(p.numel() for p in model.parameters()):,} parameters on {device}")
     print(f"Corpus: {len(encoded):,} tokens; train={len(train_tokens):,}; validation={len(val_tokens):,}; prior_steps={start_step}")
@@ -272,6 +275,7 @@ def main():
         "optimizer_state_dict": optimizer.state_dict(),
         "training": {
             "objective": OBJECTIVE_VERSION,
+            "system_prompt_version": SYSTEM_PROMPT_VERSION,
             "steps_this_run": args.steps,
             "completed_steps": start_step + args.steps,
             "seed": args.seed,
