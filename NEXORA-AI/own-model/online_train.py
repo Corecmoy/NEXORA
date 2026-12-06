@@ -61,6 +61,16 @@ def run_cycle(args, last_digest: str | None) -> str | None:
     validation_report = candidate.with_suffix(".validation.json")
     baseline_validation_report = candidate.with_suffix(".baseline-validation.json")
 
+    active = Path(args.active)
+    active_tokenizer_type = None
+    if active.is_file():
+        try:
+            import torch
+            active_payload = torch.load(active, map_location="cpu", weights_only=True)
+            active_tokenizer_type = active_payload.get("tokenizer", {}).get("type")
+        except Exception as exc:
+            raise ValueError(f"Cannot inspect active checkpoint tokenizer: {exc}") from exc
+
     command = [
         sys.executable, str(trainer),
         "--data", str(train_path),
@@ -69,6 +79,7 @@ def run_cycle(args, last_digest: str | None) -> str | None:
         "--steps", str(args.steps),
         "--batch-size", str(args.batch_size),
         "--context", str(args.context),
+        "--tokenizer-vocab-size", str(args.tokenizer_vocab_size),
         "--width", str(args.width),
         "--layers", str(args.layers),
         "--heads", str(args.heads),
@@ -76,7 +87,8 @@ def run_cycle(args, last_digest: str | None) -> str | None:
         "--device", args.device,
         "--seed", str(int(time.time()) % 2147483647),
     ]
-    if Path(args.active).is_file():
+    # Do not resume byte-token weights into a BPE vocabulary.
+    if active.is_file() and active_tokenizer_type == "nexora-bpe-v1":
         command += ["--resume", args.active]
     print("[trainer] starting isolated candidate training", flush=True)
     subprocess.run(command, check=True, env={
@@ -92,14 +104,17 @@ def run_cycle(args, last_digest: str | None) -> str | None:
     subprocess.run(validation_command + ["--checkpoint", str(candidate), "--out", str(validation_report)], check=True)
     candidate_loss = read_metrics(validation_report)
 
-    active = Path(args.active)
-    if active.is_file():
+    candidate_payload = __import__("torch").load(candidate, map_location="cpu", weights_only=True)
+    candidate_tokenizer_type = candidate_payload.get("tokenizer", {}).get("type")
+    if active.is_file() and active_tokenizer_type == candidate_tokenizer_type:
         subprocess.run(validation_command + ["--checkpoint", str(active), "--out", str(baseline_validation_report)], check=True)
         baseline_loss = read_metrics(baseline_validation_report)
         if candidate_loss > baseline_loss + args.max_loss_regression:
             print(f"[trainer] rejected candidate: validation loss {candidate_loss:.4f} > baseline {baseline_loss:.4f}", flush=True)
             candidate.unlink(missing_ok=True)
             return current_digest
+    elif active.is_file():
+        print(f"[trainer] tokenizer migration {active_tokenizer_type} -> {candidate_tokenizer_type}; token losses are not comparable", flush=True)
     elif not args.allow_initial and candidate_loss > args.max_initial_test_loss:
         print(
             f"[trainer] refusing initial checkpoint: test loss {candidate_loss:.4f} "
@@ -132,7 +147,8 @@ def main():
     parser.add_argument("--interval", type=int, default=900)
     parser.add_argument("--steps", type=int, default=100)
     parser.add_argument("--batch-size", type=int, default=4)
-    parser.add_argument("--context", type=int, default=128)
+    parser.add_argument("--context", type=int, default=256)
+    parser.add_argument("--tokenizer-vocab-size", type=int, default=1024)
     parser.add_argument("--width", type=int, default=64)
     parser.add_argument("--layers", type=int, default=2)
     parser.add_argument("--heads", type=int, default=4)
