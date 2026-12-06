@@ -106,6 +106,18 @@ async function ensureDb() {
       telegram_user_id BIGINT PRIMARY KEY, username TEXT, first_name TEXT,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+    CREATE TABLE IF NOT EXISTS payment_support_cases (
+      id BIGSERIAL PRIMARY KEY,
+      telegram_user_id BIGINT NOT NULL,
+      username TEXT,
+      order_reference TEXT NOT NULL DEFAULT '',
+      message TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'open' CHECK(status IN ('open','reviewing','resolved')),
+      admin_reply TEXT,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS payment_support_open_idx ON payment_support_cases(status,created_at DESC);
     CREATE TABLE IF NOT EXISTS orders (
       id BIGSERIAL PRIMARY KEY, telegram_user_id BIGINT NOT NULL REFERENCES customers(telegram_user_id),
       product_id BIGINT REFERENCES products(id), quantity INTEGER NOT NULL CHECK(quantity > 0),
@@ -955,7 +967,59 @@ app.post("/api/telegram-webhook", async (req, res) => {
       return res.sendStatus(200);
     }
     if (message && command === "/paysupport") {
-      await sendBot("💳 ПОДДЕРЖКА ОПЛАТЫ\n\nУкажи номер заказа и опиши проблему. Мы сверим статус платежа с подтверждением Telegram. Не отправляй пароли, коды входа или платёжные данные.");
+      const body = args.join(" ").trim();
+      if (body.length < 8) {
+        await sendBot("💳 ПОДДЕРЖКА ОПЛАТЫ\n\nОтправь обращение одной командой:\n/paysupport номер_заказа описание_проблемы\n\nНапример: /paysupport 152 Не активировался купленный доступ.\nНе отправляй пароли, коды входа или платёжные данные.");
+        return res.sendStatus(200);
+      }
+      const match = body.match(/^([^\\s]{1,80})\\s+([\\s\\S]{5,1500})$/);
+      const orderReference = match ? match[1] : "";
+      const issue = match ? match[2].trim() : body.slice(0,1500);
+      const saved = await pool.query(
+        "INSERT INTO payment_support_cases(telegram_user_id,username,order_reference,message) VALUES($1,$2,$3,$4) RETURNING id",
+        [String(message.from.id),message.from.username||null,orderReference,issue]
+      );
+      await sendBot("✅ Обращение по оплате №"+saved.rows[0].id+" зарегистрировано. Администратор проверит его. Статус можно уточнить командой /paystatus "+saved.rows[0].id);
+      return res.sendStatus(200);
+    }
+    if (message && command === "/paystatus") {
+      const caseId = validId(args[0]);
+      const item = caseId ? await pool.query("SELECT id,status,admin_reply,created_at FROM payment_support_cases WHERE id=$1 AND telegram_user_id=$2",[caseId,String(message.from.id)]) : {rowCount:0};
+      if (!item.rowCount) await sendBot("Обращение не найдено. Создай его через /paysupport.");
+      else {
+        const c=item.rows[0];
+        await sendBot("💳 ОБРАЩЕНИЕ №"+c.id+"\\nСтатус: "+({open:"Открыто",reviewing:"На проверке",resolved:"Решено"}[c.status])+"\\n"+(c.admin_reply?"Ответ администратора: "+c.admin_reply:"Ответа пока нет."));
+      }
+      return res.sendStatus(200);
+    }
+    if (message && command === "/adminpay") {
+      if (!OWNER_ID || String(message.from.id)!==OWNER_ID) { await sendBot("⛔ Команда доступна только администратору."); return res.sendStatus(200); }
+      const cases = await pool.query("SELECT id,telegram_user_id,username,order_reference,message,status,created_at FROM payment_support_cases WHERE status<>'resolved' ORDER BY created_at ASC LIMIT 20");
+      const lines = cases.rows.map(c=>"#"+c.id+" · "+c.status+" · user "+c.telegram_user_id+" · заказ "+(c.order_reference||"не указан")+"\\n"+c.message.slice(0,350)).join("\\n\\n");
+      await sendBot("🛠 ОБРАЩЕНИЯ ПО ОПЛАТЕ\\n\\n"+(lines||"Открытых обращений нет.")+"\\n\\nОтвет: /payreply ID текст ответа\\nЗакрыть: /payresolve ID");
+      return res.sendStatus(200);
+    }
+    if (message && command === "/payreply") {
+      if (!OWNER_ID || String(message.from.id)!==OWNER_ID) { await sendBot("⛔ Команда доступна только администратору."); return res.sendStatus(200); }
+      const caseId=validId(args[0]), replyText=args.slice(1).join(" ").trim().slice(0,1200);
+      if (!caseId || replyText.length<2) { await sendBot("Формат: /payreply ID текст ответа"); return res.sendStatus(200); }
+      const updated=await pool.query("UPDATE payment_support_cases SET admin_reply=$2,status='reviewing',updated_at=NOW() WHERE id=$1 RETURNING telegram_user_id",[caseId,replyText]);
+      if (!updated.rowCount) await sendBot("Обращение не найдено.");
+      else {
+        await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendMessage",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({chat_id:updated.rows[0].telegram_user_id,text:"💳 Ответ по обращению №"+caseId+":\\n"+replyText}),signal:AbortSignal.timeout(10000)});
+        await sendBot("Ответ отправлен пользователю.");
+      }
+      return res.sendStatus(200);
+    }
+    if (message && command === "/payresolve") {
+      if (!OWNER_ID || String(message.from.id)!==OWNER_ID) { await sendBot("⛔ Команда доступна только администратору."); return res.sendStatus(200); }
+      const caseId=validId(args[0]);
+      const updated=caseId?await pool.query("UPDATE payment_support_cases SET status='resolved',updated_at=NOW() WHERE id=$1 RETURNING telegram_user_id",[caseId]):{rowCount:0};
+      if (!updated.rowCount) await sendBot("Обращение не найдено.");
+      else {
+        await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendMessage",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({chat_id:updated.rows[0].telegram_user_id,text:"✅ Обращение по оплате №"+caseId+" закрыто администратором."}),signal:AbortSignal.timeout(10000)});
+        await sendBot("Обращение №"+caseId+" закрыто.");
+      }
       return res.sendStatus(200);
     }
     if (update.callback_query) {
@@ -1121,7 +1185,7 @@ ensureDb().then(async () => {
       {command:"plan",description:"Мой уровень и дневные лимиты"},
       {command:"premium",description:"Планы и функции Pack Lab"},
       {command:"help",description:"Помощь"},
-      {command:"support",description:"Поддержка"}
+      {command:"support",description:"Поддержка"},{command:"paysupport",description:"Проблема с оплатой"},{command:"paystatus",description:"Статус обращения по оплате"},{command:"terms",description:"Условия и правила"}
     ];
     const commandResult = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/setMyCommands`, {
       method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify({commands}),
