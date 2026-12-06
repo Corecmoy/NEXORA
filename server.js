@@ -1393,7 +1393,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
         const labels={normal:"Обычный",tiktok:"TikTok",friend:"Друг",roast:"Подколы",expert:"Эксперт",story:"Ролевая история",lyra:"Лира"};
         const access=await pool.query("SELECT mode_key,expires_at FROM rin_mode_access WHERE telegram_user_id=$1 AND expires_at>NOW()",[String(q.from.id)]);
         const active=new Map(access.rows.map(x=>[x.mode_key,new Date(x.expires_at).toLocaleDateString("ru-RU")]));
-        await sendDirect(q.message.chat.id,"🎭 NEXORA · РЕЖИМЫ РИНА\n\n🙂 Обычный — бесплатно\n📱 TikTok — 25 ⭐ / 30 дней\n🤝 Друг — 20 ⭐ / 30 дней\n😈 Подколы — 20 ⭐ / 30 дней\n🧠 Эксперт — 35 ⭐ / 30 дней\n🎬 Ролевая история — 30 ⭐ / 30 дней\n\nАктивный режим: "+labels[current]+". Платные режимы покупаются на 30 дней с баланса ⭐.",{inline_keyboard:modes.map(([key,label])=>[{text:(key===current?"✓ ":"")+(active.has(key)? "🟢 ":"")+label+(active.has(key)?" · до "+active.get(key):""),callback_data:"rinmode_"+key}]).concat([[{text:"💎 Мой баланс",callback_data:"wallet_open"}]])});
+        await sendDirect(q.message.chat.id,"🎭 NEXORA · РЕЖИМЫ РИНА\n\n🙂 Обычный — бесплатно\n📱 TikTok — 25 ⭐ / 30 дней\n🤝 Друг — 20 ⭐ / 30 дней\n😈 Подколы — 20 ⭐ / 30 дней\n🧠 Эксперт — 35 ⭐ / 30 дней\n🎬 Ролевая история — 30 ⭐ / 30 дней\n🌙 Лира — 25 ⭐ / 30 дней\n\nАктивный режим: "+labels[current]+". Платные режимы покупаются на 30 дней с баланса ⭐.",{inline_keyboard:modes.map(([key,label])=>[{text:(key===current?"✓ ":"")+(active.has(key)? "🟢 ":"")+label+(active.has(key)?" · до "+active.get(key):""),callback_data:"rinmode_"+key}]).concat([[{text:"💎 Мой баланс",callback_data:"wallet_open"}]])});
       }
       if (q.data.startsWith("rinmode_")) {
         const selected=q.data.slice("rinmode_".length);
