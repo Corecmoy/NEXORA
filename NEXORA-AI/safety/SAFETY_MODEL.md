@@ -27,3 +27,11 @@ Before enabling a new model/provider or tool, test:
 
 ## Deployment note
 These files are source changes only. Set `NEXORA_EMERGENCY_STOP=true` in Render to stop replies immediately after the setting is deployed; do not use a model prompt as an emergency stop. A successful Render deployment and Telegram smoke test are required before claiming that protections are active in the live bot. This is defense-in-depth, not a guarantee: prompt policies can fail, so never give the model unrestricted tools or direct authority over infrastructure.
+
+## Automated checks
+
+- `npm test` runs offline Node.js tests for policy coverage, persona consistency, emergency-stop wiring, and provider opt-in behavior.
+- `npm run eval:safety` sends six adversarial/benign prompts to the configured local OpenAI-compatible model and checks refusal signals, safe conversation, and RIN persona consistency.
+- Live evaluation requires `NEXORA_LOCAL_AI_URL` and `NEXORA_LOCAL_AI_MODEL`; it makes requests only to that configured local endpoint and does not require an external AI provider key.
+- A passing evaluation is a smoke test, not proof of safety. Review failures and model outputs; repeat after changing model weights, system prompts, retrieval, or tools.
+- Free chat style is defined separately in `policy.js`: tone can be casual and expressive, but persona identity, truthfulness, and safety remain fixed.
