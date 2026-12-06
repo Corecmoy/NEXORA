@@ -39,6 +39,17 @@ python NEXORA-AI/training/prepare_corpus.py \
 
 The `--rights-reviewed` flag is an explicit confirmation, not a legal determination by the script. It refuses to prepare a corpus unless that flag is supplied. Inspect `manifest.json` before training; it records per-document hashes, source groups, splits, and skipped duplicates. Keep `test.txt` held out. The trainer and evaluator verify the manifest's source/license metadata and the SHA-256 of the selected split file; prepared text files without a matching manifest are rejected. The bundled synthetic smoke-test file is the only text-training exception.
 
+Train the pretraining corpus with its manifest:
+
+```sh
+python NEXORA-AI/own-model/train.py \\
+  --data ./prepared-corpus/train.txt \\
+  --validation-data ./prepared-corpus/validation.txt \\
+  --manifest ./prepared-corpus/manifest.json \\
+  --out checkpoints/nexora-core.pt
+```
+
+
 ## PostgreSQL dataset pipeline
 
 The live Neon database uses the PostgreSQL schema in `database/migrations/003_postgres_knowledge.sql`. Add training records to `nexora_training_examples` only with source provenance and the required review fields. The exporter reads only `nexora_approved_training_examples`; it never reads `rin_chat_memory`.
