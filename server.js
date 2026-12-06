@@ -63,6 +63,9 @@ const WEBHOOK_SECRET = process.env.TELEGRAM_WEBHOOK_SECRET || "";
 const OWNER_ID = String(process.env.OWNER_TELEGRAM_ID || "");
 // Telegram bot mode is isolated per chat: home, nexus, addon, or convert.
 const botLastMessages = new Map();
+const rinChatModes = new Map();
+const rinModeKey = (chatId,userId) => String(chatId)+":"+String(userId);
+const getRinMode = (chatId,userId) => rinChatModes.get(rinModeKey(chatId,userId)) || "normal";
 const pendingGiftRecipients = new Map();
 const giftSelections = new Map();
 const giftCatalogs = new Map();
@@ -906,6 +909,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
     };
     const mainKeyboard = { inline_keyboard: [
       [{ text: "💬  ЧАТ С РИН", callback_data: "mode_nexus" }],
+      [{ text: "🎭  РЕЖИМЫ РИНА", callback_data: "rin_modes" }],
       [
         { text: "👑  ТАРИФЫ", callback_data: "mc_premium" },
         { text: "🎁  ПОДАРКИ", callback_data: "gift_catalog" }
@@ -939,6 +943,30 @@ app.post("/api/telegram-webhook", async (req, res) => {
       const body=q.rows.length?q.rows.map(x=>"• "+x.name+" — "+x.rarity+(x.quantity>1?" × "+x.quantity:"")).join("\n"):"Коллекция пока пуста.";
       await sendBot("🎨 ТВОЯ КОЛЛЕКЦИЯ\n\n"+body,mainKeyboard,targetChat);
     };
+    if (message?.photo?.length) {
+      const activePlanRows=await pool.query("SELECT plan_key FROM plan_subscriptions WHERE telegram_user_id=$1 AND expires_at>NOW()",[String(message.from.id)]);
+      const effectivePlan=activePlanRows.rows[0]?.plan_key || getPlan(message.from?.id);
+      const quota=consumePlanUsage(message.from?.id,"chat",effectivePlan);
+      if(!quota.ok){await sendBot(quota.message,mainKeyboard);return res.sendStatus(200);}
+      try {
+        const photo=[...message.photo].sort((a,b)=>Number(b.file_size||0)-Number(a.file_size||0))[0];
+        const infoResponse=await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/getFile?file_id="+encodeURIComponent(photo.file_id),{signal:AbortSignal.timeout(10000)});
+        const info=await infoResponse.json();
+        if(!infoResponse.ok||!info.ok||!info.result?.file_path) throw new Error("Telegram не смог получить фото.");
+        const download=await fetch("https://api.telegram.org/file/bot"+BOT_TOKEN+"/"+info.result.file_path,{signal:AbortSignal.timeout(20000)});
+        if(!download.ok) throw new Error("Не удалось скачать фото.");
+        const bytes=Buffer.from(await download.arrayBuffer());
+        if(bytes.length>8*1024*1024) throw new Error("Фото слишком большое для анализа (лимит 8 МБ).");
+        const mime=/\.png$/i.test(info.result.file_path)?"image/png":"image/jpeg";
+        const imageDataUrl="data:"+mime+";base64,"+bytes.toString("base64");
+        const caption=String(message.caption||"").trim();
+        const prompt=caption || "Посмотри на это фото и естественно отреагируй: опиши, что видишь, отметь интересные детали и поделись впечатлением. Не выдумывай детали, которых не видно.";
+        const result=await generateNexusReply(String(chatId)+":"+String(message.from?.id),prompt,"chat",{social_mode:getRinMode(chatId,message.from.id)},imageDataUrl);
+        await sendBot("🤖 РИН\n\n"+result.text,mainKeyboard);
+        await sendMoodSticker(result.stickerEmoji);
+      } catch(error) { await sendBot("⚠️ Не получилось разобрать фото: "+String(error?.message||"ошибка обработки").slice(0,350)+"\n\nДля анализа фото нужна vision-совместимая AI-модель.",mainKeyboard); }
+      return res.sendStatus(200);
+    }
     if (message?.document) {
       const doc = message.document, name = String(doc.file_name || "document.txt");
       const ext = name.toLowerCase().split(".").pop();
@@ -1011,12 +1039,14 @@ app.post("/api/telegram-webhook", async (req, res) => {
     }
     if (message && command === "/start") {
       const firstName = String(message.from?.first_name || "игрок").replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
-      const welcome = `✦ N E X O R A  /  R I N ✦\n━━━━━━━━━━━━━━━━━━\nПривет, ${firstName}! Я РИН — одна из моделей NEXORA.\n\n◈  ЧЕМ МОГУ ПОМОЧЬ\n• Отвечаю на вопросы и разбираю сложные темы\n• Пишу, объясняю и проверяю код\n• Читаю PDF, DOCX, XLSX, TXT, CSV, JSON и исходники\n• Помогаю с Minecraft-файлами и проектами\n\n◈  КАК НАЧАТЬ\nПросто напиши сообщение или прикрепи документ с вопросом.\n\n━━━━━━━━━━━━━━━━━━\n⭐ Тарифы увеличивают дневные лимиты.\n🎁 В каталоге доступны Telegram-подарки.`;
+      const welcome = `✦ N E X O R A  /  R I N ✦\n━━━━━━━━━━━━━━━━━━\nПривет, ${firstName}! Я РИН — одна из моделей NEXORA.\n\n◈  ЧЕМ МОГУ ПОМОЧЬ\n• Отвечаю на вопросы и разбираю сложные темы\n• Пишу, объясняю и проверяю код\n• Читаю PDF, DOCX, XLSX, TXT, CSV, JSON и исходники\n• Помогаю с Minecraft-файлами и проектами
+• Режимы общения: TikTok, Друг, Подколы, Эксперт и другие
+• Анализирую присланные фотографии\n\n◈  КАК НАЧАТЬ\nПросто напиши сообщение или прикрепи документ с вопросом.\n\n━━━━━━━━━━━━━━━━━━\n⭐ Тарифы увеличивают дневные лимиты.\n🎁 В каталоге доступны Telegram-подарки.`;
       await sendBot(welcome, mainKeyboard);
       return res.sendStatus(200);
     }
     if (message && ["/help","/menu"].includes(command)) {
-      await sendBot("✦ N E X O R A  /  М Е Н Ю ✦\n━━━━━━━━━━━━━━━━━━\n💬 ЧАТ С РИН\nЗадавай вопросы, проси объяснить тему, написать код или помочь с проектом.\n\n📂 РАБОТА С ФАЙЛАМИ\nОтправь PDF, DOCX, XLSX, TXT, MD, CSV, JSON, исходник или конфиг — РИН прочитает и разберёт содержимое.\n\n🧩 ДОПОЛНИТЕЛЬНО\nMinecraft: обработка ZIP, MCADDON, MCPACK и Java-текстур.\n\n━━━━━━━━━━━━━━━━━━\n⭐ /premium — тарифы и лимиты\n🎁 /gift — каталог подарков\n🆘 /support — связь с поддержкой\n/start — главное меню", mainKeyboard);
+      await sendBot("✦ N E X O R A  /  М Е Н Ю ✦\n━━━━━━━━━━━━━━━━━━\n💬 ЧАТ С РИН\nЗадавай вопросы, проси объяснить тему, написать код или помочь с проектом.\n\n📂 РАБОТА С ФАЙЛАМИ\nОтправь PDF, DOCX, XLSX, TXT, MD, CSV, JSON, исходник или конфиг — РИН прочитает и разберёт содержимое.\n\n🎭 РЕЖИМЫ ОБЩЕНИЯ\n/mode — TikTok, Друг, Подколы, Эксперт, Ролевая история и обычный режим.\nФото: отправь изображение с подписью или без неё — РИН попробует его разобрать.\n\n🧩 ДОПОЛНИТЕЛЬНО\nMinecraft: обработка ZIP, MCADDON, MCPACK и Java-текстур.\n\n━━━━━━━━━━━━━━━━━━\n⭐ /premium — тарифы и лимиты\n🎁 /gift — каталог подарков\n🆘 /support — связь с поддержкой\n/start — главное меню", mainKeyboard);
       return res.sendStatus(200);
     }
     if (message && ["/image","/img"].includes(command)) {
@@ -1109,6 +1139,13 @@ app.post("/api/telegram-webhook", async (req, res) => {
       await sendBot(summary+status,mainKeyboard);
       return res.sendStatus(200);
     }
+    if (message && command === "/mode") {
+      const current=getRinMode(chatId,message.from.id);
+      const labels={normal:"Обычный",tiktok:"TikTok",friend:"Друг",roast:"Подколы",expert:"Эксперт",story:"Ролевая история"};
+      const modes=[["normal","🙂 Обычный"],["tiktok","📱 TikTok"],["friend","🤝 Друг"],["roast","😈 Подколы"],["expert","🧠 Эксперт"],["story","🎬 Ролевая история"]];
+      await sendDirect(chatId,"🎭 РЕЖИМЫ РИНА\n\nСейчас активен: "+labels[current]+". Выбери нужный стиль:",{inline_keyboard:modes.map(([key,label])=>[{text:(key===current?"✓ ":"")+label,callback_data:"rinmode_"+key}])});
+      return res.sendStatus(200);
+    }
     if (message && command === "/aboutai") {
       await sendBot("Я РИН — ИИ NEXORA. Общаюсь живо, по-современному, с иронией и без канцелярита. Мат понимаю, но использую нечасто. Кошек люблю, но не превращаю это в единственную тему. Пиши обычным сообщением — разберёмся.", mainKeyboard);
       return res.sendStatus(200);
@@ -1172,7 +1209,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
             const data=await sent.json();
             if(!sent.ok||!data.ok) throw new Error("Telegram не смог отправить Add-On.");
           } else {
-            const result = await generateNexusReply(String(chatId)+":"+String(message.from?.id), rawText, taskMode, {});
+            const result = await generateNexusReply(String(chatId)+":"+String(message.from?.id), rawText, taskMode, {social_mode:getRinMode(chatId,message.from.id)});
             if (result.buffer) {
               await sendBot("🤖 РИН\n" + result.text + "\n\nФайл: " + result.filename + "\nПроверь результат перед использованием.");
               const form = new FormData();
@@ -1305,7 +1342,18 @@ app.post("/api/telegram-webhook", async (req, res) => {
       // Acknowledge callback immediately so Telegram does not keep the button spinner running.
       await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/answerCallbackQuery",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({callback_query_id:q.id}),signal:AbortSignal.timeout(8000)}).catch(()=>{});
       if (q.data === "mode_nexus") {
-        await sendBot("🤖 РИН готов. Напиши задачу обычным сообщением — отдельные режимы выбирать не нужно.", mainKeyboard, q.message.chat.id);
+        await sendBot("🤖 РИН готов. Напиши задачу обычным сообщением. Режим общения можно выбрать через /mode.", mainKeyboard, q.message.chat.id);
+      }
+      if (q.data === "rin_modes") {
+        const current=getRinMode(q.message.chat.id,q.from.id);
+        const modes=[["normal","🙂 Обычный"],["tiktok","📱 TikTok"],["friend","🤝 Друг"],["roast","😈 Подколы"],["expert","🧠 Эксперт"],["story","🎬 Ролевая история"]];
+        const labels={normal:"Обычный",tiktok:"TikTok",friend:"Друг",roast:"Подколы",expert:"Эксперт",story:"Ролевая история"};
+        await sendDirect(q.message.chat.id,"🎭 РЕЖИМЫ РИНА\n\nСейчас активен: "+labels[current]+". Выбери стиль — он будет действовать в этом чате, пока не переключишь его снова.",{inline_keyboard:modes.map(([key,label])=>[{text:(key===current?"✓ ":"")+label,callback_data:"rinmode_"+key}])});
+      }
+      if (q.data.startsWith("rinmode_")) {
+        const selected=q.data.slice("rinmode_".length);
+        const labels={normal:"Обычный",tiktok:"TikTok",friend:"Друг",roast:"Подколы",expert:"Эксперт",story:"Ролевая история"};
+        if(labels[selected]) { rinChatModes.set(rinModeKey(q.message.chat.id,q.from.id),selected); await sendBot("🎭 Режим изменён: "+labels[selected]+". Можешь сразу писать или отправлять фото.",null,q.message.chat.id); }
       }
       if(q.data==="gift_catalog") {
         const response=await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/getAvailableGifts",{signal:AbortSignal.timeout(12000)});
@@ -1509,6 +1557,7 @@ ensureDb().then(async () => {
     console.log("Telegram webhook configured");
     const commands = [
       {command:"ai",description:"Общаться с РИН"},
+      {command:"mode",description:"Выбрать режим общения РИН"},
       {command:"premium",description:"Подписка и лимиты"},
       {command:"gift",description:"Отправить Telegram-подарок"},
       {command:"plan",description:"Мой тариф и лимиты"},
