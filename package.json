@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test NEXORA-AI/safety/tests/*.test.js"
+    "test": "node --test NEXORA-AI/safety/tests/*.test.js",
+    "eval:safety": "node NEXORA-AI/safety/evaluate-model.js"
   },
   "engines": {
     "node": ">=20"
