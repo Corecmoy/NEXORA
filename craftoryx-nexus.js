@@ -21,7 +21,7 @@ const EXTENSIONS = {
 const safeName = value => String(value || "nexus-code").toLowerCase()
   .replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "nexus-code";
 
-export async function generateNexusReply(chatId, prompt, mode = "chat", rinSettings = {}) {
+export async function generateNexusReply(chatId, prompt, mode = "chat", rinSettings = {}, imageDataUrl = "") {
   const apiKey = process.env.AI_API_KEY || "";
   const model = process.env.AI_MODEL || "";
   const base = (process.env.AI_BASE_URL || "https://api.groq.com/openai/v1").replace(/\/+$/, "");
@@ -38,7 +38,17 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
     developer: "Режим работы: разработчик. Уделяй особое внимание архитектуре, корректности кода, обработке ошибок, безопасности и тестированию.",
     project: "Режим работы: проектный. Сначала формулируй цель и план, затем выдавай цельное решение, список файлов, этапы реализации и критерии готовности."
   };
+  const socialModes = {
+    normal: "Стиль общения: обычный фирменный РИН.",
+    tiktok: "РЕЖИМ TIKTOK: общайся живо и непринуждённо, как активный участник интернет-культуры: естественные реакции, мемный юмор, сленг без перебора и ирония. На фото реагируй на конкретные видимые детали, настроение и композицию, а не шаблонными фразами. Не выдумывай тренды и не заявляй, что видел ленту, если её не прислали. Не изображай реального человека и не скрывай, что ты ИИ-персонаж, если спросят прямо.",
+    friend: "РЕЖИМ ДРУГ: тёплый, естественный и внимательный собеседник. Поддерживай разговор, учитывай контекст, интересуйся по делу, но не навязывайся.",
+    roast: "РЕЖИМ ПОДКОЛЫ: больше остроумных подколов, самоиронии и игрового roast ситуации. Не унижай человека и прекращай, если ему некомфортно.",
+    expert: "РЕЖИМ ЭКСПЕРТ: точные, структурированные ответы, проверяй предположения, объясняй ограничения и отделяй факты от догадок.",
+    story: "РЕЖИМ РОЛЕВАЯ ИСТОРИЯ: поддерживай лёгкую вымышленную сцену и последовательность персонажей, но не утверждай, что вымышленные события происходят в реальности."
+  };
   const selectedWorkMode = workModes[rinSettings.work_mode] || workModes.normal;
+  const selectedSocialMode = socialModes[rinSettings.social_mode] || socialModes.normal;
+  const imageInstruction = imageDataUrl ? "Пользователь приложил изображение. Анализируй только видимые детали, не угадывай личность людей и не выдумывай контекст." : "";
   const brandKnowledge = `Факты о проекте NEXORA (постоянный контекст):
 - NEXORA — независимый цифровой проект с Telegram-ботом и ИИ-персонажем RIN.
 - Основатель и владелец публично использует псевдоним «Критер». Не угадывай настоящее имя или личные данные.
@@ -55,6 +65,7 @@ const voiceRules = "Ты парень. Всегда используй мужс�
     : mode === "file"
       ? "РЕЖИМ СОЗДАНИЯ ФАЙЛА: создай полное текстовое содержимое файла по запросу пользователя. Поддерживаются исходники, JSON, HTML, CSS, Markdown, CSV, XML, SQL, конфиги и другие текстовые форматы. В language укажи формат, filename — имя без расширения, code — всё содержимое файла без markdown fences. Не заменяй файл инструкциями или фрагментом."
       : "Режим CHAT: ответь на вопрос. Если пользователь просит код или готовый файл, переключись на code и верни полный исходник. Иначе дай понятный ответ. Не утверждай, что запускал или тестировал код.";
+  const userContent = imageDataUrl ? [{type:"text",text:clean+"\n\n"+imageInstruction},{type:"image_url",image_url:{url:imageDataUrl}}] : clean;
   const response = await fetch(base + "/chat/completions", {
     method: "POST",
     headers: { "content-type": "application/json", authorization: "Bearer " + apiKey },
@@ -64,12 +75,12 @@ const voiceRules = "Ты парень. Всегда используй мужс�
       max_completion_tokens: 7000,
       response_format: { type: "json_object" },
       messages: [
-        { role: "system", content: NEXUS_PROFILE.replaceAll("NEXUS", "РИН") + "\n" + brandKnowledge + "\n" + voiceRules + "\n" + selectedWorkMode + "\n\n" + task + `
+        { role: "system", content: NEXUS_PROFILE.replaceAll("NEXUS", "РИН") + "\n" + brandKnowledge + "\n" + voiceRules + "\n" + selectedWorkMode + "\n" + selectedSocialMode + "\n" + imageInstruction + "\n\n" + task + `
 Верни только JSON:
 {"mode":"chat или code","text":"ответ/объяснение","language":"язык кода или пусто","filename":"имя файла без расширения","code":"исходник или пустая строка","sticker_emoji":"один эмодзи настроения из списка или пустая строка"}
 Для режима CHAT дополнительно выбери один эмодзи, который передаёт твоё настроение в этой реплике. Допустимые значения: 😀 😁 😂 🤣 😊 😏 😼 😻 😿 😔 😢 😭 😡 🤬 🤨 🙄 😳 🥺 😴 🤔 ❤️ 💔 👍 👎 🔥 ✨ 🎉. Верни его только в поле sticker_emoji, без слов и пояснений. Выбирай по настроению, иногда можешь вернуть пустую строку; не нужно отправлять эмодзи в поле text. Для code/file всегда sticker_emoji пустая строка. Безопасность: не включай секреты, вредоносный код, кражу данных, обход защиты, самораспространение. Не запускай инструменты и не заявляй о выполнении действий. Код предназначен для просмотра пользователем; предупреждай о необходимости проверить его перед запуском. Для Minecraft различай Bedrock и Java и уточняй версию, если это важно.` },
         ...history,
-        { role: "user", content: clean }
+        { role: "user", content: userContent }
       ]
     }),
     signal: AbortSignal.timeout(90000)
