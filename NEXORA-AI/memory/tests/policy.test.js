@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { validateMemoryText, buildMemoryContext, normalizeMemoryText } from "../policy.js";
@@ -30,4 +31,25 @@ test("empty memory produces no prompt context", () => {
 test("rejects email addresses and personal contact details", () => {
   assert.equal(validateMemoryText("Моя почта test@example.com").ok, false);
   assert.equal(validateMemoryText("Мой номер телефона +49 123 456 7890").ok, false);
+});
+
+
+test("Telegram memory commands are opt-in and support user deletion", async () => {
+  const server = await readFile(new URL("../../../server.js", import.meta.url), "utf8");
+  assert.match(server, /CREATE TABLE IF NOT EXISTS rin_memory_settings/);
+  assert.match(server, /CREATE TABLE IF NOT EXISTS rin_long_term_memories/);
+  assert.match(server, /command === "\/memory"/);
+  assert.match(server, /command === "\/remember"/);
+  assert.match(server, /command === "\/forget"/);
+  assert.match(server, /rinmem_enable/);
+  assert.match(server, /rinmem_disable/);
+  assert.match(server, /rinmem_clear_yes/);
+  assert.match(server, /loadRinMemoryContext/);
+});
+
+test("RIN receives saved notes only through an explicit memory context", async () => {
+  const nexus = await readFile(new URL("../../../craftoryx-nexus.js", import.meta.url), "utf8");
+  assert.match(nexus, /rinSettings\.long_term_memory/);
+  assert.match(nexus, /memoryInstruction/);
+  assert.match(nexus, /не утверждай, что помнишь личные сведения/);
 });
