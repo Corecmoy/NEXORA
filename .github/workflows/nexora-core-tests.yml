@@ -42,7 +42,7 @@ jobs:
       - name: Run architecture and tokenizer tests
         run: python -m unittest discover -s NEXORA-AI/own-model/tests -v && python -m unittest discover -s NEXORA-AI/training/tests -v
       - name: Test background candidate promotion and held-out audit
-        run: python -m unittest NEXORA-AI/own-model/tests/test_online_train.py -v
+        run: python -m unittest discover -s NEXORA-AI/own-model/tests -p test_online_train.py -v
       - name: Check Python syntax
         run: python -m compileall -q NEXORA-AI/own-model NEXORA-AI/training
       - name: Check background trainer CLI
