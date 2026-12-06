@@ -7,7 +7,7 @@ This blueprint adds a **separate private Python service**. It does not replace t
 - Private service `nexora-model` in Frankfurt.
 - CPU-only PyTorch inference for the first-party NEXORA decoder-only model.
 - A 10 GB persistent disk at `/var/data` for model checkpoints and reviewed dataset exports.
-- A pinned OpenAssistant OASST1 Russian dialogue subset (Apache-2.0), curated during image build, plus an optional read-only exporter for NEXORA-approved examples.
+- A pinned OpenAssistant OASST1 Russian dialogue subset (Apache-2.0) plus a capped, explicitly synthetic Russian instruction supplement (CC0-1.0), both curated during image build; an optional read-only exporter can add NEXORA-approved examples.
 - A low-priority trainer process that periodically trains candidates while the inference server stays online.
 - A health endpoint at `/health` and an OpenAI-compatible endpoint at `/v1/chat/completions`.
 - A tiny bootstrap checkpoint generated from the repository's smoke-test corpus during image build. This lets the service start, but **is not a useful trained assistant**.
@@ -33,7 +33,7 @@ Then redeploy the existing Node service. Both services must remain in Frankfurt.
 
 ## Training behavior and limits
 
-- The image build downloads a pinned revision of OpenAssistant OASST1, whose dataset card declares Apache-2.0 and lists Russian among its languages. The importer keeps only positive-reviewed, non-deleted Russian user-to-assistant pairs, redacts obvious contact details, and splits by conversation tree. Attribution and the source license are stored alongside the corpus.
+- The image build downloads pinned revisions of two open datasets: OpenAssistant OASST1 (Apache-2.0) and SonexaAI's RU/EN Humanity Dataset (CC0-1.0). It keeps positive-reviewed, non-deleted Russian OASST1 user-to-assistant pairs, redacts obvious contact details, and splits by conversation tree. The CC0 supplement is explicitly synthetic/template-generated and capped at 2,500 Russian training examples so it cannot dominate the human dialogue data. Both source cards and attribution are stored alongside the corpus.
 - The optional exporter merges that public corpus with rows from `nexora_approved_training_examples`; the database connection is read-only. Telegram memory and raw chat logs are never queried.
 - The trainer runs every 15 minutes by default, using new random training batches. It promotes a candidate only if validation loss does not regress; the test split is reserved for reporting, not model selection. Inference keeps serving the previous checkpoint during training.
 - New candidates are trained in a separate low-priority process and atomically promoted only when validation loss is no worse than the active checkpoint; held-out test metrics are recorded for audit only.
