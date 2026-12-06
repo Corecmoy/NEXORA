@@ -13,14 +13,14 @@ services:
         value: /var/data
       - key: NEXORA_TRAINING_DIR
         value: /var/data/training
+      - key: NEXORA_PUBLIC_TRAINING_DIR
+        value: /opt/nexora/public-data
       - key: NEXORA_CHECKPOINT
         value: /var/data/nexora-core.pt
       - key: NEXORA_TRAIN_INTERVAL
         value: "900"
       - key: NEXORA_TRAIN_STEPS
         value: "100"
-      - key: DATABASE_URL
-        sync: false
     disk:
       name: nexora-model-data
       mountPath: /var/data
