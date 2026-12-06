@@ -27,6 +27,18 @@ jobs:
         run: python -c "import yaml; yaml.safe_load(open('render.yaml', encoding='utf-8'))"
       - name: Validate Render startup script
         run: sh -n NEXORA-AI/own-model/render-start.sh
+      - name: Download and validate licensed Russian training corpus
+        run: |
+          python NEXORA-AI/own-model/import_oasst1.py --out /tmp/nexora-oasst1
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path('/tmp/nexora-oasst1')
+          counts = {name: sum(1 for line in (root / f'{name}.jsonl').read_text(encoding='utf-8').splitlines() if line.strip()) for name in ('train', 'validation', 'test')}
+          assert all(count > 0 for count in counts.values()), counts
+          assert (root / 'OASST1-LICENSE').is_file()
+          print(json.dumps(counts, ensure_ascii=False))
+          PY
       - name: Run architecture and tokenizer tests
         run: python -m unittest discover -s NEXORA-AI/own-model/tests -v && python -m unittest discover -s NEXORA-AI/training/tests -v
       - name: Check Python syntax
