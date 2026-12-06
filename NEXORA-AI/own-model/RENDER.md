@@ -31,6 +31,10 @@ In the existing Node service's Render environment, set:
 
 Then redeploy the existing Node service. Both services must remain in Frankfurt. The existing free Node web service can send private-network requests to a paid private service in the same region. The bot's runtime calls `/chat/completions` relative to the configured `/v1` base URL.
 
+The bot accepts either a service root URL or a URL ending in `/v1` and builds the correct `/v1/chat/completions` path for this server. It now routes text only to `NEXORA_LOCAL_AI_URL`; it does not fall back to legacy third-party AI environment variables. If the endpoint is absent, the bot stays in its limited local mode.
+
+**Vision and image generation are not implemented by this text model.** Do not point `NEXORA_LOCAL_VISION_URL` or `NEXORA_LOCAL_IMAGE_URL` at this text-only service. Image analysis requires a separate first-party vision endpoint (`NEXORA_LOCAL_VISION_URL`, `NEXORA_LOCAL_VISION_MODEL`, optional `NEXORA_LOCAL_VISION_KEY`); image generation requires a separate first-party image-generation service. Until those models exist and are hosted, the bot reports those features as unavailable rather than sending user images to a text model or an external provider.
+
 ## Training behavior and limits
 
 - The image build downloads pinned revisions of two open datasets: OpenAssistant OASST1 (Apache-2.0) and SonexaAI's RU/EN Humanity Dataset (CC0-1.0). The tested importer currently produces 6,800 Russian prompt/response pairs: 4,107 from OASST1 and 2,693 from the CC0 supplement across train/validation/test. It keeps positive-reviewed, non-deleted Russian OASST1 user-to-assistant pairs, redacts obvious contact details, and splits by conversation tree. The CC0 supplement is explicitly synthetic/template-generated and capped at 2,500 training examples so it cannot dominate the human dialogue data. Both source cards and attribution are stored alongside the corpus.
