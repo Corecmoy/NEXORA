@@ -80,7 +80,7 @@ The Render startup script launches three separate processes in one private servi
 - a low-priority trainer, defaulting to 100 steps every 15 minutes;
 - an exporter that merges the pinned public corpus with optional approved database rows.
 
-The trainer resumes from the active checkpoint, builds a candidate in a separate process, compares candidate and active **validation loss**, and promotes only a candidate that is no worse than the active model. The held-out test split is recorded for audit and is not used to select the candidate. The active checkpoint is replaced atomically, and inference hot-reloads it without restarting the HTTP server. If training or loading fails, the previous checkpoint remains active.
+The trainer resumes from the active checkpoint, builds a candidate in a separate process, compares candidate and active **validation loss**, and promotes only a candidate that is no worse than the active model. The current `assistant-only-v1` objective masks user-prompt tokens from the loss and trains on assistant responses; evaluation uses the same response-only target mask and the `Пользователь: …\nРИН:` prompt format. The held-out test split is recorded for audit and is not used to select the candidate. The active checkpoint is replaced atomically, and inference hot-reloads it without restarting the HTTP server. If training or loading fails, the previous checkpoint remains active.
 
 The worker uses a Linux advisory lock, lowers its OS process priority where supported, and limits numerical-library threads. It never learns directly from live Telegram conversations.
 
