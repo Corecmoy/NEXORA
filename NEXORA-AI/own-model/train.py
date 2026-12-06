@@ -236,7 +236,11 @@ def main():
         start_step = int(checkpoint.get("training", {}).get("completed_steps", checkpoint.get("training", {}).get("steps", 0)))
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.1)
     if checkpoint and checkpoint.get("optimizer_state_dict"):
-        optimizer.load_state_dict(checkpoint["optimizer_state_dict"])
+        previous_objective = checkpoint.get("training", {}).get("objective")
+        if previous_objective == OBJECTIVE_VERSION:
+            optimizer.load_state_dict(checkpoint["optimizer_state_dict"])
+        else:
+            print(f"Resetting optimizer for objective {OBJECTIVE_VERSION}; previous={previous_objective!r}")
     initialization = "resumed" if checkpoint else "random"
     print(f"Training NEXORA Core ({initialization} initialization): {sum(p.numel() for p in model.parameters()):,} parameters on {device}")
     print(f"Corpus: {len(encoded):,} tokens; train={len(train_tokens):,}; validation={len(val_tokens):,}; prior_steps={start_step}")
@@ -244,7 +248,7 @@ def main():
     for step in range(1, args.steps + 1):
         global_step = start_step + step
         model.train()
-        xb, yb = make_batches(train_tokens, args.batch_size, config.context_length, device)
+        xb, yb = make_batches(train_tokens, args.batch_size, config.context_length, device, train_mask, train_starts)
         _, loss = model(xb, yb)
         optimizer.zero_grad(set_to_none=True)
         loss.backward()
@@ -253,7 +257,7 @@ def main():
         if step == 1 or global_step % args.eval_every == 0 or step == args.steps:
             model.eval()
             with torch.no_grad():
-                vx, vy = make_batches(val_tokens, min(args.batch_size, 4), config.context_length, device)
+                vx, vy = make_batches(val_tokens, min(args.batch_size, 4), config.context_length, device, val_mask, val_starts)
                 _, val_loss = model(vx, vy)
             metric = "train-only" if val_tokens.data_ptr() == train_tokens.data_ptr() else f"val_loss={val_loss.item():.4f} val_ppl={math.exp(min(val_loss.item(), 20)):.2f}"
             print(f"step {global_step:>6} (+{step}/{args.steps}) train_loss={loss.item():.4f} {metric}")
@@ -267,6 +271,7 @@ def main():
         "model_state_dict": model.cpu().state_dict(),
         "optimizer_state_dict": optimizer.state_dict(),
         "training": {
+            "objective": OBJECTIVE_VERSION,
             "steps_this_run": args.steps,
             "completed_steps": start_step + args.steps,
             "seed": args.seed,
