@@ -1023,7 +1023,7 @@ ensureDb().then(async () => {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
-        url: "https://CRAFTORYX-v06c.onrender.com/api/telegram-webhook",
+        url: "https://nexora-v06c.onrender.com/api/telegram-webhook",
         secret_token: WEBHOOK_SECRET,
         allowed_updates: ["message", "callback_query", "pre_checkout_query"]
       }),
