@@ -1351,9 +1351,10 @@ app.post("/api/telegram-webhook", async (req, res) => {
     }
     const payment = update.message?.successful_payment;
     if (payment) {
-      const giftPayment=await pool.query("SELECT * FROM telegram_gift_purchases WHERE invoice_payload=$1 AND status='pending'",[payment.invoice_payload]);
+      const giftPayment=await pool.query("SELECT * FROM telegram_gift_purchases WHERE invoice_payload=$1",[payment.invoice_payload]);
       if(giftPayment.rowCount) {
         const gift=giftPayment.rows[0];
+        if(gift.status!=='pending') return res.sendStatus(200);
         if(String(gift.buyer_telegram_user_id)!==String(update.message.from?.id)||Number(gift.amount_stars)!==Number(payment.total_amount)||payment.currency!=="XTR") throw new Error("Gift payment validation failed");
         const claimed=await pool.query("UPDATE telegram_gift_purchases SET status='sending',telegram_payment_charge_id=$2 WHERE invoice_payload=$1 AND status='pending' RETURNING invoice_payload",[payment.invoice_payload,payment.telegram_payment_charge_id]);
         if(!claimed.rowCount) return res.sendStatus(200);
