@@ -48,10 +48,15 @@ def make_handler(model, tokenizer, device, api_key):
                     return self._send(413, {"error": "invalid_request_size"})
                 request = json.loads(self.rfile.read(length))
                 messages = request.get("messages", [])
-                prompt = "\n".join(
-                    f"{m.get('role', 'user')}: {m.get('content', '')}"
-                    for m in messages if isinstance(m, dict)
-                )
+                turns = []
+                for message in messages:
+                    if not isinstance(message, dict):
+                        continue
+                    role = message.get("role", "user")
+                    content = message.get("content", "")
+                    label = "Инструкция" if role == "system" else ("РИН" if role == "assistant" else "Пользователь")
+                    turns.append(f"{label}: {content}")
+                prompt = "\n".join(turns) + "\nРИН:"
                 if not prompt:
                     return self._send(400, {"error": "messages_required"})
                 max_tokens = max(1, min(int(request.get("max_tokens", 96)), 256))
