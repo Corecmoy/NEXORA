@@ -257,10 +257,15 @@ def main() -> int:
         "Revision: " + CC0_REVISION + "\n"
         "License: CC0-1.0\n"
         "Source: " + CC0_DATASET_URL + "\n"
-        "Curated: Russian-only prompt/response rows; up to 2,500 training rows; synthetic template-generated supplement.\n"
+        "Curated: Russian-only prompt/response rows; up to 2,500 training rows; synthetic template-generated supplement.\n\n"
+        "Supplement: Corecmoy/NEXORA-first-party\n"
+        "Revision: first-party-v1\n"
+        "License: CC0-1.0\n"
+        "Source: https://github.com/Corecmoy/NEXORA\n"
+        "Curated: 30 original first-party persona, safety, and capability examples added to train only.\n"
     )
     (output / "ATTRIBUTION.txt").write_text(attribution, encoding="utf-8")
-    print(json.dumps({"total": {k: len(v) for k, v in splits.items()}, "cc0_supplement": {k: len(v) for k, v in cc0_rows.items()}}, ensure_ascii=False))
+    print(json.dumps({"total": {k: len(v) for k, v in splits.items()}, "cc0_supplement": {k: len(v) for k, v in cc0_rows.items()}, "first_party_train": len(first_party_rows)}, ensure_ascii=False))
     return 0
 
 
