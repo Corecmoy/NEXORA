@@ -47,8 +47,8 @@ function generateLocalBasicReply(chatId, prompt, mode = "chat") {
   if (/(nexora|нексора)/i.test(q) && /(что|проект|бот|создал|основал)/i.test(q)) {
     return remember("NEXORA — проект с Telegram-ботом @craftoryxbot и персонажем РИН. Сейчас мы постепенно собираем собственное ядро, базу знаний и автономные функции.");
   }
-  const mathMatch = q.match(/(?:сколько будет|посчитай|вычисли|реши)\\s*(-?\\d+(?:[.,]\\d+)?)\\s*([+*/xх-])\\s*(-?\\d+(?:[.,]\\d+)?)/i)
-    || q.match(/^\\s*(-?\\d+(?:[.,]\\d+)?)\\s*([+*/xх-])\\s*(-?\\d+(?:[.,]\\d+)?)\\s*[?=]?\\s*$/i);
+  const mathMatch = q.match(/(?:сколько будет|посчитай|вычисли|реши)\s*(-?\d+(?:[.,]\d+)?)\s*([+*/xх-])\s*(-?\d+(?:[.,]\d+)?)/i)
+    || q.match(/^\s*(-?\d+(?:[.,]\d+)?)\s*([+*/xх-])\s*(-?\d+(?:[.,]\d+)?)\s*[?=]?\s*$/i);
   if (mathMatch) {
     const a = Number(mathMatch[1].replace(",", "."));
     const b = Number(mathMatch[3].replace(",", "."));
