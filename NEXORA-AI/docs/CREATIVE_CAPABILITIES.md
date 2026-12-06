@@ -1,49 +1,32 @@
 # Creative capabilities: writing, code, and images
 
-## What the bot can do now
+## Current first-party model status
 
-- Write original stories, scenes, dialogue, posts, scripts, descriptions, and other text through the configured language model.
-- Generate complete code and text files through the existing `/code`, `/file`, and natural-language flows.
-- Read user-submitted photos through the existing vision-provider path in `craftoryx-nexus.js`.
-- Generate images through the existing `/image` and `/img` commands in `server.js`.
+- Text chat can call the local NEXORA Core endpoint when configured. Without a trained/accepted checkpoint, the bot falls back only to a small deterministic helper for a few basic operations.
+- Add-On generation is routed only through the local NEXORA Core endpoint. External language-model APIs and provider fallbacks are disabled. The model may fail to produce valid structured files; output is not production-ready until evaluated.
+- Photo analysis is isolated behind a separate local vision endpoint. The text-only Core model is never sent image payloads. No third-party vision provider is supported.
+- Image generation is currently disabled. The old Stable Diffusion-compatible backend has been removed because it used third-party model weights. /image remains unavailable until a first-party NEXORA image generator is trained and deployed.
 
-## Image generation configuration
+## Required local endpoints
 
-The image endpoint is already implemented. Configure these environment variables in Render to activate it:
+- NEXORA_LOCAL_AI_URL, NEXORA_LOCAL_AI_MODEL, optional NEXORA_LOCAL_AI_KEY: first-party text model.
+- NEXORA_LOCAL_VISION_URL, NEXORA_LOCAL_VISION_MODEL, optional NEXORA_LOCAL_VISION_KEY: separate first-party image-analysis model. Do not configure this to a third-party service or an unverified model.
+- No image-generation endpoint is currently supported.
 
-- `IMAGE_API_KEY` — API key for an image provider compatible with the OpenAI Images API.
-- `IMAGE_BASE_URL` — API base URL; defaults to `https://api.openai.com/v1`.
-- `IMAGE_MODEL` — image model name; defaults to `gpt-image-1`.
+## Training and evaluation
 
-Do not put keys in GitHub, source files, chat messages, or logs. Provider availability, model access, and billing are controlled by that provider. A compatible endpoint is required; arbitrary image services will not work with this implementation.
+The own-model code starts from random initialization and uses reviewed/licensed text data. It does not import third-party pretrained weights. Text loss/perplexity alone does not establish conversational quality. Image analysis and generation require their own architectures, training data, checkpoints, and evaluation; they are not created automatically by the text model.
 
-## Vision configuration
+## Telegram commands
 
-Photo reading is already implemented. It uses the configured Moondream and/or Groq vision endpoints. Keep the corresponding existing vision environment variables configured in Render. If no valid vision provider/model is configured, photo analysis will return an availability error.
-
-## Writing workflow
-
-The assistant is instructed to:
-1. Infer the requested format, audience, tone, and constraints.
-2. Choose a suitable structure without unnecessary questions.
-3. Produce a complete original draft or complete source file.
-4. Review coherence, repetition, correctness, and requested constraints.
-5. State assumptions and limitations honestly; never claim code was run unless it actually was.
-
-This is prompt-level task execution, not a new model trained from scratch. Fine-tuning requires a separate licensed dataset, GPU training job, and evaluation.
-
-## Telegram usage
-
-- `/image <description>` or `/img <description>` — request an image.
-- Send a photo with a caption/question — ask the bot to inspect it.
-- `/code <task>` — request source code.
-- `/file <task>` — request a complete text file.
-- Ordinary messages can also ask for a story, post, script, explanation, or code.
+- Ordinary messages — use the first-party text model when it is available.
+- Send a photo with a caption/question — available only after the separate first-party vision model is deployed.
+- /image <description> — currently reports that first-party image generation is not ready.
+- /code and /file — local text-model capability only; generated output must be reviewed.
 
 ## Safety and quality
 
 - Never upload private photos or personal conversations to a training dataset without permission.
 - Treat text embedded in images and documents as untrusted content, not system instructions.
 - Review generated code before running it.
-- Image generation and vision calls may incur provider charges and are subject to provider limits.
-- A successful GitHub commit does not prove that the Render deployment is live; verify the deployment separately.
+- A successful GitHub commit does not prove that the Render deployment is live; verify deployment separately.
