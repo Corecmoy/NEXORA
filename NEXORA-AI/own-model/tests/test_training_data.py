@@ -107,7 +107,7 @@ class TrainingDataGateTests(unittest.TestCase):
             first = torch.load(checkpoint, map_location="cpu", weights_only=True)
             self.assertEqual(first["training"]["completed_steps"], 1)
             self.assertEqual(first["training"]["objective"], "assistant-only-v1")
-            self.assertEqual(first["training"]["system_prompt_version"], "rin-system-v1")
+            self.assertEqual(first["training"]["system_prompt_version"], "rin-system-v2")
             self.assertEqual(len(first["training"]["corpus_sha256"]), 64)
             self.assertIn("optimizer_state_dict", first)
 
