@@ -80,7 +80,7 @@ class TrainingPipelineTests(unittest.TestCase):
 
     def test_structured_file_keeps_requested_filename(self):
         messages = [{"role": "user", "content": "Создай файл main.py"}]
-        payload = json.loads(format_structured_output("```python\\nprint(1)\\n```", "code", messages))
+        payload = json.loads(format_structured_output("```python\nprint(1)\n```", "code", messages))
         self.assertEqual(payload["filename"], "main")
     def test_chat_mode_keeps_plain_text_unchanged(self):
         self.assertEqual(format_structured_output("Обычный ответ", "chat"), "Обычный ответ")
