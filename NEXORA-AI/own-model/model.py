@@ -85,7 +85,9 @@ class BpeTokenizer:
             raise ValueError("min_frequency must be at least 2")
         pieces = re.findall(r"\s+|[^\s]+", text)
         words = Counter(tuple(piece.encode("utf-8", errors="replace")) for piece in pieces)
-        sequences = list(words.items())
+        # Rare one-off words fall back to raw bytes; limiting the merge-training vocabulary
+        # keeps CPU-only BPE training bounded without losing lossless text coverage.
+        sequences = words.most_common(30000)
         merges: list[tuple[int, int]] = []
         next_id = cls.base_vocab_size
         while next_id < vocab_size:
