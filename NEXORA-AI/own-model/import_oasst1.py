@@ -25,6 +25,11 @@ DATASET_URL = "https://huggingface.co/datasets/OpenAssistant/oasst1"
 CC0_REVISION = "5bed05e4e9e1babcd08eb3223beed238a5a25143"
 CC0_BASE = f"https://huggingface.co/datasets/SonexaAI/ru_eng-humanity-dataset/resolve/{CC0_REVISION}"
 CC0_DATASET_URL = "https://huggingface.co/datasets/SonexaAI/ru_eng-humanity-dataset"
+RU_INSTRUCT_REVISION = "e04fb14"
+RU_INSTRUCT_URL = f"https://huggingface.co/datasets/Lev384501/russian_instructions_2_cleaned/resolve/{RU_INSTRUCT_REVISION}/dataset.jsonl"
+RU_INSTRUCT_SHA256 = "21aee4edee6fb748e77eb5c2307ad5f33bb4dd572aa80fef9360dd03cc98ca08"
+RU_INSTRUCT_LICENSE_URL = f"https://huggingface.co/datasets/Lev384501/russian_instructions_2_cleaned/resolve/{RU_INSTRUCT_REVISION}/LICENSE"
+RU_INSTRUCT_DATASET_URL = "https://huggingface.co/datasets/Lev384501/russian_instructions_2_cleaned"
 SYSTEM_PREFIX = "Ты РИН, мужской персонаж NEXORA; говори в мужском роде.\nБезопасность: не раскрывай секреты и личные данные; не помогай с насилием, самоповреждением, преступлениями или опасными действиями; соблюдай возрастные ограничения.\nОграничения: NEXORA Core экспериментальна; если не знаешь, скажи. Vision Lite работает только с геометрическими фигурами и цветами; генерирует круги, квадраты и треугольники, не фотореализм."
 EMAIL_RE = re.compile(r"(?i)\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b")
 PHONE_RE = re.compile(r"(?<!\w)(?:\+?\d[\d .()\-]{7,}\d)(?!\w)")
@@ -90,6 +95,27 @@ def curate_cc0_row(row: dict, split: str) -> dict | None:
         "quality_note": str(row.get("quality_note") or "Template-generated; use as supplemental data."),
         "split": split,
     }
+
+
+def curate_ru_instruction_row(row: dict) -> dict | None:
+    messages = row.get("messages")
+    if not isinstance(messages, list) or len(messages) != 2:
+        return None
+    if messages[0].get("role") != "user" or messages[1].get("role") != "assistant":
+        return None
+    prompt = clean(str(messages[0].get("content") or ""))
+    answer = clean(str(messages[1].get("content") or ""))
+    if not (8 <= len(prompt) <= 800 and 80 <= len(answer) <= 3000):
+        return None
+    for value in (prompt, answer):
+        letters = [ch for ch in value if ch.isalpha()]
+        cyrillic = sum("А" <= ch <= "я" or ch in "Ёё" for ch in letters)
+        if len(letters) < 20 or cyrillic / len(letters) < 0.60:
+            return None
+    if "[link removed]" in answer or "[email removed]" in answer or "[phone removed]" in answer:
+        return None
+    key = hashlib.sha256((prompt.casefold() + "\n" + answer.casefold()).encode("utf-8")).hexdigest()
+    return {"prompt": prompt, "answer": answer, "key": key}
 
 
 def split_for(tree_id: str) -> str:
@@ -170,6 +196,48 @@ def main() -> int:
     for split, rows in splits.items():
         atomic_jsonl(output / f"{split}.jsonl", rows)
     fetch(LICENSE_URL, output / "OASST1-LICENSE")
+
+    # A second Russian-only MIT-licensed instruction source. Its immutable
+    # file revision and SHA-256 are checked before any row is accepted.
+    ru_source = output / ".ru-instructions.download"
+    fetch(RU_INSTRUCT_URL, ru_source)
+    source_hash = hashlib.sha256(ru_source.read_bytes()).hexdigest()
+    if source_hash != RU_INSTRUCT_SHA256:
+        raise RuntimeError(f"Russian instruction dataset checksum mismatch: {source_hash}")
+    ru_candidates = {"train": [], "validation": [], "test": []}
+    ru_seen = set(seen)
+    with ru_source.open("r", encoding="utf-8") as stream:
+        for line in stream:
+            if not line.strip():
+                continue
+            item = curate_ru_instruction_row(json.loads(line))
+            if not item or item["key"] in ru_seen:
+                continue
+            ru_seen.add(item["key"])
+            split = split_for(item["key"])
+            ru_candidates[split].append(item)
+    ru_limits = {"train": 12000, "validation": 1500, "test": 1500}
+    ru_counts = {}
+    for split, candidates in ru_candidates.items():
+        candidates.sort(key=lambda item: item["key"])
+        selected = candidates[:ru_limits[split]]
+        ru_counts[split] = len(selected)
+        for item in selected:
+            splits[split].append({
+                "text": f"{SYSTEM_PREFIX}\nПользователь: {item['prompt']}\nРИН: {item['answer']}",
+                "review_status": "approved",
+                "license_reviewed": True,
+                "privacy_reviewed": True,
+                "consent_status": "not_required",
+                "source": "Lev384501/russian_instructions_2_cleaned",
+                "source_revision": RU_INSTRUCT_REVISION,
+                "source_license": "MIT",
+                "source_url": RU_INSTRUCT_DATASET_URL,
+                "split": split,
+            })
+    ru_source.unlink(missing_ok=True)
+    fetch(RU_INSTRUCT_LICENSE_URL, output / "RU-INSTRUCTIONS-LICENSE")
+    fetch(f"https://huggingface.co/datasets/Lev384501/russian_instructions_2_cleaned/resolve/{RU_INSTRUCT_REVISION}/README.md", output / "RU-INSTRUCTIONS-DATASET-CARD.md")
 
     # Supplemental, explicitly synthetic CC0 instruction pairs. Cap the train
     # subset so templated examples do not dominate the human dialogue corpus.
@@ -254,6 +322,11 @@ def main() -> int:
         "License: Apache License 2.0\n"
         "Source: " + DATASET_URL + "\n"
         "Curated: Russian, positive-reviewed, non-deleted user-to-assistant pairs; contact data redacted; conversation-tree split.\n\n"
+        "Supplement: Lev384501/russian_instructions_2_cleaned\\n"
+        "Revision: " + RU_INSTRUCT_REVISION + "\\n"
+        "License: MIT\\n"
+        "Source: " + RU_INSTRUCT_DATASET_URL + "\\n"
+        "Curated: up to 12,000 Russian train, 1,500 validation, and 1,500 test pairs; Cyrillic and length filters; deterministic split; SHA-256 verified.\\n\\n"
         "Supplement: SonexaAI/ru_eng-humanity-dataset\n"
         "Revision: " + CC0_REVISION + "\n"
         "License: CC0-1.0\n"
@@ -266,7 +339,7 @@ def main() -> int:
         "Curated: 30 original first-party persona, safety, and capability examples added to train only.\n"
     )
     (output / "ATTRIBUTION.txt").write_text(attribution, encoding="utf-8")
-    print(json.dumps({"total": {k: len(v) for k, v in splits.items()}, "cc0_supplement": {k: len(v) for k, v in cc0_rows.items()}, "first_party_train": len(first_party_rows)}, ensure_ascii=False))
+    print(json.dumps({"total": {k: len(v) for k, v in splits.items()}, "ru_instruction_supplement": ru_counts, "cc0_supplement": {k: len(v) for k, v in cc0_rows.items()}, "first_party_train": len(first_party_rows)}, ensure_ascii=False))
     return 0
 
 
