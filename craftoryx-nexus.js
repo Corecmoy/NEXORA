@@ -118,7 +118,7 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
   const isVisionRequest=Boolean(imageDataUrl);
   const localBase = String(process.env.NEXORA_LOCAL_AI_URL || "").replace(/\/+$/, "");
   const localModel = String(process.env.NEXORA_LOCAL_AI_MODEL || "").trim();
-  const localVisionModel = String(process.env.NEXORA_LOCAL_VISION_MODEL || localModel).trim();
+  const localVisionModel = String(process.env.NEXORA_LOCAL_VISION_MODEL || "").trim();
   const localProvider = localBase && localModel && (!isVisionRequest || localVisionModel) ? [{
     name: isVisionRequest ? "NEXORA Local Vision" : "NEXORA Local",
     apiKey: String(process.env.NEXORA_LOCAL_AI_KEY || ""), local: true, model: isVisionRequest ? localVisionModel : localModel, base: localBase
