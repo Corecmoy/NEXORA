@@ -4,15 +4,35 @@ const STOP_WORDS = {
 };
 
 /**
- * Conservative guard for obviously incoherent long completions.
- * It does not score truth or grammar; it only catches severe function-word
- * overload that is common in collapsed/repetitive generations.
+ * Rejects long generations with obvious repetition or function-word collapse.
+ * This is a conservative quality guard, not a grammar or truth evaluator.
  */
 export function looksLikeBrokenChatOutput(value, language = "ru") {
   const text = String(value || "").replace(/<[^>]*>/g, " ").trim();
   const words = text.toLocaleLowerCase().match(/[\p{L}]+/gu) || [];
   if (words.length < 24) return false;
+
   const stop = STOP_WORDS[language === "en" ? "en" : "ru"];
-  const count = words.reduce((sum, word) => sum + (stop.has(word) ? 1 : 0), 0);
-  return count / words.length >= 0.43;
+  const stopCount = words.reduce((sum, word) => sum + (stop.has(word) ? 1 : 0), 0);
+  if (stopCount / words.length >= 0.43) return true;
+
+  // A collapsed model often loops the same 4–7-word phrase several times.
+  // Two occurrences of a long phrase, or three of a shorter phrase, are a
+  // strong signal while leaving ordinary repeated vocabulary untouched.
+  for (let size = 4; size <= 7; size++) {
+    const counts = new Map();
+    for (let i = 0; i <= words.length - size; i++) {
+      const phrase = words.slice(i, i + size).join(" ");
+      const count = (counts.get(phrase) || 0) + 1;
+      if (count >= 2) return true;
+      counts.set(phrase, count);
+    }
+  }
+  for (let i = 0; i <= words.length - 3; i++) {
+    const phrase = words.slice(i, i + 3).join(" ");
+    // Require three repetitions for short phrases to avoid false positives.
+    const count = (words.join(" ").match(new RegExp("(?:^| )" + phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?= |$)", "g")) || []).length;
+    if (count >= 3) return true;
+  }
+  return false;
 }
