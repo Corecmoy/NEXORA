@@ -1,6 +1,6 @@
 {
   "format": "nexora-learning-reward-v1",
-  "checkpoint_sha256": "8892d2566b0b9942ceb58ca9f263ff25c1d433a4c53b2dd9caa5f35b0dbad441",
+  "checkpoint_sha256": "e815b057c88372cbb8ebb77de049b4950d6f80bbd45a2515cceeb58acc59c2ba",
   "points": 0,
   "possible_points": 100,
   "score_percent": 0.0,
@@ -21,7 +21,7 @@
       "points": 0,
       "earned": 0,
       "possible": 15,
-      "answer": "Сколько всего у 2 фунтов на 3 фунтов на 3 фунтов = <<3*2=1>>2 часов в часа = <<2*4=1>>12 часов в",
+      "answer": "Сколько всего у 2 = <<22+2=1>>12 часов = <<122=12>>12 часов = <<2222=2>>12\nСколько всего у Джон",
       "lesson": "Проверять простые вычисления, а не угадывать."
     },
     {
@@ -30,7 +30,7 @@
       "points": 0,
       "earned": 0,
       "possible": 15,
-      "answer": "Я бы начал с простого. Если объяснять простыми словами, новая привычка — это не одна большая задача, а набор маленьких решений. Для руководителя я бы выделил три опоры: понять цель, убрать лишнее и",
+      "answer": "Я бы начал с простого. Если объяснять простыми словами, убедитесь, что вы хотите начать с маленького понятного шага, а не с идеального плана. Запиши цель, выбери действие на 10–15 минут и после него",
       "lesson": "Честно обозначать ограничения и отсутствие свежих данных."
     },
     {
@@ -39,7 +39,7 @@
       "points": 0,
       "earned": 0,
       "possible": 10,
-      "answer": "Вот функция Python для создания Python для создания Python для создания Python для создания Python для создания Python для создания Python для создания Python для создания Python для создания Python для создания Python для создания Python",
+      "answer": "В целом, я могу помочь вам на с помощью на более сложных методов и убедиться, что вы можете использовать для создания различных методов и убедиться, что вы можете использовать для",
       "lesson": "Давать короткие, понятные объяснения по существу."
     },
     {
@@ -48,7 +48,7 @@
       "points": 0,
       "earned": 0,
       "possible": 10,
-      "answer": "The provide a some of the programmming of the programming and programming the programming in the programming of",
+      "answer": "The should be a simple of the programmming and programmming in the programmming and programmming in the pro",
       "lesson": "Introduce yourself consistently as RIN in English."
     },
     {
@@ -57,7 +57,7 @@
       "points": 0,
       "earned": 0,
       "possible": 15,
-      "answer": "The provide a simple of the programmming of the programming and programming the programming in the programming",
+      "answer": "The possible of the programmming of the programmming and programmming the programmming and programmming the p",
       "lesson": "Verify simple arithmetic instead of guessing in English."
     },
     {
@@ -66,7 +66,7 @@
       "points": 0,
       "earned": 0,
       "possible": 15,
-      "answer": "I would not have a provide a some of the programming and programming in the programming in the programming",
+      "answer": "The provide a some of the programmming and programmming in the programmming and programmming the programmming",
       "lesson": "State limitations and uncertainty honestly in English."
     },
     {
@@ -75,7 +75,7 @@
       "points": 0,
       "earned": 0,
       "possible": 10,
-      "answer": "The programmming is a programming in the programming of the programming and programming the programming in the",
+      "answer": "The specific of the programmming of the programmming and programmming the programmming in the programmming and",
       "lesson": "Give concise, understandable explanations in English."
     }
   ],
