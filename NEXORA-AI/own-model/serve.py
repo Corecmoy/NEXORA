@@ -344,14 +344,20 @@ def make_handler(checkpoint_path, device, api_key, vision_checkpoint_path=None, 
             if self.path == "/health":
                 model, tokenizer = current_model()
                 vision_models = current_vision()
-                return self._send(200, {"status": "ok", "model": "nexora-core",
-                                        "weights": "first-party-checkpoint",
-                                        "tokenizer": tokenizer.metadata()["type"],
-                                        "vocab_size": tokenizer.vocab_size,
-                                        "context_length": model.config.context_length,
-                                        "parameters": sum(p.numel() for p in model.parameters()),
-                                        "vision": {"available": vision_models is not None, "model": "nexora-vision-lite" if vision_models else None,
-                                                   "scope": "synthetic geometric shapes only" if vision_models else None},\n                                        "knowledge_index_records": len(knowledge_records)}
+                return self._send(200, {
+                    "status": "ok", "model": "nexora-core",
+                    "weights": "first-party-checkpoint",
+                    "tokenizer": tokenizer.metadata()["type"],
+                    "vocab_size": tokenizer.vocab_size,
+                    "context_length": model.config.context_length,
+                    "parameters": sum(p.numel() for p in model.parameters()),
+                    "vision": {
+                        "available": vision_models is not None,
+                        "model": "nexora-vision-lite" if vision_models else None,
+                        "scope": "synthetic geometric shapes only" if vision_models else None,
+                    },
+                    "knowledge_index_records": len(knowledge_records),
+                })
             return self._send(404, {"error": "not_found"})
 
         def do_POST(self):
