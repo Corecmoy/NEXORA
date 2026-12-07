@@ -53,6 +53,7 @@ function getChatCompletionsUrl(base) {
 function generateLocalBasicReply(chatId, prompt, mode = "chat", rinSettings = {}) {
   const clean = String(prompt || "").trim().slice(0, 8000);
   const q = clean.toLowerCase();
+  const isEnglishMessage = (clean.match(/[A-Za-z]/g) || []).length > (clean.match(/[А-Яа-яЁё]/g) || []).length;
   const memoryContext = String(rinSettings.long_term_memory || "");
   const persistedHistory = memoryContext.split("\\n").map(line => {
     const match = line.match(/^(Участник|РИН): (.*)$/);
