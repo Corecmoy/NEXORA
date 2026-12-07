@@ -289,7 +289,7 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
   try {
     result = JSON.parse(raw);
   } catch {
-    if ((isVisionRequest || provider.local) && String(raw || "").trim()) {
+    if ((isVisionRequest || providers[0]?.local) && String(raw || "").trim()) {
       result = { mode: "chat", text: String(raw).trim(), sticker_emoji: "" };
     } else {
       throw new Error("NEXUS вернул некорректный ответ. Попробуй ещё раз.");
