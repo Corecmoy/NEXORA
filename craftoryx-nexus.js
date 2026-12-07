@@ -207,6 +207,9 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
   const localSystemPrompt = isVisionRequest
     ? "Ты — собственная экспериментальная модель анализа изображений NEXORA Vision Lite. Описывай только видимые геометрические фигуры и цвета; не идентифицируй людей и не приписывай изображению неподдерживаемые объекты."
     : [
+        isEnglishMessage
+          ? "Write natural, grammatical English. Answer the user's actual request in complete, coherent sentences. No random words, repetition, filler, or unsupported claims. If unsure, say so."
+          : "Пиши естественным, грамотным русским языком. Отвечай прямо на запрос полными связными предложениями. Без случайных слов, повторов, воды и выдуманных фактов. Если не уверен — скажи.",
         personaInstruction,
         isEnglishMessage
           ? "Safety: protect secrets and personal data. Do not assist violence, self-harm, crime, or dangerous actions; follow age-appropriate boundaries."
