@@ -300,7 +300,7 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
   if (nexoraContext) {
     const sourceUrls = [...new Set([...nexoraContext.matchAll(new RegExp("https?://[^\\s)\\]]+", "g"))].map(match => match[0].replace(/[.,;]+$/, "")))].slice(0, 3);
     if (sourceUrls.length && !answer.toLowerCase().includes("источники:")) {
-      answer += "\\n\\n**Источники:**\\n" + sourceUrls.map((url, index) => `[${index + 1}] ${url}`).join("\\n");
+      answer += "\n\n**Источники:**\n" + sourceUrls.map((url, index) => "[" + (index + 1) + "] " + url).join("\n");
     }
   }
   const isCode = mode === "code" || mode === "file" || result.mode === "code" || result.mode === "file";
