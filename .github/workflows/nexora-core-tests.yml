@@ -32,6 +32,20 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: nexora
+          POSTGRES_PASSWORD: nexora-test-password
+          POSTGRES_DB: nexora_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U nexora -d nexora_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -97,7 +111,7 @@ jobs:
         run: docker build -t nexora-free-tier-ci .
       - name: Smoke-test text, geometric vision and image generation under 512 MiB
         run: |
-          docker run -d --name nexora-free-tier-ci --memory=512m --memory-swap=512m --cpus=1 -p 3000:3000 nexora-free-tier-ci
+          docker run -d --name nexora-free-tier-ci --network host --memory=512m --memory-swap=512m --cpus=1 -e PORT=3000 -e DATABASE_URL=postgresql://nexora:nexora-test-password@127.0.0.1:5432/nexora_test nexora-free-tier-ci
           cleanup() { docker logs nexora-free-tier-ci || true; docker rm -f nexora-free-tier-ci >/dev/null 2>&1 || true; }
           trap cleanup EXIT
           for attempt in $(seq 1 60); do
