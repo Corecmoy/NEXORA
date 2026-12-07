@@ -107,3 +107,13 @@ test("detects repeated sentence loops even in short replies", () => {
   assert.equal(looksLikeBrokenChatOutput("Я могу помочь с этим вопросом. Я могу помочь с этим вопросом.", "ru"), true);
   assert.equal(looksLikeBrokenChatOutput("Да ничем особенным. Сижу, отдыхаю. А ты чего хотел?", "ru"), false);
 });
+
+
+test("chat prompt prioritizes natural short conversation and contextual repair", () => {
+  const source = readFileSync(new URL("../../../craftoryx-nexus.js", import.meta.url), "utf8");
+  assert.match(source, /обычно 1–3 короткими предложениями/);
+  assert.match(source, /не превращай болтовню в интервью/);
+  assert.match(source, /QUALITY REPAIR|ИСПРАВЛЕНИЕ КАЧЕСТВА/);
+  assert.match(source, /temperature: isVisionRequest \? 0\.15 : 0\.35/);
+  assert.match(source, /longTermMemory\.slice\(-1800\)/);
+});
