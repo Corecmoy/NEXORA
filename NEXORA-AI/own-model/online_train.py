@@ -244,6 +244,14 @@ def run_cycle(args, last_digest: str | None) -> str | None:
     training_meta["learning_reward_score_percent"] = candidate_reward["score_percent"]
     training_meta["learning_priority_lessons"] = candidate_reward["priority_lessons"]
     __import__("torch").save(candidate_payload, candidate)
+    # Re-run both reports after metadata is embedded so their hashes refer to
+    # the exact checkpoint that will be promoted.
+    subprocess.run(test_command, check=True)
+    test_loss = read_metrics(test_report)
+    candidate_reward = run_reward(args, candidate, candidate_reward_path)
+    progress["last_checkpoint_sha256"] = candidate_reward["checkpoint_sha256"]
+    progress["last_score_percent"] = candidate_reward["score_percent"]
+    progress_path.write_text(json.dumps(progress, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
 
     active.parent.mkdir(parents=True, exist_ok=True)
     temporary = active.with_suffix(active.suffix + ".next")
