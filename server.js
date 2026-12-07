@@ -300,6 +300,19 @@ async function ensureDb() {
       points INTEGER NOT NULL DEFAULT 0 CHECK(points>=0),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+    CREATE TABLE IF NOT EXISTS rin_chat_stats (
+      chat_id BIGINT PRIMARY KEY,
+      title TEXT NOT NULL DEFAULT 'Telegram chat',
+      chat_type TEXT NOT NULL CHECK(chat_type IN ('group','supergroup')),
+      messages_seen BIGINT NOT NULL DEFAULT 0 CHECK(messages_seen>=0),
+      users_seen INTEGER NOT NULL DEFAULT 0 CHECK(users_seen>=0),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE TABLE IF NOT EXISTS rin_chat_stat_users (
+      chat_id BIGINT NOT NULL REFERENCES rin_chat_stats(chat_id) ON DELETE CASCADE,
+      telegram_user_id BIGINT NOT NULL,
+      PRIMARY KEY(chat_id,telegram_user_id)
+    );
     CREATE TABLE IF NOT EXISTS game_case_inventory (
       telegram_user_id BIGINT NOT NULL REFERENCES game_players(telegram_user_id) ON DELETE CASCADE,
       case_id TEXT NOT NULL CHECK(case_id IN ('supporter','royal','mythic')),
@@ -855,6 +868,20 @@ app.post("/api/telegram-webhook", async (req, res) => {
     const command = rawText.split(/\s+/)[0].split("@")[0].toLowerCase();
     const args = rawText.split(/\s+/).slice(1);
     if(message?.from?.id) await pool.query("INSERT INTO customers(telegram_user_id,username,first_name) VALUES($1,$2,$3) ON CONFLICT(telegram_user_id) DO UPDATE SET username=EXCLUDED.username,first_name=EXCLUDED.first_name,updated_at=NOW()",[String(message.from.id),message.from.username||null,message.from.first_name||null]);
+    if(message?.chat && ["group","supergroup"].includes(message.chat.type) && message.from && !message.from.is_bot) {
+      try {
+        const groupId=String(message.chat.id),memberId=String(message.from.id);
+        await pool.query(
+          "INSERT INTO rin_chat_stats(chat_id,title,chat_type,messages_seen,users_seen) VALUES($1,$2,$3,1,1) ON CONFLICT(chat_id) DO UPDATE SET title=EXCLUDED.title,chat_type=EXCLUDED.chat_type,messages_seen=rin_chat_stats.messages_seen+1,updated_at=NOW()",
+          [groupId,text(message.chat.title,160)||"Telegram chat",message.chat.type]
+        );
+        await pool.query("INSERT INTO rin_chat_stat_users(chat_id,telegram_user_id) VALUES($1,$2) ON CONFLICT DO NOTHING",[groupId,memberId]);
+        await pool.query("UPDATE rin_chat_stats SET users_seen=(SELECT COUNT(*)::int FROM rin_chat_stat_users WHERE chat_id=$1) WHERE chat_id=$1",[groupId]);
+      } catch(error) {
+        console.error("[NEXORA] chat statistics update failed:",String(error?.message||error).slice(0,160));
+      }
+    }
+
     const loadRinMode = async (userId) => {
       const saved=await pool.query("SELECT rin_mode FROM customers WHERE telegram_user_id=$1",[String(userId)]);
       return saved.rows[0]?.rin_mode || "normal";
@@ -1145,7 +1172,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
       return res.sendStatus(200);
     }
     if (message && ["/help","/menu"].includes(command)) {
-      await sendBot("✦ N E X O R A  /  М Е Н Ю ✦\n━━━━━━━━━━━━━━━━━━\n💬 ЧАТ С РИН\nЗадавай вопросы, проси объяснить тему, написать код или помочь с проектом.\n\n📂 РАБОТА С ФАЙЛАМИ\nОтправь PDF, DOCX, XLSX, TXT, MD, CSV, JSON, исходник или конфиг — РИН прочитает и разберёт содержимое.\n\n🎭 РЕЖИМЫ ОБЩЕНИЯ\n/mode — TikTok, Друг, Подколы, Эксперт, Ролевая история и обычный режим.\nИстория сохраняется автоматически. Для полного удаления нажми кнопку «Очистить историю».\nФото: отправь изображение с подписью или без неё — РИН попробует его разобрать.\n\n🧩 ДОПОЛНИТЕЛЬНО\nMinecraft: обработка ZIP, MCADDON, MCPACK и Java-текстур.\n\n━━━━━━━━━━━━━━━━━━\n🎲 /dice и /rps — мини-игры с наградами\n🪙 /coin — бросить монету\n📊 /stats — твоя статистика\n🏆 /top — рейтинг игроков\n💱 /piu 100 USD EUR — конвертер валют\n⭐ /premium — тарифы и лимиты\n🎁 /gift — каталог подарков\n🆘 /support — связь с поддержкой\n/start — главное меню", mainKeyboard);
+      await sendBot("✦ N E X O R A  /  М Е Н Ю ✦\n━━━━━━━━━━━━━━━━━━\n💬 ЧАТ С РИН\nЗадавай вопросы, проси объяснить тему, написать код или помочь с проектом.\n\n📂 РАБОТА С ФАЙЛАМИ\nОтправь PDF, DOCX, XLSX, TXT, MD, CSV, JSON, исходник или конфиг — РИН прочитает и разберёт содержимое.\n\n🎭 РЕЖИМЫ ОБЩЕНИЯ\n/mode — TikTok, Друг, Подколы, Эксперт, Ролевая история и обычный режим.\nИстория сохраняется автоматически. Для полного удаления нажми кнопку «Очистить историю».\nФото: отправь изображение с подписью или без неё — РИН попробует его разобрать.\n\n🧩 ДОПОЛНИТЕЛЬНО\nMinecraft: обработка ZIP, MCADDON, MCPACK и Java-текстур.\n\n━━━━━━━━━━━━━━━━━━\n🎲 /dice и /rps — мини-игры с наградами\n🪙 /coin — бросить монету\n📊 /stats — твоя статистика\n🏆 /top — игроки · /top chats — чаты\n💱 /piu 100 USD EUR — конвертер валют\n⭐ /premium — тарифы и лимиты\n🎁 /gift — каталог подарков\n🆘 /support — связь с поддержкой\n/start — главное меню", mainKeyboard);
       return res.sendStatus(200);
     }
     const ensureArcadePlayer = async () => {
@@ -1194,11 +1221,17 @@ app.post("/api/telegram-webhook", async (req, res) => {
     }
     if (message && command === "/top") {
       try {
-        const rows=await pool.query(
-          "SELECT p.telegram_user_id,COALESCE(NULLIF(c.first_name,''),p.nickname,'Игрок') AS display_name,c.username,p.level,p.xp,COALESCE(a.points,0)::int AS points,COALESCE(a.wins,0)::int AS wins FROM game_players p LEFT JOIN customers c ON c.telegram_user_id=p.telegram_user_id LEFT JOIN rin_arcade_stats a ON a.telegram_user_id=p.telegram_user_id ORDER BY COALESCE(a.points,0) DESC,COALESCE(a.wins,0) DESC,p.level DESC,p.xp DESC LIMIT 10"
-        );
-        const lines=rows.rows.map((p,i)=>(i+1)+". "+String(p.display_name).replace(/[\r\n]/g," ").slice(0,32)+(p.username?" · @"+p.username:"")+" — "+p.points+" очк. · "+p.wins+" побед · ур. "+p.level);
-        await sendBot("🏆 ТОП ИГРОКОВ NEXORA\n\n"+(lines.join("\n")||"Пока рейтинг пуст.")+"\n\nИграй: /dice или /rps");
+        if(String(args[0]||"").toLowerCase()==="chats") {
+          const rows=await pool.query("SELECT title,chat_type,messages_seen,users_seen FROM rin_chat_stats ORDER BY messages_seen DESC,users_seen DESC LIMIT 10");
+          const lines=rows.rows.map((p,i)=>(i+1)+". "+String(p.title).replace(/[\r\n]/g," ").slice(0,48)+" — "+p.messages_seen+" сообщений получено ботом · "+p.users_seen+" участников");
+          await sendBot("🏆 ТОП ЧАТОВ NEXORA\n\n"+(lines.join("\n")||"Пока статистики чатов нет.")+"\n\nВажно: считаются только сообщения, которые Telegram передал боту.");
+        } else {
+          const rows=await pool.query(
+            "SELECT p.telegram_user_id,COALESCE(NULLIF(c.first_name,''),p.nickname,'Игрок') AS display_name,c.username,p.level,p.xp,COALESCE(a.points,0)::int AS points,COALESCE(a.wins,0)::int AS wins FROM game_players p LEFT JOIN customers c ON c.telegram_user_id=p.telegram_user_id LEFT JOIN rin_arcade_stats a ON a.telegram_user_id=p.telegram_user_id ORDER BY COALESCE(a.points,0) DESC,COALESCE(a.wins,0) DESC,p.level DESC,p.xp DESC LIMIT 10"
+          );
+          const lines=rows.rows.map((p,i)=>(i+1)+". "+String(p.display_name).replace(/[\r\n]/g," ").slice(0,32)+(p.username?" · @"+p.username:"")+" — "+p.points+" очк. · "+p.wins+" побед · ур. "+p.level);
+          await sendBot("🏆 ТОП ИГРОКОВ NEXORA\n\n"+(lines.join("\n")||"Пока рейтинг пуст.")+"\n\nТоп чатов: /top chats\nИграй: /dice или /rps");
+        }
       } catch(error) {
         console.error("[NEXORA] /top failed:",String(error?.message||error).slice(0,200));
         await sendBot("Рейтинг временно недоступен. Попробуй позже.");
