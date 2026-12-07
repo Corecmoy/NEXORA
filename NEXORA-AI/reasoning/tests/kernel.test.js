@@ -52,3 +52,9 @@ test("uses recent dialogue context for a follow-up", () => {
   const answer = reasonLocally("Почему?", [{ role: "assistant", content: "Ответ: 42" }]);
   assert.match(answer, /вычисление/);
 });
+
+test("solves natural-language Russian arithmetic", () => {
+  assert.match(reasonLocally("Сколько будет 17 умножить на 23?"), /Ответ: 391/);
+  assert.match(reasonLocally("Сколько будет 48 разделить на 6?"), /Ответ: 8/);
+  assert.match(reasonLocally("Сколько будет 17 плюс 23 минус 5?"), /Ответ: 35/);
+});
