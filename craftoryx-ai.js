@@ -67,19 +67,22 @@ function addTextFiles(zip, files, prefix, allowed) {
 }
 
 export async function generateAiAddon(prompt) {
-  const apiKey = process.env.AI_API_KEY || "";
-  const model = process.env.AI_MODEL || "";
-  const base = (process.env.AI_BASE_URL || "https://api.openai.com/v1").replace(/\/+$/, "");
-  if (!apiKey || !model) throw new Error("AI не подключён: в Render нужно добавить AI_API_KEY и AI_MODEL. Ключ не отправляй в Telegram или чат.");
+  const apiKey = process.env.NEXORA_LOCAL_AI_KEY || "";
+  const model = process.env.NEXORA_LOCAL_AI_MODEL || "";
+  const base = (process.env.NEXORA_LOCAL_AI_URL || "").replace(/\/+$/, "");
+  if (!base || !model) throw new Error("Собственная модель NEXORA Core ещё не подключена. Внешние AI API для генерации аддонов отключены.");
   const clean = String(prompt || "").trim().slice(0, 2500);
   if (clean.length < 12) throw new Error("Опиши аддон подробнее — минимум 12 символов.");
-  const response = await fetch(base + "/chat/completions", {
+  const response = await fetch(base + ( /\/v1$/i.test(base) ? "/chat/completions" : "/v1/chat/completions"), {
     method: "POST",
-    headers: { "content-type": "application/json", authorization: "Bearer " + apiKey },
+    headers: {
+      "content-type": "application/json",
+      ...(apiKey ? { authorization: "Bearer " + apiKey } : {})
+    },
     body: JSON.stringify({
       model,
-      temperature: 0.25,
-      response_format: { type: "json_object" },
+      temperature: 0.2,
+      max_tokens: 1800,
       messages: [
         { role: "system", content: SYSTEM },
         { role: "user", content: clean }
@@ -88,11 +91,14 @@ export async function generateAiAddon(prompt) {
     signal: AbortSignal.timeout(90000)
   });
   const body = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error("AI-провайдер вернул ошибку (" + response.status + "): " + String(body?.error?.message || "проверь модель и настройки").slice(0, 300));
+  if (!response.ok) throw new Error("Локальная модель NEXORA вернула ошибку (" + response.status + "): " + String(body?.error?.message || "проверь состояние модели").slice(0, 300));
   const raw = body?.choices?.[0]?.message?.content;
-  if (typeof raw !== "string") throw new Error("AI не вернул содержимое проекта.");
+  if (typeof raw !== "string") throw new Error("Собственная модель NEXORA не вернула содержимое проекта.");
+  const jsonStart = raw.indexOf("{");
+  const jsonEnd = raw.lastIndexOf("}");
+  if (jsonStart < 0 || jsonEnd <= jsonStart) throw new Error("NEXORA Core пока не смогла сформировать корректный JSON для аддона. Внешняя модель не используется.");
   let plan;
-  try { plan = JSON.parse(raw); } catch { throw new Error("AI вернул некорректный JSON. Попробуй уточнить запрос."); }
+  try { plan = JSON.parse(raw.slice(jsonStart, jsonEnd + 1)); } catch { throw new Error("NEXORA Core вернула некорректный JSON. Попробуй сократить или уточнить запрос."); }
   const name = String(plan.name || "CRAFTORYX AI Add-On").replace(/[<>\r\n]/g, " ").slice(0, 64);
   const description = String(plan.description || clean).replace(/[<>\r\n]/g, " ").slice(0, 180);
   const bpUuid = crypto.randomUUID(), rpUuid = crypto.randomUUID();

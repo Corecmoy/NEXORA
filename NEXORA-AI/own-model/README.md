@@ -1,6 +1,6 @@
 # NEXORA Core — first-party model research
 
-This directory contains NEXORA's own decoder-only Transformer implementation. Its architecture code, byte tokenizer, training loop, checkpoint format, and inference server are maintained in this repository. It does **not** load Qwen, Llama, Mistral, GPT, or another vendor's pretrained weights.
+This directory contains NEXORA's own decoder-only Transformer plus separate first-party geometric vision/image models. Their architecture code, tokenizer, training loops, checkpoint formats, and inference servers are maintained in this repository. They do **not** load Qwen, Llama, Mistral, GPT, Stable Diffusion, or another vendor's pretrained weights.
 
 ## Honest status
 
@@ -14,11 +14,12 @@ This directory contains NEXORA's own decoder-only Transformer implementation. It
 ## Model design
 
 - Decoder-only Transformer with causal self-attention, learned position embeddings, residual MLP blocks, and LayerNorm.
-- UTF-8 byte tokenizer (256 byte values plus BOS/EOS/UNK). It handles arbitrary scripts without importing a third-party tokenizer, at the cost of longer sequences.
-- Next-byte prediction objective.
+- Corpus-trained byte-pair encoding (BPE) tokenizer. Its merges are learned from the reviewed training split and stored in each checkpoint; the 256 raw byte IDs remain the lossless fallback for unseen text.
+- Next-token prediction objective. The tokenizer is first-party code and uses no downloaded tokenizer vocabulary.
 - Checkpoints include exact model config, tokenizer metadata, optimizer state, completed steps, and corpus fingerprints.
-- Local HTTP inference endpoint with optional bearer-token authentication.
-- Inference hot-reloads a checkpoint only after the replacement has loaded successfully; failed reloads leave the previous model active.
+- Local text HTTP inference endpoint with optional bearer-token authentication.
+- Inference hot-reloads a text checkpoint only after the replacement has loaded successfully; failed reloads leave the previous model active.
+- Separate Vision Lite classifier and conditional image generator trained from random initialization on procedurally generated geometric scenes; their checkpoint stores both model state dictionaries and held-out metrics.
 
 ## Public training data
 
@@ -26,12 +27,16 @@ The Render image build downloads two pinned, openly licensed sources:
 
 1. **OpenAssistant OASST1** — Apache-2.0. The importer keeps Russian, positive-reviewed, non-deleted direct user-to-assistant replies; redacts obvious contact details; and keeps each conversation tree in one split.
 2. **SonexaAI RU/EN Humanity Dataset** — CC0-1.0. This source is explicitly synthetic/template-generated. Only Russian user/assistant pairs are kept, and training examples are capped at 2,500 so the synthetic supplement does not dominate the human dialogue data.
+3. **Lev384501 Russian Instructions Cleaned** — MIT. The importer downloads immutable file revision `e04fb14`, verifies SHA-256 `21aee4edee6fb748e77eb5c2307ad5f33bb4dd572aa80fef9360dd03cc98ca08`, filters to Russian two-turn pairs with minimum length and Cyrillic-ratio checks, deduplicates against OASST1, and deterministically selects up to 12,000 train, 1,500 validation, and 1,500 test rows. The source is declared MIT-licensed and contains curated Russian instruction/QA pairs; quality remains subject to held-out evaluation.
 
-The current importer run produced **6,800 Russian prompt/response pairs**:
+The original importer sources contributed **6,830 Russian prompt/response pairs**:
 - OASST1: 4,107 pairs.
 - CC0 synthetic supplement: 2,693 pairs across train/validation/test.
+- First-party CC0 supplement: 30 original persona, capability, and safety examples in the training split.
 
-Source revisions, source cards, license information, and attribution are stored beside the generated corpus in the image. CI downloads both sources and verifies non-empty splits and license metadata.
+The additional MIT supplement contributes up to 15,000 more curated pairs (12,000 train, 1,500 validation, 1,500 test), for a maximum corpus of **21,830 pairs** before any further reviewed database examples. Actual accepted counts are printed by the importer after filtering.
+
+Source revisions, source cards, license information, and attribution are stored beside the generated corpus. CI downloads and verifies each pinned source and checks all resulting splits.
 
 The optional DATABASE_URL exporter can add rows from nexora_approved_training_examples using a read-only database transaction. It does not read Telegram chats, rin_chat_memory, raw logs, or secrets. No Neon connection is required to use the public datasets.
 
@@ -53,15 +58,33 @@ The bootstrap text is a tiny synthetic smoke-test corpus, not a sufficient train
 
 For prepared .txt corpora, pass the adjacent manifest.json with --manifest; the trainer checks the rights-review marker, source/license metadata, split name, and SHA-256. The bundled bootstrap smoke-test file is the only .txt exception.
 
+## First-party Vision Lite
+
+Vision Lite is intentionally narrow rather than pretending to be a general image model:
+
+- vision_model.py defines a small CNN classifier and a conditional deconvolutional generator from scratch.
+- train_vision.py creates its own synthetic dataset of colored circles, squares, and triangles. No external images, pretrained weights, or model APIs are used.
+- serve.py exposes the text, geometric-image analysis, and geometric-image generation endpoints on one port; vision_serve.py remains an optional standalone development server.
+- Held-out classifier accuracy and generator pixel L1 loss must pass configured quality gates before the checkpoint is saved.
+- Ordinary photographs, people, text, complex scenes, and photorealistic image generation are outside this model's training scope.
+
+Local training and serving:
+
+~~~bash
+python NEXORA-AI/own-model/train_vision.py --out checkpoints/nexora-vision.pt --samples 12000 --epochs 8 --classifier-epochs 16 --generator-epochs 8 --batch-size 64 --device cpu
+python NEXORA-AI/own-model/vision_serve.py --checkpoint checkpoints/nexora-vision.pt --host 127.0.0.1 --port 8089
+~~~
+
+The production Docker image reuses a quality-gated Vision Lite checkpoint from `model-state` or trains one from scratch if none is available. The unified `serve.py` process loads both the text and vision checkpoints and exposes all three endpoints on port 8088.
 ## Background / incremental training
 
 The Render startup script launches three separate processes in one private service:
 
-- the inference HTTP server;
+- one HTTP server exposing the text, geometric vision-analysis, and geometric image-generation endpoints;
 - a low-priority trainer, defaulting to 100 steps every 15 minutes;
 - an exporter that merges the pinned public corpus with optional approved database rows.
 
-The trainer resumes from the active checkpoint, builds a candidate in a separate process, compares candidate and active **validation loss**, and promotes only a candidate that is no worse than the active model. The held-out test split is recorded for audit and is not used to select the candidate. The active checkpoint is replaced atomically, and inference hot-reloads it without restarting the HTTP server. If training or loading fails, the previous checkpoint remains active.
+The trainer resumes from the active checkpoint, builds a candidate in a separate process, compares candidate and active **validation loss**, and promotes only a candidate that is no worse than the active model. The current `assistant-only-v1` objective masks user-prompt tokens from the loss and trains on assistant responses; evaluation uses the same response-only target mask and the `Пользователь: …\nРИН:` prompt format. The versioned `rin-system-v3` prefix is shared by corpus import, held-out generation, and inference. The held-out test split is recorded for audit and is not used to select the candidate. The active checkpoint is replaced atomically, and inference hot-reloads it without restarting the HTTP server. If training or loading fails, the previous checkpoint remains active.
 
 The worker uses a Linux advisory lock, lowers its OS process priority where supported, and limits numerical-library threads. It never learns directly from live Telegram conversations.
 
@@ -75,7 +98,7 @@ The default polling interval is 15 minutes. Keep the active checkpoint on persis
 
 ## Deploy on Render
 
-The repository root contains render.yaml, which defines a separate private Python model service and a 10 GB persistent disk. It does not replace the existing Node.js Telegram bot service.
+The repository root contains `render.yaml`, which defines an optional private Python model service and a 10 GB persistent disk. It does not replace the existing Node.js Telegram bot service.
 
 Read the Render deployment and bot-connection guide in RENDER.md before applying the Blueprint. The private service uses the 1 CPU / 2 GB plan and a persistent disk, so it is paid; committing the Blueprint does not create resources or incur charges. The existing bot connects using NEXORA_LOCAL_AI_URL and NEXORA_LOCAL_AI_MODEL.
 
@@ -87,12 +110,12 @@ POST /v1/chat/completions accepts a small OpenAI-compatible subset:
 {"model":"nexora-core","messages":[{"role":"user","content":"Привет"}],"max_tokens":80,"temperature":0.8}
 ~~~
 
-Response contains choices[0].message.content. Set NEXORA_MODEL_API_KEY to require a bearer token. Bind to localhost during development; use a private network/reverse proxy before exposing it publicly.
+An optional `mode` (`chat`, `code`, or `file`) selects the structured response contract used by the Telegram bot; generated source is explicitly marked as untested. Response contains choices[0].message.content. Set NEXORA_MODEL_API_KEY to require a bearer token. Bind to localhost during development; use a private network/reverse proxy before exposing it publicly.
 
 ## Limitations and next milestones
 
-- A small model trained from scratch on 6,800 pairs will not behave like a large pretrained assistant. Expect incoherent or repetitive output until the architecture, data volume, and compute are substantially improved.
-- Byte-level tokenization makes Russian text consume many tokens; the current 128-byte context is short.
+- A small model trained from scratch on a corpus of up to 21,830 curated pairs will not behave like a large pretrained assistant. Expect incoherent or repetitive output until the architecture, data volume, and compute are substantially improved.
+- The earlier byte-token checkpoint is retained only for reproducibility. New candidates target a first-party BPE vocabulary of up to 2,048 IDs and a 256-token context, with a 128-wide, 4-layer Transformer for the upgraded training profile. Tokenizer or architecture migrations are not directly comparable by validation loss; they pass an explicit quality ceiling before replacing the active checkpoint.
 - The CC0 supplement is synthetic and template-generated; it is capped and attributed, but still requires quality monitoring.
 - Perplexity/loss are language-modeling metrics, not proof of factual accuracy, safety, or conversational quality.
 - Before a public rollout, expand the rights-reviewed corpus, improve model capacity and context, evaluate hallucinations and safety, and run independent behavioral tests.

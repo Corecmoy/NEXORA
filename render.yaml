@@ -1,3 +1,4 @@
+# OPTIONAL PAID SERVICE: Render private services are not on the Free plan. Deploying this blueprint may incur charges.
 services:
   - type: pserv
     name: nexora-model
@@ -9,6 +10,10 @@ services:
     envVars:
       - key: PORT
         value: "8088"
+      - key: NEXORA_VISION_CHECKPOINT
+        value: /opt/nexora/nexora-vision.pt
+      - key: NEXORA_LOCAL_VISION_KEY
+        sync: false
       - key: NEXORA_DATA_DIR
         value: /var/data
       - key: NEXORA_TRAINING_DIR

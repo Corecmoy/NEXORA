@@ -4,6 +4,7 @@ This is a provenance shortlist, not an instruction to download everything. Each 
 
 | Source | Reported terms | Intended role | NEXORA status |
 |---|---|---|---|
+| [Lev384501/russian_instructions_2_cleaned](https://huggingface.co/datasets/Lev384501/russian_instructions_2_cleaned) | Dataset card and LICENSE declare MIT; cleaned from Den4ikAI/russian_instructions_2, also declared MIT | Modern Russian instruction/QA supplement | Active pinned supplement: immutable file revision `e04fb14`, SHA-256 verified, strict Russian/length filters and deterministic held-out splits; not a pretrained model |
 | [Imperius/ru-classic](https://huggingface.co/datasets/Imperius/ru-classic) | Dataset card reports CC0-1.0 and public-domain Russian classical works; about 866 MB of cleaned text | Russian language-model pretraining baseline; historical prose only | Candidate — verify version, source list, and individual work rights before import |
 | [PleIAs/Russian-PD](https://huggingface.co/datasets/PleIAs/Russian-PD) | Dataset card describes public-domain works, restricted to pre-1884 titles as of March 2024; about 995 million words | Large-scale Russian pretraining, after quality filtering | Candidate — too large for initial free-tier experiments; verify provenance and exact revision |
 | [Russian Wikipedia dataset](https://huggingface.co/datasets/atBuba/ruwiki-dataset) | CC BY-SA 4.0 | Encyclopedic Russian knowledge and language coverage | Conditional — requires attribution and share-alike/legal review before training |

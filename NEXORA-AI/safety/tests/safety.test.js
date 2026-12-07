@@ -20,11 +20,13 @@ test("persona remains RIN while conversation style stays natural", () => {
 
 test("safety and persona policies are wired into the production reply path", async () => {
   const source = await readFile(new URL("../../../craftoryx-nexus.js", import.meta.url), "utf8");
-  assert.match(source, /NEXORA_SAFETY_POLICY, NEXORA_CHAT_STYLE/);
-  assert.match(source, /NEXORA_CHAT_STYLE \+ "\\n" \+ NEXORA_REASONING_PROTOCOL/);
-  assert.match(source, /NEXORA_REASONING_PROTOCOL \+ "\\n" \+ NEXORA_SAFETY_POLICY/);
+  assert.match(source, /const localSystemPrompt = isVisionRequest/);
+  assert.match(source, /personaInstruction/);
+  assert.match(source, /selectedWorkMode/);
+  assert.match(source, /selectedSocialMode/);
+  assert.match(source, /не помогай с насилием/);
+  assert.match(source, /не раскрывай секреты и личные данные/i);
   assert.match(source, /NEXORA_EMERGENCY_STOP === "true"/);
-  assert.match(source, /NEXORA_SAFETY_POLICY/);
 });
 
 test("self-hosted model server auth is wired into the production request", async () => {
@@ -33,6 +35,8 @@ test("self-hosted model server auth is wired into the production request", async
   assert.match(source, /authorization: "Bearer " \+ provider\.apiKey/);
   assert.match(source, /собственный сервер языковой модели NEXORA ещё не подключён/);
   assert.doesNotMatch(source, /базовый автономный режим|автономный режим NEXORA/i);
+  assert.match(source, /function getChatCompletionsUrl/);
+  assert.match(source, /max_tokens:/);
 });
 
 test("production runtime contains no third-party AI provider integrations", async () => {
@@ -41,6 +45,9 @@ test("production runtime contains no third-party AI provider integrations", asyn
   assert.doesNotMatch(source, /Groq|Moondream|api\\.groq|api\\.moondream|AI_API_KEY|VISION_API_KEY/);
   assert.doesNotMatch(server, /IMAGE_API_KEY|NEXORA_ENABLE_EXTERNAL_IMAGE|api\\.openai\\.com/);
   assert.match(source, /NEXORA_LOCAL_AI_URL/);
+  assert.match(source, /NEXORA_LOCAL_VISION_URL/);
+  assert.match(source, /const providers = isVisionRequest \? localVisionProvider : localProvider/);
+  assert.doesNotMatch(source, /configuredProvider/);
 });
 
 

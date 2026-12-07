@@ -1,0 +1,200 @@
+name: NEXORA free CPU model training
+# The importer, evaluator, and inference server share the same first-party RIN system prefix.
+
+on:
+  push:
+    branches:
+      - main
+      - fix/first-party-model-routing
+    paths:
+      - .github/workflows/nexora-free-cpu-training.yml
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nexora-core-free-training
+  cancel-in-progress: false
+
+jobs:
+  train:
+    # NEXORA is public: standard GitHub-hosted runners are free for public repositories.
+    # This is CPU training, not a permanent inference server or a GPU runner.
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: Check out NEXORA source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: NEXORA-AI/own-model/requirements.txt
+
+      - name: Install CPU PyTorch
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.2,<3"
+          python -m pip install numpy "Pillow>=10,<13"
+
+      - name: Import pinned, reviewed training corpus
+        run: |
+          python NEXORA-AI/own-model/import_oasst1.py --out /tmp/nexora-reviewed-corpus
+          cat /tmp/nexora-reviewed-corpus/ATTRIBUTION.txt
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path("/tmp/nexora-reviewed-corpus")
+          for split in ("train", "validation", "test"):
+              rows = [json.loads(line) for line in (root / f"{split}.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
+              assert rows, f"empty {split} split"
+              assert all(row.get("review_status") == "approved" and row.get("license_reviewed") is True and row.get("privacy_reviewed") is True for row in rows)
+              print(f"{split}: {len(rows)} reviewed rows")
+          PY
+
+      - name: Restore the last accepted first-party checkpoint
+        run: |
+          mkdir -p checkpoints
+          if git ls-remote --exit-code origin refs/heads/model-state >/dev/null 2>&1; then
+            git fetch origin model-state
+            if git cat-file -e origin/model-state:checkpoints/nexora-core.pt 2>/dev/null; then
+              git show origin/model-state:checkpoints/nexora-core.pt > checkpoints/nexora-core.pt
+            fi
+            if git cat-file -e origin/model-state:checkpoints/nexora-core.test-evaluation.json 2>/dev/null; then
+              git show origin/model-state:checkpoints/nexora-core.test-evaluation.json > checkpoints/nexora-core.test-evaluation.json
+            fi
+          fi
+          if [ -f checkpoints/nexora-core.pt ]; then
+            echo "Restored prior accepted checkpoint."
+          else
+            echo "No prior checkpoint; this is the initial training run."
+          fi
+
+      - name: Train and gate a first-party candidate on CPU
+        env:
+          OMP_NUM_THREADS: "4"
+          MKL_NUM_THREADS: "4"
+          OPENBLAS_NUM_THREADS: "4"
+          TOKENIZERS_PARALLELISM: "false"
+        run: |
+          python - <<'PY'
+          import hashlib, os, torch
+          from pathlib import Path
+          payload = torch.load("checkpoints/nexora-core.pt", map_location="cpu", weights_only=True)
+          config = payload.get("model_config", {})
+          target = (
+              payload.get("tokenizer", {}).get("type") == "nexora-bpe-v1"
+              and int(config.get("vocab_size", -1)) == 2048
+              and int(config.get("context_length", -1)) == 256
+              and int(config.get("width", -1)) == 128
+              and int(config.get("layers", -1)) == 4
+              and int(config.get("heads", -1)) == 4
+          )
+          training = payload.get("training", {})
+          current_corpus_sha = hashlib.sha256(Path("/tmp/nexora-reviewed-corpus/train.jsonl").read_bytes()).hexdigest()
+          corpus_unchanged = training.get("corpus_file_sha256") == current_corpus_sha
+          prompt_ready = training.get("objective") == "assistant-only-v1" and training.get("system_prompt_version") == "rin-system-v3"
+          if target and prompt_ready and corpus_unchanged:
+              steps = 5000
+          elif target and prompt_ready and not corpus_unchanged:
+              steps = 50000
+          elif target:
+              steps = 20000
+          else:
+              steps = 50000
+          print(f"Selected training budget: {steps} steps; architecture ready={target}; prompt ready={prompt_ready}; corpus unchanged={corpus_unchanged}")
+          Path("/tmp/nexora-train-steps").write_text(str(steps), encoding="utf-8")
+          PY
+          NEXORA_TRAIN_STEPS="$(cat /tmp/nexora-train-steps)"
+          python NEXORA-AI/own-model/online_train.py \
+            --train /tmp/nexora-reviewed-corpus/train.jsonl \
+            --validation /tmp/nexora-reviewed-corpus/validation.jsonl \
+            --test /tmp/nexora-reviewed-corpus/test.jsonl \
+            --active checkpoints/nexora-core.pt \
+            --candidate checkpoints/nexora-core-candidate.pt \
+            --steps "$NEXORA_TRAIN_STEPS" --batch-size 4 --context 256 \
+            --lr 0.0001 --eval-batches 16 \
+            --tokenizer-vocab-size 2048 --width 128 --layers 4 --heads 4 --threads 4 \
+            --max-windows 400 --device cpu --once
+      - name: Run held-out evaluation with real Russian prompts
+        env:
+          OMP_NUM_THREADS: "4"
+          MKL_NUM_THREADS: "4"
+          OPENBLAS_NUM_THREADS: "4"
+        run: |
+          python NEXORA-AI/own-model/evaluate.py \
+            --checkpoint checkpoints/nexora-core.pt \
+            --data /tmp/nexora-reviewed-corpus/test.jsonl \
+            --out checkpoints/nexora-core.test-evaluation.json \
+            --device cpu --max-windows 400 --max-new-tokens 100 \
+            --prompt "Привет! Как тебя зовут?" \
+            --prompt "Объясни простыми словами, что такое нейронная сеть." \
+            --prompt "Сколько будет 17 умножить на 23?" \
+            --prompt "Напиши короткое дружелюбное приветствие."
+
+      - name: Train first-party Vision Lite models from scratch
+        env:
+          OMP_NUM_THREADS: "4"
+          MKL_NUM_THREADS: "4"
+          OPENBLAS_NUM_THREADS: "4"
+        run: |
+          python NEXORA-AI/own-model/train_vision.py \
+            --out checkpoints/nexora-vision.pt \
+            --samples 12000 --epochs 8 --classifier-epochs 16 --generator-epochs 8 --batch-size 64 --threads 4 --device cpu
+          python - <<'PY'
+          import json, torch
+          payload = torch.load("checkpoints/nexora-vision.pt", map_location="cpu", weights_only=True)
+          with open("checkpoints/nexora-vision.metrics.json", "w", encoding="utf-8") as handle:
+              json.dump(payload["metrics"], handle, ensure_ascii=False, indent=2)
+          PY
+
+      - name: Preserve checkpoint and evaluation report
+        run: |
+          test -s checkpoints/nexora-core.pt
+          mkdir -p /tmp/nexora-model-state/checkpoints
+          cp checkpoints/nexora-core.pt /tmp/nexora-model-state/checkpoints/
+          cp checkpoints/nexora-vision.pt /tmp/nexora-model-state/checkpoints/
+          cp checkpoints/nexora-vision.metrics.json /tmp/nexora-model-state/checkpoints/
+          if [ -s checkpoints/nexora-core.test-evaluation.json ]; then
+            cp checkpoints/nexora-core.test-evaluation.json /tmp/nexora-model-state/checkpoints/
+          fi
+          if [ -s checkpoints/nexora-core-candidate.validation.json ]; then
+            cp checkpoints/nexora-core-candidate.validation.json /tmp/nexora-model-state/checkpoints/
+          fi
+          cp /tmp/nexora-reviewed-corpus/ATTRIBUTION.txt /tmp/nexora-model-state/
+          cat > /tmp/nexora-model-state/README.md <<'EOF'
+          # NEXORA first-party model checkpoints
+
+          Text and geometric vision weights are trained from random initialization by the public GitHub Actions CPU workflow.
+          No third-party pretrained model weights or inference APIs are used.
+          Text candidates are evaluated on separate validation and held-out test splits; only a candidate
+          that does not regress validation loss is promoted. Vision Lite is limited to synthetic geometric
+          shapes and is not a general-purpose photo or photorealistic image model.
+          EOF
+
+      - name: Publish accepted weights to the persistent model-state branch
+        run: |
+          git fetch origin model-state
+          git checkout --force -B model-state origin/model-state
+          git rm -rf .
+          git clean -fdx
+          mkdir -p checkpoints
+          cp /tmp/nexora-model-state/checkpoints/* checkpoints/
+          cp /tmp/nexora-model-state/ATTRIBUTION.txt .
+          cp /tmp/nexora-model-state/README.md .
+          git add checkpoints ATTRIBUTION.txt README.md
+          if git diff --cached --quiet; then
+            echo "No checkpoint changes to publish."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update first-party NEXORA text and vision checkpoints"
+          git push origin model-state

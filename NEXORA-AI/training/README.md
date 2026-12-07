@@ -4,11 +4,13 @@ The project trains its own small decoder-only Transformer from random initializa
 
 See [CORPUS_SOURCES.md](./CORPUS_SOURCES.md) for a provenance-first shortlist of Russian-language corpora and licensing exclusions. These are candidates, not automatically approved training data.
 
+The current reviewed conversational corpus importer combines pinned OpenAssistant OASST1 (Apache-2.0), a capped CC0 synthetic supplement, original NEXORA-authored examples, and a checksum-verified MIT Russian instruction/QA supplement (up to 15,000 additional rows). It filters the MIT supplement by role structure, Russian Cyrillic ratio, length, contact-data redaction, deduplication, and deterministic train/validation/test assignment. No external model weights are used.
+
 ## First experiment
 
 See the own-model README for installation, corpus format, training flags, checkpoint structure, and local inference API.
 
-The starter corpus is only a smoke test. A useful language model requires a much larger, diverse, legally usable corpus. UTF-8 byte tokenization is deliberately simple and multilingual at the encoding level, but inefficient in sequence length; it does not guarantee multilingual ability.
+The starter corpus is only a smoke test. A useful language model requires a much larger, diverse, legally usable corpus. The new first-party BPE tokenizer is trained from the reviewed training split and stored in each checkpoint. It falls back to raw bytes for unseen text; this does not guarantee multilingual ability.
 
 ## Training rules
 
@@ -93,6 +95,6 @@ A Kaggle notebook template is available at [`kaggle_nexora_core.ipynb`](./kaggle
 
 CPU training is supported for tiny experiments and code validation. It is not a practical way to train a strong general-purpose assistant. A cloud notebook with a GPU can run experiments, but a free session may be temporary and can disconnect; persistent training needs durable checkpoint storage. The existing Render free web service is not a model-training or GPU host.
 
-## Status
+## Current status
 
-The source implementation exists. No trained NEXORA checkpoint or production inference endpoint has been created yet. Do not claim otherwise.
+A first-party BPE checkpoint exists on the model-state branch and has been trained from random initialization on the reviewed Russian corpus. Its held-out loss/perplexity are recorded, but qualitative Russian completions remain incoherent; it is not a usable general assistant and is not connected to production. A validation-gated CPU continuation is running through Deepnote and GitHub Actions. Vision Lite has separate first-party training code for geometric image classification/generation; it is not a general-purpose photo or photorealistic model. No production deployment has been performed.

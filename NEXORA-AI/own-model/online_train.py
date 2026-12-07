@@ -53,6 +53,9 @@ def run_cycle(args, last_digest: str | None) -> str | None:
             return last_digest
 
     current_digest = digest(train_path) + digest(validation_path) + digest(test_path)
+    if last_digest == current_digest:
+        print("[trainer] reviewed corpus is unchanged; skipping this cycle", flush=True)
+        return last_digest
     root = Path(__file__).resolve().parent
     trainer = root / "train.py"
     evaluator = root / "evaluate.py"
@@ -60,6 +63,27 @@ def run_cycle(args, last_digest: str | None) -> str | None:
     candidate.parent.mkdir(parents=True, exist_ok=True)
     validation_report = candidate.with_suffix(".validation.json")
     baseline_validation_report = candidate.with_suffix(".baseline-validation.json")
+
+    active = Path(args.active)
+    active_tokenizer_type = None
+    active_signature = None
+    if active.is_file():
+        try:
+            import torch
+            active_payload = torch.load(active, map_location="cpu", weights_only=True)
+            active_tokenizer = active_payload.get("tokenizer", {})
+            active_config = active_payload.get("model_config", {})
+            active_tokenizer_type = active_tokenizer.get("type")
+            active_signature = (
+                active_tokenizer_type,
+                int(active_config.get("vocab_size", -1)),
+                int(active_config.get("context_length", -1)),
+                int(active_config.get("width", -1)),
+                int(active_config.get("layers", -1)),
+                int(active_config.get("heads", -1)),
+            )
+        except Exception as exc:
+            raise ValueError(f"Cannot inspect active checkpoint architecture: {exc}") from exc
 
     command = [
         sys.executable, str(trainer),
@@ -69,14 +93,22 @@ def run_cycle(args, last_digest: str | None) -> str | None:
         "--steps", str(args.steps),
         "--batch-size", str(args.batch_size),
         "--context", str(args.context),
+        "--tokenizer-vocab-size", str(args.tokenizer_vocab_size),
         "--width", str(args.width),
         "--layers", str(args.layers),
         "--heads", str(args.heads),
+        "--lr", str(getattr(args, "lr", 1e-4)),
         "--eval-every", str(max(1, args.steps // 4)),
+        "--eval-batches", str(getattr(args, "eval_batches", 16)),
         "--device", args.device,
         "--seed", str(int(time.time()) % 2147483647),
     ]
-    if Path(args.active).is_file():
+    # Resume only when the tokenizer vocabulary and every architecture dimension match.
+    requested_signature = (
+        "nexora-bpe-v1", args.tokenizer_vocab_size, args.context,
+        args.width, args.layers, args.heads,
+    )
+    if active.is_file() and active_signature == requested_signature:
         command += ["--resume", args.active]
     print("[trainer] starting isolated candidate training", flush=True)
     subprocess.run(command, check=True, env={
@@ -87,28 +119,55 @@ def run_cycle(args, last_digest: str | None) -> str | None:
         "TOKENIZERS_PARALLELISM": "false",
     })
 
-    common = [sys.executable, str(evaluator), "--max-windows", str(args.max_windows), "--device", args.device]
+    common = [
+        sys.executable, str(evaluator), "--max-windows", str(args.max_windows),
+        "--device", args.device,
+        "--prompt", "Привет! Как дела?",
+        "--prompt", "Объясни простыми словами, что такое нейронная сеть.",
+        "--prompt", "Как начать изучать Python?",
+        "--prompt", "Сколько будет 17 умножить на 23?",
+        "--prompt", "Что ты умеешь и чего пока не умеешь?",
+    ]
     validation_command = common + ["--data", str(validation_path)]
     subprocess.run(validation_command + ["--checkpoint", str(candidate), "--out", str(validation_report)], check=True)
     candidate_loss = read_metrics(validation_report)
 
-    active = Path(args.active)
-    if active.is_file():
-        subprocess.run(validation_command + ["--checkpoint", str(active), "--out", str(baseline_validation_report)], check=True)
+    candidate_payload = __import__("torch").load(candidate, map_location="cpu", weights_only=True)
+    candidate_tokenizer = candidate_payload.get("tokenizer", {})
+    candidate_config = candidate_payload.get("model_config", {})
+    candidate_signature = (
+        candidate_tokenizer.get("type"),
+        int(candidate_config.get("vocab_size", -1)),
+        int(candidate_config.get("context_length", -1)),
+        int(candidate_config.get("width", -1)),
+        int(candidate_config.get("layers", -1)),
+        int(candidate_config.get("heads", -1)),
+    )
+    if active.is_file() and active_signature == candidate_signature:
+        subprocess.run(validation_command + ["--checkpoint", args.active, "--out", str(baseline_validation_report)], check=True)
         baseline_loss = read_metrics(baseline_validation_report)
         if candidate_loss > baseline_loss + args.max_loss_regression:
             print(f"[trainer] rejected candidate: validation loss {candidate_loss:.4f} > baseline {baseline_loss:.4f}", flush=True)
             candidate.unlink(missing_ok=True)
             return current_digest
+    elif active.is_file():
+        if not args.allow_initial and candidate_loss > args.max_initial_test_loss:
+            print(
+                f"[trainer] rejected architecture/tokenizer migration: validation loss {candidate_loss:.4f} "
+                f"exceeds migration ceiling {args.max_initial_test_loss:.4f}; active model unchanged",
+                flush=True,
+            )
+            candidate.unlink(missing_ok=True)
+            return current_digest
+        print(f"[trainer] architecture/tokenizer migration {active_signature} -> {candidate_signature}; losses are not directly comparable", flush=True)
     elif not args.allow_initial and candidate_loss > args.max_initial_test_loss:
         print(
-            f"[trainer] refusing initial checkpoint: test loss {candidate_loss:.4f} "
+            f"[trainer] refusing initial checkpoint: validation loss {candidate_loss:.4f} "
             f"exceeds validation safety ceiling {args.max_initial_test_loss:.4f}",
             flush=True,
         )
         candidate.unlink(missing_ok=True)
         return current_digest
-
     test_report = candidate.with_suffix(".test-evaluation.json")
     test_command = common + ["--data", str(test_path), "--checkpoint", str(candidate), "--out", str(test_report)]
     subprocess.run(test_command, check=True)
@@ -132,10 +191,13 @@ def main():
     parser.add_argument("--interval", type=int, default=900)
     parser.add_argument("--steps", type=int, default=100)
     parser.add_argument("--batch-size", type=int, default=4)
-    parser.add_argument("--context", type=int, default=128)
-    parser.add_argument("--width", type=int, default=64)
-    parser.add_argument("--layers", type=int, default=2)
+    parser.add_argument("--context", type=int, default=256)
+    parser.add_argument("--tokenizer-vocab-size", type=int, default=2048)
+    parser.add_argument("--width", type=int, default=128)
+    parser.add_argument("--layers", type=int, default=4)
     parser.add_argument("--heads", type=int, default=4)
+    parser.add_argument("--lr", type=float, default=1e-4)
+    parser.add_argument("--eval-batches", type=int, default=16)
     parser.add_argument("--threads", type=int, default=1)
     parser.add_argument("--max-windows", type=int, default=200)
     parser.add_argument("--max-loss-regression", type=float, default=0.0)
