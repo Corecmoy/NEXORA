@@ -118,14 +118,21 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
   const isVisionRequest=Boolean(imageDataUrl);
   const localBase = String(process.env.NEXORA_LOCAL_AI_URL || "").replace(/\/+$/, "");
   const localModel = String(process.env.NEXORA_LOCAL_AI_MODEL || "").trim();
+  const localVisionBase = String(process.env.NEXORA_LOCAL_VISION_URL || localBase).replace(/\/+$/, "");
   const localVisionModel = String(process.env.NEXORA_LOCAL_VISION_MODEL || "").trim();
-  const localProvider = localBase && localModel && (!isVisionRequest || localVisionModel) ? [{
-    name: isVisionRequest ? "NEXORA Local Vision" : "NEXORA Local",
-    apiKey: String(process.env.NEXORA_LOCAL_AI_KEY || ""), local: true, model: isVisionRequest ? localVisionModel : localModel, base: localBase
+  const localTextProviders = localBase && localModel ? [{
+    name: "NEXORA Local",
+    apiKey: String(process.env.NEXORA_LOCAL_AI_KEY || "").trim(),
+    local: true, model: localModel, base: localBase
+  }] : [];
+  const localVisionProviders = localVisionBase && localVisionModel ? [{
+    name: "NEXORA Local Vision",
+    apiKey: String(process.env.NEXORA_LOCAL_VISION_KEY || process.env.NEXORA_LOCAL_AI_KEY || "").trim(),
+    local: true, model: localVisionModel, base: localVisionBase
   }] : [];
   // First-party inference only. External AI credentials are intentionally ignored.
-  // Vision requires its own dedicated NEXORA-local multimodal model.
-  const visionProviders = localProvider;
+  // Vision has a separate endpoint/model and never falls back to text inference.
+  const visionProviders = isVisionRequest ? localVisionProviders : localTextProviders;
   if (!visionProviders.length || !visionProviders[0].model) {
     if (!isVisionRequest) return generateLocalBasicReply(chatId, prompt, mode, rinSettings);
     throw new Error("Для анализа изображений пока не настроена мультимодальная модель.");
