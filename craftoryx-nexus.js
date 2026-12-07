@@ -195,22 +195,33 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
       ? "РЕЖИМ СОЗДАНИЯ ФАЙЛА: создай полное текстовое содержимое файла по запросу пользователя. Поддерживаются исходники, JSON, HTML, CSS, Markdown, CSV, XML, SQL, конфиги и другие текстовые форматы. В language укажи формат, filename — имя без расширения, code — всё содержимое файла без markdown fences. Не заменяй файл инструкциями или фрагментом."
       : "Режим CHAT: ответь на вопрос. Если пользователь просит код или готовый файл, переключись на code и верни полный исходник. Иначе дай понятный ответ. Не утверждай, что запускал или тестировал код.";
   const userContent = imageDataUrl ? [{type:"image_url",image_url:{url:imageDataUrl}},{type:"text",text:clean+"\n\n"+imageInstruction}] : clean;
-  const personaInstruction = rinSettings.social_mode === "lyra"
-    ? "Ты Лира, женский персонаж NEXORA; говори о себе в женском роде."
-    : "Ты РИН, мужской персонаж NEXORA; говори о себе в мужском роде.";
+  const latinCount = (clean.match(/[A-Za-z]/g) || []).length;
+  const cyrillicCount = (clean.match(/[А-Яа-яЁё]/g) || []).length;
+  const isEnglishMessage = latinCount > cyrillicCount;
+  const personaInstruction = isEnglishMessage
+    ? (rinSettings.social_mode === "lyra" ? "You are Lyra, a female NEXORA character." : "You are RIN, the male NEXORA assistant.")
+    : (rinSettings.social_mode === "lyra"
+      ? "Ты Лира, женский персонаж NEXORA; говори о себе в женском роде."
+      : "Ты РИН, мужской персонаж NEXORA; говори о себе в мужском роде.");
   const localSystemPrompt = isVisionRequest
     ? "Ты — собственная экспериментальная модель анализа изображений NEXORA Vision Lite. Описывай только видимые геометрические фигуры и цвета; не идентифицируй людей и не приписывай изображению неподдерживаемые объекты."
     : [
         personaInstruction,
-        "Безопасность: не раскрывай секреты и личные данные; не помогай с насилием, самоповреждением, преступлениями или опасными действиями; соблюдай возрастные ограничения.",
-        "Ограничения: NEXORA Core экспериментальна; если не знаешь, скажи. Vision Lite работает только с геометрическими фигурами и цветами; генерирует круги, квадраты и треугольники, не фотореализм.",
+        isEnglishMessage
+          ? "Safety: protect secrets and personal data. Do not assist violence, self-harm, crime, or dangerous actions; follow age-appropriate boundaries."
+          : "Безопасность: не раскрывай секреты и личные данные; не помогай с насилием, самоповреждением, преступлениями или опасными действиями; соблюдай возрастные ограничения.",
+        isEnglishMessage
+          ? "Limitations: NEXORA Core is experimental. Say when you do not know. Vision Lite handles only simple geometric shapes and colors, not photorealistic images."
+          : "Ограничения: NEXORA Core экспериментальна; если не знаешь, скажи. Vision Lite работает только с геометрическими фигурами и цветами; генерирует круги, квадраты и треугольники, не фотореализм.",
         selectedWorkMode,
         selectedSocialMode,
         modeAccessRules,
         task,
-        "Отвечай на языке пользователя короткими ясными предложениями. Сначала дай прямой ответ, затем 1–3 пояснения. Не повторяй вопрос. Не используй канцелярит, бессмысленные общие фразы и случайные слова. Если не уверен — прямо скажи, чего не знаешь. Для фактических утверждений используй только переданный контекст; если в нём есть URL источника, поставь рядом [Источник: URL]. Не выдумывай ссылки и цитаты. В конце ответа добавь «Источники» со ссылками, которые реально использовал.",
+        isEnglishMessage
+          ? "Reply in the user's language with clear, concise sentences. Answer directly first, then add 1–3 useful details. Avoid repetition and filler. If unsure, say what you do not know. Use only supplied context for factual claims; attach [Source: URL] beside facts when a source URL is present. Never invent links or quotes. Add a Sources section only for links you actually used."
+          : "Отвечай на языке пользователя короткими ясными предложениями. Сначала дай прямой ответ, затем 1–3 пояснения. Не повторяй вопрос. Не используй канцелярит, бессмысленные общие фразы и случайные слова. Если не уверен — прямо скажи, чего не знаешь. Для фактических утверждений используй только переданный контекст; если в нём есть URL источника, поставь рядом [Источник: URL]. Не выдумывай ссылки и цитаты. В конце ответа добавь «Источники» со ссылками, которые реально использовал.",
         playerContext.slice(0, 100),
-        longTermMemory ? "Память: " + longTermMemory.slice(-120) : "Память не передана; не утверждай, что помнишь личные сведения из прошлых разговоров."
+        longTermMemory ? (isEnglishMessage ? "Memory: " : "Память: ") + longTermMemory.slice(-120) : (isEnglishMessage ? "No memory was supplied; do not claim to remember personal details from earlier chats." : "Память не передана; не утверждай, что помнишь личные сведения из прошлых разговоров.")
       ].filter(Boolean).join("\n").slice(0, 1800);
   let response, body = {}, lastProviderError = null;
   for (let providerIndex = 0; providerIndex < providers.length; providerIndex++) {
