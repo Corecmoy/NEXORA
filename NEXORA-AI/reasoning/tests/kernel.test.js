@@ -133,3 +133,9 @@ test("RIN persona allows natural reciprocal questions without interrogating the 
   assert.match(source, /один короткий встречный вопрос/);
   assert.match(source, /не превращай разговор в интервью/);
 });
+
+
+test("fallback restores persisted dialogue using real newline separators", () => {
+  const source = readFileSync(new URL("../../../craftoryx-nexus.js", import.meta.url), "utf8");
+  assert.match(source, /memoryContext\.split\(\/\\r\?\\n\/\)/);
+});
