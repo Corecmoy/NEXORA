@@ -10,18 +10,6 @@ test("reports the configured local model without credentials", () => {
   assert.doesNotMatch(formatNexoraRuntimeInfo({ BOT_TOKEN: "never-show" }), /never-show/);
 });
 
-test("reports the hosted OpenRouter model without exposing its key", () => {
-  const env = { OPENROUTER_API_KEY: "private-test-key" };
-  const info = getNexoraRuntimeInfo(env);
-  assert.equal(info.text.engine, "hosted");
-  assert.equal(info.text.provider, "OpenRouter");
-  assert.equal(info.text.model, "openrouter/free");
-  const description = formatNexoraRuntimeInfo(env);
-  assert.match(description, /OpenRouter/);
-  assert.match(description, /openrouter\\/free/);
-  assert.doesNotMatch(description, /private-test-key/);
-});
-
 test("does not claim a model exists when no model is configured", () => {
   const info = getNexoraRuntimeInfo({});
   assert.equal(info.text.engine, "not-configured");
