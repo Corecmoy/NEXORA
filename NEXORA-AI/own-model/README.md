@@ -135,3 +135,34 @@ An optional `mode` (`chat`, `code`, or `file`) selects the structured response c
 - Before a public rollout, expand the rights-reviewed corpus, improve model capacity and context, evaluate hallucinations and safety, and run independent behavioral tests.
 
 Do not describe the model as capable or production-ready until real evaluation results support that claim.
+
+
+## User-timed training sessions
+
+Use `timed_train.py` when a training session should run for a chosen wall-clock duration.
+It repeats short, validation- and reward-gated text-training cycles until the deadline,
+stops child processes at the time limit, and never replaces the active text checkpoint
+unless the existing quality gates pass. Vision Lite is trained once per session because
+its current trainer does not support resuming optimizer state.
+
+Examples:
+
+~~~sh
+# Two hours of training (Vision Lite first, then repeated text cycles)
+python NEXORA-AI/own-model/timed_train.py --duration 2h
+
+# 45 minutes, 250 text-training steps per cycle, skip vision
+python NEXORA-AI/own-model/timed_train.py --duration 45m --steps-per-cycle 250 --skip-vision
+
+# Four hours with explicit persistent checkpoint locations
+python NEXORA-AI/own-model/timed_train.py --duration 4h \\
+  --active /data/checkpoints/nexora-core.pt \\
+  --candidate /data/checkpoints/nexora-core-candidate.pt \\
+  --vision-active /data/checkpoints/nexora-vision.pt
+~~~
+
+Accepted duration suffixes are `s`, `m`, and `h`; the minimum is 60 seconds.
+The reviewed train/validation/test JSONL files must exist before starting. Keep the
+checkpoint directory on persistent storage shared with inference. A timed run controls
+how long the worker is allowed to operate; it does not guarantee a particular quality
+gain or that a checkpoint will be promoted.
