@@ -76,6 +76,20 @@ python NEXORA-AI/own-model/vision_serve.py --checkpoint checkpoints/nexora-visio
 ~~~
 
 The production Docker image reuses a quality-gated Vision Lite checkpoint from `model-state` or trains one from scratch if none is available. The unified `serve.py` process loads both the text and vision checkpoints and exposes all three endpoints on port 8088.
+## Reward-driven learning and curriculum
+
+The trainer runs a deterministic reward benchmark after candidate training. It awards points only for fixed, verifiable tasks (identity consistency, arithmetic, honest limitation statements, and concise explanations). A candidate cannot replace the active model if its reward score is lower than the active checkpoint's score, even if its language-model loss improves.
+
+Successful benchmark runs add points to `learning-progress.json`; badges are granted for a clean test run or measurable reward improvement. Failed tasks become a prioritized lesson list for the next reviewed training cycle. The reward report is stored beside the candidate checkpoint and its hash is tied to the exact promoted checkpoint.
+
+This is a measurable training objective, not consciousness, feelings, or a claim that the model independently wants something. The model's own generated answers are never automatically added to its training corpus: only approved, licensed, privacy-reviewed examples can train it. Reward points guide candidate selection; they do not magically update weights without new training data and compute.
+
+Run the reward benchmark manually:
+
+~~~sh
+python NEXORA-AI/own-model/reward.py --checkpoint checkpoints/nexora-core.pt --out checkpoints/learning-reward.json --device cpu
+~~~
+
 ## Background / incremental training
 
 The Render startup script launches three separate processes in one private service:
