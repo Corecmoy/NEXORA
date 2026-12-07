@@ -422,6 +422,8 @@ def start_checkpoint_sync(checkpoint_path: str, vision_checkpoint_path: str, dev
                 shutil.copyfileobj(response, output)
             if temporary.stat().st_size < 100_000:
                 raise ValueError("downloaded checkpoint is unexpectedly small")
+            if destination.exists() and hashlib.sha256(destination.read_bytes()).digest() == hashlib.sha256(temporary.read_bytes()).digest():
+                return False
             if is_vision:
                 payload = torch.load(temporary, map_location="cpu", weights_only=True)
                 if payload.get("format") != "nexora-vision-v1":
@@ -436,8 +438,6 @@ def start_checkpoint_sync(checkpoint_path: str, vision_checkpoint_path: str, dev
                     raise ValueError("vision checkpoint could not be loaded")
             else:
                 load_checkpoint(str(temporary), device)
-            if destination.exists() and hashlib.sha256(destination.read_bytes()).digest() == hashlib.sha256(temporary.read_bytes()).digest():
-                return False
             os.replace(temporary, destination)
             print(f"NEXORA {'Vision' if is_vision else 'Core'} checkpoint updated from model-state.", flush=True)
             return True
@@ -446,13 +446,13 @@ def start_checkpoint_sync(checkpoint_path: str, vision_checkpoint_path: str, dev
 
     def worker():
         while True:
+            time.sleep(interval)
             try:
                 sync_one(text_url, text_path, False)
                 if vision_path:
                     sync_one(vision_url, vision_path, True)
             except Exception as exc:
                 print(f"NEXORA checkpoint sync skipped; keeping installed weights: {exc}", flush=True)
-            time.sleep(interval)
 
     threading.Thread(target=worker, name="nexora-checkpoint-sync", daemon=True).start()
 
