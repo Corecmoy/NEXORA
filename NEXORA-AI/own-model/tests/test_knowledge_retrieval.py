@@ -42,8 +42,8 @@ class KnowledgeRetrievalTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "index.jsonl"
             path.write_text(
-                '{"id":"ok","language":"ru","text":"approved","review_status":"approved"}\\n'
-                '{"id":"bad","language":"ru","text":"unreviewed","review_status":"pending"}\\n',
+                '{"id":"ok","language":"ru","text":"approved","review_status":"approved"}\n'
+                '{"id":"bad","language":"ru","text":"unreviewed","review_status":"pending"}\n',
                 encoding="utf-8",
             )
             rows = load_knowledge_index(path)
