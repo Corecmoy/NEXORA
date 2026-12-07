@@ -80,7 +80,11 @@ def evaluate_checkpoint(checkpoint: str, device: str = "cpu", max_new_tokens: in
     results = []
     for task in TASKS:
         prompt = DEFAULT_SYSTEM_PROMPT + f"\nПользователь: {task['prompt']}\nРИН: "
-        ids = torch.tensor([tokenizer.encode(prompt, add_bos=False, add_eos=False)], dtype=torch.long, device=device)
+        prompt_tokens = tokenizer.encode(prompt, add_bos=False, add_eos=False)
+        # Keep the evaluator compatible with tiny unit-test checkpoints as well
+        # as the production context window.
+        prompt_tokens = prompt_tokens[-config.context_length:]
+        ids = torch.tensor([prompt_tokens], dtype=torch.long, device=device)
         with torch.inference_mode():
             generated = model.generate(ids, max_new_tokens=max_new_tokens, temperature=0.0, top_k=0)
         answer = tokenizer.decode(generated[0, ids.shape[1]:].tolist()).strip()
