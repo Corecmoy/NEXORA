@@ -31,8 +31,8 @@ const safeName = value => String(value || "nexus-code").toLowerCase()
 function getRinModelLabel() {
   const configured = String(process.env.NEXORA_DISPLAY_MODEL || "").trim();
   if (configured) return configured.toUpperCase().startsWith("RIN ") ? configured.toUpperCase() : "RIN " + configured.toUpperCase();
-  const endpoint = String(process.env.NEXORA_LOCAL_AI_URL || process.env.NEXORA_PROVIDER_URL || (process.env.OPENROUTER_API_KEY ? "https://openrouter.ai/api/v1" : process.env.AI_BASE_URL || "")).trim();
-  const model = String(process.env.NEXORA_LOCAL_AI_MODEL || process.env.NEXORA_PROVIDER_MODEL || (process.env.OPENROUTER_API_KEY ? "openrouter/free" : process.env.AI_MODEL || "")).trim();
+  const endpoint = String(process.env.NEXORA_LOCAL_AI_URL || process.env.AI_BASE_URL || "").trim();
+  const model = String(process.env.NEXORA_LOCAL_AI_MODEL || process.env.AI_MODEL || "").trim();
   if (endpoint && model && /nexora[-_ ]?core|rin[-_ ]?core/i.test(model)) return "RIN CORE";
   if (!endpoint || !model) return "RIN LIGHT";
   if (/nexora[-_ ]?core|rin[-_ ]?core/i.test(model)) return "RIN CORE";
@@ -126,22 +126,12 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
   const isVisionRequest = Boolean(imageDataUrl);
   const localBase = String(process.env.NEXORA_LOCAL_AI_URL || process.env.AI_BASE_URL || "").replace(/\/+$/, "");
   const localModel = String(process.env.NEXORA_LOCAL_AI_MODEL || process.env.AI_MODEL || "").trim();
-  const hostedBase = String(process.env.NEXORA_PROVIDER_URL || (process.env.OPENROUTER_API_KEY ? "https://openrouter.ai/api/v1" : "")).replace(/\/+$/, "");
-  const hostedModel = String(process.env.NEXORA_PROVIDER_MODEL || (process.env.OPENROUTER_API_KEY ? "openrouter/free" : "")).trim();
-  const hostedKey = String(process.env.NEXORA_PROVIDER_KEY || process.env.OPENROUTER_API_KEY || "");
   const localProvider = localBase && localModel ? [{
     name: "NEXORA Core",
     apiKey: String(process.env.NEXORA_LOCAL_AI_KEY || process.env.AI_API_KEY || ""),
     local: true,
     model: localModel,
     base: localBase
-  }] : [];
-  const hostedProvider = hostedBase && hostedModel && hostedKey ? [{
-    name: String(process.env.NEXORA_PROVIDER_NAME || "OpenRouter"),
-    apiKey: hostedKey,
-    local: false,
-    model: hostedModel,
-    base: hostedBase
   }] : [];
   // Vision is a separate first-party model: never send an image to the text-only Core model.
   const localVisionBase = String(process.env.NEXORA_LOCAL_VISION_URL || process.env.VISION_BASE_URL || "").replace(/\/+$/, "");
@@ -153,7 +143,7 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
     model: localVisionModel,
     base: localVisionBase
   }] : [];
-  const providers = isVisionRequest ? localVisionProvider : (hostedProvider.length ? hostedProvider : localProvider);
+  const providers = isVisionRequest ? localVisionProvider : localProvider;
   if (!providers.length || !providers[0].model) {
     if (!isVisionRequest) return generateLocalBasicReply(chatId, prompt, mode, rinSettings);
     throw new Error("Собственная модель анализа изображений NEXORA ещё не подключена.");
