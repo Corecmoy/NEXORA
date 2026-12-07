@@ -9,8 +9,20 @@ const STOP_WORDS = {
  */
 export function looksLikeBrokenChatOutput(value, language = "ru") {
   const text = String(value || "").replace(/<[^>]*>/g, " ").trim();
-  const words = text.toLocaleLowerCase().match(/[\p{L}]+/gu) || [];
-  if (words.length < 24) return false;
+  const normalized = text.toLocaleLowerCase().replace(/[^\p{L}\p{N}\s.!?]/gu, " ").replace(/\s+/g, " ").trim();
+  const sentences = normalized.split(/[.!?]+/).map(part => part.trim()).filter(part => part.length >= 12);
+  const sentenceCounts = new Map();
+  for (const sentence of sentences) {
+    const count = (sentenceCounts.get(sentence) || 0) + 1;
+    if (count >= 2) return true;
+    sentenceCounts.set(sentence, count);
+  }
+  const words = normalized.match(/[\p{L}]+/gu) || [];
+  if (words.length < 12) return false;
+  // Catch short repeated-word loops that otherwise slip past the long-output guard.
+  for (let i = 0; i <= words.length - 2; i++) {
+    if (words[i] === words[i + 1] && !["ха", "хаха"].includes(words[i])) return true;
+  }
 
   const stop = STOP_WORDS[language === "en" ? "en" : "ru"];
   const stopCount = words.reduce((sum, word) => sum + (stop.has(word) ? 1 : 0), 0);
