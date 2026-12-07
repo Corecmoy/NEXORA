@@ -101,3 +101,9 @@ test("catches repeated phrase loops in short model responses", () => {
   assert.equal(looksLikeBrokenChatOutput(looped, "ru"), true);
   assert.equal(looksLikeBrokenChatOutput(natural, "ru"), false);
 });
+
+
+test("detects repeated sentence loops even in short replies", () => {
+  assert.equal(looksLikeBrokenChatOutput("Я могу помочь с этим вопросом. Я могу помочь с этим вопросом.", "ru"), true);
+  assert.equal(looksLikeBrokenChatOutput("Да ничем особенным. Сижу, отдыхаю. А ты чего хотел?", "ru"), false);
+});
