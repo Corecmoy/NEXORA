@@ -298,8 +298,8 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
   let answer = String(result.text || "Не получилось сформировать ответ.").slice(0, 6000);
   // Attach verifiable retrieval URLs; never invent citations when no source was retrieved.
   if (nexoraContext) {
-    const sourceUrls = [...new Set([...nexoraContext.matchAll(/https?:\\/\\/[^\\s)\\]]+/g)].map(match => match[0].replace(/[.,;]+$/, "")))].slice(0, 3);
-    if (sourceUrls.length && !/источники\\s*:/i.test(answer)) {
+    const sourceUrls = [...new Set([...nexoraContext.matchAll(new RegExp("https?://[^\\s)\\]]+", "g"))].map(match => match[0].replace(/[.,;]+$/, "")))].slice(0, 3);
+    if (sourceUrls.length && !answer.toLowerCase().includes("источники:")) {
       answer += "\\n\\n**Источники:**\\n" + sourceUrls.map((url, index) => `[${index + 1}] ${url}`).join("\\n");
     }
   }
