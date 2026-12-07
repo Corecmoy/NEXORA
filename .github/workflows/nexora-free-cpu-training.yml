@@ -104,9 +104,9 @@ jobs:
           else:
               steps = 50000
           print(f"Selected training budget: {steps} steps; assistant-only target ready={target}")
-          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
-              env.write(f"NEXORA_TRAIN_STEPS={steps}\n")
+          Path("/tmp/nexora-train-steps").write_text(str(steps), encoding="utf-8")
           PY
+          NEXORA_TRAIN_STEPS="$(cat /tmp/nexora-train-steps)"
           python NEXORA-AI/own-model/online_train.py \
             --train /tmp/nexora-reviewed-corpus/train.jsonl \
             --validation /tmp/nexora-reviewed-corpus/validation.jsonl \
@@ -114,6 +114,7 @@ jobs:
             --active checkpoints/nexora-core.pt \
             --candidate checkpoints/nexora-core-candidate.pt \
             --steps "$NEXORA_TRAIN_STEPS" --batch-size 4 --context 256 \
+            --lr 0.0001 --eval-batches 16 \
             --tokenizer-vocab-size 2048 --width 128 --layers 4 --heads 4 --threads 4 \
             --max-windows 200 --device cpu --once
       - name: Run held-out evaluation with real Russian prompts
