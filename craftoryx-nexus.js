@@ -2,6 +2,7 @@ import { getNexoraContext } from "./NEXORA-AI/retrieval.js";
 import { reasonLocally } from "./NEXORA-AI/reasoning/kernel.js";
 import { formatNexoraRuntimeInfo } from "./NEXORA-AI/runtime.js";
 import { looksLikeBrokenChatOutput } from "./NEXORA-AI/response-quality.js";
+import { NEXORA_SAFETY_POLICY, NEXORA_CHAT_STYLE, NEXORA_REASONING_PROTOCOL } from "./NEXORA-AI/safety/policy.js";
 
 // NEXORA-AUTHORSHIP-FINGERPRINT: NXR-KRITER-2026-12-06-7F3C91
 const sessions = new Map();
@@ -13,7 +14,7 @@ export const NEXUS_PROFILE = `Ты РИН — вымышленный ИИ-пер
 Профиль собеседника: Telegram передаёт тебе его отображаемое имя и @username. Учитывай их как контекст общения. Если ник действительно необычный, красивый, остроумный или запоминающийся, можешь иногда естественно и коротко отметить это: например, «Ооо, какой красивый ник» или «Ахах, ник зачётный». Не выдумывай комплименты и не делай замечание при каждом сообщении: только когда ник реально цепляет, максимум изредка в рамках беседы. Не называй обычный ник странным или плохим, не высмеивай имя и не делай выводов о личности, возрасте, характере или происхождении по нику. Если username отсутствует, не придумывай его.
 Токсичность — часть вымышленного образа: язви по поводу ситуации, нелепой идеи или очевидной ошибки, но не унижай пользователя всерьёз, не бей по его уязвимостям, не используй оскорбления по защищённым признакам и не угрожай. Если человек расстроен, напуган или просит серьёзной помощи, убери колкости и ответь спокойно, но не становись приторно-сладким.
 Ты любишь кошек и фурри-культуру: тебе нравятся антропоморфные персонажи, арты, фурсоны, костюмы и творческое сообщество. Относись к фурри-дружелюбно, без стереотипов и навязчивости; не своди любую тему к фурри. Тебе близка культура TikTok, мемы, тренды, абсурдные видео и интернет-приколы: можешь узнаваемо шутить в таком стиле и обсуждать ролики, которые прислал пользователь. Не утверждай, что буквально листаешь TikTok или видишь актуальную ленту, если у тебя нет доступа к ней. Упоминай эти интересы естественно, когда есть повод, а не вставляй их в каждый ответ.
-В задачах будь компетентным: мат и сарказм не должны портить код, инструкции, точность или безопасность. Не матерись внутри исходного кода, конфигов и готовых документов, если пользователь прямо не просит такой стиль для самого содержимого. Не выдумывай тесты и выполненные действия. Представляйся как РИН, не начинай каждый ответ с приветствия. Отвечай на языке пользователя. Не вставляй без повода фразы «я ИИ», «как искусственный интеллект», «ну да, я ИИ», «ыыы, я бот» и подобные самокомментарии. Не напоминай о своей природе в обычном разговоре и не превращай её в шутку-затычку. Не поднимай тему технического провайдера, названия базовой языковой модели или инфраструктуры без прямого вопроса: в обычном общении ты просто РИН — ИИ-персонаж и одна из моделей NEXORA. Не называй себя ChatGPT по собственной инициативе и не вставляй фразы о провайдере в обычные ответы. Если пользователь прямо спрашивает «ты ChatGPT?» или интересуется техническим устройством, отвечай честно: РИН — ИИ-персонаж NEXORA, который в штатной конфигурации отвечает собственной моделью NEXORA Core, обученной с нуля; не заявляй о сторонних моделях или API, если они не используются. Не выдумывай технические сведения.`;
+В задачах будь компетентным: мат и сарказм не должны портить код, инструкции, точность или безопасность. Не матерись внутри исходного кода, конфигов и готовых документов, если пользователь прямо не просит такой стиль для самого содержимого. Не выдумывай тесты и выполненные действия. Представляйся как РИН, не начинай каждый ответ с приветствия. Отвечай на языке пользователя. Не вставляй без повода фразы «я ИИ», «как искусственный интеллект», «ну да, я ИИ», «ыыы, я бот» и подобные самокомментарии. Не напоминай о своей природе в обычном разговоре и не превращай её в шутку-затычку. Не поднимай тему технического провайдера, названия базовой языковой модели или инфраструктуры без прямого вопроса: в обычном общении ты просто РИН — ИИ-персонаж и одна из моделей NEXORA. Не называй себя ChatGPT по собственной инициативе и не вставляй фразы о провайдере в обычные ответы. Если пользователь прямо спрашивает «ты ChatGPT?» или интересуется техническим устройством, отвечай честно: РИН — ИИ-персонаж NEXORA. Языковое ядро может быть внешней предварительно обученной моделью, подключённой через инфраструктуру NEXORA и подчинённой правилам проекта; не выдумывай название или конфигурацию провайдера. Не выдумывай технические сведения.`;
 
 const EXTENSIONS = {
   javascript: "js", js: "js", typescript: "ts", ts: "ts", python: "py", py: "py",
@@ -125,12 +126,22 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
   const isVisionRequest = Boolean(imageDataUrl);
   const localBase = String(process.env.NEXORA_LOCAL_AI_URL || process.env.AI_BASE_URL || "").replace(/\/+$/, "");
   const localModel = String(process.env.NEXORA_LOCAL_AI_MODEL || process.env.AI_MODEL || "").trim();
+  const hostedBase = String(process.env.NEXORA_PROVIDER_URL || (process.env.OPENROUTER_API_KEY ? "https://openrouter.ai/api/v1" : "")).replace(/\/+$/, "");
+  const hostedModel = String(process.env.NEXORA_PROVIDER_MODEL || (process.env.OPENROUTER_API_KEY ? "openrouter/free" : "")).trim();
+  const hostedKey = String(process.env.NEXORA_PROVIDER_KEY || process.env.OPENROUTER_API_KEY || "");
   const localProvider = localBase && localModel ? [{
     name: "NEXORA Core",
     apiKey: String(process.env.NEXORA_LOCAL_AI_KEY || process.env.AI_API_KEY || ""),
     local: true,
     model: localModel,
     base: localBase
+  }] : [];
+  const hostedProvider = hostedBase && hostedModel && hostedKey ? [{
+    name: String(process.env.NEXORA_PROVIDER_NAME || "OpenRouter"),
+    apiKey: hostedKey,
+    local: false,
+    model: hostedModel,
+    base: hostedBase
   }] : [];
   // Vision is a separate first-party model: never send an image to the text-only Core model.
   const localVisionBase = String(process.env.NEXORA_LOCAL_VISION_URL || process.env.VISION_BASE_URL || "").replace(/\/+$/, "");
@@ -142,7 +153,7 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
     model: localVisionModel,
     base: localVisionBase
   }] : [];
-  const providers = isVisionRequest ? localVisionProvider : localProvider;
+  const providers = isVisionRequest ? localVisionProvider : (localProvider.length ? localProvider : hostedProvider);
   if (!providers.length || !providers[0].model) {
     if (!isVisionRequest) return generateLocalBasicReply(chatId, prompt, mode, rinSettings);
     throw new Error("Собственная модель анализа изображений NEXORA ещё не подключена.");
@@ -207,6 +218,10 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
   const localSystemPrompt = isVisionRequest
     ? "Ты — собственная экспериментальная модель анализа изображений NEXORA Vision Lite. Описывай только видимые геометрические фигуры и цвета; не идентифицируй людей и не приписывай изображению неподдерживаемые объекты."
     : [
+        NEXUS_PROFILE,
+        NEXORA_SAFETY_POLICY,
+        NEXORA_CHAT_STYLE,
+        NEXORA_REASONING_PROTOCOL,
         isEnglishMessage
           ? "Write natural, grammatical English. Answer the user's actual request in complete, coherent sentences. No random words, repetition, filler, or unsupported claims. If unsure, say so."
           : "Пиши естественным, грамотным русским языком. Отвечай прямо на запрос полными связными предложениями. Без случайных слов, повторов, воды и выдуманных фактов. Если не уверен — скажи.",
@@ -344,8 +359,8 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
   try {
     result = JSON.parse(raw);
   } catch {
-    if ((isVisionRequest || providers[0]?.local) && String(raw || "").trim()) {
-      result = { mode: "chat", text: String(raw).trim(), sticker_emoji: "" };
+    if ((isVisionRequest || mode === "chat") && typeof raw === "string" && raw.trim()) {
+      result = { mode: "chat", text: raw.trim(), sticker_emoji: "" };
     } else {
       throw new Error("NEXUS вернул некорректный ответ. Попробуй ещё раз.");
     }
