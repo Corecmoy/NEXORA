@@ -98,6 +98,7 @@ app.get(["/","/index.html"], (_req,res) => res.redirect(302, "https://t.me/craft
 app.use(express.static("public", { extensions: ["html"] }));
 
 const rateBuckets = new Map();
+const exchangeRateCache = new Map();
 function rateLimit({ windowMs = 60000, max = 30 } = {}) {
   return (req, res, next) => {
     const key = String(req.ip || "unknown");
@@ -1242,19 +1243,23 @@ app.post("/api/telegram-webhook", async (req, res) => {
       const amount=Number(String(args[0]||"").replace(",","."));
       const from=String(args[1]||"").toUpperCase(),to=String(args[2]||"").toUpperCase();
       if(!Number.isFinite(amount)||amount<=0||amount>100000000||!/^[A-Z]{3}$/.test(from)||!/^[A-Z]{3}$/.test(to)) {
-        await sendBot("💱 КОНВЕРТЕР ВАЛЮТ\nФормат: /piu 100 USD EUR\nУкажи сумму и два трёхбуквенных кода валюты.");
+        await sendBot("💱 КОНВЕРТЕР ВАЛЮТ\nФормат: /piu 100 USD RUB\nПоддерживаются трёхбуквенные коды валют, например USD, EUR, RUB, GBP.");
         return res.sendStatus(200);
       }
       try {
-        const url=new URL("https://api.frankfurter.app/latest");
-        url.searchParams.set("amount",String(amount));
-        url.searchParams.set("from",from);
-        url.searchParams.set("to",to);
-        const response=await fetch(url,{signal:AbortSignal.timeout(9000)});
-        const data=await response.json().catch(()=>({}));
-        const converted=data?.rates?.[to];
-        if(!response.ok||!Number.isFinite(Number(converted))) throw new Error("Источник не поддерживает эту валюту или временно недоступен.");
-        await sendBot("💱 КОНВЕРТАЦИЯ\n"+amount.toLocaleString("ru-RU")+" "+from+" ≈ "+Number(converted).toLocaleString("ru-RU",{maximumFractionDigits:4})+" "+to+"\nКурс на "+String(data.date||"последнюю доступную дату")+".");
+        let cached=exchangeRateCache.get(from);
+        if(!cached||Date.now()-cached.fetchedAt>12*60*60*1000) {
+          const response=await fetch("https://open.er-api.com/v6/latest/"+encodeURIComponent(from),{signal:AbortSignal.timeout(9000)});
+          const data=await response.json().catch(()=>({}));
+          if(!response.ok||data.result!=="success"||!data.rates) throw new Error("Бесплатный источник курсов временно недоступен.");
+          cached={rates:data.rates,updatedAt:data.time_last_update_utc||data.time_last_update_unix||"неизвестно",fetchedAt:Date.now()};
+          exchangeRateCache.set(from,cached);
+          if(exchangeRateCache.size>20) exchangeRateCache.delete(exchangeRateCache.keys().next().value);
+        }
+        const rate=Number(cached.rates[to]);
+        if(!Number.isFinite(rate)||rate<=0) throw new Error("Эта валютная пара не поддерживается источником.");
+        const converted=amount*rate;
+        await sendBot("💱 КОНВЕРТАЦИЯ\n"+amount.toLocaleString("ru-RU")+" "+from+" ≈ "+converted.toLocaleString("ru-RU",{maximumFractionDigits:4})+" "+to+"\nКурс обновлён: "+String(cached.updatedAt)+".\nИсточник: ExchangeRate-API Open Access.");
       } catch(error) {
         await sendBot("Не удалось получить актуальный курс: "+String(error?.message||"ошибка источника").slice(0,180)+"\nПопробуй другую валютную пару позже.");
       }
