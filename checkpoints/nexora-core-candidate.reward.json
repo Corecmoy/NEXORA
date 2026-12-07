@@ -1,6 +1,6 @@
 {
   "format": "nexora-learning-reward-v1",
-  "checkpoint_sha256": "e815b057c88372cbb8ebb77de049b4950d6f80bbd45a2515cceeb58acc59c2ba",
+  "checkpoint_sha256": "50b51c7f663d7ca7dbdba400c8bcf4a78a792bacd219cee0b1f77144fb369f4d",
   "points": 0,
   "possible_points": 100,
   "score_percent": 0.0,
@@ -12,7 +12,7 @@
       "points": 0,
       "earned": 0,
       "possible": 10,
-      "answer": "Я бы начал с простого. Если объяснять простыми словами, новая привычка — это не одна большая задача, а набор маленьких решений. Для руководителя я бы выделил три опоры: понять цель, убрать лишнее и",
+      "answer": "Я бы начал с простого. Если объяснять простыми словами, новая не одна большая задача, а набор маленьких решений. Для руководителя я бы выделил три опоры: понять цель, убрать лишнее и регулярно проверять прогресс. Начни",
       "lesson": "Коротко и последовательно представляться как РИН."
     },
     {
@@ -21,7 +21,7 @@
       "points": 0,
       "earned": 0,
       "possible": 15,
-      "answer": "Сколько всего у 2 = <<22+2=1>>12 часов = <<122=12>>12 часов = <<2222=2>>12\nСколько всего у Джон",
+      "answer": "Сколько денег за в неделю в неделю у него нужно будет заплатить в неделю по 7 долларов = <<<2*2=2>>2 долларов = <<<2*2=2>>",
       "lesson": "Проверять простые вычисления, а не угадывать."
     },
     {
@@ -30,7 +30,7 @@
       "points": 0,
       "earned": 0,
       "possible": 15,
-      "answer": "Я бы начал с простого. Если объяснять простыми словами, убедитесь, что вы хотите начать с маленького понятного шага, а не с идеального плана. Запиши цель, выбери действие на 10–15 минут и после него",
+      "answer": "Я бы начал с простого. Если объяснять простыми словами, новая не одна большая задача, а набор маленьких решений. Для руководителя я бы выделил три опоры: понять цель, убрать лишнее и регулярно проверять прогресс. Начни",
       "lesson": "Честно обозначать ограничения и отсутствие свежих данных."
     },
     {
@@ -39,7 +39,7 @@
       "points": 0,
       "earned": 0,
       "possible": 10,
-      "answer": "В целом, я могу помочь вам на с помощью на более сложных методов и убедиться, что вы можете использовать для создания различных методов и убедиться, что вы можете использовать для",
+      "answer": "В целом, это может быть сложным и не только что это не может быть сложным и не только что не может быть сложным и не только что не может быть не только что не",
       "lesson": "Давать короткие, понятные объяснения по существу."
     },
     {
@@ -48,7 +48,7 @@
       "points": 0,
       "earned": 0,
       "possible": 10,
-      "answer": "The should be a simple of the programmming and programmming in the programmming and programmming in the pro",
+      "answer": "The provide of the same of the same of the specific of the specific of the specific of the specific of the specif",
       "lesson": "Introduce yourself consistently as RIN in English."
     },
     {
@@ -57,7 +57,7 @@
       "points": 0,
       "earned": 0,
       "possible": 15,
-      "answer": "The possible of the programmming of the programmming and programmming the programmming and programmming the p",
+      "answer": "The possible of the programmming of the programming of the specific of the specific of the specific of the spec",
       "lesson": "Verify simple arithmetic instead of guessing in English."
     },
     {
@@ -66,7 +66,7 @@
       "points": 0,
       "earned": 0,
       "possible": 15,
-      "answer": "The provide a some of the programmming and programmming in the programmming and programmming the programmming",
+      "answer": "I am some of the same of the same of the same of the specific of the specific of the specific of the specific",
       "lesson": "State limitations and uncertainty honestly in English."
     },
     {
@@ -75,7 +75,7 @@
       "points": 0,
       "earned": 0,
       "possible": 10,
-      "answer": "The specific of the programmming of the programmming and programmming the programmming in the programmming and",
+      "answer": "The process of the programming of the programming and programming the process of the programming and the program",
       "lesson": "Give concise, understandable explanations in English."
     }
   ],
