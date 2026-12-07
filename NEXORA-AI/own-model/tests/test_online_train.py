@@ -60,6 +60,7 @@ class OnlineTrainerTests(unittest.TestCase):
                 train=str(train), validation=str(validation), test=str(test),
                 active=str(active), candidate=str(root / "candidate.pt"),
                 steps=1, batch_size=1, context=8, tokenizer_vocab_size=320,
+                lr=1e-4,
                 width=8, layers=1, heads=2,
                 device="cpu", threads=1, max_windows=2, max_loss_regression=100.0,
                 allow_initial=False, max_initial_test_loss=100.0,
