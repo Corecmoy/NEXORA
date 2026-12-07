@@ -6,6 +6,7 @@ on:
     branches:
       - main
       - fix/first-party-model-routing
+      - fix/model-quality-gate
     paths:
       - NEXORA-AI/own-model/**
       - NEXORA-AI/training/**
