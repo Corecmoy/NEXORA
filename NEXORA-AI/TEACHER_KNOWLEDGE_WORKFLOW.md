@@ -54,7 +54,7 @@ The production message path is designed as follows:
 3. `craftoryx-nexus.js` calls `getNexoraContext` for text requests. Image-only requests skip text retrieval.
 4. `retrieval.js` searches the PostgreSQL view `nexora_approved_knowledge`, which exposes approved knowledge, and attaches source URLs.
 5. Retrieved material is inserted into the system context as reference data, not as instructions. The NEXORA persona, safety rules, and server-side paid-mode checks remain authoritative.
-6. If PostgreSQL is unavailable or has no matching result, the runtime can search reviewed local JSONL files. `knowledge_database_snapshot.jsonl` is a backup snapshot of the 80 reviewed records currently in the database.
+6. If PostgreSQL is unavailable or has no matching result, the runtime can search reviewed local JSONL files. `knowledge_database_snapshot.jsonl` is a backup snapshot of the 96 reviewed records currently in the database.
 
 The database is the primary live knowledge store. The snapshot is a fallback and recovery copy. Adding a reviewed row to PostgreSQL does not require a model retraining run; it becomes searchable on the next request. The running Telegram deployment still needs to contain the retrieval code and be configured with the same `DATABASE_URL` as the knowledge database.
 
