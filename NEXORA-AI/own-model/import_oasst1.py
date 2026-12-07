@@ -391,6 +391,43 @@ def main() -> int:
                 accepted += 1
         print(f"Added {accepted} approved first-party RIN SFT examples (15x train repetition).")
 
+    # Include the existing first-party writing curriculum in the same weight-training
+    # path used by both Deepnote and GitHub Actions. It is original NEXORA material.
+    writing_path = Path(__file__).resolve().parent / "data" / "rin_writing_training.jsonl"
+    if writing_path.is_file():
+        writing_added = 0
+        with writing_path.open("r", encoding="utf-8") as stream:
+            for line_number, line in enumerate(stream, 1):
+                if not line.strip():
+                    continue
+                row = json.loads(line)
+                language = row.get("language")
+                prompt = clean(str(row.get("instruction") or ""))
+                answer = clean(str(row.get("ideal_output") or ""))
+                if (row.get("review_status") != "approved"
+                        or row.get("license_reviewed") is not True
+                        or row.get("privacy_reviewed") is not True
+                        or row.get("consent_status") != "not_required"
+                        or language not in {"ru", "en"} or not prompt or not answer):
+                    raise ValueError(f"Unapproved or malformed RIN writing row {line_number}")
+                writing_row = {
+                    "text": format_example(language, prompt, answer),
+                    "language": language,
+                    "review_status": "approved",
+                    "license_reviewed": True,
+                    "privacy_reviewed": True,
+                    "consent_status": "not_required",
+                    "source": "Corecmoy/NEXORA-first-party-writing",
+                    "source_revision": "rin-writing-v1",
+                    "source_license": "CC0-1.0",
+                    "source_url": "https://github.com/Corecmoy/NEXORA",
+                    "quality_note": "Original first-party bilingual writing curriculum.",
+                    "split": "train",
+                }
+                splits["train"].extend([writing_row.copy() for _ in range(10)])
+                writing_added += 1
+        print(f"Added {writing_added} first-party writing examples (10x train repetition).")
+
     # Deterministically balance both languages so one cannot drown out the other.
     language_counts = {}
     for split, rows in splits.items():
