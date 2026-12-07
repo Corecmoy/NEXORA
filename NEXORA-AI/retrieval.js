@@ -25,7 +25,9 @@ const seedFiles = [
   new URL("./data/programming_math_seed_en.jsonl", import.meta.url),
   // One-time teacher-model research is converted into reviewed fact cards here.
   // This file is read locally; no teacher model is called during user chats.
-  new URL("./data/knowledge_distilled_approved.jsonl", import.meta.url)
+  new URL("./data/knowledge_distilled_approved.jsonl", import.meta.url),
+  // Snapshot of the live approved DB corpus; provides a safe offline fallback for Telegram.
+  new URL("./data/knowledge_database_snapshot.jsonl", import.meta.url)
 ];
 
 function loadApprovedKnowledge() {
@@ -50,18 +52,20 @@ const normalize = value => String(value || "").toLowerCase()
 
 function findKnowledgeInFiles(query, limit = 3) {
   const terms = [...new Set(normalize(query))];
+  const preferredLanguage = (String(query || "").match(/[А-Яа-яЁё]/g) || []).length > (String(query || "").match(/[A-Za-z]/g) || []).length ? "ru" : "en";
   if (!terms.length) return [];
   return loadApprovedKnowledge().map(item => {
     const haystack = normalize([item.topic, item.subtopic, item.title, item.content, ...(item.tags || [])].join(" "));
     const score = terms.reduce((sum, term) => sum + (haystack.includes(term) ? (item.title.toLowerCase().includes(term) ? 3 : 1) : 0), 0);
     return { item, score };
-  }).filter(entry => entry.score > 0).sort((a,b) => b.score-a.score).slice(0,limit).map(entry => entry.item);
+  }).filter(entry => entry.score > 0).sort((a,b) => b.score-a.score || Number(b.item.language === preferredLanguage)-Number(a.item.language === preferredLanguage)).slice(0,limit).map(entry => entry.item);
 }
 
 async function findKnowledge(query, limit = 5) {
   const pool = getKnowledgePool();
   const terms = [...new Set(normalize(query))].slice(0, 20);
   if (!terms.length) return [];
+  const preferredLanguage = (String(query || "").match(/[А-Яа-яЁё]/g) || []).length > (String(query || "").match(/[A-Za-z]/g) || []).length ? "ru" : "en";
   const tsQuery = terms.map(term => "'" + term.replace(/'/g, "''") + "'").join(" | ");
   if (pool) {
     try {
@@ -74,9 +78,9 @@ async function findKnowledge(query, limit = 5) {
          LEFT JOIN nexora_sources s ON s.id=k.source_id
          CROSS JOIN query
          WHERE to_tsvector('simple', concat_ws(' ',k.topic,k.subtopic,k.title,k.content,k.tags::text)) @@ query.terms
-         ORDER BY score DESC,k.confidence DESC
+         ORDER BY score DESC,CASE WHEN k.language=$3 THEN 0 ELSE 1 END,k.confidence DESC
          LIMIT $2`,
-        [tsQuery, limit]
+        [tsQuery, limit, preferredLanguage]
       );
       if (result.rows.length) {
         const databaseItems = result.rows.map(row => ({
