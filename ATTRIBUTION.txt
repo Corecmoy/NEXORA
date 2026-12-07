@@ -9,3 +9,9 @@ Revision: 5bed05e4e9e1babcd08eb3223beed238a5a25143
 License: CC0-1.0
 Source: https://huggingface.co/datasets/SonexaAI/ru_eng-humanity-dataset
 Curated: Russian-only prompt/response rows; up to 2,500 training rows; synthetic template-generated supplement.
+
+Supplement: Corecmoy/NEXORA-first-party
+Revision: first-party-v1
+License: CC0-1.0
+Source: https://github.com/Corecmoy/NEXORA
+Curated: 30 original first-party persona, safety, and capability examples added to train only.

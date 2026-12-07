@@ -1,6 +1,6 @@
 {
-  "held_out_shape_accuracy": 0.9933333333333333,
-  "held_out_color_accuracy": 1.0,
+  "held_out_shape_accuracy": 1.0,
+  "held_out_color_accuracy": 0.9983333333333333,
   "held_out_background_accuracy": 1.0,
-  "held_out_generator_l1": 0.05430898759100172
+  "held_out_generator_l1": 0.053108048439025876
 }
