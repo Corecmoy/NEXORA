@@ -13,6 +13,9 @@ on:
       - 'craftoryx-nexus.js'
       - 'server.js'
       - 'NEXORA-AI/runtime.js'
+      - 'NEXORA-AI/retrieval.js'
+      - 'NEXORA-AI/data/**'
+      - 'NEXORA-AI/database/**'
       - 'render.yaml'
       - '.github/workflows/nexora-core-tests.yml'
   pull_request:
@@ -23,6 +26,9 @@ on:
       - 'craftoryx-nexus.js'
       - 'server.js'
       - 'NEXORA-AI/runtime.js'
+      - 'NEXORA-AI/retrieval.js'
+      - 'NEXORA-AI/data/**'
+      - 'NEXORA-AI/database/**'
       - 'render.yaml'
       - '.github/workflows/nexora-core-tests.yml'
 concurrency:
