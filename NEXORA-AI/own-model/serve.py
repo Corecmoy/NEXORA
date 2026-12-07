@@ -18,7 +18,7 @@ import torch
 from PIL import Image
 
 from model import ModelConfig, NexoraCore, tokenizer_from_metadata
-from train import DEFAULT_SYSTEM_PROMPT
+from train import DEFAULT_SYSTEM_PROMPT, DEFAULT_SYSTEM_PROMPT_EN
 from vision_model import ConditionedShapeGenerator, ShapeVisionClassifier, analyze_image, generate_image
 
 
@@ -90,6 +90,7 @@ def build_prompt_ids(tokenizer, messages, context_length: int) -> list[int]:
     """Fit system instructions, recent history, and the latest turn into the model context."""
     system_parts = []
     dialogue_parts = []
+    latest_user_is_english = False
     for message in messages:
         if not isinstance(message, dict):
             continue
@@ -105,12 +106,17 @@ def build_prompt_ids(tokenizer, messages, context_length: int) -> list[int]:
         if role == "system":
             system_parts.append(content)
         else:
-            label = "РИН" if role == "assistant" else "Пользователь"
+            latin_letters = sum(ch.isascii() and ch.isalpha() for ch in content)
+            cyrillic_letters = sum(ch.isalpha() and not ch.isascii() for ch in content)
+            is_english = latin_letters > cyrillic_letters
+            if role == "user":
+                latest_user_is_english = is_english
+            label = "РИН" if role == "assistant" else ("User" if is_english else "Пользователь")
             dialogue_parts.append(f"{label}: {content}")
     if not dialogue_parts:
         raise ValueError("messages_required")
 
-    system_text = "\n".join(system_parts) or DEFAULT_SYSTEM_PROMPT
+    system_text = "\n".join(system_parts) or (DEFAULT_SYSTEM_PROMPT_EN if latest_user_is_english else DEFAULT_SYSTEM_PROMPT)
     latest_text = dialogue_parts[-1] + "\nРИН: "
     history_text = "\n".join(dialogue_parts[:-1][-2:])
     system_ids = tokenizer.encode(system_text, add_bos=True, add_eos=False)
