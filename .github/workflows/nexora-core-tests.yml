@@ -111,7 +111,7 @@ jobs:
         run: docker build -t nexora-free-tier-ci .
       - name: Smoke-test text, geometric vision and image generation under 512 MiB
         run: |
-          docker run -d --name nexora-free-tier-ci --network host --memory=512m --memory-swap=512m --cpus=1 -e PORT=3000 -e DATABASE_URL=postgresql://nexora:nexora-test-password@127.0.0.1:5432/nexora_test nexora-free-tier-ci
+          docker run -d --name nexora-free-tier-ci --network host --memory=512m --memory-swap=512m --cpus=1 -e PORT=3000 -e DATABASE_URL=postgresql://nexora:nexora-test-password@localhost:5432/nexora_test nexora-free-tier-ci
           cleanup() { docker logs nexora-free-tier-ci || true; docker rm -f nexora-free-tier-ci >/dev/null 2>&1 || true; }
           trap cleanup EXIT
           for attempt in $(seq 1 60); do
