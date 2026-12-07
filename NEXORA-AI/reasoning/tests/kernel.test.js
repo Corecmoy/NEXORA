@@ -42,7 +42,7 @@ test("explains the NEXORA project without claiming unsupported capabilities", ()
 });
 test("answers first-party model identity and ownership accurately", () => {
   assert.match(reasonLocally("Кто ты?"), /РИН/);
-  assert.match(reasonLocally("Используешь чужие модели?"), /собственные веса/);
+  assert.match(reasonLocally("Используешь чужие модели?"), /подключённое языковое ядро/);
 });
 
 test("describes the actual Vision Lite capability limits", () => {
