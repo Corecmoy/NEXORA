@@ -217,7 +217,66 @@ def format_structured_output(answer: str, mode: str, messages=None) -> str:
     }
     return json.dumps(payload, ensure_ascii=False)
 
-def make_handler(checkpoint_path, device, api_key, vision_checkpoint_path=None, vision_api_key=""):
+
+KNOWLEDGE_STOPWORDS = {
+    "ru": {"что","это","как","для","или","при","если","когда","где","почему","можно","нужно","также","такой","такая","его","её","они","мы","вы","я","ты","мне","тебе","про","в","на","и","а","но","по","из","к","с","от","до","не"},
+    "en": {"what","this","that","with","from","into","when","where","why","how","can","could","would","should","the","and","for","are","is","was","were","you","your","our","its","not","but","or","to","of","in","on","by","as","an","a"},
+}
+
+
+def retrieve_knowledge(messages, records, max_chars=360):
+    """Small deterministic lexical retriever; returns only reviewed local cards."""
+    if not records or not isinstance(messages, list):
+        return None
+    latest = next((m for m in reversed(messages) if isinstance(m, dict) and m.get("role") == "user"), None)
+    if not latest:
+        return None
+    content = latest.get("content", "")
+    if isinstance(content, list):
+        content = " ".join(str(part.get("text", "")) for part in content if isinstance(part, dict) and part.get("type") == "text")
+    query = str(content).casefold()
+    words = set(re.findall(r"[a-zа-яё0-9]{2,}", query))
+    if len(words) < 2:
+        return None
+    language = "en" if sum(ch.isascii() and ch.isalpha() for ch in query) > sum(ch.isalpha() and not ch.isascii() for ch in query) else "ru"
+    words -= KNOWLEDGE_STOPWORDS[language]
+    if not words:
+        return None
+    best, best_score = None, 0.0
+    for row in records:
+        if row.get("language") != language or row.get("review_status") != "approved":
+            continue
+        text = str(row.get("text", ""))
+        tokens = set(re.findall(r"[a-zа-яё0-9]{2,}", (str(row.get("concept", "")) + " " + str(row.get("domain", "")) + " " + text).casefold()))
+        overlap = words & tokens
+        score = len(overlap) / max(1, len(words))
+        if score > best_score:
+            best, best_score = row, score
+    if best is None or best_score < 0.20:
+        return None
+    excerpt = re.sub(r"\s+", " ", str(best.get("text", ""))).strip()[:max_chars]
+    if not excerpt:
+        return None
+    return {"id": best.get("id"), "score": round(best_score, 3), "text": excerpt}
+
+
+def load_knowledge_index(path):
+    if not path:
+        return []
+    index_path = Path(path)
+    if not index_path.is_file():
+        return []
+    records = []
+    with index_path.open("r", encoding="utf-8") as stream:
+        for line_number, line in enumerate(stream, 1):
+            if not line.strip():
+                continue
+            row = json.loads(line)
+            if row.get("review_status") == "approved" and row.get("language") in {"ru", "en"} and row.get("text"):
+                records.append(row)
+    return records
+
+def make_handler(checkpoint_path, device, api_key, vision_checkpoint_path=None, vision_api_key="", knowledge_index_path=None):
     checkpoint = Path(checkpoint_path)
     state_lock = threading.Lock()
     initial_model, initial_tokenizer = load_checkpoint(str(checkpoint), device)
@@ -229,6 +288,7 @@ def make_handler(checkpoint_path, device, api_key, vision_checkpoint_path=None, 
     vision_state = {"value": initial_vision,
                     "signature": (vision_stat.st_mtime_ns, vision_stat.st_size) if vision_stat else None}
     vision_lock = threading.Lock()
+    knowledge_records = load_knowledge_index(knowledge_index_path)
 
     def current_model():
         try:
@@ -291,7 +351,7 @@ def make_handler(checkpoint_path, device, api_key, vision_checkpoint_path=None, 
                                         "context_length": model.config.context_length,
                                         "parameters": sum(p.numel() for p in model.parameters()),
                                         "vision": {"available": vision_models is not None, "model": "nexora-vision-lite" if vision_models else None,
-                                                   "scope": "synthetic geometric shapes only" if vision_models else None}})
+                                                   "scope": "synthetic geometric shapes only" if vision_models else None},\n                                        "knowledge_index_records": len(knowledge_records)}
             return self._send(404, {"error": "not_found"})
 
         def do_POST(self):
@@ -387,6 +447,18 @@ def make_handler(checkpoint_path, device, api_key, vision_checkpoint_path=None, 
                 max_tokens = max(1, min(int(request.get("max_tokens", 96)), 2048))
                 temperature = max(0.0, min(float(request.get("temperature", 0.8)), 2.0))
                 model, tokenizer = current_model()
+                retrieved = retrieve_knowledge(messages, knowledge_records)
+                if retrieved:
+                    messages = [dict(message) if isinstance(message, dict) else message for message in messages]
+                    latest_user_index = next((i for i in range(len(messages) - 1, -1, -1)
+                                              if isinstance(messages[i], dict) and messages[i].get("role") == "user"), None)
+                    if latest_user_index is not None:
+                        original = messages[latest_user_index].get("content", "")
+                        if isinstance(original, str):
+                            messages[latest_user_index]["content"] = (
+                                original + "\\n\\nПодтверждённый справочный контекст "
+                                "(используй только если он относится к вопросу): " + retrieved["text"]
+                            )
                 input_ids = torch.tensor([build_prompt_ids(tokenizer, messages, model.config.context_length)], dtype=torch.long, device=device)
                 with torch.inference_mode():
                     generated = model.generate(input_ids, max_new_tokens=max_tokens, temperature=temperature)
@@ -470,7 +542,7 @@ def main():
     parser.add_argument("--host", default="0.0.0.0")
     parser.add_argument("--port", type=int, default=8088)
     parser.add_argument("--device", default="auto", choices=["auto", "cpu", "cuda", "mps"])
-    parser.add_argument("--sync-interval", type=int, default=int(os.environ.get("NEXORA_MODEL_SYNC_INTERVAL", "900")))
+    parser.add_argument("--sync-interval", type=int, default=int(os.environ.get("NEXORA_MODEL_SYNC_INTERVAL", "900")))\n    parser.add_argument("--knowledge-index", default=os.environ.get("NEXORA_KNOWLEDGE_INDEX", "/opt/nexora/public-data/knowledge_index.generated.jsonl"))
     args = parser.parse_args()
     device = args.device
     if device == "auto":
@@ -480,7 +552,7 @@ def main():
     load_checkpoint(args.checkpoint, device)
     server = ThreadingHTTPServer((args.host, args.port),
         make_handler(args.checkpoint, device, os.environ.get("NEXORA_MODEL_API_KEY", ""),
-                     args.vision_checkpoint, os.environ.get("NEXORA_LOCAL_VISION_KEY", "")))
+                     args.vision_checkpoint, os.environ.get("NEXORA_LOCAL_VISION_KEY", ""), args.knowledge_index))
     start_checkpoint_sync(args.checkpoint, args.vision_checkpoint, device, args.sync_interval)
     print(f"NEXORA Core serving on http://{args.host}:{args.port} ({device}); use /health")
     server.serve_forever()
