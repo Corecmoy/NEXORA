@@ -296,6 +296,7 @@ def main():
             "seed": args.seed,
             "corpus_bytes": len(text.encode("utf-8")),
             "corpus_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
+            "corpus_file_sha256": hashlib.sha256(Path(args.data).read_bytes()).hexdigest(),
             "validation_corpus_sha256": hashlib.sha256(validation_text.encode("utf-8")).hexdigest() if args.validation_data else None,
             "initialization": initialization,
             "resumed_from": str(args.resume) if args.resume else None,
