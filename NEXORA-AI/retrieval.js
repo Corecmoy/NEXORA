@@ -121,12 +121,9 @@ async function searchWeb(query) {
 }
 
 export async function getNexoraContext(query, userSettings = {}) {
-  if (process.env.NEXORA_AI_TEST_MODE !== "true") return "";
-  const testerIds = new Set(String(process.env.NEXORA_AI_TESTER_IDS || "").split(",").map(x => x.trim()).filter(Boolean));
-  const userId = String(userSettings.telegram_user_id || "");
-  const isAllowed = userSettings.is_nexora_owner === true || (userId && testerIds.has(userId));
-  if (!isAllowed) return "";
-
+  // Reviewed project knowledge is a normal assistant capability, not a test-only feature.
+  // The retrieval layer reads only nexora_approved_knowledge and reviewed local seed files;
+  // it never reads private Telegram conversations or user memory.
   const knowledge = await findKnowledge(query);
   let web = [];
   try { web = await searchWeb(query); }
