@@ -548,7 +548,8 @@ def main():
     parser.add_argument("--host", default="0.0.0.0")
     parser.add_argument("--port", type=int, default=8088)
     parser.add_argument("--device", default="auto", choices=["auto", "cpu", "cuda", "mps"])
-    parser.add_argument("--sync-interval", type=int, default=int(os.environ.get("NEXORA_MODEL_SYNC_INTERVAL", "900")))\n    parser.add_argument("--knowledge-index", default=os.environ.get("NEXORA_KNOWLEDGE_INDEX", "/opt/nexora/public-data/knowledge_index.generated.jsonl"))
+    parser.add_argument("--sync-interval", type=int, default=int(os.environ.get("NEXORA_MODEL_SYNC_INTERVAL", "900")))
+    parser.add_argument("--knowledge-index", default=os.environ.get("NEXORA_KNOWLEDGE_INDEX", "/opt/nexora/public-data/knowledge_index.generated.jsonl"))
     args = parser.parse_args()
     device = args.device
     if device == "auto":
