@@ -63,6 +63,11 @@ function solveMath(prompt) {
     .replace(/,/g, ".")
     .replace(/[×х]/g, "*")
     .replace(/[÷]/g, "/")
+    .replace(/\s*(?:умножить\s+на|умножить|умножь\s+на|умножь|помножить\s+на|times)\s*/gi, "*")
+    .replace(/\s*(?:разделить\s+на|поделить\s+на|делить\s+на|divide(?:d)?\s+by)\s*/gi, "/")
+    .replace(/\s*(?:плюс|plus)\s*/gi, "+")
+    .replace(/\s*(?:минус|minus)\s*/gi, "-")
+    .replace(/\s*(?:в\s+степени|в\s+степень|to\s+the\s+power\s+of)\s*/gi, "^")
     .replace(/^(?:сколько будет|посчитай|вычисли|реши|чему равно|найди значение)\s*/i, "")
     .replace(/[?=]/g, "")
     .trim();

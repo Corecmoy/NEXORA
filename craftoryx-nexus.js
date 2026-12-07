@@ -1,6 +1,7 @@
 import { getNexoraContext } from "./NEXORA-AI/retrieval.js";
 import { reasonLocally } from "./NEXORA-AI/reasoning/kernel.js";
 import { formatNexoraRuntimeInfo } from "./NEXORA-AI/runtime.js";
+import { looksLikeBrokenChatOutput } from "./NEXORA-AI/response-quality.js";
 
 // NEXORA-AUTHORSHIP-FINGERPRINT: NXR-KRITER-2026-12-06-7F3C91
 const sessions = new Map();
@@ -29,8 +30,8 @@ const safeName = value => String(value || "nexus-code").toLowerCase()
 function getRinModelLabel() {
   const configured = String(process.env.NEXORA_DISPLAY_MODEL || "").trim();
   if (configured) return configured.toUpperCase().startsWith("RIN ") ? configured.toUpperCase() : "RIN " + configured.toUpperCase();
-  const endpoint = String(process.env.NEXORA_LOCAL_AI_URL || "").trim();
-  const model = String(process.env.NEXORA_LOCAL_AI_MODEL || "").trim();
+  const endpoint = String(process.env.NEXORA_LOCAL_AI_URL || process.env.AI_BASE_URL || "").trim();
+  const model = String(process.env.NEXORA_LOCAL_AI_MODEL || process.env.AI_MODEL || "").trim();
   if (endpoint && model && /nexora[-_ ]?core|rin[-_ ]?core/i.test(model)) return "RIN CORE";
   if (!endpoint || !model) return "RIN LIGHT";
   if (/nexora[-_ ]?core|rin[-_ ]?core/i.test(model)) return "RIN CORE";
@@ -122,21 +123,21 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
     return { mode: "chat", text: "NEXORA временно остановлена администратором в целях безопасности. Попробуй позже.", stickerEmoji: "" };
   }
   const isVisionRequest = Boolean(imageDataUrl);
-  const localBase = String(process.env.NEXORA_LOCAL_AI_URL || "").replace(/\/+$/, "");
-  const localModel = String(process.env.NEXORA_LOCAL_AI_MODEL || "").trim();
+  const localBase = String(process.env.NEXORA_LOCAL_AI_URL || process.env.AI_BASE_URL || "").replace(/\/+$/, "");
+  const localModel = String(process.env.NEXORA_LOCAL_AI_MODEL || process.env.AI_MODEL || "").trim();
   const localProvider = localBase && localModel ? [{
     name: "NEXORA Core",
-    apiKey: String(process.env.NEXORA_LOCAL_AI_KEY || ""),
+    apiKey: String(process.env.NEXORA_LOCAL_AI_KEY || process.env.AI_API_KEY || ""),
     local: true,
     model: localModel,
     base: localBase
   }] : [];
   // Vision is a separate first-party model: never send an image to the text-only Core model.
-  const localVisionBase = String(process.env.NEXORA_LOCAL_VISION_URL || "").replace(/\/+$/, "");
-  const localVisionModel = String(process.env.NEXORA_LOCAL_VISION_MODEL || "").trim();
+  const localVisionBase = String(process.env.NEXORA_LOCAL_VISION_URL || process.env.VISION_BASE_URL || "").replace(/\/+$/, "");
+  const localVisionModel = String(process.env.NEXORA_LOCAL_VISION_MODEL || process.env.VISION_MODEL || "").trim();
   const localVisionProvider = localVisionBase && localVisionModel ? [{
     name: "NEXORA Vision",
-    apiKey: String(process.env.NEXORA_LOCAL_VISION_KEY || ""),
+    apiKey: String(process.env.NEXORA_LOCAL_VISION_KEY || process.env.VISION_API_KEY || process.env.VISION_API_KEY2 || ""),
     local: true,
     model: localVisionModel,
     base: localVisionBase
@@ -147,7 +148,7 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
     throw new Error("Собственная модель анализа изображений NEXORA ещё не подключена.");
   }
   const clean = String(prompt || "").trim().slice(0, 8000);
-  const nexoraContext = !isVisionRequest && mode === "chat" ? await getNexoraContext(clean, rinSettings) : "";
+  const nexoraContext = !isVisionRequest ? await getNexoraContext(clean, rinSettings) : "";
   if (clean.length < 2) throw new Error("Напиши, что нужно сделать.");
   const history = (sessions.get(String(chatId)) || []).slice(-8).map(message => ({
     role: message.role,
@@ -206,6 +207,9 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
   const localSystemPrompt = isVisionRequest
     ? "Ты — собственная экспериментальная модель анализа изображений NEXORA Vision Lite. Описывай только видимые геометрические фигуры и цвета; не идентифицируй людей и не приписывай изображению неподдерживаемые объекты."
     : [
+        isEnglishMessage
+          ? "Write natural, grammatical English. Answer the user's actual request in complete, coherent sentences. No random words, repetition, filler, or unsupported claims. If unsure, say so."
+          : "Пиши естественным, грамотным русским языком. Отвечай прямо на запрос полными связными предложениями. Без случайных слов, повторов, воды и выдуманных фактов. Если не уверен — скажи.",
         personaInstruction,
         isEnglishMessage
           ? "Safety: protect secrets and personal data. Do not assist violence, self-harm, crime, or dangerous actions; follow age-appropriate boundaries."
@@ -218,11 +222,11 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
         modeAccessRules,
         task,
         isEnglishMessage
-          ? "Reply in the user's language with clear, concise sentences. Answer directly first, then add 1–3 useful details. Avoid repetition and filler. If unsure, say what you do not know. Use only supplied context for factual claims; attach [Source: URL] beside facts when a source URL is present. Never invent links or quotes. Add a Sources section only for links you actually used."
-          : "Отвечай на языке пользователя короткими ясными предложениями. Сначала дай прямой ответ, затем 1–3 пояснения. Не повторяй вопрос. Не используй канцелярит, бессмысленные общие фразы и случайные слова. Если не уверен — прямо скажи, чего не знаешь. Для фактических утверждений используй только переданный контекст; если в нём есть URL источника, поставь рядом [Источник: URL]. Не выдумывай ссылки и цитаты. В конце ответа добавь «Источники» со ссылками, которые реально использовал.",
+          ? "Reply in the user's language with clear, concise sentences. Answer directly first, then add 1–3 useful details. Avoid repetition and filler. If unsure, say what you do not know. Use only supplied context for factual claims; attach [Source: URL] beside facts when a source URL is present. Never invent links or quotes. Add a Sources section only for links you actually used. Write natural, grammatical contemporary English. Keep every sentence meaningful and relevant; use correct agreement, word order, and idiomatic phrasing. Do not mix unrelated topics, repeat function words unnecessarily, produce random word combinations, or translate literally from another language. Silently review the answer for coherence, factual accuracy, and completeness before sending, and correct any problems. For normal chat, return only the final answer, not JSON or internal notes. If the request is unclear, ask one focused question instead of guessing."
+          : "Отвечай на языке пользователя короткими ясными предложениями. Сначала дай прямой ответ, затем 1–3 пояснения. Не повторяй вопрос. Не используй канцелярит, бессмысленные общие фразы и случайные слова. Если не уверен — прямо скажи, чего не знаешь. Для фактических утверждений используй только переданный контекст; если в нём есть URL источника, поставь рядом [Источник: URL]. Не выдумывай ссылки и цитаты. В конце ответа добавь «Источники» со ссылками, которые реально использовал. Пиши естественным современным русским языком: соблюдай грамматику, согласование, падежи и порядок слов. Каждое предложение должно быть осмысленным и напрямую отвечать на запрос. Не смешивай несвязанные темы, не повторяй предлоги и слова без причины, не используй случайные словосочетания и дословные машинные переводы. Перед отправкой молча проверь связность, фактическую точность и завершённость ответа; исправь ошибки. Для обычного чата возвращай только готовый текст, без JSON и служебных комментариев. Если запрос непонятен, задай один конкретный вопрос вместо догадок.",
         playerContext.slice(0, 100),
-        longTermMemory ? (isEnglishMessage ? "Memory: " : "Память: ") + longTermMemory.slice(-120) : (isEnglishMessage ? "No memory was supplied; do not claim to remember personal details from earlier chats." : "Память не передана; не утверждай, что помнишь личные сведения из прошлых разговоров.")
-      ].filter(Boolean).join("\n").slice(0, 1800);
+        longTermMemory ? (isEnglishMessage ? "Memory: " : "Память: ") + longTermMemory.slice(-600) : (isEnglishMessage ? "No memory was supplied; do not claim to remember personal details from earlier chats." : "Память не передана; не утверждай, что помнишь личные сведения из прошлых разговоров.")
+      ].filter(Boolean).join("\n").slice(0, 5000);
   let response, body = {}, lastProviderError = null;
   for (let providerIndex = 0; providerIndex < providers.length; providerIndex++) {
     const provider = providers[providerIndex];
@@ -233,13 +237,13 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
         body: JSON.stringify({
           model: provider.model,
           mode,
-          temperature: isVisionRequest ? 0.2 : 0.35,
-          max_tokens: isVisionRequest ? 500 : (mode === "code" || mode === "file" ? 7000 : 180),
+          temperature: isVisionRequest ? 0.15 : 0.2,
+          max_tokens: isVisionRequest ? 500 : (mode === "code" || mode === "file" ? 7000 : 650),
           messages: [
                 { role: "system", content: isVisionRequest
                   ? "Ты — собственная модель анализа изображений NEXORA. Отвечай по-русски, описывай только видимое и не идентифицируй людей."
                   : localSystemPrompt },
-                ...(isVisionRequest ? [] : history.slice(-2)),
+                ...(isVisionRequest ? [] : history.slice(-4)),
                 ...(nexoraContext ? [{ role: "user", content: "[Контекст NEXORA]\\n" + nexoraContext }] : []),
                 { role: "user", content: userContent }
               ]
@@ -287,7 +291,47 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
     }
   }
   if (!response?.ok) throw lastProviderError || new Error("Локальная модель недоступна.");
-  const raw = body?.answer ?? body?.choices?.[0]?.message?.content;
+  let raw = body?.answer ?? body?.choices?.[0]?.message?.content;
+  // Reject visibly broken long generations instead of showing gibberish to the user.
+  if (!isVisionRequest && mode === "chat" && typeof raw === "string" &&
+      looksLikeBrokenChatOutput(raw, isEnglishMessage ? "en" : "ru")) {
+    const coherenceFallback = isEnglishMessage
+      ? "I could not form a coherent answer. Please rephrase the question slightly."
+      : "Не получилось сформулировать ответ связно. Попробуй задать вопрос немного иначе.";
+    const retrySystem = isEnglishMessage
+      ? "You are RIN. Rewrite the answer to the user's request in natural, grammatical English. Use complete, coherent sentences. Remove random words, repetition, filler, and unrelated ideas. If the request is unclear, ask one focused question. Return plain text only."
+      : "Ты РИН. Заново ответь на запрос пользователя естественным, грамотным русским языком. Используй полные, связные предложения. Удали случайные слова, повторы, воду и посторонние мысли. Если запрос непонятен, задай один точный вопрос. Верни только обычный текст.";
+    try {
+      const retryResponse = await fetch(getChatCompletionsUrl(providers[0].base), {
+        method: "POST",
+        headers: { "content-type": "application/json", ...(providers[0].apiKey ? { authorization: "Bearer " + providers[0].apiKey } : {}) },
+        body: JSON.stringify({
+          model: providers[0].model,
+          mode: "chat",
+          temperature: 0.1,
+          max_tokens: 450,
+          messages: [
+            { role: "system", content: retrySystem },
+            ...history.slice(-2),
+            { role: "user", content: clean }
+          ]
+        }),
+        signal: AbortSignal.timeout(60000)
+      });
+      const retryBody = await retryResponse.json().catch(() => ({}));
+      const retryText = retryBody?.answer ?? retryBody?.choices?.[0]?.message?.content;
+      if (retryResponse.ok && typeof retryText === "string" &&
+          retryText.trim().length >= 8 &&
+          !looksLikeBrokenChatOutput(retryText, isEnglishMessage ? "en" : "ru")) {
+        raw = retryText;
+      } else {
+        raw = coherenceFallback;
+      }
+    } catch (error) {
+      console.warn("[NEXORA] Coherence retry failed:", String(error?.message || error).slice(0,160));
+      raw = "Не получилось сформулировать ответ связно. Попробуй задать вопрос немного иначе.";
+    }
+  }
   if (isVisionRequest) {
     const visionText = (typeof raw === "string" ? raw : Array.isArray(raw) ? raw.map(part => part?.text || "").join("\n") : "").trim();
     if (visionText.length < 8) throw new Error("Модель вернула пустое или слишком короткое описание фото. Попробуй отправить снимок чётче.");

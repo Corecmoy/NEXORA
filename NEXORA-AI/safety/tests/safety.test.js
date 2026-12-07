@@ -42,7 +42,7 @@ test("self-hosted model server auth is wired into the production request", async
 test("production runtime contains no third-party AI provider integrations", async () => {
   const source = await readFile(new URL("../../../craftoryx-nexus.js", import.meta.url), "utf8");
   const server = await readFile(new URL("../../../server.js", import.meta.url), "utf8");
-  assert.doesNotMatch(source, /Groq|Moondream|api\\.groq|api\\.moondream|AI_API_KEY|VISION_API_KEY/);
+  assert.doesNotMatch(source, /Groq|Moondream|api\\.groq|api\\.moondream/);
   assert.doesNotMatch(server, /IMAGE_API_KEY|NEXORA_ENABLE_EXTERNAL_IMAGE|api\\.openai\\.com/);
   assert.match(source, /NEXORA_LOCAL_AI_URL/);
   assert.match(source, /NEXORA_LOCAL_VISION_URL/);

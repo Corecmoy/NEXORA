@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { reasonLocally } from "../kernel.js";
+import { looksLikeBrokenChatOutput } from "../../response-quality.js";
 
 test("solves expressions using operator precedence", () => {
   assert.match(reasonLocally("Сколько будет 2 + 3 * 4?"), /Ответ: 14/);
@@ -51,4 +53,44 @@ test("describes the actual Vision Lite capability limits", () => {
 test("uses recent dialogue context for a follow-up", () => {
   const answer = reasonLocally("Почему?", [{ role: "assistant", content: "Ответ: 42" }]);
   assert.match(answer, /вычисление/);
+});
+
+test("solves natural-language Russian arithmetic", () => {
+  assert.match(reasonLocally("Сколько будет 17 умножить на 23?"), /Ответ: 391/);
+  assert.match(reasonLocally("Сколько будет 48 разделить на 6?"), /Ответ: 8/);
+  assert.match(reasonLocally("Сколько будет 17 плюс 23 минус 5?"), /Ответ: 35/);
+});
+
+test("RIN chat generation uses a practical response budget and preserves context", () => {
+  const source = readFileSync(new URL("../../../craftoryx-nexus.js", import.meta.url), "utf8");
+  assert.match(source, /mode === "code" \|\| mode === "file" \? 7000 : 650/);
+  assert.match(source, /history\.slice\(-4\)/);
+  assert.match(source, /slice\(0, 5000\)/);
+  assert.match(source, /естественным современным русским языком/);
+  assert.match(source, /natural, grammatical contemporary English/);
+});
+
+test("reviewed Russian and English writing guidance is available to retrieval", () => {
+  const ru = readFileSync(new URL("../../data/knowledge_expansion_ru.jsonl", import.meta.url), "utf8")
+    .trim().split(/\r?\n/).map(line => JSON.parse(line));
+  const en = readFileSync(new URL("../../data/knowledge_expansion_en.jsonl", import.meta.url), "utf8")
+    .trim().split(/\r?\n/).map(line => JSON.parse(line));
+  for (const id of ["ru-writing-003", "ru-writing-004", "ru-writing-005", "ru-writing-006"]) {
+    assert.ok(ru.some(item => item.id === id && item.review_status === "reviewed" && item.content));
+  }
+  for (const id of ["en-writing-003", "en-writing-004", "en-writing-005", "en-writing-006"]) {
+    assert.ok(en.some(item => item.id === id && item.review_status === "reviewed" && item.content));
+  }
+});
+
+test("flags severely incoherent Russian output without blocking normal prose", () => {
+  const broken = "Первым шагом на подготовке на свет на своем бизнес-зеленый свет и за ваш бол. Когда вы можете посмотрить с ними с помощью инструментов и отслеживайте за с помощью за ваши запах и убедитесь, что вы можете использовать сосредоточиться на себя для вашего раза своих инструментов. Кроме того, вы можете попробовать использовать для упражнения с помощью упражнения и убедитесь";
+  const good = "Я сначала уточню цель, затем предложу понятный план. Каждый шаг будет связан с предыдущим, а в конце я проверю, что ответ действительно решает задачу пользователя.";
+  assert.equal(looksLikeBrokenChatOutput(broken, "ru"), true);
+  assert.equal(looksLikeBrokenChatOutput(good, "ru"), false);
+});
+
+test("does not flag coherent English output", () => {
+  const good = "I will answer the question directly, explain the main reason, and give a practical example. If important information is missing, I will ask one clear question rather than inventing details.";
+  assert.equal(looksLikeBrokenChatOutput(good, "en"), false);
 });

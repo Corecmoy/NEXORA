@@ -98,6 +98,8 @@ app.get(["/","/index.html"], (_req,res) => res.redirect(302, "https://t.me/craft
 app.use(express.static("public", { extensions: ["html"] }));
 
 const rateBuckets = new Map();
+const exchangeRateCache = new Map();
+const arcadeCooldowns = new Map();
 function rateLimit({ windowMs = 60000, max = 30 } = {}) {
   return (req, res, next) => {
     const key = String(req.ip || "unknown");
@@ -289,6 +291,28 @@ async function ensureDb() {
     ALTER TABLE game_players ADD COLUMN IF NOT EXISTS vip_until TIMESTAMPTZ;
     ALTER TABLE game_players ADD COLUMN IF NOT EXISTS game_state JSONB NOT NULL DEFAULT '{"story_step":0,"current_location":"forest","unlocked_locations":["forest"],"skills":{"scout":0,"trade":0,"lore":0},"story_path":[]}'::jsonb;
     ALTER TABLE game_players ADD COLUMN IF NOT EXISTS skill_points INTEGER NOT NULL DEFAULT 0 CHECK(skill_points>=0);
+    CREATE TABLE IF NOT EXISTS rin_arcade_stats (
+      telegram_user_id BIGINT PRIMARY KEY REFERENCES game_players(telegram_user_id) ON DELETE CASCADE,
+      games_played INTEGER NOT NULL DEFAULT 0 CHECK(games_played>=0),
+      wins INTEGER NOT NULL DEFAULT 0 CHECK(wins>=0),
+      losses INTEGER NOT NULL DEFAULT 0 CHECK(losses>=0),
+      draws INTEGER NOT NULL DEFAULT 0 CHECK(draws>=0),
+      points INTEGER NOT NULL DEFAULT 0 CHECK(points>=0),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE TABLE IF NOT EXISTS rin_chat_stats (
+      chat_id BIGINT PRIMARY KEY,
+      title TEXT NOT NULL DEFAULT 'Telegram chat',
+      chat_type TEXT NOT NULL CHECK(chat_type IN ('group','supergroup')),
+      messages_seen BIGINT NOT NULL DEFAULT 0 CHECK(messages_seen>=0),
+      users_seen INTEGER NOT NULL DEFAULT 0 CHECK(users_seen>=0),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE TABLE IF NOT EXISTS rin_chat_stat_users (
+      chat_id BIGINT NOT NULL REFERENCES rin_chat_stats(chat_id) ON DELETE CASCADE,
+      telegram_user_id BIGINT NOT NULL,
+      PRIMARY KEY(chat_id,telegram_user_id)
+    );
     CREATE TABLE IF NOT EXISTS game_case_inventory (
       telegram_user_id BIGINT NOT NULL REFERENCES game_players(telegram_user_id) ON DELETE CASCADE,
       case_id TEXT NOT NULL CHECK(case_id IN ('supporter','royal','mythic')),
@@ -614,13 +638,26 @@ app.post("/api/game/redeem",requireUser,rateLimit({max:8}),async(req,res)=>{
 });
 
 app.get("/api/health", async (_req, res) => {
+  let database = "ok";
+  let model = "not_configured";
   try {
-    if (!pool) return res.status(503).json({ ok: false, database: "not_configured" });
+    if (!pool) return res.status(503).json({ ok: false, database: "not_configured", model });
     await pool.query("SELECT 1");
-    res.json({ ok: true, database: "ok" });
   } catch {
-    res.status(503).json({ ok: false, database: "error" });
+    database = "error";
+    return res.status(503).json({ ok: false, database, model });
   }
+  const modelBase = String(process.env.NEXORA_LOCAL_AI_URL || process.env.AI_BASE_URL || "").replace(/\/+$/, "");
+  const modelName = String(process.env.NEXORA_LOCAL_AI_MODEL || process.env.AI_MODEL || "").trim();
+  if (modelBase && modelName) {
+    try {
+      const endpoint = /\/v1$/i.test(modelBase) ? modelBase.replace(/\/v1$/i, "") + "/health" : modelBase + "/health";
+      const response = await fetch(endpoint, { signal: AbortSignal.timeout(1500) });
+      const payload = await response.json().catch(() => ({}));
+      model = response.ok && payload.status === "ok" ? "ok" : "unavailable";
+    } catch { model = "unavailable"; }
+  }
+  res.json({ ok: true, database, model, model_configured: Boolean(modelBase && modelName), text_ai_ready: model === "ok" });
 });
 
 app.get("/api/me", requireUser, async (req, res) => {
@@ -844,6 +881,20 @@ app.post("/api/telegram-webhook", async (req, res) => {
     const command = rawText.split(/\s+/)[0].split("@")[0].toLowerCase();
     const args = rawText.split(/\s+/).slice(1);
     if(message?.from?.id) await pool.query("INSERT INTO customers(telegram_user_id,username,first_name) VALUES($1,$2,$3) ON CONFLICT(telegram_user_id) DO UPDATE SET username=EXCLUDED.username,first_name=EXCLUDED.first_name,updated_at=NOW()",[String(message.from.id),message.from.username||null,message.from.first_name||null]);
+    if(message?.chat && ["group","supergroup"].includes(message.chat.type) && message.from && !message.from.is_bot) {
+      try {
+        const groupId=String(message.chat.id),memberId=String(message.from.id);
+        await pool.query(
+          "INSERT INTO rin_chat_stats(chat_id,title,chat_type,messages_seen,users_seen) VALUES($1,$2,$3,1,1) ON CONFLICT(chat_id) DO UPDATE SET title=EXCLUDED.title,chat_type=EXCLUDED.chat_type,messages_seen=rin_chat_stats.messages_seen+1,updated_at=NOW()",
+          [groupId,text(message.chat.title,160)||"Telegram chat",message.chat.type]
+        );
+        await pool.query("INSERT INTO rin_chat_stat_users(chat_id,telegram_user_id) VALUES($1,$2) ON CONFLICT DO NOTHING",[groupId,memberId]);
+        await pool.query("UPDATE rin_chat_stats SET users_seen=(SELECT COUNT(*)::int FROM rin_chat_stat_users WHERE chat_id=$1) WHERE chat_id=$1",[groupId]);
+      } catch(error) {
+        console.error("[NEXORA] chat statistics update failed:",String(error?.message||error).slice(0,160));
+      }
+    }
+
     const loadRinMode = async (userId) => {
       const saved=await pool.query("SELECT rin_mode FROM customers WHERE telegram_user_id=$1",[String(userId)]);
       return saved.rows[0]?.rin_mode || "normal";
@@ -1134,7 +1185,138 @@ app.post("/api/telegram-webhook", async (req, res) => {
       return res.sendStatus(200);
     }
     if (message && ["/help","/menu"].includes(command)) {
-      await sendBot("✦ N E X O R A  /  М Е Н Ю ✦\n━━━━━━━━━━━━━━━━━━\n💬 ЧАТ С РИН\nЗадавай вопросы, проси объяснить тему, написать код или помочь с проектом.\n\n📂 РАБОТА С ФАЙЛАМИ\nОтправь PDF, DOCX, XLSX, TXT, MD, CSV, JSON, исходник или конфиг — РИН прочитает и разберёт содержимое.\n\n🎭 РЕЖИМЫ ОБЩЕНИЯ\n/mode — TikTok, Друг, Подколы, Эксперт, Ролевая история и обычный режим.\nИстория сохраняется автоматически. Для полного удаления нажми кнопку «Очистить историю».\nФото: отправь изображение с подписью или без неё — РИН попробует его разобрать.\n\n🧩 ДОПОЛНИТЕЛЬНО\nMinecraft: обработка ZIP, MCADDON, MCPACK и Java-текстур.\n\n━━━━━━━━━━━━━━━━━━\n⭐ /premium — тарифы и лимиты\n🎁 /gift — каталог подарков\n🆘 /support — связь с поддержкой\n/start — главное меню", mainKeyboard);
+      await sendBot("✦ N E X O R A  /  М Е Н Ю ✦\n━━━━━━━━━━━━━━━━━━\n💬 ЧАТ С РИН\nЗадавай вопросы, проси объяснить тему, написать код или помочь с проектом.\n\n📂 РАБОТА С ФАЙЛАМИ\nОтправь PDF, DOCX, XLSX, TXT, MD, CSV, JSON, исходник или конфиг — РИН прочитает и разберёт содержимое.\n\n🎭 РЕЖИМЫ ОБЩЕНИЯ\n/mode — TikTok, Друг, Подколы, Эксперт, Ролевая история и обычный режим.\nИстория сохраняется автоматически. Для полного удаления нажми кнопку «Очистить историю».\nФото: отправь изображение с подписью или без неё — РИН попробует его разобрать.\n\n🧩 ДОПОЛНИТЕЛЬНО\nMinecraft: обработка ZIP, MCADDON, MCPACK и Java-текстур.\n\n━━━━━━━━━━━━━━━━━━\n🎲 /dice и /rps — мини-игры с наградами\n🪙 /coin — бросить монету\n📊 /stats — статистика · /stats short — кратко\n🏆 /top — игроки · /top chats — чаты\n💱 /piu 100 USD EUR — конвертер валют\n⭐ /premium — тарифы и лимиты\n🎁 /gift — каталог подарков\n🆘 /support — связь с поддержкой\n/start — главное меню", mainKeyboard);
+      return res.sendStatus(200);
+    }
+    const ensureArcadePlayer = async () => {
+      const userId=String(message.from.id);
+      await pool.query("INSERT INTO game_players(telegram_user_id,nickname) VALUES($1,$2) ON CONFLICT DO NOTHING",[userId,text(message.from.first_name,32)||"Новичок"]);
+      await pool.query("INSERT INTO rin_arcade_stats(telegram_user_id) VALUES($1) ON CONFLICT DO NOTHING",[userId]);
+      return userId;
+    };
+    const recordArcadeResult = async (outcome,coins,xp,points) => {
+      const userId=await ensureArcadePlayer(),now=Date.now(),last=arcadeCooldowns.get(userId)||0;
+      if(now-last<2500) throw new Error("ARCADE_COOLDOWN");
+      arcadeCooldowns.set(userId,now);
+      if(arcadeCooldowns.size>5000) for(const [key,stamp] of arcadeCooldowns) if(now-stamp>60000) arcadeCooldowns.delete(key);
+      const client=await pool.connect();
+      try {
+        await client.query("BEGIN");
+        await client.query(
+          "UPDATE rin_arcade_stats SET games_played=games_played+1,wins=wins+$2,losses=losses+$3,draws=draws+$4,points=points+$5,updated_at=NOW() WHERE telegram_user_id=$1",
+          [userId,outcome==="win"?1:0,outcome==="loss"?1:0,outcome==="draw"?1:0,points]
+        );
+        const player=await client.query(
+          "UPDATE game_players SET coins=coins+$2,xp=xp+$3,level=GREATEST(level,LEAST(1000,1+FLOOR((xp+$3)::numeric/250)::int)),updated_at=NOW() WHERE telegram_user_id=$1 RETURNING level,xp,coins",
+          [userId,coins,xp]
+        );
+        await client.query("COMMIT");
+        return player.rows[0];
+      } catch(error) {
+        await client.query("ROLLBACK").catch(()=>{});
+        throw error;
+      } finally { client.release(); }
+    };
+    if (message && command === "/stats") {
+      try {
+        const userId=await ensureArcadePlayer();
+        const q=await pool.query(
+          "SELECT p.nickname,p.level,p.xp,p.coins,p.spin_tickets,p.equipped_skin,COALESCE(a.games_played,0)::int AS games_played,COALESCE(a.wins,0)::int AS wins,COALESCE(a.losses,0)::int AS losses,COALESCE(a.draws,0)::int AS draws,COALESCE(a.points,0)::int AS points FROM game_players p LEFT JOIN rin_arcade_stats a ON a.telegram_user_id=p.telegram_user_id WHERE p.telegram_user_id=$1",
+          [userId]
+        );
+        const p=q.rows[0];
+        const compact=String(args[0]||"").toLowerCase()==="short";
+        const fullStats="📊 ТВОЯ СТАТИСТИКА\n\nУровень: "+p.level+" · XP: "+p.xp+"\nМонеты: "+p.coins+" · Билеты: "+p.spin_tickets+"\nИгры: "+p.games_played+" · Победы: "+p.wins+" · Ничьи: "+p.draws+" · Поражения: "+p.losses+"\nОчки аркады: "+p.points+"\n\n🏆 Рейтинг: /top\n🎲 Кубики: /dice\n✊ Камень-ножницы-бумага: /rps камень";
+        const shortStats="📊 "+p.nickname+" · ур. "+p.level+" · "+p.coins+" монет\n🎮 Игр: "+p.games_played+" · 🏆 Побед: "+p.wins+" · Очки: "+p.points+"\nПолная статистика: /stats";
+        await sendBot(compact?shortStats:fullStats);
+      } catch(error) {
+        console.error("[NEXORA] /stats failed:",String(error?.message||error).slice(0,200));
+        await sendBot("Статистика временно недоступна. Попробуй позже.");
+      }
+      return res.sendStatus(200);
+    }
+    if (message && command === "/top") {
+      try {
+        if(String(args[0]||"").toLowerCase()==="chats") {
+          const rows=await pool.query("SELECT title,chat_type,messages_seen,users_seen FROM rin_chat_stats ORDER BY messages_seen DESC,users_seen DESC LIMIT 10");
+          const lines=rows.rows.map((p,i)=>(i+1)+". "+String(p.title).replace(/[\r\n]/g," ").slice(0,48)+" — "+p.messages_seen+" сообщений получено ботом · "+p.users_seen+" участников");
+          await sendBot("🏆 ТОП ЧАТОВ NEXORA\n\n"+(lines.join("\n")||"Пока статистики чатов нет.")+"\n\nВажно: считаются только сообщения, которые Telegram передал боту.");
+        } else {
+          const rows=await pool.query(
+            "SELECT p.telegram_user_id,COALESCE(NULLIF(c.first_name,''),p.nickname,'Игрок') AS display_name,c.username,p.level,p.xp,COALESCE(a.points,0)::int AS points,COALESCE(a.wins,0)::int AS wins FROM game_players p LEFT JOIN customers c ON c.telegram_user_id=p.telegram_user_id LEFT JOIN rin_arcade_stats a ON a.telegram_user_id=p.telegram_user_id ORDER BY COALESCE(a.points,0) DESC,COALESCE(a.wins,0) DESC,p.level DESC,p.xp DESC LIMIT 10"
+          );
+          const lines=rows.rows.map((p,i)=>(i+1)+". "+String(p.display_name).replace(/[\r\n]/g," ").slice(0,32)+(p.username?" · @"+p.username:"")+" — "+p.points+" очк. · "+p.wins+" побед · ур. "+p.level);
+          await sendBot("🏆 ТОП ИГРОКОВ NEXORA\n\n"+(lines.join("\n")||"Пока рейтинг пуст.")+"\n\nТоп чатов: /top chats\nИграй: /dice или /rps");
+        }
+      } catch(error) {
+        console.error("[NEXORA] /top failed:",String(error?.message||error).slice(0,200));
+        await sendBot("Рейтинг временно недоступен. Попробуй позже.");
+      }
+      return res.sendStatus(200);
+    }
+    if (message && command === "/dice") {
+      try {
+        const userRoll=crypto.randomInt(1,7),botRoll=crypto.randomInt(1,7);
+        const outcome=userRoll>botRoll?"win":userRoll<botRoll?"loss":"draw";
+        const rewards=outcome==="win"?{coins:30,xp:20,points:3}:outcome==="draw"?{coins:10,xp:8,points:1}:{coins:5,xp:3,points:0};
+        const p=await recordArcadeResult(outcome,rewards.coins,rewards.xp,rewards.points);
+        const result=outcome==="win"?"Победа!":outcome==="loss"?"Я выиграл 😼":"Ничья!";
+        await sendBot("🎲 КУБИКИ\n\nТы выбросил: "+userRoll+"\nРИН выбросил: "+botRoll+"\n\n"+result+"\nНаграда: +"+rewards.coins+" монет, +"+rewards.xp+" XP, +"+rewards.points+" очков рейтинга.\nБаланс: "+p.coins+" монет · уровень "+p.level+".");
+      } catch(error) {
+        console.error("[NEXORA] /dice failed:",String(error?.message||error).slice(0,200));
+        await sendBot(error?.message==="ARCADE_COOLDOWN"?"Подожди пару секунд перед следующей игрой.":"Не удалось записать результат игры. Попробуй позже.");
+      }
+      return res.sendStatus(200);
+    }
+    if (message && command === "/rps") {
+      const choices={камень:"rock",rock:"rock",ножницы:"scissors",ножницы́:"scissors",scissors:"scissors",бумага:"paper",paper:"paper"};
+      const labels={rock:"камень",scissors:"ножницы",paper:"бумага"};
+      const userChoice=choices[String(args[0]||"").toLowerCase()];
+      if(!userChoice) {
+        await sendBot("✊ КАМЕНЬ · НОЖНИЦЫ · БУМАГА\nФормат: /rps камень\nДопустимо: камень, ножницы или бумага.");
+        return res.sendStatus(200);
+      }
+      const botChoice=["rock","scissors","paper"][crypto.randomInt(0,3)];
+      const outcome=userChoice===botChoice?"draw":((userChoice==="rock"&&botChoice==="scissors")||(userChoice==="scissors"&&botChoice==="paper")||(userChoice==="paper"&&botChoice==="rock"))?"win":"loss";
+      const rewards=outcome==="win"?{coins:25,xp:15,points:3}:outcome==="draw"?{coins:8,xp:5,points:1}:{coins:3,xp:2,points:0};
+      try {
+        const p=await recordArcadeResult(outcome,rewards.coins,rewards.xp,rewards.points);
+        const result=outcome==="win"?"Ты победил!":outcome==="loss"?"На этот раз я выиграл.":"Ничья!";
+        await sendBot("✊ КАМЕНЬ · НОЖНИЦЫ · БУМАГА\n\nТы: "+labels[userChoice]+"\nРИН: "+labels[botChoice]+"\n\n"+result+"\nНаграда: +"+rewards.coins+" монет, +"+rewards.xp+" XP, +"+rewards.points+" очков рейтинга.\nБаланс: "+p.coins+" монет.");
+      } catch(error) {
+        console.error("[NEXORA] /rps failed:",String(error?.message||error).slice(0,200));
+        await sendBot(error?.message==="ARCADE_COOLDOWN"?"Подожди пару секунд перед следующей игрой.":"Не удалось сохранить результат. Попробуй позже.");
+      }
+      return res.sendStatus(200);
+    }
+    if (message && command === "/coin") {
+      await sendBot("🪙 Монетка: "+(crypto.randomInt(0,2)?"ОРЁЛ":"РЕШКА"));
+      return res.sendStatus(200);
+    }
+    if (message && command === "/piu") {
+      const amount=Number(String(args[0]||"").replace(",","."));
+      const from=String(args[1]||"").toUpperCase(),to=String(args[2]||"").toUpperCase();
+      if(!Number.isFinite(amount)||amount<=0||amount>100000000||!/^[A-Z]{3}$/.test(from)||!/^[A-Z]{3}$/.test(to)) {
+        await sendBot("💱 КОНВЕРТЕР ВАЛЮТ\nФормат: /piu 100 USD RUB\nПоддерживаются трёхбуквенные коды валют, например USD, EUR, RUB, GBP.");
+        return res.sendStatus(200);
+      }
+      try {
+        let cached=exchangeRateCache.get(from);
+        if(!cached||Date.now()-cached.fetchedAt>12*60*60*1000) {
+          const response=await fetch("https://open.er-api.com/v6/latest/"+encodeURIComponent(from),{signal:AbortSignal.timeout(9000)});
+          const data=await response.json().catch(()=>({}));
+          if(!response.ok||data.result!=="success"||!data.rates) throw new Error("Бесплатный источник курсов временно недоступен.");
+          cached={rates:data.rates,updatedAt:data.time_last_update_utc||data.time_last_update_unix||"неизвестно",fetchedAt:Date.now()};
+          exchangeRateCache.set(from,cached);
+          if(exchangeRateCache.size>20) exchangeRateCache.delete(exchangeRateCache.keys().next().value);
+        }
+        const rate=Number(cached.rates[to]);
+        if(!Number.isFinite(rate)||rate<=0) throw new Error("Эта валютная пара не поддерживается источником.");
+        const converted=amount*rate;
+        await sendBot("💱 КОНВЕРТАЦИЯ\n"+amount.toLocaleString("ru-RU")+" "+from+" ≈ "+converted.toLocaleString("ru-RU",{maximumFractionDigits:4})+" "+to+"\nКурс обновлён: "+String(cached.updatedAt)+".\nИсточник: ExchangeRate-API Open Access.");
+      } catch(error) {
+        await sendBot("Не удалось получить актуальный курс: "+String(error?.message||"ошибка источника").slice(0,180)+"\nПопробуй другую валютную пару позже.");
+      }
       return res.sendStatus(200);
     }
     if (message && ["/image","/img"].includes(command)) {
@@ -1880,6 +2062,12 @@ ensureDb().then(async () => {
     const commands = [
       {command:"ai",description:"Общаться с РИН"},
       {command:"mode",description:"Выбрать режим общения РИН"},
+      {command:"dice",description:"Сыграть в кубики с РИН"},
+      {command:"rps",description:"Камень, ножницы, бумага"},
+      {command:"coin",description:"Подбросить монетку"},
+      {command:"stats",description:"Моя игровая статистика"},
+      {command:"top",description:"Топ игроков NEXORA"},
+      {command:"piu",description:"Конвертер валют: /piu 100 USD RUB"},
       {command:"wallet",description:"Баланс и пополнение NEXORA Wallet"},
       {command:"promo",description:"Активировать промокод"},
       {command:"premium",description:"Подписка и лимиты"},

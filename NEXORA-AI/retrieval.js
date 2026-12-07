@@ -17,9 +17,12 @@ function getKnowledgePool() {
 }
 
 const seedFiles = [
+  new URL("./data/knowledge_expansion_ru.jsonl", import.meta.url),
+  new URL("./data/knowledge_expansion_en.jsonl", import.meta.url),
   new URL("./data/knowledge_seed.jsonl", import.meta.url),
   new URL("./data/knowledge_seed_ru.jsonl", import.meta.url),
-  new URL("./data/programming_math_seed.jsonl", import.meta.url)
+  new URL("./data/programming_math_seed.jsonl", import.meta.url),
+  new URL("./data/programming_math_seed_en.jsonl", import.meta.url)
 ];
 
 function loadApprovedKnowledge() {
@@ -52,7 +55,7 @@ function findKnowledgeInFiles(query, limit = 3) {
   }).filter(entry => entry.score > 0).sort((a,b) => b.score-a.score).slice(0,limit).map(entry => entry.item);
 }
 
-async function findKnowledge(query, limit = 3) {
+async function findKnowledge(query, limit = 5) {
   const pool = getKnowledgePool();
   const terms = [...new Set(normalize(query))].slice(0, 20);
   if (!terms.length) return [];
@@ -72,11 +75,19 @@ async function findKnowledge(query, limit = 3) {
          LIMIT $2`,
         [tsQuery, limit]
       );
-      if (result.rows.length) return result.rows.map(row => ({
-        ...row,
-        tags: Array.isArray(row.tags) ? row.tags : [],
-        source: row.source_url ? { url: row.source_url } : null
-      }));
+      if (result.rows.length) {
+        const databaseItems = result.rows.map(row => ({
+          ...row,
+          tags: Array.isArray(row.tags) ? row.tags : [],
+          source: row.source_url ? { url: row.source_url } : null
+        }));
+        // Keep reviewed repository seeds available even when PostgreSQL already has
+        // some results. Otherwise a single DB hit hides all local reviewed knowledge.
+        const seen = new Set(databaseItems.map(item => item.id));
+        const localItems = findKnowledgeInFiles(query, limit)
+          .filter(item => !seen.has(item.id));
+        return [...databaseItems, ...localItems].slice(0, limit);
+      }
     } catch (error) {
       console.warn("[NEXORA-AI] PostgreSQL knowledge retrieval unavailable; using local reviewed seed:", String(error?.message || error).slice(0,180));
     }

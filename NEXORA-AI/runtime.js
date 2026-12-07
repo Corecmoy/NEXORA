@@ -1,9 +1,9 @@
 // Reports only first-party/self-hosted NEXORA capabilities. No external AI providers are supported.
 export function getNexoraRuntimeInfo(env = process.env) {
-  const localUrl = String(env.NEXORA_LOCAL_AI_URL || "").trim();
-  const localModel = String(env.NEXORA_LOCAL_AI_MODEL || "").trim();
-  const localVisionModel = String(env.NEXORA_LOCAL_VISION_MODEL || "").trim();
-  const localVisionUrl = String(env.NEXORA_LOCAL_VISION_URL || "").trim();
+  const localUrl = String(env.NEXORA_LOCAL_AI_URL || env.AI_BASE_URL || "").trim();
+  const localModel = String(env.NEXORA_LOCAL_AI_MODEL || env.AI_MODEL || "").trim();
+  const localVisionModel = String(env.NEXORA_LOCAL_VISION_MODEL || env.VISION_MODEL || "").trim();
+  const localVisionUrl = String(env.NEXORA_LOCAL_VISION_URL || env.VISION_BASE_URL || "").trim();
   const localVision = Boolean(localVisionUrl && localVisionModel);
   const localImageUrl = String(env.NEXORA_LOCAL_IMAGE_URL || localVisionUrl || "").trim();
   return {

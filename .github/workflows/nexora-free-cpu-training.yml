@@ -6,12 +6,14 @@ on:
     branches:
       - main
       - fix/first-party-model-routing
+      - fix/model-quality-gate
     paths:
+      - .github/workflows/nexora-free-cpu-training.yml
       - NEXORA-AI/own-model/**
       - NEXORA-AI/training/**
   schedule:
-    # 19:00 Europe/Berlin during winter (18:00 UTC); runs independently of ChatGPT.
-    - cron: "0 18 * * *"
+    # Train in a separate GitHub Actions worker while the Render bot keeps serving the last accepted checkpoint.
+    - cron: "0 */6 * * *"
   workflow_dispatch:
 
 permissions:
@@ -46,6 +48,9 @@ jobs:
           python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.2,<3"
           python -m pip install numpy "Pillow>=10,<13"
 
+      - name: Run bilingual quality-gate unit tests
+        run: python NEXORA-AI/own-model/tests/test_quality_gates.py -v
+
       - name: Import pinned, reviewed training corpus
         run: |
           python NEXORA-AI/own-model/import_oasst1.py --out /tmp/nexora-reviewed-corpus
@@ -59,6 +64,32 @@ jobs:
               assert rows, f"empty {split} split"
               assert all(row.get("review_status") == "approved" and row.get("license_reviewed") is True and row.get("privacy_reviewed") is True for row in rows)
               print(f"{split}: {len(rows)} reviewed rows")
+          PY
+
+      - name: Add reviewed bilingual RIN writing examples to the training split
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          source = Path("NEXORA-AI/own-model/data/rin_writing_training.jsonl")
+          target = Path("/tmp/nexora-reviewed-corpus/train.jsonl")
+          existing = [json.loads(line) for line in target.read_text(encoding="utf-8").splitlines() if line.strip()]
+          known = {row.get("id") for row in existing}
+          added = 0
+          for line_number, line in enumerate(source.read_text(encoding="utf-8").splitlines(), 1):
+              if not line.strip():
+                  continue
+              row = json.loads(line)
+              assert row.get("review_status") == "approved"
+              assert row.get("license_reviewed") is True and row.get("privacy_reviewed") is True
+              assert row.get("consent_status") == "not_required"
+              assert row.get("instruction") and row.get("ideal_output")
+              if row.get("id") not in known:
+                  existing.append(row)
+                  known.add(row.get("id"))
+                  added += 1
+          target.write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in existing), encoding="utf-8")
+          print(f"Added {added} original bilingual writing examples to the assistant-only training split.")
           PY
 
       - name: Restore the last accepted first-party checkpoint
@@ -124,7 +155,7 @@ jobs:
             --steps "$NEXORA_TRAIN_STEPS" --batch-size 4 --context 256 \
             --lr 0.0001 --eval-batches 16 \
             --tokenizer-vocab-size 2048 --width 128 --layers 4 --heads 4 --threads 4 \
-            --max-windows 400 --min-reward-points 50 --device cpu --once
+            --max-windows 400 --min-reward-points 100 --device cpu --once
       - name: Run held-out evaluation with real Russian prompts
         env:
           OMP_NUM_THREADS: "4"
@@ -172,6 +203,12 @@ jobs:
           fi
           if [ -s checkpoints/nexora-core-candidate.validation.json ]; then
             cp checkpoints/nexora-core-candidate.validation.json /tmp/nexora-model-state/checkpoints/
+          fi
+          if [ -s checkpoints/nexora-core-candidate.reward.json ]; then
+            cp checkpoints/nexora-core-candidate.reward.json /tmp/nexora-model-state/checkpoints/
+          fi
+          if [ -s checkpoints/learning-progress.json ]; then
+            cp checkpoints/learning-progress.json /tmp/nexora-model-state/checkpoints/
           fi
           cp /tmp/nexora-reviewed-corpus/ATTRIBUTION.txt /tmp/nexora-model-state/
           cat > /tmp/nexora-model-state/README.md <<'EOF'
