@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { reasonLocally } from "../kernel.js";
+import { looksLikeBrokenChatOutput } from "../../response-quality.js";
 
 test("solves expressions using operator precedence", () => {
   assert.match(reasonLocally("Сколько будет 2 + 3 * 4?"), /Ответ: 14/);
@@ -80,4 +81,16 @@ test("reviewed Russian and English writing guidance is available to retrieval", 
   for (const id of ["en-writing-003", "en-writing-004", "en-writing-005", "en-writing-006"]) {
     assert.ok(en.some(item => item.id === id && item.review_status === "reviewed" && item.content));
   }
+});
+
+test("flags severely incoherent Russian output without blocking normal prose", () => {
+  const broken = "Первым шагом на подготовке на свет на своем бизнес-зеленый свет и за ваш бол. Когда вы можете посмотрить с ними с помощью инструментов и отслеживайте за с помощью за ваши запах и убедитесь, что вы можете использовать сосредоточиться на себя для вашего раза своих инструментов. Кроме того, вы можете попробовать использовать для упражнения с помощью упражнения и убедитесь";
+  const good = "Я сначала уточню цель, затем предложу понятный план. Каждый шаг будет связан с предыдущим, а в конце я проверю, что ответ действительно решает задачу пользователя.";
+  assert.equal(looksLikeBrokenChatOutput(broken, "ru"), true);
+  assert.equal(looksLikeBrokenChatOutput(good, "ru"), false);
+});
+
+test("does not flag coherent English output", () => {
+  const good = "I will answer the question directly, explain the main reason, and give a practical example. If important information is missing, I will ask one clear question rather than inventing details.";
+  assert.equal(looksLikeBrokenChatOutput(good, "en"), false);
 });
