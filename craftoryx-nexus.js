@@ -31,8 +31,8 @@ const safeName = value => String(value || "nexus-code").toLowerCase()
 function getRinModelLabel() {
   const configured = String(process.env.NEXORA_DISPLAY_MODEL || "").trim();
   if (configured) return configured.toUpperCase().startsWith("RIN ") ? configured.toUpperCase() : "RIN " + configured.toUpperCase();
-  const endpoint = String(process.env.NEXORA_LOCAL_AI_URL || process.env.AI_BASE_URL || "").trim();
-  const model = String(process.env.NEXORA_LOCAL_AI_MODEL || process.env.AI_MODEL || "").trim();
+  const endpoint = String(process.env.NEXORA_LOCAL_AI_URL || process.env.AI_BASE_URL || process.env.NEXORA_PROVIDER_URL || (process.env.OPENROUTER_API_KEY ? "https://openrouter.ai/api/v1" : "")).trim();
+  const model = String(process.env.NEXORA_LOCAL_AI_MODEL || process.env.AI_MODEL || process.env.NEXORA_PROVIDER_MODEL || (process.env.OPENROUTER_API_KEY ? "openrouter/free" : "")).trim();
   if (endpoint && model && /nexora[-_ ]?core|rin[-_ ]?core/i.test(model)) return "RIN CORE";
   if (!endpoint || !model) return "RIN LIGHT";
   if (/nexora[-_ ]?core|rin[-_ ]?core/i.test(model)) return "RIN CORE";
@@ -218,10 +218,10 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
   const localSystemPrompt = isVisionRequest
     ? "Ты — собственная экспериментальная модель анализа изображений NEXORA Vision Lite. Описывай только видимые геометрические фигуры и цвета; не идентифицируй людей и не приписывай изображению неподдерживаемые объекты."
     : [
-        NEXUS_PROFILE,
         NEXORA_SAFETY_POLICY,
         NEXORA_CHAT_STYLE,
         NEXORA_REASONING_PROTOCOL,
+        NEXUS_PROFILE,
         isEnglishMessage
           ? "Write natural, grammatical English. Answer the user's actual request in complete, coherent sentences. No random words, repetition, filler, or unsupported claims. If unsure, say so."
           : "Пиши естественным, грамотным русским языком. Отвечай прямо на запрос полными связными предложениями. Без случайных слов, повторов, воды и выдуманных фактов. Если не уверен — скажи.",
@@ -241,7 +241,7 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
           : "Отвечай на языке пользователя короткими ясными предложениями. Сначала дай прямой ответ, затем 1–3 пояснения. Не повторяй вопрос. Не используй канцелярит, бессмысленные общие фразы и случайные слова. Если не уверен — прямо скажи, чего не знаешь. Для фактических утверждений используй только переданный контекст; если в нём есть URL источника, поставь рядом [Источник: URL]. Не выдумывай ссылки и цитаты. В конце ответа добавь «Источники» со ссылками, которые реально использовал. Пиши естественным современным русским языком: соблюдай грамматику, согласование, падежи и порядок слов. Каждое предложение должно быть осмысленным и напрямую отвечать на запрос. Не смешивай несвязанные темы, не повторяй предлоги и слова без причины, не используй случайные словосочетания и дословные машинные переводы. Перед отправкой молча проверь связность, фактическую точность и завершённость ответа; исправь ошибки. Для обычного чата возвращай только готовый текст, без JSON и служебных комментариев. Если запрос непонятен, задай один конкретный вопрос вместо догадок.",
         playerContext.slice(0, 100),
         longTermMemory ? (isEnglishMessage ? "Memory: " : "Память: ") + longTermMemory.slice(-600) : (isEnglishMessage ? "No memory was supplied; do not claim to remember personal details from earlier chats." : "Память не передана; не утверждай, что помнишь личные сведения из прошлых разговоров.")
-      ].filter(Boolean).join("\n").slice(0, 5000);
+      ].filter(Boolean).join("\n").slice(0, 14000);
   let response, body = {}, lastProviderError = null;
   for (let providerIndex = 0; providerIndex < providers.length; providerIndex++) {
     const provider = providers[providerIndex];
