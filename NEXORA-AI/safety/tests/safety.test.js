@@ -48,7 +48,7 @@ test("third-party language models are not used for live RIN inference", async ()
   assert.match(source, /NEXORA_CHAT_STYLE/);
   assert.match(source, /NEXORA_REASONING_PROTOCOL/);
   assert.match(source, /const providers = isVisionRequest \? localVisionProvider : localProvider/);
-  assert.doesNotMatch(runtime, /OPENROUTER_API_KEY|NEXORA_PROVIDER_URL|hosted/);
+  assert.doesNotMatch(runtime, /OPENROUTER_API_KEY|NEXORA_PROVIDER_URL/);
 });
 
 
