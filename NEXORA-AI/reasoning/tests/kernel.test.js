@@ -94,3 +94,10 @@ test("does not flag coherent English output", () => {
   const good = "I will answer the question directly, explain the main reason, and give a practical example. If important information is missing, I will ask one clear question rather than inventing details.";
   assert.equal(looksLikeBrokenChatOutput(good, "en"), false);
 });
+
+test("catches repeated phrase loops in short model responses", () => {
+  const looped = "Я не могу помочь вам в Интернете и в Интернете. Я могу помочь вам помочь вам начать с изучения языка. Я могу помочь вам начать с изучения языка, чтобы помочь вам начать с изучения языка и улучшить ваши языковые навыки.";
+  const natural = "Я могу помочь тебе разобраться в теме. Сначала объясню основу, затем покажу пример и предложу упражнение для проверки понимания.";
+  assert.equal(looksLikeBrokenChatOutput(looped, "ru"), true);
+  assert.equal(looksLikeBrokenChatOutput(natural, "ru"), false);
+});
