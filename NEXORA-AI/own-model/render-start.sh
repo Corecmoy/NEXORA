@@ -55,4 +55,5 @@ python /opt/nexora/serve.py \
   --vision-checkpoint "$VISION_CHECKPOINT" \
   --host 0.0.0.0 \
   --port "${PORT:-8088}" \
-  --device cpu
+  --device cpu \\
+  --knowledge-index /opt/nexora/public-data/knowledge_index.generated.jsonl
