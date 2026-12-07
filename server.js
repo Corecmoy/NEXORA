@@ -926,9 +926,11 @@ app.post("/api/telegram-webhook", async (req, res) => {
       const [chatId,userId] = String(sessionKey).split(":");
       const privateChat = isPrivateTelegramConversation("private",chatId,userId);
       if(privateChat) {
+        // Load previous turns before inserting the current message; otherwise the
+        // latest user prompt is duplicated in both system memory and user content.
+        settings = {...settings,long_term_memory:await loadRinMemoryContext(userId,chatId,"private")};
         await pool.query("INSERT INTO rin_chat_memory(telegram_user_id,chat_id,role,content) VALUES($1,$2,'user',$3)",
           [userId,chatId,buildConversationEntry(prompt,imageDataUrl)]);
-        settings = {...settings,long_term_memory:await loadRinMemoryContext(userId,chatId,"private")};
       }
       const result = await generateNexusReply(sessionKey,prompt,mode,settings,imageDataUrl);
       if(privateChat && result?.text) {
