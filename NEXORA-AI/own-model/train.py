@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import copy
 import hashlib
 import json
 import math
@@ -258,6 +259,26 @@ def main():
         return 0.1 + 0.9 * 0.5 * (1.0 + math.cos(math.pi * progress))
     scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, learning_rate_scale)
 
+    # Evaluate the same deterministic validation windows at every checkpoint.
+    # This avoids noisy random batches deciding whether a candidate is promoted.
+    def evaluate_validation_loss():
+        model.eval()
+        validation_losses = []
+        with torch.random.fork_rng(devices=[]):
+            torch.manual_seed(args.seed + 1_000_003)
+            with torch.no_grad():
+                for _ in range(max(1, args.eval_batches)):
+                    vx, vy = make_batches(val_tokens, min(args.batch_size, 4), config.context_length, device, val_mask, val_starts)
+                    _, val_loss = model(vx, vy)
+                    validation_losses.append(float(val_loss.item()))
+        return sum(validation_losses) / len(validation_losses)
+
+    best_validation_loss = evaluate_validation_loss()
+    best_step = start_step
+    best_model_state = copy.deepcopy(model.state_dict())
+    best_optimizer_state = copy.deepcopy(optimizer.state_dict())
+    print(f"Initial validation baseline: val_loss={best_validation_loss:.4f}", flush=True)
+
     for step in range(1, args.steps + 1):
         global_step = start_step + step
         model.train()
@@ -269,16 +290,19 @@ def main():
         optimizer.step()
         scheduler.step()
         if step == 1 or global_step % args.eval_every == 0 or step == args.steps:
-            model.eval()
-            validation_losses = []
-            with torch.no_grad():
-                for _ in range(max(1, args.eval_batches)):
-                    vx, vy = make_batches(val_tokens, min(args.batch_size, 4), config.context_length, device, val_mask, val_starts)
-                    _, val_loss = model(vx, vy)
-                    validation_losses.append(float(val_loss.item()))
-            mean_val_loss = sum(validation_losses) / len(validation_losses)
-            metric = "train-only" if val_tokens.data_ptr() == train_tokens.data_ptr() else f"val_loss={mean_val_loss:.4f} val_ppl={math.exp(min(mean_val_loss, 20)):.2f}"
+            mean_val_loss = evaluate_validation_loss()
+            if mean_val_loss < best_validation_loss:
+                best_validation_loss = mean_val_loss
+                best_step = global_step
+                best_model_state = copy.deepcopy(model.state_dict())
+                best_optimizer_state = copy.deepcopy(optimizer.state_dict())
+            metric = "train-only" if val_tokens.data_ptr() == train_tokens.data_ptr() else f"val_loss={mean_val_loss:.4f} best={best_validation_loss:.4f}@{best_step} val_ppl={math.exp(min(mean_val_loss, 20)):.2f}"
             print(f"step {global_step:>6} (+{step}/{args.steps}) train_loss={loss.item():.4f} {metric} lr={optimizer.param_groups[0]['lr']:.2e}")
+
+    # Save the best validation checkpoint, not blindly the final (possibly overfit) step.
+    model.load_state_dict(best_model_state)
+    optimizer.load_state_dict(best_optimizer_state)
+    print(f"Selected checkpoint from step {best_step}; best_validation_loss={best_validation_loss:.4f}", flush=True)
 
     output = Path(args.out)
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -292,7 +316,9 @@ def main():
             "objective": OBJECTIVE_VERSION,
             "system_prompt_version": SYSTEM_PROMPT_VERSION,
             "steps_this_run": args.steps,
-            "completed_steps": start_step + args.steps,
+            "completed_steps": best_step,
+            "best_validation_loss": best_validation_loss,
+            "selected_step": best_step,
             "seed": args.seed,
             "corpus_bytes": len(text.encode("utf-8")),
             "corpus_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
