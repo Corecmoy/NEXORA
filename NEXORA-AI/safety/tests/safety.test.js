@@ -42,7 +42,8 @@ test("self-hosted model server auth is wired into the production request", async
 test("third-party language models are not used for live RIN inference", async () => {
   const source = await readFile(new URL("../../../craftoryx-nexus.js", import.meta.url), "utf8");
   const runtime = await readFile(new URL("../../runtime.js", import.meta.url), "utf8");
-  assert.doesNotMatch(source, /OPENROUTER_API_KEY|NEXORA_PROVIDER_URL|hostedProvider|openrouter\\/free/);
+  assert.doesNotMatch(source, /OPENROUTER_API_KEY|NEXORA_PROVIDER_URL|hostedProvider/);
+  assert.equal(source.includes("openrouter/free"), false);
   assert.match(source, /NEXORA_SAFETY_POLICY/);
   assert.match(source, /NEXORA_CHAT_STYLE/);
   assert.match(source, /NEXORA_REASONING_PROTOCOL/);
