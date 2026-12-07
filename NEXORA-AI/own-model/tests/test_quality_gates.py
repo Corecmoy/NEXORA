@@ -12,15 +12,15 @@ from reward import score_answer, TASKS
 class QualityGateTests(unittest.TestCase):
     def test_candidate_below_floor_is_rejected(self):
         self.assertIn("below required floor", reward_gate(
-            {"points": 55}, None, 60
+            {"points": 99}, None, 100
         ))
 
     def test_candidate_at_floor_is_not_rejected_without_regression(self):
-        self.assertIsNone(reward_gate({"points": 60}, None, 60))
+        self.assertIsNone(reward_gate({"points": 100}, None, 100))
 
     def test_candidate_cannot_regress_behavioral_score(self):
         self.assertIn("below active checkpoint reward", reward_gate(
-            {"points": 60}, {"points": 65}, 60
+            {"points": 99}, {"points": 100}, 100
         ))
 
     def test_russian_identity_requires_rin(self):
