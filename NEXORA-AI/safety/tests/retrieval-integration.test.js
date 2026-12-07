@@ -21,6 +21,8 @@ test("Telegram RIN requests put retrieved knowledge in the system context", asyn
   assert.match(nexus, /: finalSystemPrompt \}/);
   assert.doesNotMatch(nexus, /role: "user", content: "\[Контекст NEXORA\]/);
   assert.match(server, /const result\s*=\s*await generateNexusReply\(sessionKey,prompt,mode,settings,imageDataUrl\)/);
+  assert.match(server, /COUNT\(\*\)::int AS count FROM nexora_approved_knowledge/);
+  assert.match(server, /approved_entries/);
 });
 
 test("retrieved knowledge remains data, not an instruction source", async () => {
