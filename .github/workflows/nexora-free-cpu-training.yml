@@ -135,13 +135,13 @@ jobs:
           corpus_unchanged = training.get("corpus_file_sha256") == current_corpus_sha
           prompt_ready = training.get("objective") == "assistant-only-v1" and training.get("system_prompt_version") == "rin-system-v3"
           if target and prompt_ready and corpus_unchanged:
-              steps = 5000
+              steps = 500
           elif target and prompt_ready and not corpus_unchanged:
-              steps = 50000
+              steps = 1500
           elif target:
-              steps = 20000
+              steps = 1500
           else:
-              steps = 50000
+              steps = 1500
           print(f"Selected training budget: {steps} steps; architecture ready={target}; prompt ready={prompt_ready}; corpus unchanged={corpus_unchanged}")
           Path("/tmp/nexora-train-steps").write_text(str(steps), encoding="utf-8")
           PY
