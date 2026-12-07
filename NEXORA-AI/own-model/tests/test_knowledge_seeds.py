@@ -27,8 +27,8 @@ class ReviewedKnowledgeSeedTests(unittest.TestCase):
                 self.assertIn(row.get("language"), {"ru", "en"})
                 self.assertTrue(row.get("title", "").strip())
                 self.assertTrue(row.get("content", "").strip())
-                source = row.get("source", {})
-                self.assertTrue(source.get("url", "").startswith("https://") or source.get("publisher") == "NEXORA AI project")
+                source = row.get("source") or {}
+                self.assertTrue(str(source.get("url") or "").startswith("https://") or source.get("publisher") == "NEXORA AI project")
                 self.assertNotIn(row.get("id"), ids, row.get("id"))
                 ids.add(row.get("id"))
                 languages.add(row["language"])
