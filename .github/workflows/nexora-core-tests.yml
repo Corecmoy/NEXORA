@@ -8,10 +8,22 @@ on:
     paths:
       - 'NEXORA-AI/own-model/**'
       - 'NEXORA-AI/training/**'
+      - 'Dockerfile'
+      - 'start.sh'
+      - 'craftoryx-nexus.js'
+      - 'server.js'
+      - 'NEXORA-AI/runtime.js'
+      - 'render.yaml'
       - '.github/workflows/nexora-core-tests.yml'
   pull_request:
     paths:
       - 'NEXORA-AI/own-model/**'
+      - 'Dockerfile'
+      - 'start.sh'
+      - 'craftoryx-nexus.js'
+      - 'server.js'
+      - 'NEXORA-AI/runtime.js'
+      - 'render.yaml'
       - '.github/workflows/nexora-core-tests.yml'
 concurrency:
   group: nexora-core-tests-${{ github.ref }}
@@ -77,4 +89,49 @@ jobs:
               if cell.get("cell_type") == "code":
                   compile("".join(cell.get("source", [])), f"kaggle-cell-{index}", "exec")
           print("Notebook JSON and code cells are valid.")
+          PY
+
+      - name: Validate combined free-tier startup script
+        run: sh -n start.sh
+      - name: Build combined Telegram bot and first-party inference image
+        run: docker build -t nexora-free-tier-ci .
+      - name: Smoke-test text, geometric vision and image generation under 512 MiB
+        run: |
+          docker run -d --name nexora-free-tier-ci --memory=512m --memory-swap=512m --cpus=1 -p 3000:3000 nexora-free-tier-ci
+          cleanup() { docker logs nexora-free-tier-ci || true; docker rm -f nexora-free-tier-ci >/dev/null 2>&1 || true; }
+          trap cleanup EXIT
+          for attempt in $(seq 1 60); do
+            code="$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 2 http://127.0.0.1:3000/ || true)"
+            [ "$code" = "302" ] && break
+            sleep 1
+          done
+          test "$code" = "302"
+          docker exec nexora-free-tier-ci python - <<'PY'
+          import json, urllib.request
+          def post(path, payload):
+              request = urllib.request.Request(
+                  "http://127.0.0.1:8088" + path,
+                  data=json.dumps(payload).encode(),
+                  headers={"Content-Type": "application/json"},
+              )
+              with urllib.request.urlopen(request, timeout=90) as response:
+                  return json.loads(response.read())
+          with urllib.request.urlopen("http://127.0.0.1:8088/health", timeout=5) as response:
+              health = json.loads(response.read())
+          assert health["status"] == "ok" and health["vision"]["available"], health
+          text = post("/v1/chat/completions", {
+              "model": "nexora-core",
+              "messages": [{"role": "user", "content": "Привет"}],
+              "max_tokens": 12,
+              "temperature": 0.2,
+          })
+          assert text["choices"][0]["message"]["content"].strip()
+          image = post("/v1/images/generations", {
+              "model": "nexora-vision-lite",
+              "prompt": "красный круг на синем фоне",
+              "size": "512x512",
+              "n": 1,
+          })
+          assert image["data"][0]["b64_json"].startswith("iVBOR"), "Vision Lite did not return a PNG."
+          print("Free-tier container passed text, Vision Lite, image generation and 512 MiB memory smoke tests.")
           PY
