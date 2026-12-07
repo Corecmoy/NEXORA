@@ -175,6 +175,12 @@ jobs:
           if [ -s checkpoints/nexora-core-candidate.validation.json ]; then
             cp checkpoints/nexora-core-candidate.validation.json /tmp/nexora-model-state/checkpoints/
           fi
+          if [ -s checkpoints/nexora-core-candidate.reward.json ]; then
+            cp checkpoints/nexora-core-candidate.reward.json /tmp/nexora-model-state/checkpoints/
+          fi
+          if [ -s checkpoints/learning-progress.json ]; then
+            cp checkpoints/learning-progress.json /tmp/nexora-model-state/checkpoints/
+          fi
           cp /tmp/nexora-reviewed-corpus/ATTRIBUTION.txt /tmp/nexora-model-state/
           cat > /tmp/nexora-model-state/README.md <<'EOF'
           # NEXORA first-party model checkpoints
