@@ -7,7 +7,6 @@ on:
       - main
       - fix/first-party-model-routing
     paths:
-      - .github/workflows/nexora-free-cpu-training.yml
       - NEXORA-AI/own-model/**
       - NEXORA-AI/training/**
   schedule:
