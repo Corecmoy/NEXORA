@@ -97,7 +97,9 @@ def run_cycle(args, last_digest: str | None) -> str | None:
         "--width", str(args.width),
         "--layers", str(args.layers),
         "--heads", str(args.heads),
+        "--lr", str(args.lr),
         "--eval-every", str(max(1, args.steps // 4)),
+        "--eval-batches", str(args.eval_batches),
         "--device", args.device,
         "--seed", str(int(time.time()) % 2147483647),
     ]
@@ -186,6 +188,8 @@ def main():
     parser.add_argument("--width", type=int, default=128)
     parser.add_argument("--layers", type=int, default=4)
     parser.add_argument("--heads", type=int, default=4)
+    parser.add_argument("--lr", type=float, default=1e-4)
+    parser.add_argument("--eval-batches", type=int, default=16)
     parser.add_argument("--threads", type=int, default=1)
     parser.add_argument("--max-windows", type=int, default=200)
     parser.add_argument("--max-loss-regression", type=float, default=0.0)
