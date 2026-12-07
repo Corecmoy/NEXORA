@@ -37,12 +37,12 @@ test("answers basic technical definitions in Russian", () => {
 });
 
 test("explains the NEXORA project without claiming unsupported capabilities", () => {
-  assert.match(reasonLocally("Что такое NEXORA?"), /NEXORA Core/);
+  assert.match(reasonLocally("Что такое NEXORA?"), /собственными правилами/);
   assert.match(reasonLocally("Что такое NEXORA?"), /геометрическими фигурами/);
 });
 test("answers first-party model identity and ownership accurately", () => {
   assert.match(reasonLocally("Кто ты?"), /РИН/);
-  assert.match(reasonLocally("Используешь чужие модели?"), /подключённое языковое ядро/);
+  assert.match(reasonLocally("Используешь чужие модели?"), /сторонние модели не вызываются/);
 });
 
 test("describes the actual Vision Lite capability limits", () => {
