@@ -245,6 +245,8 @@ def main():
             optimizer.load_state_dict(checkpoint["optimizer_state_dict"])
         else:
             print(f"Resetting optimizer for objective/system prompt migration: objective={previous_objective!r}, system_prompt={previous_system_prompt!r}")
+    for group in optimizer.param_groups:
+        group["lr"] = args.lr
     initialization = "resumed" if checkpoint else "random"
     print(f"Training NEXORA Core ({initialization} initialization): {sum(p.numel() for p in model.parameters()):,} parameters on {device}")
     print(f"Corpus: {len(encoded):,} tokens; train={len(train_tokens):,}; validation={len(val_tokens):,}; prior_steps={start_step}")
