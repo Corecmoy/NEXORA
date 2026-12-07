@@ -81,3 +81,11 @@ test("Lyra remains a paid 30-day mode at the published price", async () => {
   assert.match(source, /NOW\(\)\+INTERVAL '30 days'/);
   assert.match(source, /wallet_stars=wallet_stars-\$2/);
 });
+
+
+test("RIN conversation policy includes natural short replies and contextual follow-ups", () => {
+  assert.match(NEXORA_CHAT_STYLE, /Короткие ответы/);
+  assert.match(NEXORA_CHAT_STYLE, /не заканчивай каждый ответ вопросом/);
+  assert.match(NEXORA_CHAT_STYLE, /Да ничем особенным/);
+  assert.match(NEXORA_CHAT_STYLE, /сначала отреагируй на эмоцию/);
+});
