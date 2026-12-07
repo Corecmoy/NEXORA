@@ -4,6 +4,12 @@ License: Apache License 2.0
 Source: https://huggingface.co/datasets/OpenAssistant/oasst1
 Curated: Russian, positive-reviewed, non-deleted user-to-assistant pairs; contact data redacted; conversation-tree split.
 
+Supplement: Lev384501/russian_instructions_2_cleaned
+Revision: e04fb14
+License: MIT
+Source: https://huggingface.co/datasets/Lev384501/russian_instructions_2_cleaned
+Curated: up to 12,000 Russian train, 1,500 validation, and 1,500 test pairs; Cyrillic and length filters; deterministic split; SHA-256 verified.
+
 Supplement: SonexaAI/ru_eng-humanity-dataset
 Revision: 5bed05e4e9e1babcd08eb3223beed238a5a25143
 License: CC0-1.0
