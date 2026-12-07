@@ -140,8 +140,9 @@ def main():
     parser.add_argument("--width", type=int, default=128)
     parser.add_argument("--layers", type=int, default=4)
     parser.add_argument("--heads", type=int, default=4)
-    parser.add_argument("--lr", type=float, default=3e-4)
+    parser.add_argument("--lr", type=float, default=1e-4)
     parser.add_argument("--eval-every", type=int, default=100)
+    parser.add_argument("--eval-batches", type=int, default=16)
     parser.add_argument("--device", default="auto", choices=["auto", "cpu", "cuda", "mps"])
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
@@ -247,6 +248,13 @@ def main():
     initialization = "resumed" if checkpoint else "random"
     print(f"Training NEXORA Core ({initialization} initialization): {sum(p.numel() for p in model.parameters()):,} parameters on {device}")
     print(f"Corpus: {len(encoded):,} tokens; train={len(train_tokens):,}; validation={len(val_tokens):,}; prior_steps={start_step}")
+    warmup_steps = max(1, args.steps // 20)
+    def learning_rate_scale(current_step):
+        if current_step < warmup_steps:
+            return max(0.05, (current_step + 1) / warmup_steps)
+        progress = min(1.0, (current_step - warmup_steps) / max(1, args.steps - warmup_steps))
+        return 0.1 + 0.9 * 0.5 * (1.0 + math.cos(math.pi * progress))
+    scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, learning_rate_scale)
 
     for step in range(1, args.steps + 1):
         global_step = start_step + step
@@ -257,13 +265,18 @@ def main():
         loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
         optimizer.step()
+        scheduler.step()
         if step == 1 or global_step % args.eval_every == 0 or step == args.steps:
             model.eval()
+            validation_losses = []
             with torch.no_grad():
-                vx, vy = make_batches(val_tokens, min(args.batch_size, 4), config.context_length, device, val_mask, val_starts)
-                _, val_loss = model(vx, vy)
-            metric = "train-only" if val_tokens.data_ptr() == train_tokens.data_ptr() else f"val_loss={val_loss.item():.4f} val_ppl={math.exp(min(val_loss.item(), 20)):.2f}"
-            print(f"step {global_step:>6} (+{step}/{args.steps}) train_loss={loss.item():.4f} {metric}")
+                for _ in range(max(1, args.eval_batches)):
+                    vx, vy = make_batches(val_tokens, min(args.batch_size, 4), config.context_length, device, val_mask, val_starts)
+                    _, val_loss = model(vx, vy)
+                    validation_losses.append(float(val_loss.item()))
+            mean_val_loss = sum(validation_losses) / len(validation_losses)
+            metric = "train-only" if val_tokens.data_ptr() == train_tokens.data_ptr() else f"val_loss={mean_val_loss:.4f} val_ppl={math.exp(min(mean_val_loss, 20)):.2f}"
+            print(f"step {global_step:>6} (+{step}/{args.steps}) train_loss={loss.item():.4f} {metric} lr={optimizer.param_groups[0]['lr']:.2e}")
 
     output = Path(args.out)
     output.parent.mkdir(parents=True, exist_ok=True)
