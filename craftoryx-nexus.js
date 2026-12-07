@@ -47,7 +47,7 @@ function generateLocalBasicReply(chatId, prompt, mode = "chat", rinSettings = {}
   const clean = String(prompt || "").trim().slice(0, 8000);
   const q = clean.toLowerCase();
   const memoryContext = String(rinSettings.long_term_memory || "");
-  const persistedHistory = memoryContext.split("\\n").map(line => {
+  const persistedHistory = memoryContext.split("\n").map(line => {
     const match = line.match(/^(Участник|РИН): (.*)$/);
     return match ? {role:match[1]==="Участник"?"user":"assistant",content:match[2]} : null;
   }).filter(Boolean).slice(-12);
@@ -57,7 +57,7 @@ function generateLocalBasicReply(chatId, prompt, mode = "chat", rinSettings = {}
     return { mode: "chat", text: withRinModelLabel(answer), stickerEmoji: "" };
   };
   if (persistedHistory.length && /(что ты помнишь обо мне|что знаешь обо мне|о чём мы говорили|что обсуждали)/i.test(q)) {
-    return remember("Я помню контекст нашего разговора:\\n" + persistedHistory.slice(-8).map(item=>(item.role==="user"?"Ты":"Я")+": "+item.content).join("\\n"));
+    return remember("Я помню контекст нашего разговора:\n" + persistedHistory.slice(-8).map(item=>(item.role==="user"?"Ты":"Я")+": "+item.content).join("\n"));
   }
   if (/(на какой модели|какая модель|какой модель|каком ии|каком искусственном интеллекте|какой нейросети|какой движок)/i.test(q)) {
     return remember(formatNexoraRuntimeInfo());
