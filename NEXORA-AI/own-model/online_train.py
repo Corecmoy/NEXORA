@@ -97,9 +97,9 @@ def run_cycle(args, last_digest: str | None) -> str | None:
         "--width", str(args.width),
         "--layers", str(args.layers),
         "--heads", str(args.heads),
-        "--lr", str(args.lr),
+        "--lr", str(getattr(args, "lr", 1e-4)),
         "--eval-every", str(max(1, args.steps // 4)),
-        "--eval-batches", str(args.eval_batches),
+        "--eval-batches", str(getattr(args, "eval_batches", 16)),
         "--device", args.device,
         "--seed", str(int(time.time()) % 2147483647),
     ]
