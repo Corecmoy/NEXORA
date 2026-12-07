@@ -29,8 +29,8 @@ const safeName = value => String(value || "nexus-code").toLowerCase()
 function getRinModelLabel() {
   const configured = String(process.env.NEXORA_DISPLAY_MODEL || "").trim();
   if (configured) return configured.toUpperCase().startsWith("RIN ") ? configured.toUpperCase() : "RIN " + configured.toUpperCase();
-  const endpoint = String(process.env.NEXORA_LOCAL_AI_URL || "").trim();
-  const model = String(process.env.NEXORA_LOCAL_AI_MODEL || "").trim();
+  const endpoint = String(process.env.NEXORA_LOCAL_AI_URL || process.env.AI_BASE_URL || "").trim();
+  const model = String(process.env.NEXORA_LOCAL_AI_MODEL || process.env.AI_MODEL || "").trim();
   if (endpoint && model && /nexora[-_ ]?core|rin[-_ ]?core/i.test(model)) return "RIN CORE";
   if (!endpoint || !model) return "RIN LIGHT";
   if (/nexora[-_ ]?core|rin[-_ ]?core/i.test(model)) return "RIN CORE";
