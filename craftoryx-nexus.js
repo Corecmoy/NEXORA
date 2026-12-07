@@ -1,6 +1,7 @@
 import { getNexoraContext } from "./NEXORA-AI/retrieval.js";
 import { reasonLocally } from "./NEXORA-AI/reasoning/kernel.js";
 import { formatNexoraRuntimeInfo } from "./NEXORA-AI/runtime.js";
+import { looksLikeBrokenChatOutput } from "./NEXORA-AI/response-quality.js";
 
 // NEXORA-AUTHORSHIP-FINGERPRINT: NXR-KRITER-2026-12-06-7F3C91
 const sessions = new Map();
@@ -287,7 +288,44 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
     }
   }
   if (!response?.ok) throw lastProviderError || new Error("Локальная модель недоступна.");
-  const raw = body?.answer ?? body?.choices?.[0]?.message?.content;
+  let raw = body?.answer ?? body?.choices?.[0]?.message?.content;
+  // Reject visibly broken long generations instead of showing gibberish to the user.
+  if (!isVisionRequest && mode === "chat" && typeof raw === "string" &&
+      looksLikeBrokenChatOutput(raw, isEnglishMessage ? "en" : "ru")) {
+    const retrySystem = isEnglishMessage
+      ? "You are RIN. Rewrite the answer to the user's request in natural, grammatical English. Use complete, coherent sentences. Remove random words, repetition, filler, and unrelated ideas. If the request is unclear, ask one focused question. Return plain text only."
+      : "Ты РИН. Заново ответь на запрос пользователя естественным, грамотным русским языком. Используй полные, связные предложения. Удали случайные слова, повторы, воду и посторонние мысли. Если запрос непонятен, задай один точный вопрос. Верни только обычный текст.";
+    try {
+      const retryResponse = await fetch(getChatCompletionsUrl(providers[0].base), {
+        method: "POST",
+        headers: { "content-type": "application/json", ...(providers[0].apiKey ? { authorization: "Bearer " + providers[0].apiKey } : {}) },
+        body: JSON.stringify({
+          model: providers[0].model,
+          mode: "chat",
+          temperature: 0.1,
+          max_tokens: 450,
+          messages: [
+            { role: "system", content: retrySystem },
+            ...history.slice(-2),
+            { role: "user", content: clean }
+          ]
+        }),
+        signal: AbortSignal.timeout(60000)
+      });
+      const retryBody = await retryResponse.json().catch(() => ({}));
+      const retryText = retryBody?.answer ?? retryBody?.choices?.[0]?.message?.content;
+      if (retryResponse.ok && typeof retryText === "string" &&
+          retryText.trim().length >= 8 &&
+          !looksLikeBrokenChatOutput(retryText, isEnglishMessage ? "en" : "ru")) {
+        raw = retryText;
+      } else {
+        raw = "Не получилось сформулировать ответ связно. Попробуй задать вопрос немного иначе.";
+      }
+    } catch (error) {
+      console.warn("[NEXORA] Coherence retry failed:", String(error?.message || error).slice(0,160));
+      raw = "Не получилось сформулировать ответ связно. Попробуй задать вопрос немного иначе.";
+    }
+  }
   if (isVisionRequest) {
     const visionText = (typeof raw === "string" ? raw : Array.isArray(raw) ? raw.map(part => part?.text || "").join("\n") : "").trim();
     if (visionText.length < 8) throw new Error("Модель вернула пустое или слишком короткое описание фото. Попробуй отправить снимок чётче.");
