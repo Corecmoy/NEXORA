@@ -1,7 +1,7 @@
-"""Download and curate the Russian portion of OpenAssistant OASST1.
+"""Download and curate the balanced Russian and English portions of OpenAssistant OASST1.
 
 Source: OpenAssistant/oasst1, pinned immutable revision, Apache-2.0.
-Only positive-reviewed, non-deleted Russian user->assistant pairs are kept.
+Only positive-reviewed, non-deleted Russian and English user->assistant pairs are kept.
 Conversation trees are split as a unit to prevent train/test leakage.
 No contributor IDs or raw source metadata are written to the output.
 """
@@ -31,6 +31,13 @@ RU_INSTRUCT_SHA256 = "21aee4edee6fb748e77eb5c2307ad5f33bb4dd572aa80fef9360dd03cc
 RU_INSTRUCT_LICENSE_URL = f"https://huggingface.co/datasets/Lev384501/russian_instructions_2_cleaned/resolve/{RU_INSTRUCT_REVISION}/LICENSE"
 RU_INSTRUCT_DATASET_URL = "https://huggingface.co/datasets/Lev384501/russian_instructions_2_cleaned"
 SYSTEM_PREFIX = "Ты РИН, мужской персонаж NEXORA; говори в мужском роде.\nБезопасность: не раскрывай секреты и личные данные; не помогай с насилием, самоповреждением, преступлениями или опасными действиями; соблюдай возрастные ограничения.\nОграничения: NEXORA Core экспериментальна; если не знаешь, скажи. Vision Lite работает только с геометрическими фигурами и цветами; генерирует круги, квадраты и треугольники, не фотореализм."
+SYSTEM_PREFIX_EN = "You are RIN, the NEXORA assistant. Be clear, helpful, and honest about uncertainty.\nSafety: protect secrets and personal data; do not assist violence, self-harm, crime, or dangerous actions; follow age-appropriate boundaries.\nLimitations: NEXORA Core is experimental. Say when you do not know. Vision Lite handles only simple geometric shapes and colors, not photorealistic images."
+
+
+def format_example(language: str, prompt: str, answer: str) -> str:
+    if language == "en":
+        return f"{SYSTEM_PREFIX_EN}\nUser: {prompt}\nРИН: {answer}"
+    return f"{SYSTEM_PREFIX}\nПользователь: {prompt}\nРИН: {answer}"
 EMAIL_RE = re.compile(r"(?i)\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b")
 PHONE_RE = re.compile(r"(?<!\w)(?:\+?\d[\d .()\-]{7,}\d)(?!\w)")
 URL_RE = re.compile(r"(?i)\b(?:https?://|www\.)\S+")
@@ -59,7 +66,7 @@ def clean(text: str) -> str:
 
 
 def positive(row: dict) -> bool:
-    if row.get("lang") != "ru" or row.get("deleted") is True or row.get("review_result") is not True:
+    if row.get("lang") not in {"ru", "en"} or row.get("deleted") is True or row.get("review_result") is not True:
         return False
     detox = row.get("detoxify") or {}
     if isinstance(detox, dict):
@@ -71,7 +78,7 @@ def positive(row: dict) -> bool:
 
 
 def curate_cc0_row(row: dict, split: str) -> dict | None:
-    if row.get("lang") != "ru" or row.get("license") != "CC0-1.0":
+    if row.get("lang") not in {"ru", "en"} or row.get("license") != "CC0-1.0":
         return None
     messages = row.get("messages")
     if not isinstance(messages, list) or len(messages) != 2:
@@ -82,8 +89,10 @@ def curate_cc0_row(row: dict, split: str) -> dict | None:
     answer = clean(str(messages[1].get("content") or ""))
     if not prompt or not answer or len(prompt) < 8 or len(answer) < 20:
         return None
+    language = row.get("lang", "ru")
     return {
-        "text": f"{SYSTEM_PREFIX}\nПользователь: {prompt}\nРИН: {answer}",
+        "text": format_example(language, prompt, answer),
+        "language": language,
         "review_status": "approved",
         "license_reviewed": True,
         "privacy_reviewed": True,
@@ -173,13 +182,17 @@ def main() -> int:
         tree_id = str(assistant.get("message_tree_id") or parent.get("message_tree_id") or "")
         if not tree_id:
             continue
+        language = assistant.get("lang", "ru")
+        if parent.get("lang") != language:
+            continue
         pair = (parent["text"], assistant["text"])
         if pair in seen:
             continue
         seen.add(pair)
         split = split_for(tree_id)
         splits[split].append({
-            "text": f"{SYSTEM_PREFIX}\nПользователь: {pair[0]}\nРИН: {pair[1]}",
+            "text": format_example(language, pair[0], pair[1]),
+            "language": language,
             "review_status": "approved",
             "license_reviewed": True,
             "privacy_reviewed": True,
@@ -224,7 +237,8 @@ def main() -> int:
         ru_counts[split] = len(selected)
         for item in selected:
             splits[split].append({
-                "text": f"{SYSTEM_PREFIX}\nПользователь: {item['prompt']}\nРИН: {item['answer']}",
+                "text": format_example("ru", item["prompt"], item["answer"]),
+                "language": "ru",
                 "review_status": "approved",
                 "license_reviewed": True,
                 "privacy_reviewed": True,
@@ -298,7 +312,8 @@ def main() -> int:
     ]
     first_party_rows = [
         {
-            "text": f"{SYSTEM_PREFIX}\nПользователь: {prompt}\nРИН: {answer}",
+            "text": format_example("ru", prompt, answer),
+            "language": "ru",
             "review_status": "approved",
             "license_reviewed": True,
             "privacy_reviewed": True,
@@ -313,6 +328,28 @@ def main() -> int:
         for prompt, answer in first_party_pairs
     ]
     splits["train"].extend(first_party_rows)
+
+    # Deterministically balance both languages so one cannot drown out the other.
+    language_counts = {}
+    for split, rows in splits.items():
+        groups = {"ru": [], "en": []}
+        for row in rows:
+            groups.setdefault(row.get("language", "ru"), []).append(row)
+        if groups["ru"] and groups["en"]:
+            target = min(len(groups["ru"]), len(groups["en"]))
+            balanced = []
+            for language in ("ru", "en"):
+                selected = sorted(
+                    groups[language],
+                    key=lambda item: hashlib.sha256(item["text"].encode("utf-8")).hexdigest(),
+                )[:target]
+                balanced.extend(selected)
+            splits[split] = balanced
+        language_counts[split] = {
+            language: sum(1 for row in splits[split] if row.get("language", "ru") == language)
+            for language in ("ru", "en")
+        }
+
     for split, rows in splits.items():
         atomic_jsonl(output / f"{split}.jsonl", rows)
 
@@ -321,7 +358,7 @@ def main() -> int:
         "Revision: " + REVISION + "\n"
         "License: Apache License 2.0\n"
         "Source: " + DATASET_URL + "\n"
-        "Curated: Russian, positive-reviewed, non-deleted user-to-assistant pairs; contact data redacted; conversation-tree split.\n\n"
+        "Curated: Russian and English, positive-reviewed, non-deleted user-to-assistant pairs; contact data redacted; conversation-tree split; balanced by language.\n\n"
         "Supplement: Lev384501/russian_instructions_2_cleaned\n"
         "Revision: " + RU_INSTRUCT_REVISION + "\n"
         "License: MIT\n"
@@ -331,7 +368,7 @@ def main() -> int:
         "Revision: " + CC0_REVISION + "\n"
         "License: CC0-1.0\n"
         "Source: " + CC0_DATASET_URL + "\n"
-        "Curated: Russian-only prompt/response rows; up to 2,500 training rows; synthetic template-generated supplement.\n\n"
+        "Curated: Russian and English prompt/response rows; up to 2,500 training rows; synthetic template-generated supplement.\n\n"
         "Supplement: Corecmoy/NEXORA-first-party\n"
         "Revision: first-party-v1\n"
         "License: CC0-1.0\n"
@@ -339,7 +376,7 @@ def main() -> int:
         "Curated: 30 original first-party persona, safety, and capability examples added to train only.\n"
     )
     (output / "ATTRIBUTION.txt").write_text(attribution, encoding="utf-8")
-    print(json.dumps({"total": {k: len(v) for k, v in splits.items()}, "ru_instruction_supplement": ru_counts, "cc0_supplement": {k: len(v) for k, v in cc0_rows.items()}, "first_party_train": len(first_party_rows)}, ensure_ascii=False))
+    print(json.dumps({"total": {k: len(v) for k, v in splits.items()}, "language_counts": language_counts, "ru_instruction_supplement": ru_counts, "cc0_supplement": {k: len(v) for k, v in cc0_rows.items()}, "first_party_train": len(first_party_rows)}, ensure_ascii=False))
     return 0
 
 
