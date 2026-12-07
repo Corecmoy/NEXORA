@@ -65,3 +65,13 @@ The CI checks completed successfully for source/config validation, model/tokeniz
 
 ## Continuity
 This file is the durable project handoff and technical checkpoint. Update it after substantial changes and keep it free of secrets. Use the repository history and model-state branch as the source of truth; chat memory alone is not a complete backup.
+
+
+## Telegram AI no-reply incident (2026-12-07)
+- Production Render is confirmed live on commit 471877fb10c7a2bca35c4afd7127c3761a5a8d9f (deploy dep-dcb7b4m7bikc73comsug succeeded at 2026-12-07T09:01:58Z).
+- Startup logs show NEXORA Core serving on 127.0.0.1:8088, /health returned 200, Telegram webhook configured, and one POST /v1/chat/completions returned 200 at 09:04:08Z. This proves an inference request reached the local model, but does not prove Telegram accepted the outgoing message.
+- Production logs did not expose webhook request logs in the queried window. The previous sendBot helper returned fetch Response without parsing Telegram's JSON ok or checking HTTP status; therefore Telegram could reject an outgoing sendMessage without the bot noticing. It also sent model replies as one message even though Telegram sendMessage has a 4096-character text limit.
+- A fix is staged on branch fix/telegram-ai-no-reply, PR https://github.com/Corecmoy/NEXORA/pull/3, latest branch commit 567d425903a5746a276461c607d1fca365bcc389.
+- Changes: sendBot splits replies into 3800-character chunks, validates each Telegram API response, logs rejected sends and throws; privacy-safe diagnostics log update id/type and inference duration/output length without message content or user ids.
+- Safety/persona CI run 47786959041 completed successfully. Core CI run 47786959193 was still running at checkpoint; check its current status before merging.
+- PR is not merged and does not change Render production yet. After CI passes and review, merge/ship only when appropriate, then verify the Render deploy and test Telegram replies end-to-end.
