@@ -112,7 +112,7 @@ def curate_ru_instruction_row(row: dict) -> dict | None:
         cyrillic = sum("А" <= ch <= "я" or ch in "Ёё" for ch in letters)
         if len(letters) < 20 or cyrillic / len(letters) < 0.60:
             return None
-    if "[link removed]" in answer or "[email removed]" in answer or "[phone removed]" in answer:
+    if any(marker in prompt or marker in answer for marker in ("[link removed]", "[email removed]", "[phone removed]")):
         return None
     key = hashlib.sha256((prompt.casefold() + "\n" + answer.casefold()).encode("utf-8")).hexdigest()
     return {"prompt": prompt, "answer": answer, "key": key}
