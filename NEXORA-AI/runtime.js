@@ -20,26 +20,16 @@ export function getNexoraRuntimeInfo(env = process.env) {
 
 export function formatNexoraRuntimeInfo(env = process.env) {
   const info = getNexoraRuntimeInfo(env);
-  const externalTextConfigured = Boolean(
-    String(env.AI_API_KEY || "").trim() &&
-    String(env.AI_BASE_URL || "").trim() &&
-    String(env.AI_MODEL || "").trim()
-  );
   const text = info.text.endpointConfigured
     ? "Языковая модель NEXORA: " + info.text.model + " (собственный/self-hosted endpoint)."
-    : externalTextConfigured
-      ? "Собственная языковая модель NEXORA пока не подключена; временный внешний текстовый endpoint настроен."
-      : "Собственная языковая модель NEXORA пока не подключена."; 
+    : "Собственная языковая модель NEXORA пока не подключена.";
   const vision = info.vision.available
     ? "Анализ изображений: локальная модель " + info.vision.model + "."
-    : "Собственная локальная модель анализа изображений не подключена."; 
+    : "Собственная локальная модель анализа изображений не подключена.";
   const images = info.imageGeneration.available
     ? "Генерация изображений: локальный генератор подключён."
-    : "Собственный локальный генератор изображений не подключён."; 
-  const providerStatus = externalTextConfigured && !info.text.endpointConfigured
-    ? "Для текстовых ответов временно используется внешний inference endpoint; это не собственная модель NEXORA."
-    : "Внешние inference-провайдеры для текущего текстового маршрута не используются."; 
-  return [text, vision, images, providerStatus].join("\n");
+    : "Собственный локальный генератор изображений не подключён.";
+  return [text, vision, images, "Внешние inference-провайдеры отключены; используются только подключённые first-party endpoints."].join("\\n");
 }
 export const NEXORA_LANGUAGE_PROTOCOL = `
 МНОГОЯЗЫЧНОЕ ОБЩЕНИЕ:
