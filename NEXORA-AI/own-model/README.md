@@ -29,12 +29,14 @@ The Render image build downloads two pinned, openly licensed sources:
 2. **SonexaAI RU/EN Humanity Dataset** — CC0-1.0. This source is explicitly synthetic/template-generated. Only Russian user/assistant pairs are kept, and training examples are capped at 2,500 so the synthetic supplement does not dominate the human dialogue data.
 3. **Lev384501 Russian Instructions Cleaned** — MIT. The importer downloads immutable file revision `e04fb14`, verifies SHA-256 `21aee4edee6fb748e77eb5c2307ad5f33bb4dd572aa80fef9360dd03cc98ca08`, filters to Russian two-turn pairs with minimum length and Cyrillic-ratio checks, deduplicates against OASST1, and deterministically selects up to 12,000 train, 1,500 validation, and 1,500 test rows. The source is declared MIT-licensed and contains curated Russian instruction/QA pairs; quality remains subject to held-out evaluation.
 
-The current importer run produced **6,830 Russian prompt/response pairs**:
+The original importer sources contributed **6,830 Russian prompt/response pairs**:
 - OASST1: 4,107 pairs.
 - CC0 synthetic supplement: 2,693 pairs across train/validation/test.
 - First-party CC0 supplement: 30 original persona, capability, and safety examples in the training split.
 
-Source revisions, source cards, license information, and attribution are stored beside the generated corpus in the image. CI downloads both sources and verifies non-empty splits and license metadata.
+The additional MIT supplement contributes up to 15,000 more curated pairs (12,000 train, 1,500 validation, 1,500 test), for a maximum corpus of **21,830 pairs** before any further reviewed database examples. Actual accepted counts are printed by the importer after filtering.
+
+Source revisions, source cards, license information, and attribution are stored beside the generated corpus. CI downloads and verifies each pinned source and checks all resulting splits.
 
 The optional DATABASE_URL exporter can add rows from nexora_approved_training_examples using a read-only database transaction. It does not read Telegram chats, rin_chat_memory, raw logs, or secrets. No Neon connection is required to use the public datasets.
 
