@@ -24,10 +24,24 @@ test("ignores external provider credentials and flags", () => {
   assert.doesNotMatch(formatNexoraRuntimeInfo(env), /provider-model|secret/);
 });
 
-test("image generation and vision are reported independently", () => {
-  const info = getNexoraRuntimeInfo({ NEXORA_LOCAL_IMAGE_URL: "http://localhost:7860", NEXORA_LOCAL_AI_URL: "http://localhost:8000/v1", NEXORA_LOCAL_AI_MODEL: "text-model", NEXORA_LOCAL_VISION_MODEL: "vision-model" });
-  assert.equal(info.imageGeneration.available, true);
-  assert.equal(info.vision.available, true);
+test("image generation and vision require their own first-party endpoints", () => {
+  const textOnly = getNexoraRuntimeInfo({
+    NEXORA_LOCAL_AI_URL: "http://localhost:8000/v1",
+    NEXORA_LOCAL_AI_MODEL: "text-model",
+    NEXORA_LOCAL_VISION_MODEL: "vision-model"
+  });
+  assert.equal(textOnly.text.endpointConfigured, true);
+  assert.equal(textOnly.vision.available, false);
+  assert.equal(textOnly.imageGeneration.available, false);
+
+  const full = getNexoraRuntimeInfo({
+    NEXORA_LOCAL_AI_URL: "http://localhost:8000/v1",
+    NEXORA_LOCAL_AI_MODEL: "text-model",
+    NEXORA_LOCAL_VISION_URL: "http://localhost:8088",
+    NEXORA_LOCAL_VISION_MODEL: "vision-model"
+  });
+  assert.equal(full.vision.available, true);
+  assert.equal(full.imageGeneration.available, true);
 });
 
 test("multilingual policy covers language matching and avoids unsupported fluency claims", () => {
