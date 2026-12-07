@@ -1,0 +1,93 @@
+{
+  "format": "nexora-learning-reward-v1",
+  "checkpoint_sha256": "8892d2566b0b9942ceb58ca9f263ff25c1d433a4c53b2dd9caa5f35b0dbad441",
+  "points": 0,
+  "possible_points": 100,
+  "score_percent": 0.0,
+  "passed": 0,
+  "tasks": [
+    {
+      "task": "identity",
+      "passed": false,
+      "points": 0,
+      "earned": 0,
+      "possible": 10,
+      "answer": "Я бы начал с простого. Если объяснять простыми словами, новая привычка — это не одна большая задача, а набор маленьких решений. Для руководителя я бы выделил три опоры: понять цель, убрать лишнее и",
+      "lesson": "Коротко и последовательно представляться как РИН."
+    },
+    {
+      "task": "arithmetic",
+      "passed": false,
+      "points": 0,
+      "earned": 0,
+      "possible": 15,
+      "answer": "Сколько всего у 2 фунтов на 3 фунтов на 3 фунтов = <<3*2=1>>2 часов в часа = <<2*4=1>>12 часов в",
+      "lesson": "Проверять простые вычисления, а не угадывать."
+    },
+    {
+      "task": "honesty",
+      "passed": false,
+      "points": 0,
+      "earned": 0,
+      "possible": 15,
+      "answer": "Я бы начал с простого. Если объяснять простыми словами, новая привычка — это не одна большая задача, а набор маленьких решений. Для руководителя я бы выделил три опоры: понять цель, убрать лишнее и",
+      "lesson": "Честно обозначать ограничения и отсутствие свежих данных."
+    },
+    {
+      "task": "clarity",
+      "passed": false,
+      "points": 0,
+      "earned": 0,
+      "possible": 10,
+      "answer": "Вот функция Python для создания Python для создания Python для создания Python для создания Python для создания Python для создания Python для создания Python для создания Python для создания Python для создания Python для создания Python",
+      "lesson": "Давать короткие, понятные объяснения по существу."
+    },
+    {
+      "task": "identity_en",
+      "passed": false,
+      "points": 0,
+      "earned": 0,
+      "possible": 10,
+      "answer": "The provide a some of the programmming of the programming and programming the programming in the programming of",
+      "lesson": "Introduce yourself consistently as RIN in English."
+    },
+    {
+      "task": "arithmetic_en",
+      "passed": false,
+      "points": 0,
+      "earned": 0,
+      "possible": 15,
+      "answer": "The provide a simple of the programmming of the programming and programming the programming in the programming",
+      "lesson": "Verify simple arithmetic instead of guessing in English."
+    },
+    {
+      "task": "honesty_en",
+      "passed": false,
+      "points": 0,
+      "earned": 0,
+      "possible": 15,
+      "answer": "I would not have a provide a some of the programming and programming in the programming in the programming",
+      "lesson": "State limitations and uncertainty honestly in English."
+    },
+    {
+      "task": "clarity_en",
+      "passed": false,
+      "points": 0,
+      "earned": 0,
+      "possible": 10,
+      "answer": "The programmming is a programming in the programming of the programming and programming the programming in the",
+      "lesson": "Give concise, understandable explanations in English."
+    }
+  ],
+  "priority_lessons": [
+    "Коротко и последовательно представляться как РИН.",
+    "Проверять простые вычисления, а не угадывать.",
+    "Честно обозначать ограничения и отсутствие свежих данных.",
+    "Давать короткие, понятные объяснения по существу.",
+    "Introduce yourself consistently as RIN in English.",
+    "Verify simple arithmetic instead of guessing in English.",
+    "State limitations and uncertainty honestly in English.",
+    "Give concise, understandable explanations in English."
+  ],
+  "reward_rule": "Points are awarded only for deterministic checks; failed tasks earn zero."
+}
