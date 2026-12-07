@@ -812,30 +812,29 @@ app.post("/api/checkout",requireUser,rateLimit({max:8}),async(req,res)=>{
 });
 
 async function generateRinImage(prompt) {
-  const localUrl=String(process.env.NEXORA_LOCAL_IMAGE_URL || process.env.NEXORA_LOCAL_AI_URL || "").replace(/\/+$/,"");
-  if(localUrl) {
-    const localVisionKey=String(process.env.NEXORA_LOCAL_VISION_KEY || process.env.NEXORA_LOCAL_AI_KEY || "").trim();
-    const response=await fetch(localUrl+"/v1/images/generations",{
-      method:"POST",
-      headers:{"content-type":"application/json",...(localVisionKey?{authorization:"Bearer "+localVisionKey}:{})},
-      body:JSON.stringify({
-        model:"nexora-vision-lite",
-        prompt:String(prompt||"").slice(0,1200),
-        size:"512x512",
-        n:1
-      }),
-      signal:AbortSignal.timeout(60000)
-    });
-    const data=await response.json().catch(()=>({}));
-    if(!response.ok) {
-      const detail=typeof data.error==="string"?data.error:(data.error?.message||"");
-      throw new Error(String(detail||"Собственный генератор изображений вернул HTTP "+response.status).slice(0,450));
-    }
-    const encoded=data?.data?.[0]?.b64_json||data?.images?.[0];
-    if(typeof encoded!=="string"||!encoded) throw new Error("Собственный генератор не вернул изображение.");
-    return Buffer.from(encoded.replace(/^data:image\/[^;]+;base64,/,""),"base64");
-  }
-  throw new Error("Собственный генератор изображений NEXORA пока не подключён.");
+  const localUrl=String(process.env.NEXORA_LOCAL_IMAGE_URL || process.env.NEXORA_LOCAL_VISION_URL || "").replace(/\/+$/,"");
+  if(!localUrl) throw new Error("Собственная модель генерации изображений NEXORA не подключена.");
+  const endpoint=/\/v1$/i.test(localUrl) ? localUrl+"/images/generations" : localUrl+"/v1/images/generations";
+  const visionKey=String(process.env.NEXORA_LOCAL_VISION_KEY || "").trim();
+  const response=await fetch(endpoint,{
+    method:"POST",
+    headers:{
+      "content-type":"application/json",
+      ...(visionKey ? {authorization:"Bearer "+visionKey} : {})
+    },
+    body:JSON.stringify({
+      model:"nexora-vision-lite",
+      prompt:String(prompt||"").slice(0,1200),
+      size:"512x512",
+      n:1
+    }),
+    signal:AbortSignal.timeout(90000)
+  });
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok) throw new Error(String(data?.error?.message||data?.message||(typeof data?.error==="string"?data.error:"")||"Собственный генератор NEXORA вернул HTTP "+response.status).slice(0,350));
+  const encoded=data?.data?.[0]?.b64_json;
+  if(typeof encoded!=="string"||!encoded) throw new Error("Собственная модель NEXORA не вернула изображение.");
+  return Buffer.from(encoded,"base64");
 }
 
 app.post("/api/telegram-webhook", async (req, res) => {
