@@ -2008,6 +2008,12 @@ ensureDb().then(async () => {
     const commands = [
       {command:"ai",description:"Общаться с РИН"},
       {command:"mode",description:"Выбрать режим общения РИН"},
+      {command:"dice",description:"Сыграть в кубики с РИН"},
+      {command:"rps",description:"Камень, ножницы, бумага"},
+      {command:"coin",description:"Подбросить монетку"},
+      {command:"stats",description:"Моя игровая статистика"},
+      {command:"top",description:"Топ игроков NEXORA"},
+      {command:"piu",description:"Конвертер валют: /piu 100 USD RUB"},
       {command:"wallet",description:"Баланс и пополнение NEXORA Wallet"},
       {command:"promo",description:"Активировать промокод"},
       {command:"premium",description:"Подписка и лимиты"},
