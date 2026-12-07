@@ -295,6 +295,9 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
   // Reject visibly broken long generations instead of showing gibberish to the user.
   if (!isVisionRequest && mode === "chat" && typeof raw === "string" &&
       looksLikeBrokenChatOutput(raw, isEnglishMessage ? "en" : "ru")) {
+    const coherenceFallback = isEnglishMessage
+      ? "I could not form a coherent answer. Please rephrase the question slightly."
+      : "Не получилось сформулировать ответ связно. Попробуй задать вопрос немного иначе.";
     const retrySystem = isEnglishMessage
       ? "You are RIN. Rewrite the answer to the user's request in natural, grammatical English. Use complete, coherent sentences. Remove random words, repetition, filler, and unrelated ideas. If the request is unclear, ask one focused question. Return plain text only."
       : "Ты РИН. Заново ответь на запрос пользователя естественным, грамотным русским языком. Используй полные, связные предложения. Удали случайные слова, повторы, воду и посторонние мысли. Если запрос непонятен, задай один точный вопрос. Верни только обычный текст.";
@@ -322,7 +325,7 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
           !looksLikeBrokenChatOutput(retryText, isEnglishMessage ? "en" : "ru")) {
         raw = retryText;
       } else {
-        raw = "Не получилось сформулировать ответ связно. Попробуй задать вопрос немного иначе.";
+        raw = coherenceFallback;
       }
     } catch (error) {
       console.warn("[NEXORA] Coherence retry failed:", String(error?.message || error).slice(0,160));
