@@ -289,6 +289,15 @@ async function ensureDb() {
     ALTER TABLE game_players ADD COLUMN IF NOT EXISTS vip_until TIMESTAMPTZ;
     ALTER TABLE game_players ADD COLUMN IF NOT EXISTS game_state JSONB NOT NULL DEFAULT '{"story_step":0,"current_location":"forest","unlocked_locations":["forest"],"skills":{"scout":0,"trade":0,"lore":0},"story_path":[]}'::jsonb;
     ALTER TABLE game_players ADD COLUMN IF NOT EXISTS skill_points INTEGER NOT NULL DEFAULT 0 CHECK(skill_points>=0);
+    CREATE TABLE IF NOT EXISTS rin_arcade_stats (
+      telegram_user_id BIGINT PRIMARY KEY REFERENCES game_players(telegram_user_id) ON DELETE CASCADE,
+      games_played INTEGER NOT NULL DEFAULT 0 CHECK(games_played>=0),
+      wins INTEGER NOT NULL DEFAULT 0 CHECK(wins>=0),
+      losses INTEGER NOT NULL DEFAULT 0 CHECK(losses>=0),
+      draws INTEGER NOT NULL DEFAULT 0 CHECK(draws>=0),
+      points INTEGER NOT NULL DEFAULT 0 CHECK(points>=0),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
     CREATE TABLE IF NOT EXISTS game_case_inventory (
       telegram_user_id BIGINT NOT NULL REFERENCES game_players(telegram_user_id) ON DELETE CASCADE,
       case_id TEXT NOT NULL CHECK(case_id IN ('supporter','royal','mythic')),
@@ -1134,7 +1143,121 @@ app.post("/api/telegram-webhook", async (req, res) => {
       return res.sendStatus(200);
     }
     if (message && ["/help","/menu"].includes(command)) {
-      await sendBot("✦ N E X O R A  /  М Е Н Ю ✦\n━━━━━━━━━━━━━━━━━━\n💬 ЧАТ С РИН\nЗадавай вопросы, проси объяснить тему, написать код или помочь с проектом.\n\n📂 РАБОТА С ФАЙЛАМИ\nОтправь PDF, DOCX, XLSX, TXT, MD, CSV, JSON, исходник или конфиг — РИН прочитает и разберёт содержимое.\n\n🎭 РЕЖИМЫ ОБЩЕНИЯ\n/mode — TikTok, Друг, Подколы, Эксперт, Ролевая история и обычный режим.\nИстория сохраняется автоматически. Для полного удаления нажми кнопку «Очистить историю».\nФото: отправь изображение с подписью или без неё — РИН попробует его разобрать.\n\n🧩 ДОПОЛНИТЕЛЬНО\nMinecraft: обработка ZIP, MCADDON, MCPACK и Java-текстур.\n\n━━━━━━━━━━━━━━━━━━\n⭐ /premium — тарифы и лимиты\n🎁 /gift — каталог подарков\n🆘 /support — связь с поддержкой\n/start — главное меню", mainKeyboard);
+      await sendBot("✦ N E X O R A  /  М Е Н Ю ✦\n━━━━━━━━━━━━━━━━━━\n💬 ЧАТ С РИН\nЗадавай вопросы, проси объяснить тему, написать код или помочь с проектом.\n\n📂 РАБОТА С ФАЙЛАМИ\nОтправь PDF, DOCX, XLSX, TXT, MD, CSV, JSON, исходник или конфиг — РИН прочитает и разберёт содержимое.\n\n🎭 РЕЖИМЫ ОБЩЕНИЯ\n/mode — TikTok, Друг, Подколы, Эксперт, Ролевая история и обычный режим.\nИстория сохраняется автоматически. Для полного удаления нажми кнопку «Очистить историю».\nФото: отправь изображение с подписью или без неё — РИН попробует его разобрать.\n\n🧩 ДОПОЛНИТЕЛЬНО\nMinecraft: обработка ZIP, MCADDON, MCPACK и Java-текстур.\n\n━━━━━━━━━━━━━━━━━━\n🎲 /dice и /rps — мини-игры с наградами\n🪙 /coin — бросить монету\n📊 /stats — твоя статистика\n🏆 /top — рейтинг игроков\n💱 /piu 100 USD EUR — конвертер валют\n⭐ /premium — тарифы и лимиты\n🎁 /gift — каталог подарков\n🆘 /support — связь с поддержкой\n/start — главное меню", mainKeyboard);
+      return res.sendStatus(200);
+    }
+    const ensureArcadePlayer = async () => {
+      const userId=String(message.from.id);
+      await pool.query("INSERT INTO game_players(telegram_user_id,nickname) VALUES($1,$2) ON CONFLICT DO NOTHING",[userId,text(message.from.first_name,32)||"Новичок"]);
+      await pool.query("INSERT INTO rin_arcade_stats(telegram_user_id) VALUES($1) ON CONFLICT DO NOTHING",[userId]);
+      return userId;
+    };
+    const recordArcadeResult = async (outcome,coins,xp,points) => {
+      const userId=await ensureArcadePlayer(),client=await pool.connect();
+      try {
+        await client.query("BEGIN");
+        await client.query(
+          "UPDATE rin_arcade_stats SET games_played=games_played+1,wins=wins+$2,losses=losses+$3,draws=draws+$4,points=points+$5,updated_at=NOW() WHERE telegram_user_id=$1",
+          [userId,outcome==="win"?1:0,outcome==="loss"?1:0,outcome==="draw"?1:0,points]
+        );
+        const player=await client.query(
+          "UPDATE game_players SET coins=coins+$2,xp=xp+$3,level=GREATEST(level,LEAST(1000,1+FLOOR((xp+$3)::numeric/250)::int)),updated_at=NOW() WHERE telegram_user_id=$1 RETURNING level,xp,coins",
+          [userId,coins,xp]
+        );
+        await client.query("COMMIT");
+        return player.rows[0];
+      } catch(error) {
+        await client.query("ROLLBACK").catch(()=>{});
+        throw error;
+      } finally { client.release(); }
+    };
+    if (message && command === "/stats") {
+      try {
+        const userId=await ensureArcadePlayer();
+        const q=await pool.query(
+          "SELECT p.nickname,p.level,p.xp,p.coins,p.spin_tickets,p.equipped_skin,COALESCE(a.games_played,0)::int AS games_played,COALESCE(a.wins,0)::int AS wins,COALESCE(a.losses,0)::int AS losses,COALESCE(a.draws,0)::int AS draws,COALESCE(a.points,0)::int AS points FROM game_players p LEFT JOIN rin_arcade_stats a ON a.telegram_user_id=p.telegram_user_id WHERE p.telegram_user_id=$1",
+          [userId]
+        );
+        const p=q.rows[0];
+        await sendBot("📊 ТВОЯ СТАТИСТИКА\n\nУровень: "+p.level+" · XP: "+p.xp+"\nМонеты: "+p.coins+" · Билеты: "+p.spin_tickets+"\nИгры: "+p.games_played+" · Победы: "+p.wins+" · Ничьи: "+p.draws+" · Поражения: "+p.losses+"\nОчки аркады: "+p.points+"\n\n🏆 Рейтинг: /top\n🎲 Кубики: /dice\n✊ Камень-ножницы-бумага: /rps камень");
+      } catch(error) {
+        console.error("[NEXORA] /stats failed:",String(error?.message||error).slice(0,200));
+        await sendBot("Статистика временно недоступна. Попробуй позже.");
+      }
+      return res.sendStatus(200);
+    }
+    if (message && command === "/top") {
+      try {
+        const rows=await pool.query(
+          "SELECT p.telegram_user_id,COALESCE(NULLIF(c.first_name,''),p.nickname,'Игрок') AS display_name,c.username,p.level,p.xp,COALESCE(a.points,0)::int AS points,COALESCE(a.wins,0)::int AS wins FROM game_players p LEFT JOIN customers c ON c.telegram_user_id=p.telegram_user_id LEFT JOIN rin_arcade_stats a ON a.telegram_user_id=p.telegram_user_id ORDER BY COALESCE(a.points,0) DESC,COALESCE(a.wins,0) DESC,p.level DESC,p.xp DESC LIMIT 10"
+        );
+        const lines=rows.rows.map((p,i)=>(i+1)+". "+String(p.display_name).replace(/[\r\n]/g," ").slice(0,32)+(p.username?" · @"+p.username:"")+" — "+p.points+" очк. · "+p.wins+" побед · ур. "+p.level);
+        await sendBot("🏆 ТОП ИГРОКОВ NEXORA\n\n"+(lines.join("\n")||"Пока рейтинг пуст.")+"\n\nИграй: /dice или /rps");
+      } catch(error) {
+        console.error("[NEXORA] /top failed:",String(error?.message||error).slice(0,200));
+        await sendBot("Рейтинг временно недоступен. Попробуй позже.");
+      }
+      return res.sendStatus(200);
+    }
+    if (message && command === "/dice") {
+      try {
+        const userRoll=crypto.randomInt(1,7),botRoll=crypto.randomInt(1,7);
+        const outcome=userRoll>botRoll?"win":userRoll<botRoll?"loss":"draw";
+        const rewards=outcome==="win"?{coins:30,xp:20,points:3}:outcome==="draw"?{coins:10,xp:8,points:1}:{coins:5,xp:3,points:0};
+        const p=await recordArcadeResult(outcome,rewards.coins,rewards.xp,rewards.points);
+        const result=outcome==="win"?"Победа!":outcome==="loss"?"Я выиграл 😼":"Ничья!";
+        await sendBot("🎲 КУБИКИ\n\nТы выбросил: "+userRoll+"\nРИН выбросил: "+botRoll+"\n\n"+result+"\nНаграда: +"+rewards.coins+" монет, +"+rewards.xp+" XP, +"+rewards.points+" очков рейтинга.\nБаланс: "+p.coins+" монет · уровень "+p.level+".");
+      } catch(error) {
+        console.error("[NEXORA] /dice failed:",String(error?.message||error).slice(0,200));
+        await sendBot("Не удалось записать результат игры. Попробуй позже.");
+      }
+      return res.sendStatus(200);
+    }
+    if (message && command === "/rps") {
+      const choices={камень:"rock",rock:"rock",ножницы:"scissors",ножницы́:"scissors",scissors:"scissors",бумага:"paper",paper:"paper"};
+      const labels={rock:"камень",scissors:"ножницы",paper:"бумага"};
+      const userChoice=choices[String(args[0]||"").toLowerCase()];
+      if(!userChoice) {
+        await sendBot("✊ КАМЕНЬ · НОЖНИЦЫ · БУМАГА\nФормат: /rps камень\nДопустимо: камень, ножницы или бумага.");
+        return res.sendStatus(200);
+      }
+      const botChoice=["rock","scissors","paper"][crypto.randomInt(0,3)];
+      const outcome=userChoice===botChoice?"draw":((userChoice==="rock"&&botChoice==="scissors")||(userChoice==="scissors"&&botChoice==="paper")||(userChoice==="paper"&&botChoice==="rock"))?"win":"loss";
+      const rewards=outcome==="win"?{coins:25,xp:15,points:3}:outcome==="draw"?{coins:8,xp:5,points:1}:{coins:3,xp:2,points:0};
+      try {
+        const p=await recordArcadeResult(outcome,rewards.coins,rewards.xp,rewards.points);
+        const result=outcome==="win"?"Ты победил!":outcome==="loss"?"На этот раз я выиграл.":"Ничья!";
+        await sendBot("✊ КАМЕНЬ · НОЖНИЦЫ · БУМАГА\n\nТы: "+labels[userChoice]+"\nРИН: "+labels[botChoice]+"\n\n"+result+"\nНаграда: +"+rewards.coins+" монет, +"+rewards.xp+" XP, +"+rewards.points+" очков рейтинга.\nБаланс: "+p.coins+" монет.");
+      } catch(error) {
+        console.error("[NEXORA] /rps failed:",String(error?.message||error).slice(0,200));
+        await sendBot("Не удалось сохранить результат. Попробуй позже.");
+      }
+      return res.sendStatus(200);
+    }
+    if (message && command === "/coin") {
+      await sendBot("🪙 Монетка: "+(crypto.randomInt(0,2)?"ОРЁЛ":"РЕШКА"));
+      return res.sendStatus(200);
+    }
+    if (message && command === "/piu") {
+      const amount=Number(String(args[0]||"").replace(",","."));
+      const from=String(args[1]||"").toUpperCase(),to=String(args[2]||"").toUpperCase();
+      if(!Number.isFinite(amount)||amount<=0||amount>100000000||!^[A-Z]{3}$/.test(from)||!^[A-Z]{3}$/.test(to)) {
+        await sendBot("💱 КОНВЕРТЕР ВАЛЮТ\nФормат: /piu 100 USD EUR\nУкажи сумму и два трёхбуквенных кода валюты.");
+        return res.sendStatus(200);
+      }
+      try {
+        const url=new URL("https://api.frankfurter.app/latest");
+        url.searchParams.set("amount",String(amount));
+        url.searchParams.set("from",from);
+        url.searchParams.set("to",to);
+        const response=await fetch(url,{signal:AbortSignal.timeout(9000)});
+        const data=await response.json().catch(()=>({}));
+        const converted=data?.rates?.[to];
+        if(!response.ok||!Number.isFinite(Number(converted))) throw new Error("Источник не поддерживает эту валюту или временно недоступен.");
+        await sendBot("💱 КОНВЕРТАЦИЯ\n"+amount.toLocaleString("ru-RU")+" "+from+" ≈ "+Number(converted).toLocaleString("ru-RU",{maximumFractionDigits:4})+" "+to+"\nКурс на "+String(data.date||"последнюю доступную дату")+".");
+      } catch(error) {
+        await sendBot("Не удалось получить актуальный курс: "+String(error?.message||"ошибка источника").slice(0,180)+"\nПопробуй другую валютную пару позже.");
+      }
       return res.sendStatus(200);
     }
     if (message && ["/image","/img"].includes(command)) {
