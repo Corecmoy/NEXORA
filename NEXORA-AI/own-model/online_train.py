@@ -64,6 +64,15 @@ def run_reward(args, checkpoint: Path, report_path: Path) -> dict:
     return report
 
 
+def reward_gate(candidate_reward: dict, baseline_reward: dict | None, minimum_points: int) -> str | None:
+    candidate_points = int(candidate_reward.get("points", -1))
+    if candidate_points < minimum_points:
+        return f"reward {candidate_points} is below required floor {minimum_points}"
+    if baseline_reward is not None and candidate_points < int(baseline_reward.get("points", -1)):
+        return f"reward {candidate_points} is below active checkpoint reward {baseline_reward.get('points')}"
+    return None
+
+
 def run_cycle(args, last_digest: str | None) -> str | None:
     train_path, validation_path, test_path = map(Path, (args.train, args.validation, args.test))
     for item in (train_path, validation_path, test_path):
@@ -159,14 +168,11 @@ def run_cycle(args, last_digest: str | None) -> str | None:
     if active.is_file():
         baseline_reward_path = candidate.with_suffix(".baseline-reward.json")
         baseline_reward = run_reward(args, active, baseline_reward_path)
-        if candidate_reward["points"] < baseline_reward["points"]:
-            print(
-                f"[trainer] rejected candidate: reward {candidate_reward['points']}/{candidate_reward['possible_points']} "
-                f"< active {baseline_reward['points']}/{baseline_reward['possible_points']}; active model unchanged",
-                flush=True,
-            )
-            candidate.unlink(missing_ok=True)
-            return current_digest
+    rejection = reward_gate(candidate_reward, baseline_reward, int(getattr(args, "min_reward_points", 0)))
+    if rejection:
+        print(f"[trainer] rejected candidate: {rejection}; active model unchanged", flush=True)
+        candidate.unlink(missing_ok=True)
+        return current_digest
 
     candidate_payload = __import__("torch").load(candidate, map_location="cpu", weights_only=True)
     candidate_tokenizer = candidate_payload.get("tokenizer", {})
@@ -287,6 +293,8 @@ def main():
     parser.add_argument("--threads", type=int, default=1)
     parser.add_argument("--max-windows", type=int, default=200)
     parser.add_argument("--max-loss-regression", type=float, default=0.0)
+    parser.add_argument("--min-reward-points", type=int, default=25,
+                        help="Do not promote a candidate below this deterministic bilingual quality floor")
     parser.add_argument("--max-initial-test-loss", type=float, default=3.5,
                         help="Initial checkpoint is promoted automatically only below this validation-loss ceiling")
     parser.add_argument("--device", choices=["auto", "cpu", "cuda", "mps"], default="auto")
