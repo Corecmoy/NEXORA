@@ -360,6 +360,37 @@ def main() -> int:
     ])
     splits["train"].extend(first_party_rows)
 
+    # Curated first-party RIN SFT examples: these teach concise natural dialogue,
+    # contextual follow-ups, identity, honesty, and the project's conversational style.
+    # Training rows are repeated deterministically to give this small, high-quality
+    # curriculum a meaningful sampling share; validation/test rows are never repeated.
+    rin_sft_path = Path(__file__).resolve().parent / "data" / "rin_conversation_sft.jsonl"
+    if rin_sft_path.is_file():
+        accepted = 0
+        with rin_sft_path.open("r", encoding="utf-8") as stream:
+            for line_number, line in enumerate(stream, 1):
+                if not line.strip():
+                    continue
+                row = json.loads(line)
+                if (row.get("review_status") != "approved"
+                        or row.get("license_reviewed") is not True
+                        or row.get("privacy_reviewed") is not True
+                        or row.get("consent_status") not in {"not_required", "granted"}
+                        or row.get("language") not in {"ru", "en"}
+                        or row.get("split") not in splits
+                        or not isinstance(row.get("text"), str)
+                        or not row["text"].strip()):
+                    raise ValueError(f"Unapproved or malformed RIN SFT row {line_number}")
+                row["source"] = "Corecmoy/NEXORA-first-party-rin-sft"
+                row["source_revision"] = "rin-sft-v1"
+                row["source_license"] = "CC0-1.0"
+                row["source_url"] = "https://github.com/Corecmoy/NEXORA"
+                row["quality_note"] = "Original first-party bilingual RIN conversation curriculum."
+                repetitions = 15 if row["split"] == "train" else 1
+                splits[row["split"]].extend([row.copy() for _ in range(repetitions)])
+                accepted += 1
+        print(f"Added {accepted} approved first-party RIN SFT examples (15x train repetition).")
+
     # Deterministically balance both languages so one cannot drown out the other.
     language_counts = {}
     for split, rows in splits.items():
