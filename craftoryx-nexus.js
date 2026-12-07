@@ -232,6 +232,7 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
         playerContext.slice(0, 100),
         longTermMemory ? (isEnglishMessage ? "Memory: " : "Память: ") + longTermMemory.slice(-600) : (isEnglishMessage ? "No memory was supplied; do not claim to remember personal details from earlier chats." : "Память не передана; не утверждай, что помнишь личные сведения из прошлых разговоров.")
       ].filter(Boolean).join("\n").slice(0, 14000);
+  const finalSystemPrompt = isVisionRequest ? localSystemPrompt : [localSystemPrompt, nexoraContext].filter(Boolean).join("\n\n").slice(0, 20000);
   let response, body = {}, lastProviderError = null;
   for (let providerIndex = 0; providerIndex < providers.length; providerIndex++) {
     const provider = providers[providerIndex];
@@ -247,9 +248,8 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
           messages: [
                 { role: "system", content: isVisionRequest
                   ? "Ты — собственная модель анализа изображений NEXORA. Отвечай по-русски, описывай только видимое и не идентифицируй людей."
-                  : localSystemPrompt },
+                  : finalSystemPrompt },
                 ...(isVisionRequest ? [] : history.slice(-4)),
-                ...(nexoraContext ? [{ role: "user", content: "[Контекст NEXORA]\\n" + nexoraContext }] : []),
                 { role: "user", content: userContent }
               ]
         }),
