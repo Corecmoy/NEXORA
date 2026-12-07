@@ -66,10 +66,11 @@ def run_reward(args, checkpoint: Path, report_path: Path) -> dict:
 
 def reward_gate(candidate_reward: dict, baseline_reward: dict | None, minimum_points: int) -> str | None:
     candidate_points = int(candidate_reward.get("points", -1))
-    if candidate_points < minimum_points:
-        return f"reward {candidate_points} is below required floor {minimum_points}"
+    # Report regression against the active checkpoint first when both gates fail.
     if baseline_reward is not None and candidate_points < int(baseline_reward.get("points", -1)):
         return f"reward {candidate_points} is below active checkpoint reward {baseline_reward.get('points')}"
+    if candidate_points < minimum_points:
+        return f"reward {candidate_points} is below required floor {minimum_points}"
     return None
 
 
