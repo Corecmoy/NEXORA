@@ -648,7 +648,8 @@ app.get("/api/health", async (_req, res) => {
     return res.status(503).json({ ok: false, database, model });
   }
   const modelBase = String(process.env.NEXORA_LOCAL_AI_URL || process.env.AI_BASE_URL || "").replace(/\/+$/, "");
-  if (modelBase) {
+  const modelName = String(process.env.NEXORA_LOCAL_AI_MODEL || process.env.AI_MODEL || "").trim();
+  if (modelBase && modelName) {
     try {
       const endpoint = /\/v1$/i.test(modelBase) ? modelBase.replace(/\/v1$/i, "") + "/health" : modelBase + "/health";
       const response = await fetch(endpoint, { signal: AbortSignal.timeout(1500) });
@@ -656,7 +657,7 @@ app.get("/api/health", async (_req, res) => {
       model = response.ok && payload.status === "ok" ? "ok" : "unavailable";
     } catch { model = "unavailable"; }
   }
-  res.json({ ok: true, database, model, text_ai_ready: model === "ok" });
+  res.json({ ok: true, database, model, model_configured: Boolean(modelBase && modelName), text_ai_ready: model === "ok" });
 });
 
 app.get("/api/me", requireUser, async (req, res) => {
