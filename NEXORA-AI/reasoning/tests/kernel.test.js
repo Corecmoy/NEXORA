@@ -117,3 +117,12 @@ test("chat prompt prioritizes natural short conversation and contextual repair",
   assert.match(source, /temperature: isVisionRequest \? 0\.15 : 0\.35/);
   assert.match(source, /longTermMemory\.slice\(-1800\)/);
 });
+
+
+test("fallback chat handles common small-talk messages without a generic error", () => {
+  const source = readFileSync(new URL("../../../craftoryx-nexus.js", import.meta.url), "utf8");
+  assert.match(source, /Doing alright — still running/);
+  assert.match(source, /Да вот, общаюсь с тобой/);
+  assert.match(source, /Тогда давай хоть как-то спасать этот вечер/);
+  assert.match(source, /const isEnglishMessage = \(clean\.match/);
+});
