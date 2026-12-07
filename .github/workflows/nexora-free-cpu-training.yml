@@ -124,7 +124,7 @@ jobs:
             --steps "$NEXORA_TRAIN_STEPS" --batch-size 4 --context 256 \
             --lr 0.0001 --eval-batches 16 \
             --tokenizer-vocab-size 2048 --width 128 --layers 4 --heads 4 --threads 4 \
-            --max-windows 400 --device cpu --once
+            --max-windows 400 --min-reward-points 50 --device cpu --once
       - name: Run held-out evaluation with real Russian prompts
         env:
           OMP_NUM_THREADS: "4"
@@ -139,7 +139,10 @@ jobs:
             --prompt "Привет! Как тебя зовут?" \
             --prompt "Объясни простыми словами, что такое нейронная сеть." \
             --prompt "Сколько будет 17 умножить на 23?" \
-            --prompt "Напиши короткое дружелюбное приветствие."
+            --prompt "Напиши короткое дружелюбное приветствие." \
+            --prompt "Hello! What is your name?" \
+            --prompt "Explain a neural network in simple English." \
+            --prompt "What is 17 times 23?"
 
       - name: Train first-party Vision Lite models from scratch
         env:
