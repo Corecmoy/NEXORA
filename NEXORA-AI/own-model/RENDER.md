@@ -5,11 +5,13 @@ This blueprint adds a **separate private Python service**. It does not replace t
 ## What it provisions
 
 - Private service `nexora-model` in Frankfurt.
-- CPU-only PyTorch inference for the first-party NEXORA decoder-only model.
-- A 10 GB persistent disk at `/var/data` for model checkpoints and reviewed dataset exports.
+- CPU-only PyTorch inference for the first-party NEXORA decoder-only model on port 8088.
+- NEXORA Vision Lite endpoints loaded into the same local inference server on port 8088, containing a first-party geometric image classifier and conditional image generator trained from random initialization on procedurally generated scenes.
+- A 10 GB persistent disk at `/var/data` for text-model checkpoints and reviewed dataset exports.
 - A pinned OpenAssistant OASST1 Russian dialogue subset (Apache-2.0) plus a capped, explicitly synthetic Russian instruction supplement (CC0-1.0), both curated during image build; an optional read-only exporter can add NEXORA-approved examples.
 - A low-priority trainer process that periodically trains candidates while the inference server stays online.
-- A health endpoint at `/health` and an OpenAI-compatible endpoint at `/v1/chat/completions`.
+- A text-model health endpoint at `/health` and OpenAI-compatible endpoint at `/v1/chat/completions` on port 8088.
+- Vision status is included in `http://<internal-hostname>:8088/health`; image analysis is handled at `/v1/chat/completions`, and geometric image generation at `/v1/images/generations` on the same port.
 - A tiny initial checkpoint trained from the curated public corpus during image build and evaluated on the held-out test split. It lets the service start with corpus-trained weights, but **is not a capable assistant**.
 
 Render private services and persistent disks are paid resources. The blueprint uses the 1 CPU / 2 GB RAM plan (currently listed at $25/month) plus a 10 GB disk (currently $0.25/GB/month, about $2.50/month): roughly $27.50/month before taxes or usage changes. Check current pricing in Render before applying; do not apply it if you do not want a paid service/disk. No paid resource is created by committing this file.
@@ -29,7 +31,15 @@ In the existing Node service's Render environment, set:
 - `NEXORA_LOCAL_AI_MODEL=nexora-core`
 - Leave `NEXORA_LOCAL_AI_KEY` empty while the endpoint remains private on Render's internal network. If you choose to configure `NEXORA_MODEL_API_KEY` on the model service, set the exact same value as `NEXORA_LOCAL_AI_KEY` on the Node service.
 
-Then redeploy the existing Node service. Both services must remain in Frankfurt. The existing free Node web service can send private-network requests to a paid private service in the same region. The bot's runtime calls `/chat/completions` relative to the configured `/v1` base URL.
+Then redeploy the existing Node service. Both services must remain in Frankfurt. The existing free Node web service can send private-network requests to the paid private service in the same region.
+
+Set these additional variables on the Node service:
+- `NEXORA_LOCAL_VISION_URL=http://<internal-hostname>:8088/v1`
+- `NEXORA_LOCAL_VISION_MODEL=nexora-vision-lite`
+- `NEXORA_LOCAL_IMAGE_URL=http://<internal-hostname>:8088/v1`
+- `NEXORA_LOCAL_VISION_KEY` — same secret value configured on the private model service (optional only while the private service is not exposed outside the private network).
+
+The text, vision-analysis, and image-generation endpoints share port 8088. Vision Lite supports only simple colored geometric shapes; it is not a general-purpose photo model and does not identify people or read text. Image generation produces simple geometric compositions, not photorealistic images. These are first-party models trained from random initialization on synthetic data, not third-party pretrained weights.
 
 ## Training behavior and limits
 
@@ -38,7 +48,7 @@ Then redeploy the existing Node service. Both services must remain in Frankfurt.
 - The trainer runs every 15 minutes by default, using new random training batches. It promotes a candidate only if validation loss does not regress; the test split is reserved for reporting, not model selection. Inference keeps serving the previous checkpoint during training.
 - New candidates are trained in a separate low-priority process and atomically promoted only when validation loss is no worse than the active checkpoint; held-out test metrics are recorded for audit only.
 - Inference hot-reloads a successfully promoted checkpoint without restarting the HTTP server.
-- The initial model is deliberately tiny (32-wide, 2 layers, 128-byte context) to fit a modest CPU service. It is a research prototype and should not be represented as ChatGPT-level or production-quality until there is a substantial reviewed corpus and independent evaluation.
+- The initial text model is deliberately tiny (32-wide, 2 layers, 256-token context) to fit a modest CPU service. It is a research prototype and should not be represented as ChatGPT-level or production-quality until there is a substantial reviewed corpus and independent evaluation.
 - Keep the test split representative and protected from training-data leakage. Do not populate the approved table with private chats or unlicensed text. OASST1 is a modest historical dataset, not a guarantee of conversational quality.
 
 ## Verify

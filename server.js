@@ -815,19 +815,13 @@ async function generateRinImage(prompt) {
   const localUrl=String(process.env.NEXORA_LOCAL_IMAGE_URL || process.env.NEXORA_LOCAL_VISION_URL || "").replace(/\/+$/,"");
   if(!localUrl) throw new Error("Собственная модель генерации изображений NEXORA не подключена.");
   const endpoint=/\/v1$/i.test(localUrl) ? localUrl+"/images/generations" : localUrl+"/v1/images/generations";
-  const visionKey=String(process.env.NEXORA_LOCAL_VISION_KEY || "").trim();
   const response=await fetch(endpoint,{
     method:"POST",
     headers:{
       "content-type":"application/json",
-      ...(visionKey ? {authorization:"Bearer "+visionKey} : {})
+      ...(process.env.NEXORA_LOCAL_VISION_KEY ? {authorization:"Bearer "+process.env.NEXORA_LOCAL_VISION_KEY} : {})
     },
-    body:JSON.stringify({
-      model:"nexora-vision-lite",
-      prompt:String(prompt||"").slice(0,1200),
-      size:"512x512",
-      n:1
-    }),
+    body:JSON.stringify({model:"nexora-vision-lite",prompt:String(prompt||"").slice(0,1200),size:"512x512",n:1}),
     signal:AbortSignal.timeout(90000)
   });
   const data=await response.json().catch(()=>({}));
@@ -1158,7 +1152,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
         const form=new FormData();
         form.append("chat_id",String(chatId));
         form.append("photo",new Blob([imageBytes],{type:"image/png"}),"rin-image.png");
-        form.append("caption","🎨 Готово. Запрос: "+prompt.slice(0,700));
+        form.append("caption","🎨 Готово. NEXORA Vision Lite создаёт простые геометрические композиции, не фотореализм. Запрос: "+prompt.slice(0,650));
         const sent=await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendPhoto",{method:"POST",body:form,signal:AbortSignal.timeout(35000)});
         const sentData=await sent.json();
         if(!sent.ok||!sentData.ok) throw new Error(String(sentData.description||"Telegram не смог отправить изображение.").slice(0,300));

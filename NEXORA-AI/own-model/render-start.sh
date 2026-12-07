@@ -4,6 +4,7 @@ set -eu
 DATA_DIR="${NEXORA_DATA_DIR:-/var/data}"
 CHECKPOINT="${NEXORA_CHECKPOINT:-$DATA_DIR/nexora-core.pt}"
 TRAIN_DIR="${NEXORA_TRAINING_DIR:-$DATA_DIR/training}"
+VISION_CHECKPOINT="${NEXORA_VISION_CHECKPOINT:-/opt/nexora/nexora-vision.pt}"
 mkdir -p "$DATA_DIR" "$TRAIN_DIR"
 
 # Seed the persistent training directory with the version-pinned public corpus once.
@@ -38,7 +39,7 @@ python /opt/nexora/online_train.py \
   --lock "$DATA_DIR/.online-trainer.lock" \
   --device cpu --threads 1 --interval "${NEXORA_TRAIN_INTERVAL:-900}" \
   --steps "${NEXORA_TRAIN_STEPS:-100}" \
-  --batch-size 4 --context 128 --width 32 --layers 2 --heads 4 \
+  --batch-size 4 --context 256 --tokenizer-vocab-size 2048 --width 128 --layers 4 --heads 4 \
   >> "$DATA_DIR/trainer.log" 2>&1 &
 TRAINER_PID=$!
 
@@ -51,6 +52,7 @@ trap cleanup INT TERM EXIT
 
 python /opt/nexora/serve.py \
   --checkpoint "$CHECKPOINT" \
+  --vision-checkpoint "$VISION_CHECKPOINT" \
   --host 0.0.0.0 \
   --port "${PORT:-8088}" \
   --device cpu

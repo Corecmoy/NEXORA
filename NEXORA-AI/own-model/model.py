@@ -56,6 +56,120 @@ class ByteTokenizer:
                 "bos_id": self.bos_id, "eos_id": self.eos_id, "unk_id": self.unk_id}
 
 
+class BpeTokenizer:
+    """Corpus-trained byte-pair tokenizer. Base byte IDs remain stable; learned merges are checkpointed."""
+
+    bos_id = 256
+    eos_id = 257
+    unk_id = 258
+    base_vocab_size = 259
+
+    def __init__(self, merges: list[tuple[int, int]] | None = None):
+        self.merges = [tuple(map(int, pair)) for pair in (merges or [])]
+        self.vocab_size = self.base_vocab_size + len(self.merges)
+        self._merge_rank = {pair: rank for rank, pair in enumerate(self.merges)}
+        self._token_bytes = {i: bytes([i]) for i in range(256)}
+        for rank, (left, right) in enumerate(self.merges):
+            self._token_bytes[self.base_vocab_size + rank] = (
+                self._token_bytes[left] + self._token_bytes[right]
+            )
+
+    @classmethod
+    def train(cls, text: str, vocab_size: int = 1024, min_frequency: int = 2):
+        import re
+        from collections import Counter
+
+        if vocab_size < cls.base_vocab_size:
+            raise ValueError(f"vocab_size must be at least {cls.base_vocab_size}")
+        if min_frequency < 2:
+            raise ValueError("min_frequency must be at least 2")
+        pieces = re.findall(r"\s+|[^\s]+", text)
+        words = Counter(tuple(piece.encode("utf-8", errors="replace")) for piece in pieces)
+        # Rare one-off words fall back to raw bytes; limiting the merge-training vocabulary
+        # keeps CPU-only BPE training bounded without losing lossless text coverage.
+        sequences = words.most_common(30000)
+        merges: list[tuple[int, int]] = []
+        next_id = cls.base_vocab_size
+        while next_id < vocab_size:
+            pair_counts = Counter()
+            for sequence, frequency in sequences:
+                for pair in zip(sequence, sequence[1:]):
+                    pair_counts[pair] += frequency
+            if not pair_counts:
+                break
+            pair, frequency = pair_counts.most_common(1)[0]
+            if frequency < min_frequency:
+                break
+            merges.append(pair)
+            updated = []
+            for sequence, count in sequences:
+                merged = []
+                index = 0
+                while index < len(sequence):
+                    if index + 1 < len(sequence) and (sequence[index], sequence[index + 1]) == pair:
+                        merged.append(next_id)
+                        index += 2
+                    else:
+                        merged.append(sequence[index])
+                        index += 1
+                updated.append((tuple(merged), count))
+            sequences = updated
+            next_id += 1
+        return cls(merges)
+
+    def encode(self, text: str, add_bos: bool = True, add_eos: bool = True) -> list[int]:
+        import re
+        output = []
+        for piece in re.findall(r"\s+|[^\s]+", text):
+            tokens = list(piece.encode("utf-8", errors="replace"))
+            while len(tokens) > 1:
+                best_rank = None
+                best_index = -1
+                for index in range(len(tokens) - 1):
+                    rank = self._merge_rank.get((tokens[index], tokens[index + 1]))
+                    if rank is not None and (best_rank is None or rank < best_rank):
+                        best_rank, best_index = rank, index
+                if best_index < 0:
+                    break
+                tokens[best_index:best_index + 2] = [self.base_vocab_size + best_rank]
+            output.extend(tokens)
+        if add_bos:
+            output.insert(0, self.bos_id)
+        if add_eos:
+            output.append(self.eos_id)
+        return output
+
+    def decode(self, ids: list[int]) -> str:
+        data = bytearray()
+        for raw_id in ids:
+            token = int(raw_id)
+            if token in self._token_bytes:
+                data.extend(self._token_bytes[token])
+        return bytes(data).decode("utf-8", errors="replace")
+
+    def metadata(self) -> dict:
+        return {
+            "type": "nexora-bpe-v1",
+            "vocab_size": self.vocab_size,
+            "bos_id": self.bos_id,
+            "eos_id": self.eos_id,
+            "unk_id": self.unk_id,
+            "merges": [list(pair) for pair in self.merges],
+        }
+
+
+def tokenizer_from_metadata(metadata: dict):
+    tokenizer_type = metadata.get("type")
+    if tokenizer_type == "utf8-byte-v1":
+        return ByteTokenizer()
+    if tokenizer_type == "nexora-bpe-v1":
+        tokenizer = BpeTokenizer(metadata.get("merges", []))
+        if int(metadata.get("vocab_size", tokenizer.vocab_size)) != tokenizer.vocab_size:
+            raise ValueError("BPE tokenizer metadata has an inconsistent vocabulary size")
+        return tokenizer
+    raise ValueError(f"Unsupported tokenizer type: {tokenizer_type!r}")
+
+
 class CausalSelfAttention(nn.Module):
     def __init__(self, config: ModelConfig):
         super().__init__()

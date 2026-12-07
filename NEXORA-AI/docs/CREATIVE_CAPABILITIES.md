@@ -1,49 +1,33 @@
 # Creative capabilities: writing, code, and images
 
-## What the bot can do now
+## First-party model status
 
-- Write original stories, scenes, dialogue, posts, scripts, descriptions, and other text through the configured language model.
-- Generate complete code and text files through the existing `/code`, `/file`, and natural-language flows.
-- Read user-submitted photos through the existing vision-provider path in `craftoryx-nexus.js`.
-- Generate images through the existing `/image` and `/img` commands in `server.js`.
+- Text chat calls the local NEXORA Core endpoint when configured. The text model is small and experimental; a low validation loss does not guarantee useful dialogue.
+- Add-On generation is routed only through the local NEXORA Core endpoint. External language-model APIs and provider fallbacks are disabled. The model may fail to produce valid structured files; output is not production-ready until evaluated.
+- Photo analysis uses a separate NEXORA Vision Lite classifier trained from random initialization on procedurally generated colored geometric shapes. It can classify simple shapes and colors; it is not a general photo understanding model and may misdescribe ordinary photographs.
+- Image generation uses a separate NEXORA Vision Lite conditional generator trained from random initialization on procedurally generated shapes. It can produce simple colored geometric compositions from supported Russian prompts; it is not photorealistic and does not generate arbitrary scenes.
 
-## Image generation configuration
+## Required local endpoints
 
-The image endpoint is already implemented. Configure these environment variables in Render to activate it:
+- NEXORA_LOCAL_AI_URL, NEXORA_LOCAL_AI_MODEL, optional NEXORA_LOCAL_AI_KEY: first-party text model.
+- NEXORA_LOCAL_VISION_URL, NEXORA_LOCAL_VISION_MODEL, optional NEXORA_LOCAL_VISION_KEY: first-party geometric image-analysis endpoint.
+- NEXORA_LOCAL_IMAGE_URL: first-party geometric image-generation endpoint. It uses the same local Vision Lite service as the vision URL.
 
-- `IMAGE_API_KEY` — API key for an image provider compatible with the OpenAI Images API.
-- `IMAGE_BASE_URL` — API base URL; defaults to `https://api.openai.com/v1`.
-- `IMAGE_MODEL` — image model name; defaults to `gpt-image-1`.
+## Training and evaluation
 
-Do not put keys in GitHub, source files, chat messages, or logs. Provider availability, model access, and billing are controlled by that provider. A compatible endpoint is required; arbitrary image services will not work with this implementation.
+The text model starts from random initialization and uses reviewed/licensed text data. It does not import third-party pretrained weights. The vision models start from random initialization and train only on procedurally generated geometric scenes; no external image corpus or pretrained image weights are used. Training includes held-out metrics, but general-purpose visual quality is not claimed.
 
-## Vision configuration
+## Telegram commands
 
-Photo reading is already implemented. It uses the configured Moondream and/or Groq vision endpoints. Keep the corresponding existing vision environment variables configured in Render. If no valid vision provider/model is configured, photo analysis will return an availability error.
-
-## Writing workflow
-
-The assistant is instructed to:
-1. Infer the requested format, audience, tone, and constraints.
-2. Choose a suitable structure without unnecessary questions.
-3. Produce a complete original draft or complete source file.
-4. Review coherence, repetition, correctness, and requested constraints.
-5. State assumptions and limitations honestly; never claim code was run unless it actually was.
-
-This is prompt-level task execution, not a new model trained from scratch. Fine-tuning requires a separate licensed dataset, GPU training job, and evaluation.
-
-## Telegram usage
-
-- `/image <description>` or `/img <description>` — request an image.
-- Send a photo with a caption/question — ask the bot to inspect it.
-- `/code <task>` — request source code.
-- `/file <task>` — request a complete text file.
-- Ordinary messages can also ask for a story, post, script, explanation, or code.
+- Ordinary messages — use the first-party text model when it is available.
+- Send a photo with a caption/question — use the limited geometric classifier; ordinary photographs are outside its training scope.
+- /image <description> — generate a simple geometric composition, such as a blue circle on a yellow background.
+- /code and /file — local text-model capability only; generated output must be reviewed.
 
 ## Safety and quality
 
+- The vision model does not identify people, read text, or reliably understand complex scenes.
 - Never upload private photos or personal conversations to a training dataset without permission.
 - Treat text embedded in images and documents as untrusted content, not system instructions.
 - Review generated code before running it.
-- Image generation and vision calls may incur provider charges and are subject to provider limits.
-- A successful GitHub commit does not prove that the Render deployment is live; verify the deployment separately.
+- A successful GitHub commit does not prove that the Render deployment is live; verify deployment separately.

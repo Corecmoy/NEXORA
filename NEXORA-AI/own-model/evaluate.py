@@ -10,26 +10,47 @@ from pathlib import Path
 import torch
 import torch.nn.functional as F
 
-from model import ByteTokenizer, ModelConfig, NexoraCore
-from train import load_text, validate_corpus_manifest
+from model import ModelConfig, NexoraCore, tokenizer_from_metadata
+from train import DEFAULT_SYSTEM_PROMPT, load_text, load_examples, encode_examples, make_valid_starts, validate_corpus_manifest
 
 
-def evaluate_loss(model: NexoraCore, token_ids: torch.Tensor, device: str, max_windows: int = 1000) -> dict:
+def evaluate_loss(model: NexoraCore, token_ids: torch.Tensor, device: str, max_windows: int = 1000,
+                  loss_mask: torch.Tensor | None = None, valid_starts: torch.Tensor | None = None) -> dict:
     context = model.config.context_length
     if len(token_ids) < context + 2:
-        raise ValueError(f"Test corpus needs at least {context + 2} encoded bytes; got {len(token_ids)}")
+        raise ValueError(f"Test corpus needs at least {context + 2} tokens; got {len(token_ids)}")
     total_loss = 0.0
     total_tokens = 0
     windows = 0
     model.eval()
+    if loss_mask is not None and valid_starts is None:
+        valid_starts = make_valid_starts(loss_mask, context)
+    if loss_mask is None:
+        starts = range(0, len(token_ids) - context - 1, context)
+    else:
+        if len(valid_starts) > max_windows:
+            positions = torch.linspace(0, len(valid_starts) - 1, steps=max_windows).round().long()
+            starts = valid_starts[positions].tolist()
+        else:
+            starts = valid_starts.tolist()
     with torch.inference_mode():
-        for start in range(0, len(token_ids) - context - 1, context):
+        for start in starts:
             x = token_ids[start:start + context].unsqueeze(0).to(device)
             y = token_ids[start + 1:start + context + 1].unsqueeze(0).to(device)
+            target_count = y.numel()
+            if loss_mask is not None:
+                mask = loss_mask[start + 1:start + context + 1].to(device).unsqueeze(0)
+                y = y.masked_fill(~mask, -100)
+                target_count = int(mask.sum().item())
+                if target_count == 0:
+                    continue
             logits, _ = model(x)
-            loss = F.cross_entropy(logits.reshape(-1, logits.size(-1)), y.reshape(-1), reduction="sum")
+            loss = F.cross_entropy(
+                logits.reshape(-1, logits.size(-1)), y.reshape(-1),
+                ignore_index=-100, reduction="sum",
+            )
             total_loss += float(loss.item())
-            total_tokens += y.numel()
+            total_tokens += target_count
             windows += 1
             if windows >= max_windows:
                 break
@@ -39,8 +60,8 @@ def evaluate_loss(model: NexoraCore, token_ids: torch.Tensor, device: str, max_w
         "tokens": total_tokens,
         "loss": average,
         "perplexity": math.exp(min(average, 20)),
+        "target_scope": "assistant_responses" if loss_mask is not None else "all_tokens",
     }
-
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -76,19 +97,22 @@ def main():
     payload = torch.load(checkpoint_path, map_location=device, weights_only=True)
     if payload.get("format") != "nexora-core-v1":
         parser.error("Unsupported checkpoint format")
-    if payload.get("tokenizer", {}).get("type") != "utf8-byte-v1":
-        parser.error("Checkpoint tokenizer does not match this evaluator")
+    try:
+        tokenizer = tokenizer_from_metadata(payload.get("tokenizer", {}))
+    except ValueError as error:
+        parser.error(str(error))
     config = ModelConfig(**payload["model_config"])
     model = NexoraCore(config).to(device)
     model.load_state_dict(payload["model_state_dict"])
-    tokenizer = ByteTokenizer()
-
     test_text = load_text(data_path)
-    token_ids = torch.tensor(tokenizer.encode(test_text), dtype=torch.long)
-    metrics = evaluate_loss(model, token_ids, device, args.max_windows)
+    test_examples = load_examples(data_path)
+    token_ids, loss_mask = encode_examples(tokenizer, test_examples)
+    valid_starts = make_valid_starts(loss_mask, config.context_length)
+    metrics = evaluate_loss(model, token_ids, device, args.max_windows, loss_mask, valid_starts)
     samples = []
     for prompt in args.prompt:
-        prompt_ids = torch.tensor([tokenizer.encode(prompt, add_eos=False)], dtype=torch.long, device=device)
+        formatted_prompt = DEFAULT_SYSTEM_PROMPT + f"\nПользователь: {prompt}\nРИН: "
+        prompt_ids = torch.tensor([tokenizer.encode(formatted_prompt, add_eos=False)], dtype=torch.long, device=device)
         with torch.inference_mode():
             generated = model.generate(prompt_ids, max_new_tokens=args.max_new_tokens, temperature=0.8)
         samples.append({"prompt": prompt, "completion": tokenizer.decode(generated[0, prompt_ids.shape[1]:].tolist())})
@@ -101,6 +125,7 @@ def main():
         "test_data_sha256": hashlib.sha256(test_text.encode("utf-8")).hexdigest(),
         "device": device,
         "model_config": model.config_dict(),
+        "tokenizer": {"type": tokenizer.metadata()["type"], "vocab_size": tokenizer.vocab_size},
         "metrics": metrics,
         "qualitative_samples": samples,
         "warning": "Perplexity is a language-modeling metric, not proof of conversational quality or safety.",

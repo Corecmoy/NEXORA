@@ -25,11 +25,11 @@ NEXORA AI is a separate research and development project for building an indepen
 - `docs/LEARNING_ROADMAP.md` — live milestone status, blockers, and release gates.
 - `evaluation/README.md` — quality and safety test plan.
 - `training/prepare_corpus.py` and `training/kaggle_nexora_core.ipynb` — source-group corpus preparation and resumable Kaggle GPU notebook.
-- `own-model/` — NEXORA Core Transformer, UTF-8 byte tokenizer, from-scratch trainer, local inference API, held-out evaluator, and tests.
+- `own-model/` — NEXORA Core Transformer, corpus-trained BPE tokenizer (with legacy byte-checkpoint compatibility), from-scratch trainer, local inference API, held-out evaluator, and tests.
 
 ## Current status
 
-The first-party model architecture and local training/inference code are now in `own-model/`. The live database contains 24 reviewed knowledge items and 11 source records; three candidate training corpora remain unreviewed. No approved supervised training examples or trained NEXORA checkpoint exist yet. The included bootstrap corpus is a tiny smoke-test sample, not enough to create a useful assistant.
+The first-party model architecture and local training/inference code are now in `own-model/`. The live database contains 24 reviewed knowledge items and 11 source records; three candidate training corpora remain unreviewed. An experimental first-party checkpoint has been trained from random initialization on reviewed Russian data. The earlier byte-token checkpoint produced incoherent Russian in qualitative tests and is not production-ready. A corpus-trained BPE tokenizer and longer-context retraining are now being validated; only checkpoints that pass validation and held-out evaluation may be promoted. The included bootstrap corpus remains a smoke-test sample, not a useful assistant dataset.
 
 ## Live PostgreSQL database
 
@@ -63,19 +63,19 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f NEXORA-AI/database/migrations/004_tra
 
 ## First-party model
 
-NEXORA Core is implemented from scratch in `own-model/`. It uses its own byte tokenizer and randomly initialized Transformer weights. It does not depend on Qwen, Llama, GPT, or another pretrained model. Training instructions, supported data formats, and the local inference API are documented in `own-model/README.md`.
+NEXORA Core is implemented from scratch in `own-model/`. It uses its own corpus-trained BPE tokenizer and randomly initialized Transformer weights. It does not depend on Qwen, Llama, GPT, or another pretrained model. Training instructions, supported data formats, and the local inference API are documented in `own-model/README.md`.
 
 ## Runtime identity, languages, vision, and image generation
 
 Runtime capability reporting describes only self-hosted NEXORA models and local tools. No third-party AI inference providers are supported.
 
 - `NEXORA_LOCAL_AI_URL` + `NEXORA_LOCAL_AI_MODEL` + optional `NEXORA_LOCAL_AI_KEY`: self-hosted OpenAI-compatible chat-completions endpoint, text model, and bearer authentication.
-- `NEXORA_LOCAL_VISION_MODEL`: explicitly names the local multimodal model used for photo analysis at the same local endpoint. Set it only if that model accepts image inputs.
-- `NEXORA_LOCAL_IMAGE_URL`: local AUTOMATIC1111-compatible Stable Diffusion WebUI endpoint for `/image`.
+- `NEXORA_LOCAL_VISION_URL` + `NEXORA_LOCAL_VISION_MODEL` + optional `NEXORA_LOCAL_VISION_KEY`: separate first-party Vision Lite geometric image-analysis endpoint (port 8088).
+- `NEXORA_LOCAL_IMAGE_URL`: first-party Vision Lite geometric image-generation endpoint, using the same port 8088 service.
 - External text, vision, translation, and image-generation providers have been removed from the runtime path. Only self-hosted endpoints are supported.
 
 The language protocol asks a connected language model to respond in the user's language. This is not a substitute for multilingual model weights: the base autonomous fallback does not become a full multilingual language model just because the prompt says so.
 
 Likewise, reasoning instructions improve answer discipline but do not create human-like reasoning or train model weights. The deterministic reasoning kernel handles a limited set of arithmetic, planning, comparison, and follow-up patterns. Real open-ended analysis requires a capable local model, adequate compute, and evaluation.
 
-Image generation and photo understanding are separate capabilities. A local text model is not automatically a vision model; configure `NEXORA_LOCAL_VISION_MODEL` only after verifying image-input support. The local image generator must be separately hosted and reachable from the Render service. No model weights or GPU server are bundled in this repository.
+Image generation and photo understanding are separate capabilities. This repository now includes a first-party Vision Lite classifier and conditional generator trained from random initialization on procedurally generated colored geometric shapes. The service is intentionally limited: it can classify simple shapes/colors and generate simple geometric compositions, but it is not a general photo-understanding or photorealistic image model. No third-party image weights or inference APIs are used. The Render Docker build trains and packages the Vision Lite checkpoint.

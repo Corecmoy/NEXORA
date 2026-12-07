@@ -5,7 +5,7 @@ from pathlib import Path
 import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from model import ByteTokenizer, ModelConfig, NexoraCore
+from model import BpeTokenizer, ByteTokenizer, ModelConfig, NexoraCore, tokenizer_from_metadata
 
 
 class OwnModelTests(unittest.TestCase):
@@ -16,6 +16,18 @@ class OwnModelTests(unittest.TestCase):
         self.assertEqual(tokenizer.decode(ids), text)
         self.assertEqual(ids[0], tokenizer.bos_id)
         self.assertEqual(ids[-1], tokenizer.eos_id)
+
+    def test_bpe_tokenizer_round_trip_and_checkpoint_metadata(self):
+        corpus = ("Привет, мир! NEXORA — собственная модель. " * 20)
+        tokenizer = BpeTokenizer.train(corpus, vocab_size=400, min_frequency=2)
+        text = "РИН отвечает по-русски — NEXORA 🌌"
+        ids = tokenizer.encode(text)
+        self.assertEqual(tokenizer.decode(ids), text)
+        self.assertLess(len(ids), len(ByteTokenizer().encode(text)))
+        restored = tokenizer_from_metadata(tokenizer.metadata())
+        self.assertEqual(restored.encode(text), ids)
+        self.assertEqual(restored.decode(ids), text)
+        self.assertEqual(restored.vocab_size, tokenizer.vocab_size)
 
     def test_forward_and_loss(self):
         config = ModelConfig(context_length=16, width=32, layers=2, heads=4, dropout=0)

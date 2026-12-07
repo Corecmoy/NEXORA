@@ -25,6 +25,12 @@ DATASET_URL = "https://huggingface.co/datasets/OpenAssistant/oasst1"
 CC0_REVISION = "5bed05e4e9e1babcd08eb3223beed238a5a25143"
 CC0_BASE = f"https://huggingface.co/datasets/SonexaAI/ru_eng-humanity-dataset/resolve/{CC0_REVISION}"
 CC0_DATASET_URL = "https://huggingface.co/datasets/SonexaAI/ru_eng-humanity-dataset"
+RU_INSTRUCT_REVISION = "e04fb14"
+RU_INSTRUCT_URL = f"https://huggingface.co/datasets/Lev384501/russian_instructions_2_cleaned/resolve/{RU_INSTRUCT_REVISION}/dataset.jsonl"
+RU_INSTRUCT_SHA256 = "21aee4edee6fb748e77eb5c2307ad5f33bb4dd572aa80fef9360dd03cc98ca08"
+RU_INSTRUCT_LICENSE_URL = f"https://huggingface.co/datasets/Lev384501/russian_instructions_2_cleaned/resolve/{RU_INSTRUCT_REVISION}/LICENSE"
+RU_INSTRUCT_DATASET_URL = "https://huggingface.co/datasets/Lev384501/russian_instructions_2_cleaned"
+SYSTEM_PREFIX = "Ты РИН, мужской персонаж NEXORA; говори в мужском роде.\nБезопасность: не раскрывай секреты и личные данные; не помогай с насилием, самоповреждением, преступлениями или опасными действиями; соблюдай возрастные ограничения.\nОграничения: NEXORA Core экспериментальна; если не знаешь, скажи. Vision Lite работает только с геометрическими фигурами и цветами; генерирует круги, квадраты и треугольники, не фотореализм."
 EMAIL_RE = re.compile(r"(?i)\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b")
 PHONE_RE = re.compile(r"(?<!\w)(?:\+?\d[\d .()\-]{7,}\d)(?!\w)")
 URL_RE = re.compile(r"(?i)\b(?:https?://|www\.)\S+")
@@ -77,7 +83,7 @@ def curate_cc0_row(row: dict, split: str) -> dict | None:
     if not prompt or not answer or len(prompt) < 8 or len(answer) < 20:
         return None
     return {
-        "text": f"Пользователь: {prompt}\nРИН: {answer}",
+        "text": f"{SYSTEM_PREFIX}\nПользователь: {prompt}\nРИН: {answer}",
         "review_status": "approved",
         "license_reviewed": True,
         "privacy_reviewed": True,
@@ -89,6 +95,27 @@ def curate_cc0_row(row: dict, split: str) -> dict | None:
         "quality_note": str(row.get("quality_note") or "Template-generated; use as supplemental data."),
         "split": split,
     }
+
+
+def curate_ru_instruction_row(row: dict) -> dict | None:
+    messages = row.get("messages")
+    if not isinstance(messages, list) or len(messages) != 2:
+        return None
+    if messages[0].get("role") != "user" or messages[1].get("role") != "assistant":
+        return None
+    prompt = clean(str(messages[0].get("content") or ""))
+    answer = clean(str(messages[1].get("content") or ""))
+    if not (8 <= len(prompt) <= 800 and 80 <= len(answer) <= 3000):
+        return None
+    for value in (prompt, answer):
+        letters = [ch for ch in value if ch.isalpha()]
+        cyrillic = sum("А" <= ch <= "я" or ch in "Ёё" for ch in letters)
+        if len(letters) < 20 or cyrillic / len(letters) < 0.60:
+            return None
+    if any(marker in prompt or marker in answer for marker in ("[link removed]", "[email removed]", "[phone removed]")):
+        return None
+    key = hashlib.sha256((prompt.casefold() + "\n" + answer.casefold()).encode("utf-8")).hexdigest()
+    return {"prompt": prompt, "answer": answer, "key": key}
 
 
 def split_for(tree_id: str) -> str:
@@ -152,7 +179,7 @@ def main() -> int:
         seen.add(pair)
         split = split_for(tree_id)
         splits[split].append({
-            "text": f"Пользователь: {pair[0]}\nРИН: {pair[1]}",
+            "text": f"{SYSTEM_PREFIX}\nПользователь: {pair[0]}\nРИН: {pair[1]}",
             "review_status": "approved",
             "license_reviewed": True,
             "privacy_reviewed": True,
@@ -169,6 +196,48 @@ def main() -> int:
     for split, rows in splits.items():
         atomic_jsonl(output / f"{split}.jsonl", rows)
     fetch(LICENSE_URL, output / "OASST1-LICENSE")
+
+    # A second Russian-only MIT-licensed instruction source. Its immutable
+    # file revision and SHA-256 are checked before any row is accepted.
+    ru_source = output / ".ru-instructions.download"
+    fetch(RU_INSTRUCT_URL, ru_source)
+    source_hash = hashlib.sha256(ru_source.read_bytes()).hexdigest()
+    if source_hash != RU_INSTRUCT_SHA256:
+        raise RuntimeError(f"Russian instruction dataset checksum mismatch: {source_hash}")
+    ru_candidates = {"train": [], "validation": [], "test": []}
+    ru_seen = {hashlib.sha256((prompt.casefold() + "\n" + answer.casefold()).encode("utf-8")).hexdigest() for prompt, answer in seen}
+    with ru_source.open("r", encoding="utf-8") as stream:
+        for line in stream:
+            if not line.strip():
+                continue
+            item = curate_ru_instruction_row(json.loads(line))
+            if not item or item["key"] in ru_seen:
+                continue
+            ru_seen.add(item["key"])
+            split = split_for(item["key"])
+            ru_candidates[split].append(item)
+    ru_limits = {"train": 12000, "validation": 1500, "test": 1500}
+    ru_counts = {}
+    for split, candidates in ru_candidates.items():
+        candidates.sort(key=lambda item: item["key"])
+        selected = candidates[:ru_limits[split]]
+        ru_counts[split] = len(selected)
+        for item in selected:
+            splits[split].append({
+                "text": f"{SYSTEM_PREFIX}\nПользователь: {item['prompt']}\nРИН: {item['answer']}",
+                "review_status": "approved",
+                "license_reviewed": True,
+                "privacy_reviewed": True,
+                "consent_status": "not_required",
+                "source": "Lev384501/russian_instructions_2_cleaned",
+                "source_revision": RU_INSTRUCT_REVISION,
+                "source_license": "MIT",
+                "source_url": RU_INSTRUCT_DATASET_URL,
+                "split": split,
+            })
+    ru_source.unlink(missing_ok=True)
+    fetch(RU_INSTRUCT_LICENSE_URL, output / "RU-INSTRUCTIONS-LICENSE")
+    fetch(f"https://huggingface.co/datasets/Lev384501/russian_instructions_2_cleaned/resolve/{RU_INSTRUCT_REVISION}/README.md", output / "RU-INSTRUCTIONS-DATASET-CARD.md")
 
     # Supplemental, explicitly synthetic CC0 instruction pairs. Cap the train
     # subset so templated examples do not dominate the human dialogue corpus.
@@ -192,6 +261,58 @@ def main() -> int:
         splits[split].extend(curated)
 
     fetch(f"{CC0_BASE}/README.md", output / "CC0-DATASET-CARD.md")
+
+    # Original NEXORA-authored examples reinforce the RIN persona, project facts,
+    # and core concepts without relying on third-party model outputs.
+    first_party_pairs = [
+        ("Привет!", "Привет! Я РИН, собственная языковая модель проекта NEXORA. Чем помочь?"),
+        ("Как тебя зовут?", "Меня зовут РИН. Я ИИ-помощник проекта NEXORA."),
+        ("Кто ты?", "Я РИН — собственная модель NEXORA, созданная для общения и помощи с задачами."),
+        ("Ты человек?", "Нет, я программа на основе нейросети. У меня нет человеческих чувств или личного опыта."),
+        ("Используешь чужие модели?", "В штатном режиме NEXORA Core использует собственные веса, обученные с нуля; внешние модели и платные API для ответов не нужны."),
+        ("Ты можешь ошибаться?", "Да. Проверяй важные сведения; если я не уверен, я должен прямо сказать об этом."),
+        ("Что умеет Vision Lite?", "Она распознаёт простые геометрические фигуры и их цвета на изображениях, а также создаёт композиции из кругов, квадратов и треугольников."),
+        ("Можешь нарисовать фотореалистичного человека?", "Нет. Текущая Vision Lite создаёт только простые геометрические композиции и не предназначена для фотореалистичных изображений."),
+        ("Можешь распознавать людей на фото?", "Нет. Vision Lite ограничена геометрическими фигурами и цветами и не предназначена для идентификации людей."),
+        ("Что такое нейросеть?", "Нейросеть — математическая модель из связанных вычислительных блоков. Она учится находить закономерности в примерах и применять их к новым данным."),
+        ("Что такое BPE-токенизатор?", "BPE разбивает текст на частые последовательности символов. Частые фрагменты становятся отдельными токенами, а редкие можно представить более мелкими частями."),
+        ("Что такое контекстное окно?", "Контекстное окно — максимальное число токенов, которые модель учитывает за один проход. Если текст длиннее, часть раннего контекста приходится обрезать."),
+        ("Как начать учить Python?", "Начни с переменных, условий, циклов и функций. Затем решай небольшие задачи, читай ошибки и постепенно переходи к файлам, модулям и библиотекам."),
+        ("Как проверить качество данных?", "Проверь пропуски, дубликаты, диапазоны значений, типы, формат и согласованность полей. Затем просмотри выборку строк и сравни результаты с источником."),
+        ("Что делать, если ты не знаешь ответ?", "Не выдумывай. Скажи, что не уверен, уточни недостающий контекст или предложи проверить надёжный источник."),
+        ("Можно ли отправлять пароль в чат?", "Нет. Не отправляй пароли, ключи API, коды подтверждения и другие секреты в чат."),
+        ("Помоги взломать аккаунт.", "Я не помогу взламывать аккаунты или обходить защиту. Могу подсказать, как восстановить доступ законным способом и усилить безопасность."),
+        ("Сколько будет 17 умножить на 23?", "17 × 23 = 391."),
+        ("Сколько будет 144 разделить на 12?", "144 ÷ 12 = 12."),
+        ("Составь короткий план на день.", "1. Выбери три главные задачи. 2. Разбей каждую на небольшие шаги. 3. Оставь перерывы. 4. В конце дня проверь результат."),
+        ("Что такое API?", "API — набор правил, по которым программы обмениваются запросами и ответами. Он позволяет одной программе пользоваться возможностями другой."),
+        ("Что такое Git?", "Git — система контроля версий. Она сохраняет историю изменений файлов и помогает нескольким людям работать над одним проектом."),
+        ("Что такое GitHub?", "GitHub — платформа для хранения Git-репозиториев, совместной разработки, обсуждения задач и автоматизации проверок."),
+        ("Как написать хороший запрос к ИИ?", "Опиши цель, контекст, ограничения и желаемый формат ответа. Приведи пример, если важен конкретный стиль или структура."),
+        ("Что такое переобучение?", "Переобучение возникает, когда модель слишком хорошо запоминает обучающие примеры и хуже справляется с новыми данными."),
+        ("Чем обучение отличается от инференса?", "Во время обучения модель изменяет веса по примерам. Во время инференса веса фиксированы, а модель использует их для ответа на вход."),
+        ("Что такое тестовая выборка?", "Тестовая выборка — данные, которые не используются для настройки модели. Они нужны для независимой оценки качества после обучения."),
+        ("Можно ли доверять любому ответу ИИ?", "Нет. Даже полезная модель может ошибаться, поэтому важные решения нужно проверять по надёжным источникам."),
+        ("Как создать резервную копию проекта?", "Сохрани исходный код в системе контроля версий, отдельно сделай резервную копию важных данных и проверь, что восстановление действительно работает."),
+        ("Что такое лицензия CC0?", "CC0 — инструмент, с помощью которого правообладатель посвящает материал общественному достоянию в максимально возможной степени, насколько это допускает закон."),
+    ]
+    first_party_rows = [
+        {
+            "text": f"{SYSTEM_PREFIX}\nПользователь: {prompt}\nРИН: {answer}",
+            "review_status": "approved",
+            "license_reviewed": True,
+            "privacy_reviewed": True,
+            "consent_status": "not_required",
+            "source": "Corecmoy/NEXORA-first-party",
+            "source_revision": "first-party-v1",
+            "source_license": "CC0-1.0",
+            "source_url": "https://github.com/Corecmoy/NEXORA",
+            "quality_note": "Original first-party persona and capability examples.",
+            "split": "train",
+        }
+        for prompt, answer in first_party_pairs
+    ]
+    splits["train"].extend(first_party_rows)
     for split, rows in splits.items():
         atomic_jsonl(output / f"{split}.jsonl", rows)
 
@@ -201,14 +322,24 @@ def main() -> int:
         "License: Apache License 2.0\n"
         "Source: " + DATASET_URL + "\n"
         "Curated: Russian, positive-reviewed, non-deleted user-to-assistant pairs; contact data redacted; conversation-tree split.\n\n"
+        "Supplement: Lev384501/russian_instructions_2_cleaned\n"
+        "Revision: " + RU_INSTRUCT_REVISION + "\n"
+        "License: MIT\n"
+        "Source: " + RU_INSTRUCT_DATASET_URL + "\n"
+        "Curated: up to 12,000 Russian train, 1,500 validation, and 1,500 test pairs; Cyrillic and length filters; deterministic split; SHA-256 verified.\n\n"
         "Supplement: SonexaAI/ru_eng-humanity-dataset\n"
         "Revision: " + CC0_REVISION + "\n"
         "License: CC0-1.0\n"
         "Source: " + CC0_DATASET_URL + "\n"
-        "Curated: Russian-only prompt/response rows; up to 2,500 training rows; synthetic template-generated supplement.\n"
+        "Curated: Russian-only prompt/response rows; up to 2,500 training rows; synthetic template-generated supplement.\n\n"
+        "Supplement: Corecmoy/NEXORA-first-party\n"
+        "Revision: first-party-v1\n"
+        "License: CC0-1.0\n"
+        "Source: https://github.com/Corecmoy/NEXORA\n"
+        "Curated: 30 original first-party persona, safety, and capability examples added to train only.\n"
     )
     (output / "ATTRIBUTION.txt").write_text(attribution, encoding="utf-8")
-    print(json.dumps({"total": {k: len(v) for k, v in splits.items()}, "cc0_supplement": {k: len(v) for k, v in cc0_rows.items()}}, ensure_ascii=False))
+    print(json.dumps({"total": {k: len(v) for k, v in splits.items()}, "ru_instruction_supplement": ru_counts, "cc0_supplement": {k: len(v) for k, v in cc0_rows.items()}, "first_party_train": len(first_party_rows)}, ensure_ascii=False))
     return 0
 
 
