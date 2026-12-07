@@ -41,8 +41,11 @@ test("production runtime contains no third-party AI provider integrations", asyn
   assert.doesNotMatch(source, /Groq|Moondream|api\\.groq|api\\.moondream|AI_API_KEY|VISION_API_KEY/);
   assert.doesNotMatch(server, /IMAGE_API_KEY|NEXORA_ENABLE_EXTERNAL_IMAGE|api\\.openai\\.com/);
   assert.match(source, /NEXORA_LOCAL_AI_URL/);
-  assert.match(source, /const visionProviders = localProvider/);
+  assert.match(source, /const visionProviders = isVisionRequest \? localVisionProviders : localTextProviders/);
+  assert.match(source, /NEXORA_LOCAL_VISION_URL/);
   assert.match(source, /NEXORA_LOCAL_VISION_MODEL/);
+  assert.match(server, /v1\/images\/generations/);
+  assert.match(server, /b64_json/);
 });
 
 
