@@ -48,6 +48,9 @@ jobs:
           python -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.2,<3"
           python -m pip install numpy "Pillow>=10,<13"
 
+      - name: Compile model, ingestion, and inference Python modules
+        run: python -m compileall -q NEXORA-AI/own-model
+
       - name: Run bilingual quality-gate unit tests
         run: python NEXORA-AI/own-model/tests/test_quality_gates.py -v
       - name: Test structured knowledge ingestion and privacy gates
