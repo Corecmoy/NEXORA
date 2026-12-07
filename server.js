@@ -99,6 +99,7 @@ app.use(express.static("public", { extensions: ["html"] }));
 
 const rateBuckets = new Map();
 const exchangeRateCache = new Map();
+const arcadeCooldowns = new Map();
 function rateLimit({ windowMs = 60000, max = 30 } = {}) {
   return (req, res, next) => {
     const key = String(req.ip || "unknown");
@@ -1154,7 +1155,11 @@ app.post("/api/telegram-webhook", async (req, res) => {
       return userId;
     };
     const recordArcadeResult = async (outcome,coins,xp,points) => {
-      const userId=await ensureArcadePlayer(),client=await pool.connect();
+      const userId=await ensureArcadePlayer(),now=Date.now(),last=arcadeCooldowns.get(userId)||0;
+      if(now-last<2500) throw new Error("ARCADE_COOLDOWN");
+      arcadeCooldowns.set(userId,now);
+      if(arcadeCooldowns.size>5000) for(const [key,stamp] of arcadeCooldowns) if(now-stamp>60000) arcadeCooldowns.delete(key);
+      const client=await pool.connect();
       try {
         await client.query("BEGIN");
         await client.query(
@@ -1210,7 +1215,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
         await sendBot("🎲 КУБИКИ\n\nТы выбросил: "+userRoll+"\nРИН выбросил: "+botRoll+"\n\n"+result+"\nНаграда: +"+rewards.coins+" монет, +"+rewards.xp+" XP, +"+rewards.points+" очков рейтинга.\nБаланс: "+p.coins+" монет · уровень "+p.level+".");
       } catch(error) {
         console.error("[NEXORA] /dice failed:",String(error?.message||error).slice(0,200));
-        await sendBot("Не удалось записать результат игры. Попробуй позже.");
+        await sendBot(error?.message==="ARCADE_COOLDOWN"?"Подожди пару секунд перед следующей игрой.":"Не удалось записать результат игры. Попробуй позже.");
       }
       return res.sendStatus(200);
     }
@@ -1231,7 +1236,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
         await sendBot("✊ КАМЕНЬ · НОЖНИЦЫ · БУМАГА\n\nТы: "+labels[userChoice]+"\nРИН: "+labels[botChoice]+"\n\n"+result+"\nНаграда: +"+rewards.coins+" монет, +"+rewards.xp+" XP, +"+rewards.points+" очков рейтинга.\nБаланс: "+p.coins+" монет.");
       } catch(error) {
         console.error("[NEXORA] /rps failed:",String(error?.message||error).slice(0,200));
-        await sendBot("Не удалось сохранить результат. Попробуй позже.");
+        await sendBot(error?.message==="ARCADE_COOLDOWN"?"Подожди пару секунд перед следующей игрой.":"Не удалось сохранить результат. Попробуй позже.");
       }
       return res.sendStatus(200);
     }
