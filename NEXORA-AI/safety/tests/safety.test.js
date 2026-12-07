@@ -39,17 +39,21 @@ test("self-hosted model server auth is wired into the production request", async
   assert.match(source, /max_tokens:/);
 });
 
-test("production runtime contains no third-party AI provider integrations", async () => {
+test("hosted model routing is opt-in and remains governed by NEXORA policies", async () => {
   const source = await readFile(new URL("../../../craftoryx-nexus.js", import.meta.url), "utf8");
   const server = await readFile(new URL("../../../server.js", import.meta.url), "utf8");
   assert.doesNotMatch(source, /Groq|Moondream|api\\.groq|api\\.moondream/);
   assert.doesNotMatch(server, /IMAGE_API_KEY|NEXORA_ENABLE_EXTERNAL_IMAGE|api\\.openai\\.com/);
-  assert.match(source, /NEXORA_LOCAL_AI_URL/);
+  assert.match(source, /OPENROUTER_API_KEY/);
+  assert.match(source, /openrouter\\/free/);
+  assert.match(source, /NEXORA_PROVIDER_URL/);
+  assert.match(source, /NEXORA_SAFETY_POLICY/);
+  assert.match(source, /authorization: "Bearer " \\+ provider\\.apiKey/);
+  assert.match(source, /hostedProvider/);
+  assert.match(source, /const providers = isVisionRequest/);
   assert.match(source, /NEXORA_LOCAL_VISION_URL/);
-  assert.match(source, /const providers = isVisionRequest \? localVisionProvider : localProvider/);
   assert.doesNotMatch(source, /configuredProvider/);
 });
-
 
 
 test("reasoning protocol requires uncertainty checks and verification", () => {
