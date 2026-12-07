@@ -147,7 +147,7 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
     throw new Error("Собственная модель анализа изображений NEXORA ещё не подключена.");
   }
   const clean = String(prompt || "").trim().slice(0, 8000);
-  const nexoraContext = !isVisionRequest && mode === "chat" ? await getNexoraContext(clean, rinSettings) : "";
+  const nexoraContext = !isVisionRequest ? await getNexoraContext(clean, rinSettings) : "";
   if (clean.length < 2) throw new Error("Напиши, что нужно сделать.");
   const history = (sessions.get(String(chatId)) || []).slice(-8).map(message => ({
     role: message.role,
