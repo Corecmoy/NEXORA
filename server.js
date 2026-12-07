@@ -1241,7 +1241,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
     if (message && command === "/piu") {
       const amount=Number(String(args[0]||"").replace(",","."));
       const from=String(args[1]||"").toUpperCase(),to=String(args[2]||"").toUpperCase();
-      if(!Number.isFinite(amount)||amount<=0||amount>100000000||!^[A-Z]{3}$/.test(from)||!^[A-Z]{3}$/.test(to)) {
+      if(!Number.isFinite(amount)||amount<=0||amount>100000000||!/^[A-Z]{3}$/.test(from)||!^[A-Z]{3}$/.test(to)) {
         await sendBot("💱 КОНВЕРТЕР ВАЛЮТ\nФормат: /piu 100 USD EUR\nУкажи сумму и два трёхбуквенных кода валюты.");
         return res.sendStatus(200);
       }
