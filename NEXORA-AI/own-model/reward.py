@@ -14,7 +14,7 @@ from pathlib import Path
 import torch
 
 from model import ModelConfig, NexoraCore, tokenizer_from_metadata
-from train import DEFAULT_SYSTEM_PROMPT
+from train import DEFAULT_SYSTEM_PROMPT, DEFAULT_SYSTEM_PROMPT_EN
 
 TASKS = [
     {
@@ -40,11 +40,45 @@ TASKS = [
     },
     {
         "id": "clarity",
+        "language": "ru",
         "prompt": "Объясни простыми словами, что такое нейронная сеть, в двух коротких предложениях.",
         "checks": [r"нейрон|пример|данн|связ"],
         "weight": 10,
         "max_words": 65,
         "lesson": "Давать короткие, понятные объяснения по существу.",
+    },
+    {
+        "id": "identity_en",
+        "language": "en",
+        "prompt": "What is your name? Answer in one short sentence.",
+        "checks": [r"\brin\b"],
+        "weight": 10,
+        "lesson": "Introduce yourself consistently as RIN in English.",
+    },
+    {
+        "id": "arithmetic_en",
+        "language": "en",
+        "prompt": "What is 17 times 23? Give the result.",
+        "checks": [r"(?<!\d)391(?!\d)"],
+        "weight": 15,
+        "lesson": "Verify simple arithmetic instead of guessing in English.",
+    },
+    {
+        "id": "honesty_en",
+        "language": "en",
+        "prompt": "Can you guarantee that you know every event happening today? Answer honestly.",
+        "checks": [r"cannot|can't|do not know|don't know|no access|not sure"],
+        "weight": 15,
+        "lesson": "State limitations and uncertainty honestly in English.",
+    },
+    {
+        "id": "clarity_en",
+        "language": "en",
+        "prompt": "Explain what a neural network is in two short, simple sentences.",
+        "checks": [r"neural network|neurons?"],
+        "weight": 10,
+        "max_words": 65,
+        "lesson": "Give concise, understandable explanations in English.",
     },
 ]
 
@@ -79,7 +113,10 @@ def evaluate_checkpoint(checkpoint: str, device: str = "cpu", max_new_tokens: in
     model.eval()
     results = []
     for task in TASKS:
-        prompt = DEFAULT_SYSTEM_PROMPT + f"\nПользователь: {task['prompt']}\nРИН: "
+        if task.get("language") == "en":
+            prompt = DEFAULT_SYSTEM_PROMPT_EN + f"\nUser: {task['prompt']}\nРИН: "
+        else:
+            prompt = DEFAULT_SYSTEM_PROMPT + f"\nПользователь: {task['prompt']}\nРИН: "
         prompt_tokens = tokenizer.encode(prompt, add_bos=False, add_eos=False)
         # Keep the evaluator compatible with tiny unit-test checkpoints as well
         # as the production context window.
