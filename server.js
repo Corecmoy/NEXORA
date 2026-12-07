@@ -647,7 +647,7 @@ app.get("/api/health", async (_req, res) => {
     database = "error";
     return res.status(503).json({ ok: false, database, model });
   }
-  const modelBase = String(process.env.NEXORA_LOCAL_AI_URL || "").replace(/\/+$/, "");
+  const modelBase = String(process.env.NEXORA_LOCAL_AI_URL || process.env.AI_BASE_URL || "").replace(/\/+$/, "");
   if (modelBase) {
     try {
       const endpoint = /\/v1$/i.test(modelBase) ? modelBase.replace(/\/v1$/i, "") + "/health" : modelBase + "/health";
