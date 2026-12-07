@@ -107,7 +107,7 @@ function generateLocalBasicReply(chatId, prompt, mode = "chat", rinSettings = {}
   if (lastAssistant && /^(да|нет|почему|зачем|как именно|и что\??)$/i.test(q)) {
     return remember("Уточни, к какой части предыдущего ответа относится вопрос — я пока не умею надёжно понимать все короткие ссылки на контекст.");
   }
-  return remember("Пока я работаю в облегчённом режиме: могу поддержать простой разговор, решить пример и помочь с базовыми командами. Для полноценных ответов языковая модель ещё не активирована.");
+  return remember("Пока доступен только облегчённый автономный режим: могу поддержать простой разговор, решить пример и помочь с базовыми командами. Полноценный режим недоступен: собственный сервер языковой модели NEXORA ещё не подключён.");
 }
 
 export async function generateNexusReply(chatId, prompt, mode = "chat", rinSettings = {}, imageDataUrl = "") {
@@ -123,19 +123,9 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
     name: isVisionRequest ? "NEXORA Local Vision" : "NEXORA Local",
     apiKey: String(process.env.NEXORA_LOCAL_AI_KEY || ""), local: true, model: isVisionRequest ? localVisionModel : localModel, base: localBase
   }] : [];
-  // Use the provider credentials already configured on the existing Render bot.
-  // Values are read at runtime and are never written to logs or source control.
-  const configuredKey = String(process.env.AI_API_KEY || "").trim();
-  const configuredBase = (() => { let value = String(process.env.AI_BASE_URL || "").trim(); while (value.endsWith("/")) value = value.slice(0, -1); return value; })();
-  const configuredModel = String(process.env.AI_MODEL || "").trim();
-  const configuredProvider = configuredKey && configuredBase && configuredModel ? [{
-    name: "NEXORA configured inference", apiKey: configuredKey, local: false,
-    model: configuredModel, base: configuredBase
-  }] : [];
-  // Image analysis is first-party only: never route photos to a third-party provider.
-  const visionProviders = isVisionRequest
-    ? localProvider
-    : (localProvider.length ? localProvider : configuredProvider);
+  // First-party inference only. External AI credentials are intentionally ignored.
+  // Vision requires its own dedicated NEXORA-local multimodal model.
+  const visionProviders = localProvider;
   if (!visionProviders.length || !visionProviders[0].model) {
     if (!isVisionRequest) return generateLocalBasicReply(chatId, prompt, mode, rinSettings);
     throw new Error("Для анализа изображений пока не настроена мультимодальная модель.");
