@@ -17,6 +17,8 @@ import re
 import tempfile
 import urllib.request
 
+from knowledge_ingest import build_knowledge_corpus
+
 REVISION = "cdc771654ed9e7ad1b4cf4d94ae38272daa48437"
 BASE = f"https://huggingface.co/datasets/OpenAssistant/oasst1/resolve/{REVISION}"
 DATA_URL = f"{BASE}/2023-04-12_oasst_ready.messages.jsonl.gz"
@@ -172,6 +174,19 @@ def main() -> int:
                     children.setdefault(parent_id, []).append(row)
 
     splits = {"train": [], "validation": [], "test": []}
+    # Convert approved structured facts into grounded bilingual Q&A and a traceable
+    # retrieval index. This is the direct weight-training path; the index is separate
+    # so factual lookup can also be wired into RAG without pretending it changed weights.
+    knowledge_source = Path(__file__).resolve().parent / "data" / "knowledge_cards.jsonl"
+    if knowledge_source.is_file():
+        knowledge_sft = output / "knowledge_sft.generated.jsonl"
+        knowledge_index = output / "knowledge_index.generated.jsonl"
+        knowledge_stats = build_knowledge_corpus(knowledge_source, knowledge_sft, knowledge_index)
+        with knowledge_sft.open("r", encoding="utf-8") as stream:
+            for line in stream:
+                if line.strip():
+                    splits["train"].append(json.loads(line))
+        print(f"Added grounded knowledge curriculum: {knowledge_stats}")
     seen = set()
     for assistant in messages.values():
         if assistant.get("role") != "assistant":
@@ -386,10 +401,10 @@ def main() -> int:
                 row["source_license"] = "CC0-1.0"
                 row["source_url"] = "https://github.com/Corecmoy/NEXORA"
                 row["quality_note"] = "Original first-party bilingual RIN conversation curriculum."
-                repetitions = 15 if row["split"] == "train" else 1
+                repetitions = 4 if row["split"] == "train" else 1
                 splits[row["split"]].extend([row.copy() for _ in range(repetitions)])
                 accepted += 1
-        print(f"Added {accepted} approved first-party RIN SFT examples (15x train repetition).")
+        print(f"Added {accepted} approved first-party RIN SFT examples (4x train repetition).")
 
     # Include the first-party writing curriculum in the low-rate resumed weight-training
     # path used by both Deepnote and GitHub Actions. It is original NEXORA material.
@@ -424,9 +439,9 @@ def main() -> int:
                     "quality_note": "Original first-party bilingual writing curriculum.",
                     "split": "train",
                 }
-                splits["train"].extend([writing_row.copy() for _ in range(10)])
+                splits["train"].extend([writing_row.copy() for _ in range(3)])
                 writing_added += 1
-        print(f"Added {writing_added} first-party writing examples (10x train repetition).")
+        print(f"Added {writing_added} first-party writing examples (3x train repetition).")
 
     # Deterministically balance both languages so one cannot drown out the other.
     language_counts = {}
