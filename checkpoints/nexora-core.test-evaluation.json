@@ -3,7 +3,7 @@
   "checkpoint": "checkpoints/nexora-core.pt",
   "checkpoint_sha256": "8c24e35e6e3ef39a24b55d3ce8d26ca7d0b4ba7cf97e5055e9c02700679a4285",
   "test_data": "/tmp/nexora-reviewed-corpus/test.jsonl",
-  "test_data_sha256": "632dd2f9f52ed2acd74323c427d9ccf6be8fbb224c0be7722a316e2f4e956727",
+  "test_data_sha256": "fb2776fb5ce0e14d15353ebd5d8d5c6e921cbca3f4b9dd186a2c8ab411fae812",
   "device": "cpu",
   "model_config": {
     "vocab_size": 2048,
@@ -19,39 +19,39 @@
   },
   "metrics": {
     "windows": 400,
-    "tokens": 62763,
-    "loss": 2.9896680867449934,
-    "perplexity": 19.87908326520686,
+    "tokens": 65668,
+    "loss": 2.984473987378617,
+    "perplexity": 19.77609702333759,
     "target_scope": "assistant_responses"
   },
   "qualitative_samples": [
     {
       "prompt": "Привет! Как тебя зовут?",
-      "completion": "Я не могу предоставить подробную информацию!\n"
+      "completion": "Я не могу дать мне как в местное время в материне. Но когда вы знаете об этом на самом деле можно использовать маги, а я не почитал. Я понадобится в том, что я начнет знаю вас, я мог бы использовать"
     },
     {
       "prompt": "Объясни простыми словами, что такое нейронная сеть.",
-      "completion": "Конечно, присутствие использования генетической системы (например, используемые нарегиональные сеть для создания фотографии и использования) в различных типов реждений в основном языке, а также для создания текстовых на различных источников, называние модели и"
+      "completion": "В этой общем случае можно использовать для распознания в машине упражнений с помощью в области, которые могут вы получить больше обобновления.\n"
     },
     {
       "prompt": "Сколько будет 17 умножить на 23?",
-      "completion": "1. После того, как вы хотите получить 10 00 бюджет за каждой долларов.\n2. Избегайте время или 10:00 80 долларов 100 долларов: Наконец, у вас есть деньги в штатате.\n3. Признайте успеховые "
+      "completion": "В маянском недели 36 + 2= <<4+10+23=15>>10 дюймов на 32 за 10 = <<2/2=24>>33 ложка на 20 на грип и 20 долларов.\nСколько долларов от 10*100="
     },
     {
       "prompt": "Напиши короткое дружелюбное приветствие.",
-      "completion": "Кропия по себе у себя в том числе для «нашего угласта» — это не то, что мы считаем, что вы чувствуете себя к мудревьена, в том, как у вас есть несколько раз в том числе и вы можете расс"
+      "completion": "Я бы начал с простого. Если объяснять простыми словами, самокритип — это не одна большая задача, а набор маленьких решений. Для студента я бы выделил три опоры: понять цель, убрать лишнее и регулярно проверять прогресс. Начни с вопроса: «что должно стать легче через неделю?» Ответ на него"
     },
     {
       "prompt": "Hello! What is your name?",
-      "completion": "Название ваших кодов США, которая сна вашем названием. Вы можете найти у его компоненте в Meery и «нажмите апауди с в штате в Андритах по всем Интернетем.\n\nВ 20075 "
+      "completion": "Да, на данный момент WA Lox - [link removed] , [link removed]\n"
     },
     {
       "prompt": "Explain a neural network in simple English.",
-      "completion": "``` Codo com s aive sword and bellice the sadarations, orshenders, commm sistes-per and sistant of etware able eaves eresctions to instorb"
+      "completion": "Spendist (send is wrod, prok as webot sistances, subut swith to with sove bitter. Deplata thation is your a the note dity libt and "
     },
     {
       "prompt": "What is 17 times 23?",
-      "completion": "Stimp - you perce as n lim the cours o to the pen and and lowhot. I be sost wa the lat to chers the pou ext: or exers you dOpen the the fольших"
+      "completion": "Большинство предлагают информацию на Chatak. Это поможет вам не развлечь больше всего за свои устройство на разборке. Наконец, с вашему резким бизнеса вашего пользовательского дома, а с которого вы можете облегчить"
     }
   ],
   "warning": "Perplexity is a language-modeling metric, not proof of conversational quality or safety."
