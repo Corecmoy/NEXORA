@@ -126,7 +126,7 @@ jobs:
             --steps "$NEXORA_TRAIN_STEPS" --batch-size 4 --context 256 \
             --lr 0.0001 --eval-batches 16 \
             --tokenizer-vocab-size 2048 --width 128 --layers 4 --heads 4 --threads 4 \
-            --max-windows 400 --min-reward-points 50 --device cpu --once
+            --max-windows 400 --min-reward-points 60 --device cpu --once
       - name: Run held-out evaluation with real Russian prompts
         env:
           OMP_NUM_THREADS: "4"
