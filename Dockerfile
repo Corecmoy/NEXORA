@@ -20,7 +20,8 @@ ENV PATH="/opt/nexora-venv/bin:${PATH}" \
     NEXORA_LOCAL_IMAGE_URL=http://127.0.0.1:8088
 
 COPY NEXORA-AI/own-model/requirements.txt /tmp/nexora-requirements.txt
-RUN pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.4.1 \
+RUN pip install --no-cache-dir --upgrade pip setuptools wheel \
+    && pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.4.1 \
     && pip install --no-cache-dir "numpy>=1.26,<3" "Pillow>=10,<13"
 
 COPY package*.json ./
