@@ -638,13 +638,25 @@ app.post("/api/game/redeem",requireUser,rateLimit({max:8}),async(req,res)=>{
 });
 
 app.get("/api/health", async (_req, res) => {
+  let database = "ok";
+  let model = "not_configured";
   try {
-    if (!pool) return res.status(503).json({ ok: false, database: "not_configured" });
+    if (!pool) return res.status(503).json({ ok: false, database: "not_configured", model });
     await pool.query("SELECT 1");
-    res.json({ ok: true, database: "ok" });
   } catch {
-    res.status(503).json({ ok: false, database: "error" });
+    database = "error";
+    return res.status(503).json({ ok: false, database, model });
   }
+  const modelBase = String(process.env.NEXORA_LOCAL_AI_URL || "").replace(/\\/+$/, "");
+  if (modelBase) {
+    try {
+      const endpoint = /\\/v1$/i.test(modelBase) ? modelBase.replace(/\\/v1$/i, "") + "/health" : modelBase + "/health";
+      const response = await fetch(endpoint, { signal: AbortSignal.timeout(1500) });
+      const payload = await response.json().catch(() => ({}));
+      model = response.ok && payload.status === "ok" ? "ok" : "unavailable";
+    } catch { model = "unavailable"; }
+  }
+  res.json({ ok: true, database, model, text_ai_ready: model === "ok" });
 });
 
 app.get("/api/me", requireUser, async (req, res) => {
