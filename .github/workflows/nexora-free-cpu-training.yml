@@ -11,7 +11,8 @@ on:
       - NEXORA-AI/own-model/**
       - NEXORA-AI/training/**
   schedule:
-    - cron: "17 2 * * *"
+    # 19:00 Europe/Berlin during winter (18:00 UTC); runs independently of ChatGPT.
+    - cron: "0 18 * * *"
   workflow_dispatch:
 
 permissions:
