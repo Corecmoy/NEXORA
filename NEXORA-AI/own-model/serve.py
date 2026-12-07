@@ -3,10 +3,13 @@ from __future__ import annotations
 
 import argparse
 import base64
+import hashlib
 import io
 import json
 import os
+import shutil
 import threading
+import urllib.request
 import time
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -212,9 +215,14 @@ def make_handler(checkpoint_path, device, api_key, vision_checkpoint_path=None, 
     checkpoint = Path(checkpoint_path)
     state_lock = threading.Lock()
     initial_model, initial_tokenizer = load_checkpoint(str(checkpoint), device)
-    vision = load_vision_checkpoint(vision_checkpoint_path, device)
+    vision_checkpoint = Path(vision_checkpoint_path) if vision_checkpoint_path else None
+    initial_vision = load_vision_checkpoint(str(vision_checkpoint), device) if vision_checkpoint else None
     state = {"model": initial_model, "tokenizer": initial_tokenizer,
              "signature": (checkpoint.stat().st_mtime_ns, checkpoint.stat().st_size)}
+    vision_stat = vision_checkpoint.stat() if vision_checkpoint and vision_checkpoint.is_file() else None
+    vision_state = {"value": initial_vision,
+                    "signature": (vision_stat.st_mtime_ns, vision_stat.st_size) if vision_stat else None}
+    vision_lock = threading.Lock()
 
     def current_model():
         try:
@@ -236,6 +244,27 @@ def make_handler(checkpoint_path, device, api_key, vision_checkpoint_path=None, 
                         print("NEXORA checkpoint hot-reloaded successfully", flush=True)
         return state["model"], state["tokenizer"]
 
+    def current_vision():
+        if not vision_checkpoint:
+            return None
+        try:
+            stat = vision_checkpoint.stat()
+            signature = (stat.st_mtime_ns, stat.st_size)
+        except OSError:
+            return vision_state["value"]
+        if signature != vision_state["signature"]:
+            with vision_lock:
+                if signature != vision_state["signature"]:
+                    try:
+                        replacement = load_vision_checkpoint(str(vision_checkpoint), device)
+                    except Exception as exc:
+                        print(f"NEXORA Vision checkpoint reload failed; keeping previous model: {exc}", flush=True)
+                    else:
+                        vision_state["value"] = replacement
+                        vision_state["signature"] = signature
+                        print("NEXORA Vision checkpoint hot-reloaded successfully", flush=True)
+        return vision_state["value"]
+
     class Handler(BaseHTTPRequestHandler):
         def _send(self, status, body):
             raw = json.dumps(body, ensure_ascii=False).encode("utf-8")
@@ -248,14 +277,15 @@ def make_handler(checkpoint_path, device, api_key, vision_checkpoint_path=None, 
         def do_GET(self):
             if self.path == "/health":
                 model, tokenizer = current_model()
+                vision_models = current_vision()
                 return self._send(200, {"status": "ok", "model": "nexora-core",
                                         "weights": "first-party-checkpoint",
                                         "tokenizer": tokenizer.metadata()["type"],
                                         "vocab_size": tokenizer.vocab_size,
                                         "context_length": model.config.context_length,
                                         "parameters": sum(p.numel() for p in model.parameters()),
-                                        "vision": {"available": vision is not None, "model": "nexora-vision-lite" if vision else None,
-                                                   "scope": "synthetic geometric shapes only" if vision else None}})
+                                        "vision": {"available": vision_models is not None, "model": "nexora-vision-lite" if vision_models else None,
+                                                   "scope": "synthetic geometric shapes only" if vision_models else None}})
             return self._send(404, {"error": "not_found"})
 
         def do_POST(self):
@@ -268,14 +298,15 @@ def make_handler(checkpoint_path, device, api_key, vision_checkpoint_path=None, 
                 request = json.loads(self.rfile.read(length))
 
                 if self.path == "/v1/images/generations":
-                    if vision is None:
+                    vision_models = current_vision()
+                    if vision_models is None:
                         return self._send(503, {"error": "first_party_image_model_not_ready"})
                     if vision_api_key and self.headers.get("Authorization") != f"Bearer {vision_api_key}":
                         return self._send(401, {"error": "unauthorized"})
                     prompt = str(request.get("prompt", "")).strip()[:1200]
                     if len(prompt) < 3:
                         return self._send(400, {"error": "prompt_required"})
-                    image = generate_image(vision[0], prompt, device, output_size=512)
+                    image = generate_image(vision_models[0], prompt, device, output_size=512)
                     output = io.BytesIO()
                     image.save(output, format="PNG", optimize=True)
                     encoded = base64.b64encode(output.getvalue()).decode("ascii")
@@ -303,7 +334,8 @@ def make_handler(checkpoint_path, device, api_key, vision_checkpoint_path=None, 
                         if image_url:
                             break
                 if image_url:
-                    if vision is None:
+                    vision_models = current_vision()
+                    if vision_models is None:
                         return self._send(503, {"error": {"message": "First-party NEXORA vision checkpoint is not installed."}})
                     if vision_api_key and self.headers.get("Authorization") != f"Bearer {vision_api_key}":
                         return self._send(401, {"error": "unauthorized"})
@@ -317,7 +349,7 @@ def make_handler(checkpoint_path, device, api_key, vision_checkpoint_path=None, 
                             source = opened.convert("RGB")
                     except Exception:
                         return self._send(400, {"error": {"message": "Image data is invalid."}})
-                    result = analyze_image(vision[1], source, device)
+                    result = analyze_image(vision_models[1], source, device)
                     answer = (
                         f"На изображении модель распознала геометрическую форму «{result['shape']}», "
                         f"цвет объекта — {result['color']}, фон — {result['background']}. "
@@ -369,6 +401,62 @@ def make_handler(checkpoint_path, device, api_key, vision_checkpoint_path=None, 
     return Handler
 
 
+def start_checkpoint_sync(checkpoint_path: str, vision_checkpoint_path: str, device: str, interval: int):
+    if interval <= 0:
+        return
+    text_path = Path(checkpoint_path)
+    vision_path = Path(vision_checkpoint_path) if vision_checkpoint_path else None
+    text_url = os.environ.get(
+        "NEXORA_TEXT_CHECKPOINT_URL",
+        "https://raw.githubusercontent.com/Corecmoy/NEXORA/model-state/checkpoints/nexora-core.pt",
+    )
+    vision_url = os.environ.get(
+        "NEXORA_VISION_CHECKPOINT_URL",
+        "https://raw.githubusercontent.com/Corecmoy/NEXORA/model-state/checkpoints/nexora-vision.pt",
+    )
+
+    def sync_one(url: str, destination: Path, is_vision: bool):
+        temporary = destination.with_suffix(destination.suffix + ".sync")
+        try:
+            with urllib.request.urlopen(url, timeout=45) as response, temporary.open("wb") as output:
+                shutil.copyfileobj(response, output)
+            if temporary.stat().st_size < 100_000:
+                raise ValueError("downloaded checkpoint is unexpectedly small")
+            if is_vision:
+                payload = torch.load(temporary, map_location="cpu", weights_only=True)
+                if payload.get("format") != "nexora-vision-v1":
+                    raise ValueError("unsupported vision checkpoint format")
+                metrics = payload.get("metrics", {})
+                for key in ("held_out_shape_accuracy", "held_out_color_accuracy", "held_out_background_accuracy"):
+                    if float(metrics.get(key, 0)) < 0.90:
+                        raise ValueError(f"vision checkpoint failed quality gate: {key}")
+                if float(metrics.get("held_out_generator_l1", 99)) > 0.25:
+                    raise ValueError("vision checkpoint failed generator quality gate")
+                if load_vision_checkpoint(str(temporary), device) is None:
+                    raise ValueError("vision checkpoint could not be loaded")
+            else:
+                load_checkpoint(str(temporary), device)
+            if destination.exists() and hashlib.sha256(destination.read_bytes()).digest() == hashlib.sha256(temporary.read_bytes()).digest():
+                return False
+            os.replace(temporary, destination)
+            print(f"NEXORA {'Vision' if is_vision else 'Core'} checkpoint updated from model-state.", flush=True)
+            return True
+        finally:
+            temporary.unlink(missing_ok=True)
+
+    def worker():
+        while True:
+            try:
+                sync_one(text_url, text_path, False)
+                if vision_path:
+                    sync_one(vision_url, vision_path, True)
+            except Exception as exc:
+                print(f"NEXORA checkpoint sync skipped; keeping installed weights: {exc}", flush=True)
+            time.sleep(interval)
+
+    threading.Thread(target=worker, name="nexora-checkpoint-sync", daemon=True).start()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--checkpoint", required=True)
@@ -376,6 +464,7 @@ def main():
     parser.add_argument("--host", default="0.0.0.0")
     parser.add_argument("--port", type=int, default=8088)
     parser.add_argument("--device", default="auto", choices=["auto", "cpu", "cuda", "mps"])
+    parser.add_argument("--sync-interval", type=int, default=int(os.environ.get("NEXORA_MODEL_SYNC_INTERVAL", "900")))
     args = parser.parse_args()
     device = args.device
     if device == "auto":
@@ -386,6 +475,7 @@ def main():
     server = ThreadingHTTPServer((args.host, args.port),
         make_handler(args.checkpoint, device, os.environ.get("NEXORA_MODEL_API_KEY", ""),
                      args.vision_checkpoint, os.environ.get("NEXORA_LOCAL_VISION_KEY", "")))
+    start_checkpoint_sync(args.checkpoint, args.vision_checkpoint, device, args.sync_interval)
     print(f"NEXORA Core serving on http://{args.host}:{args.port} ({device}); use /health")
     server.serve_forever()
 
