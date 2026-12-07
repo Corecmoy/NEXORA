@@ -126,3 +126,10 @@ test("fallback chat handles common small-talk messages without a generic error",
   assert.match(source, /Тогда давай хоть как-то спасать этот вечер/);
   assert.match(source, /const isEnglishMessage = \(clean\.match/);
 });
+
+
+test("RIN persona allows natural reciprocal questions without interrogating the user", () => {
+  const source = readFileSync(new URL("../../../craftoryx-nexus.js", import.meta.url), "utf8");
+  assert.match(source, /один короткий встречный вопрос/);
+  assert.match(source, /не превращай разговор в интервью/);
+});
