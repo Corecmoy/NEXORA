@@ -3,8 +3,9 @@ export function getNexoraRuntimeInfo(env = process.env) {
   const localUrl = String(env.NEXORA_LOCAL_AI_URL || "").trim();
   const localModel = String(env.NEXORA_LOCAL_AI_MODEL || "").trim();
   const localVisionModel = String(env.NEXORA_LOCAL_VISION_MODEL || "").trim();
-  const localVision = Boolean(localUrl && localVisionModel);
-  const localImage = Boolean(String(env.NEXORA_LOCAL_IMAGE_URL || "").trim());
+  const localVisionUrl = String(env.NEXORA_LOCAL_VISION_URL || "").trim();
+  const localVision = Boolean(localVisionUrl && localVisionModel);
+  const localImageUrl = String(env.NEXORA_LOCAL_IMAGE_URL || localVisionUrl || "").trim();
   return {
     text: localUrl && localModel
       ? { engine: "self-hosted", model: localModel, endpointConfigured: true }
@@ -12,7 +13,7 @@ export function getNexoraRuntimeInfo(env = process.env) {
     vision: localVision
       ? { engine: "self-hosted", model: localVisionModel, available: true }
       : { engine: "none", model: null, available: false },
-    imageGeneration: localImage
+    imageGeneration: localImageUrl
       ? { engine: "self-hosted", available: true }
       : { engine: "none", available: false }
   };
@@ -21,15 +22,15 @@ export function getNexoraRuntimeInfo(env = process.env) {
 export function formatNexoraRuntimeInfo(env = process.env) {
   const info = getNexoraRuntimeInfo(env);
   const text = info.text.endpointConfigured
-    ? "Языковая модель NEXORA: " + info.text.model + " (собственный/self-hosted endpoint)."
+    ? "Текстовая модель NEXORA: " + info.text.model + " (собственный/self-hosted endpoint)."
     : "Собственная языковая модель NEXORA пока не подключена.";
   const vision = info.vision.available
     ? "Анализ изображений: локальная модель " + info.vision.model + "."
-    : "Собственная локальная модель анализа изображений не подключена.";
+    : "Локальная модель анализа изображений не подключена.";
   const images = info.imageGeneration.available
-    ? "Генерация изображений: локальный генератор подключён."
-    : "Собственный локальный генератор изображений не подключён.";
-  return [text, vision, images, "Внешние inference-провайдеры отключены; используются только подключённые first-party endpoints."].join("\\n");
+    ? "Генерация изображений: собственная локальная модель NEXORA Vision Lite."
+    : "Собственная модель генерации изображений NEXORA не подключена; сторонние генераторы отключены.";
+  return [text, vision, images, "Внешние ИИ-провайдеры в этой версии отключены и не используются."].join("\n");
 }
 export const NEXORA_LANGUAGE_PROTOCOL = `
 МНОГОЯЗЫЧНОЕ ОБЩЕНИЕ:
