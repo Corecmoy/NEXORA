@@ -28,7 +28,7 @@ jobs:
         env:
           RUN_STARTED_AT: ${{ github.event.workflow_run.run_started_at }}
         run: |
-          git fetch origin model-state
+          git fetch origin model-state:refs/remotes/origin/model-state
           model_commit="$(git rev-parse origin/model-state)"
           model_commit_time="$(git show -s --format=%ct origin/model-state)"
           run_start_epoch="$(date -u -d "$RUN_STARTED_AT" +%s)"
