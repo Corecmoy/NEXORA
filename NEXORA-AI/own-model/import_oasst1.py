@@ -391,7 +391,7 @@ def main() -> int:
                 accepted += 1
         print(f"Added {accepted} approved first-party RIN SFT examples (15x train repetition).")
 
-    # Include the existing first-party writing curriculum in the same weight-training
+    # Include the first-party writing curriculum in the low-rate resumed weight-training
     # path used by both Deepnote and GitHub Actions. It is original NEXORA material.
     writing_path = Path(__file__).resolve().parent / "data" / "rin_writing_training.jsonl"
     if writing_path.is_file():
