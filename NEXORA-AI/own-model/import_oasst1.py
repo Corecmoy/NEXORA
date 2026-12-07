@@ -205,7 +205,7 @@ def main() -> int:
     if source_hash != RU_INSTRUCT_SHA256:
         raise RuntimeError(f"Russian instruction dataset checksum mismatch: {source_hash}")
     ru_candidates = {"train": [], "validation": [], "test": []}
-    ru_seen = {hashlib.sha256((prompt.casefold() + "\\n" + answer.casefold()).encode("utf-8")).hexdigest() for prompt, answer in seen}
+    ru_seen = {hashlib.sha256((prompt.casefold() + "\n" + answer.casefold()).encode("utf-8")).hexdigest() for prompt, answer in seen}
     with ru_source.open("r", encoding="utf-8") as stream:
         for line in stream:
             if not line.strip():
