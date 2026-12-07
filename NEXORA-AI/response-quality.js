@@ -28,11 +28,13 @@ export function looksLikeBrokenChatOutput(value, language = "ru") {
       counts.set(phrase, count);
     }
   }
+  const shortPhraseCounts = new Map();
   for (let i = 0; i <= words.length - 3; i++) {
     const phrase = words.slice(i, i + 3).join(" ");
     // Require three repetitions for short phrases to avoid false positives.
-    const count = (words.join(" ").match(new RegExp("(?:^| )" + phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?= |$)", "g")) || []).length;
+    const count = (shortPhraseCounts.get(phrase) || 0) + 1;
     if (count >= 3) return true;
+    shortPhraseCounts.set(phrase, count);
   }
   return false;
 }
