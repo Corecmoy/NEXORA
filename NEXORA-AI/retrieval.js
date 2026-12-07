@@ -55,7 +55,7 @@ function findKnowledgeInFiles(query, limit = 3) {
   }).filter(entry => entry.score > 0).sort((a,b) => b.score-a.score).slice(0,limit).map(entry => entry.item);
 }
 
-async function findKnowledge(query, limit = 3) {
+async function findKnowledge(query, limit = 5) {
   const pool = getKnowledgePool();
   const terms = [...new Set(normalize(query))].slice(0, 20);
   if (!terms.length) return [];
