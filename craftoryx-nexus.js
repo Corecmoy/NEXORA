@@ -33,7 +33,6 @@ function getRinModelLabel() {
   const endpoint = String(process.env.NEXORA_LOCAL_AI_URL || "").trim();
   const model = String(process.env.NEXORA_LOCAL_AI_MODEL || "").trim();
   if (endpoint && model && /nexora[-_ ]?core|rin[-_ ]?core/i.test(model)) return "RIN CORE";
-  if (process.env.AI_API_KEY && process.env.AI_BASE_URL && process.env.AI_MODEL) return "RIN CORE";
   if (!endpoint || !model) return "RIN LIGHT";
   if (/nexora[-_ ]?core|rin[-_ ]?core/i.test(model)) return "RIN CORE";
   return model.toUpperCase().startsWith("RIN ") ? model.toUpperCase() : "RIN " + model.toUpperCase();
