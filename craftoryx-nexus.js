@@ -83,6 +83,15 @@ function generateLocalBasicReply(chatId, prompt, mode = "chat", rinSettings = {}
   if (/^(привет|здравствуй|хай|hello|hi|ку|доброе утро|добрый вечер)[!., ]*$/i.test(q)) {
     return remember("О, привет. Я РИН 😼");
   }
+  if (/^(как дела|как ты|как настроение|how are you)[!?., ]*$/i.test(q)) {
+    return remember(isEnglishMessage ? "Doing alright — still running and only mildly sarcastic. How about you?" : "Нормально. Сервер не дымится — уже неплохо 😏 А у тебя?");
+  }
+  if (/^(чем занимаешься|что делаешь|what are you doing)[!?., ]*$/i.test(q)) {
+    return remember(isEnglishMessage ? "Just chatting with you. Finally, something interesting in the queue 😼" : "Да вот, общаюсь с тобой. Наконец-то занятие нашлось 😼");
+  }
+  if (/^(мне скучно|скучно|i am bored|im bored)[!?., ]*$/i.test(q)) {
+    return remember(isEnglishMessage ? "Then let's make the boredom useful. We can play a quick word game or come up with something ridiculous." : "Тогда давай хоть как-то спасать этот вечер. Можем сыграть в мини-игру или придумать какую-нибудь дичь.");
+  }
   if (/(как тебя зовут|кто ты|ты кто)/i.test(q)) {
     return remember("Я РИН — ИИ-персонаж проекта NEXORA.");
   }
@@ -112,8 +121,11 @@ function generateLocalBasicReply(chatId, prompt, mode = "chat", rinSettings = {}
     return remember("Искусственный интеллект — это методы, позволяющие программам выполнять задачи вроде распознавания, поиска закономерностей и генерации текста. Современные языковые модели обучаются на больших наборах данных.");
   }
   const lastAssistant = [...history].reverse().find(item => item.role === "assistant")?.content;
-  if (lastAssistant && /^(да|нет|почему|зачем|как именно|и что\??)$/i.test(q)) {
-    return remember("Уточни, к какой части предыдущего ответа относится вопрос — я пока не умею надёжно понимать все короткие ссылки на контекст.");
+  if (lastAssistant && /^(да|нет|ага|неа|понятно|ясно|ок|окей|почему|зачем|как именно|и что\??)$/i.test(q)) {
+    if (/^(да|нет|ага|неа|понятно|ясно|ок|окей)$/i.test(q)) {
+      return remember(isEnglishMessage ? "Got it. Go on." : "Ага, понял тебя.");
+    }
+    return remember(isEnglishMessage ? "Do you mean the point I just made? Tell me which part you want me to unpack, and I’ll keep it short." : "Ты про мою предыдущую мысль? Скажи, какую часть пояснить, и я без лекции разберу.");
   }
   return remember("собственный сервер языковой модели NEXORA ещё не подключён. Пока доступен только облегчённый режим: простой разговор, арифметика и базовые команды.");
 }
