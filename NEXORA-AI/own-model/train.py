@@ -236,7 +236,7 @@ def main():
     start_step = 0
     if checkpoint:
         model.load_state_dict(checkpoint["model_state_dict"])
-        start_step = int(checkpoint.get("training", {}).get("completed_steps", checkpoint.get("training", {}).get("steps", 0)))
+        start_step = int(checkpoint.get("training", {}).get("total_steps", checkpoint.get("training", {}).get("completed_steps", checkpoint.get("training", {}).get("steps", 0))))
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.1)
     if checkpoint and checkpoint.get("optimizer_state_dict"):
         previous_training = checkpoint.get("training", {})
@@ -316,7 +316,8 @@ def main():
             "objective": OBJECTIVE_VERSION,
             "system_prompt_version": SYSTEM_PROMPT_VERSION,
             "steps_this_run": args.steps,
-            "completed_steps": best_step,
+            "completed_steps": start_step + args.steps,
+            "total_steps": start_step + args.steps,
             "best_validation_loss": best_validation_loss,
             "selected_step": best_step,
             "seed": args.seed,
