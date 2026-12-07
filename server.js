@@ -838,6 +838,8 @@ app.post("/api/telegram-webhook", async (req, res) => {
   if (!pool || !BOT_TOKEN) return res.sendStatus(503);
   try {
     const update = req.body || {};
+    const updateKind = update.message ? (update.message.text ? "text" : update.message.photo ? "photo" : update.message.document ? "document" : "other_message") : update.callback_query ? "callback_query" : update.pre_checkout_query ? "pre_checkout_query" : "other";
+    console.log("[NEXORA] Telegram update received:", { updateId: update.update_id ?? null, kind: updateKind });
     const message = update.message;
     const chatId = message?.chat?.id;
     const rawText = typeof message?.text === "string" ? message.text.trim() : "";
@@ -872,7 +874,10 @@ app.post("/api/telegram-webhook", async (req, res) => {
           [userId,chatId,buildConversationEntry(prompt,imageDataUrl)]);
         settings = {...settings,long_term_memory:await loadRinMemoryContext(userId,chatId,"private")};
       }
+      const inferenceStartedAt = Date.now();
+      console.log("[NEXORA] AI inference started:", { mode, hasImage: Boolean(imageDataUrl), promptLength: String(prompt || "").length });
       const result = await generateNexusReply(sessionKey,prompt,mode,settings,imageDataUrl);
+      console.log("[NEXORA] AI inference completed:", { mode, durationMs: Date.now() - inferenceStartedAt, answerLength: String(result?.text || "").length, hasFile: Boolean(result?.buffer) });
       if(privateChat && result?.text) {
         await pool.query("INSERT INTO rin_chat_memory(telegram_user_id,chat_id,role,content) VALUES($1,$2,'assistant',$3)",
           [userId,chatId,String(result.text).slice(0,8000)]);
