@@ -17,6 +17,8 @@ function getKnowledgePool() {
 }
 
 const seedFiles = [
+  new URL("./data/knowledge_expansion_ru.jsonl", import.meta.url),
+  new URL("./data/knowledge_expansion_en.jsonl", import.meta.url),
   new URL("./data/knowledge_seed.jsonl", import.meta.url),
   new URL("./data/knowledge_seed_ru.jsonl", import.meta.url),
   new URL("./data/programming_math_seed.jsonl", import.meta.url),
