@@ -72,11 +72,19 @@ async function findKnowledge(query, limit = 3) {
          LIMIT $2`,
         [tsQuery, limit]
       );
-      if (result.rows.length) return result.rows.map(row => ({
-        ...row,
-        tags: Array.isArray(row.tags) ? row.tags : [],
-        source: row.source_url ? { url: row.source_url } : null
-      }));
+      if (result.rows.length) {
+        const databaseItems = result.rows.map(row => ({
+          ...row,
+          tags: Array.isArray(row.tags) ? row.tags : [],
+          source: row.source_url ? { url: row.source_url } : null
+        }));
+        // Keep reviewed repository seeds available even when PostgreSQL already has
+        // some results. Otherwise a single DB hit hides all local reviewed knowledge.
+        const seen = new Set(databaseItems.map(item => item.id));
+        const localItems = findKnowledgeInFiles(query, limit)
+          .filter(item => !seen.has(item.id));
+        return [...databaseItems, ...localItems].slice(0, limit);
+      }
     } catch (error) {
       console.warn("[NEXORA-AI] PostgreSQL knowledge retrieval unavailable; using local reviewed seed:", String(error?.message || error).slice(0,180));
     }
