@@ -906,18 +906,38 @@ app.post("/api/telegram-webhook", async (req, res) => {
       return { ...markup, inline_keyboard: styled };
     };
     const sendBot = async (textValue, reply_markup, targetChat=chatId) => {
-      // Keep every answer visible. Deleting the previous bot message caused race conditions
-      // when Telegram delivered several user updates close together.
+      // Telegram sendMessage accepts at most 4096 characters. Split before sending
+      // and verify every API response so delivery failures are never silently swallowed.
+      const fullText = String(textValue ?? "");
+      const chunks = [];
+      for (let offset = 0; offset < fullText.length; offset += 3800) chunks.push(fullText.slice(offset, offset + 3800));
+      if (!chunks.length) chunks.push(" ");
       const replyTo = message?.chat?.id === targetChat ? message.message_id : undefined;
-      // Inline navigation belongs only to explicit entry/menu commands.
-      // Attaching the full keyboard to every answer creates a wall of duplicate buttons.
       const showMainMenu = Boolean(reply_markup) && message && ["/start","/menu","/help"].includes(command);
       const menuWithClear = showMainMenu ? {...reply_markup,inline_keyboard:[...(reply_markup.inline_keyboard||[]),[{text:"🧹 Очистить историю",callback_data:"rin_clear_history"}]]} : null;
-      return fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
-        method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ chat_id: targetChat, text: textValue, ...(showMainMenu ? { reply_markup: styleKeyboard(menuWithClear) } : {}), ...(replyTo ? { reply_parameters: { message_id: replyTo, allow_sending_without_reply: true } } : {}), disable_web_page_preview: true }),
-        signal: AbortSignal.timeout(10000)
-      });
+      let lastResult = null;
+      for (let index = 0; index < chunks.length; index++) {
+        const payload = {
+          chat_id: targetChat,
+          text: chunks[index],
+          ...(index === 0 && showMainMenu ? { reply_markup: styleKeyboard(menuWithClear) } : {}),
+          ...(index === 0 && replyTo ? { reply_parameters: { message_id: replyTo, allow_sending_without_reply: true } } : {}),
+          disable_web_page_preview: true
+        };
+        const response = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+          method: "POST", headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+          signal: AbortSignal.timeout(15000)
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || !result.ok) {
+          const description = String(result.description || ("HTTP " + response.status)).slice(0, 240);
+          console.error("[NEXORA] Telegram sendMessage rejected:", response.status, description, "chunk", index + 1, "of", chunks.length);
+          throw new Error("Telegram не принял сообщение: " + description);
+        }
+        lastResult = result;
+      }
+      return lastResult;
     };
     const sendMoodSticker = async (emoji, targetChat=chatId) => {
       // Only use the four sticker packs explicitly approved by the owner.
