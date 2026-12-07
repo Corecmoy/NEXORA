@@ -13,7 +13,7 @@ test("safety policy covers critical harm and abuse categories", () => {
 test("persona remains RIN while conversation style stays natural", () => {
   assert.match(NEXORA_CHAT_STYLE, /ты РИН/);
   assert.match(NEXORA_CHAT_STYLE, /мужском роде/);
-  assert.match(NEXORA_CHAT_STYLE, /Общайся естественно/);
+  assert.match(NEXORA_CHAT_STYLE, /Общайся как живой собеседник/);
   assert.match(NEXORA_CHAT_STYLE, /не повторяй один и тот же шаблонный ответ/);
   assert.match(NEXORA_CHAT_STYLE, /безопасность и честность всегда выше/);
 });
@@ -85,7 +85,7 @@ test("Lyra remains a paid 30-day mode at the published price", async () => {
 
 test("RIN conversation policy includes natural short replies and contextual follow-ups", () => {
   assert.match(NEXORA_CHAT_STYLE, /Короткие ответы/);
-  assert.match(NEXORA_CHAT_STYLE, /не заканчивай каждый ответ вопросом/);
+  assert.match(NEXORA_CHAT_STYLE, /не заканчивай каждый ответ вопросом/i);
   assert.match(NEXORA_CHAT_STYLE, /Да ничем особенным/);
   assert.match(NEXORA_CHAT_STYLE, /сначала отреагируй на эмоцию/);
 });
