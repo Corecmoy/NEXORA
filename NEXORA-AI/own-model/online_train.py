@@ -236,7 +236,7 @@ def run_cycle(args, last_digest: str | None) -> str | None:
         "last_checkpoint_sha256": candidate_reward["checkpoint_sha256"],
         "note": "Rewards measure benchmark performance; they are not emotions or consciousness.",
     }
-    progress_path.write_text(json.dumps(progress, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    progress_path.write_text(json.dumps(progress, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     candidate_payload = __import__("torch").load(candidate, map_location="cpu", weights_only=True)
     training_meta = candidate_payload.setdefault("training", {})
     training_meta["learning_reward_points"] = earned
@@ -251,7 +251,7 @@ def run_cycle(args, last_digest: str | None) -> str | None:
     candidate_reward = run_reward(args, candidate, candidate_reward_path)
     progress["last_checkpoint_sha256"] = candidate_reward["checkpoint_sha256"]
     progress["last_score_percent"] = candidate_reward["score_percent"]
-    progress_path.write_text(json.dumps(progress, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    progress_path.write_text(json.dumps(progress, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     active.parent.mkdir(parents=True, exist_ok=True)
     temporary = active.with_suffix(active.suffix + ".next")
