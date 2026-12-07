@@ -640,12 +640,19 @@ app.post("/api/game/redeem",requireUser,rateLimit({max:8}),async(req,res)=>{
 app.get("/api/health", async (_req, res) => {
   let database = "ok";
   let model = "not_configured";
+  let knowledge = { status: "unavailable", approved_entries: 0 };
   try {
-    if (!pool) return res.status(503).json({ ok: false, database: "not_configured", model });
+    if (!pool) return res.status(503).json({ ok: false, database: "not_configured", model, knowledge });
     await pool.query("SELECT 1");
+    try {
+      const result = await pool.query("SELECT COUNT(*)::int AS count FROM nexora_approved_knowledge");
+      knowledge = { status: "ok", approved_entries: Number(result.rows[0]?.count || 0) };
+    } catch (error) {
+      console.warn("[NEXORA] Knowledge health check unavailable:", String(error?.message || error).slice(0,160));
+    }
   } catch {
     database = "error";
-    return res.status(503).json({ ok: false, database, model });
+    return res.status(503).json({ ok: false, database, model, knowledge });
   }
   const modelBase = String(process.env.NEXORA_LOCAL_AI_URL || process.env.AI_BASE_URL || "").replace(/\/+$/, "");
   const modelName = String(process.env.NEXORA_LOCAL_AI_MODEL || process.env.AI_MODEL || "").trim();
@@ -657,7 +664,7 @@ app.get("/api/health", async (_req, res) => {
       model = response.ok && payload.status === "ok" ? "ok" : "unavailable";
     } catch { model = "unavailable"; }
   }
-  res.json({ ok: true, database, model, model_configured: Boolean(modelBase && modelName), text_ai_ready: model === "ok" });
+  res.json({ ok: true, database, model, knowledge, model_configured: Boolean(modelBase && modelName), text_ai_ready: model === "ok" });
 });
 
 app.get("/api/me", requireUser, async (req, res) => {
