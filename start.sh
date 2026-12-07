@@ -39,7 +39,8 @@ for attempt in range(60):
                 print("[NEXORA] First-party Core and Vision Lite are ready.", flush=True)
                 raise SystemExit(0)
     except Exception:
-        time.sleep(1)
+        pass
+    time.sleep(1)
 raise SystemExit("NEXORA local inference server did not become healthy.")
 PY
 }
