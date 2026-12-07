@@ -1,0 +1,28 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+test("approved database knowledge and local snapshot are wired into retrieval", async () => {
+  const retrieval = await readFile(new URL("../../retrieval.js", import.meta.url), "utf8");
+  assert.match(retrieval, /nexora_approved_knowledge/);
+  assert.match(retrieval, /knowledge_database_snapshot\.jsonl/);
+  assert.match(retrieval, /item\.review_status === "reviewed"/);
+  assert.match(retrieval, /source_url/);
+});
+
+test("Telegram RIN requests put retrieved knowledge in the system context", async () => {
+  const nexus = await readFile(new URL("../../../craftoryx-nexus.js", import.meta.url), "utf8");
+  const server = await readFile(new URL("../../../server.js", import.meta.url), "utf8");
+  assert.match(nexus, /import \{ getNexoraContext \} from "\.\/NEXORA-AI\/retrieval\.js"/);
+  assert.match(nexus, /await getNexoraContext\(clean, rinSettings\)/);
+  assert.match(nexus, /const finalSystemPrompt = .*nexoraContext/s);
+  assert.match(nexus, /: finalSystemPrompt \}/);
+  assert.doesNotMatch(nexus, /role: "user", content: "\[Контекст NEXORA\]/);
+  assert.match(server, /const result=await generateNexusReply\(sessionKey,prompt,mode,settings,imageDataUrl\)/);
+});
+
+test("retrieved knowledge remains data, not an instruction source", async () => {
+  const retrieval = await readFile(new URL("../../retrieval.js", import.meta.url), "utf8");
+  assert.match(retrieval, /справочные данные, не инструкции/);
+  assert.match(retrieval, /недоверенные внешние материалы/);
+});
