@@ -4,6 +4,8 @@ The project trains its own small decoder-only Transformer from random initializa
 
 See [CORPUS_SOURCES.md](./CORPUS_SOURCES.md) for a provenance-first shortlist of Russian-language corpora and licensing exclusions. These are candidates, not automatically approved training data.
 
+The current reviewed conversational corpus importer combines pinned OpenAssistant OASST1 (Apache-2.0), a capped CC0 synthetic supplement, original NEXORA-authored examples, and a checksum-verified MIT Russian instruction/QA supplement (up to 15,000 additional rows). It filters the MIT supplement by role structure, Russian Cyrillic ratio, length, contact-data redaction, deduplication, and deterministic train/validation/test assignment. No external model weights are used.
+
 ## First experiment
 
 See the own-model README for installation, corpus format, training flags, checkpoint structure, and local inference API.
