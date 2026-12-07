@@ -122,11 +122,11 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
     return { mode: "chat", text: "NEXORA временно остановлена администратором в целях безопасности. Попробуй позже.", stickerEmoji: "" };
   }
   const isVisionRequest = Boolean(imageDataUrl);
-  const localBase = String(process.env.NEXORA_LOCAL_AI_URL || "").replace(/\/+$/, "");
-  const localModel = String(process.env.NEXORA_LOCAL_AI_MODEL || "").trim();
+  const localBase = String(process.env.NEXORA_LOCAL_AI_URL || process.env.AI_BASE_URL || "").replace(/\/+$/, "");
+  const localModel = String(process.env.NEXORA_LOCAL_AI_MODEL || process.env.AI_MODEL || "").trim();
   const localProvider = localBase && localModel ? [{
     name: "NEXORA Core",
-    apiKey: String(process.env.NEXORA_LOCAL_AI_KEY || ""),
+    apiKey: String(process.env.NEXORA_LOCAL_AI_KEY || process.env.AI_API_KEY || ""),
     local: true,
     model: localModel,
     base: localBase
