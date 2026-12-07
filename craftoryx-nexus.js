@@ -132,8 +132,8 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
     base: localBase
   }] : [];
   // Vision is a separate first-party model: never send an image to the text-only Core model.
-  const localVisionBase = String(process.env.NEXORA_LOCAL_VISION_URL || process.env.MOONDREAM_BASE_URL || process.env.VISION_BASE_URL || "").replace(/\/+$/, "");
-  const localVisionModel = String(process.env.NEXORA_LOCAL_VISION_MODEL || process.env.MOONDREAM_MODEL || process.env.VISION_MODEL || "").trim();
+  const localVisionBase = String(process.env.NEXORA_LOCAL_VISION_URL || process.env.VISION_BASE_URL || "").replace(/\/+$/, "");
+  const localVisionModel = String(process.env.NEXORA_LOCAL_VISION_MODEL || process.env.VISION_MODEL || "").trim();
   const localVisionProvider = localVisionBase && localVisionModel ? [{
     name: "NEXORA Vision",
     apiKey: String(process.env.NEXORA_LOCAL_VISION_KEY || process.env.VISION_API_KEY || process.env.VISION_API_KEY2 || ""),
