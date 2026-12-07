@@ -38,7 +38,7 @@ function getRinModelLabel() {
 }
 
 function withRinModelLabel(text) {
-  return "🤖 РИН · " + getRinModelLabel() + "\n\n" + String(text || "");
+  return "🤖 РИН МОДЕЛЬ\n\n" + String(text || "");
 }
 
 function getChatCompletionsUrl(base) {
@@ -208,10 +208,10 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
         selectedSocialMode,
         modeAccessRules,
         task,
-        "Отвечай на языке пользователя. Будь полезным и естественным; не выдумывай факты и честно обозначай неопределённость.",
+        "Отвечай на языке пользователя короткими ясными предложениями. Сначала дай прямой ответ, затем 1–3 пояснения. Не повторяй вопрос. Не используй канцелярит, бессмысленные общие фразы и случайные слова. Если не уверен — прямо скажи, чего не знаешь. Для фактических утверждений используй только переданный контекст; если в нём есть URL источника, поставь рядом [Источник: URL]. Не выдумывай ссылки и цитаты. В конце ответа добавь «Источники» со ссылками, которые реально использовал.",
         playerContext.slice(0, 100),
         longTermMemory ? "Память: " + longTermMemory.slice(-120) : "Память не передана; не утверждай, что помнишь личные сведения из прошлых разговоров."
-      ].filter(Boolean).join("\n").slice(0, 900);
+      ].filter(Boolean).join("\n").slice(0, 1800);
   let response, body = {}, lastProviderError = null;
   for (let providerIndex = 0; providerIndex < providers.length; providerIndex++) {
     const provider = providers[providerIndex];
@@ -222,8 +222,8 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
         body: JSON.stringify({
           model: provider.model,
           mode,
-          temperature: isVisionRequest ? 0.2 : 0.72,
-          max_tokens: isVisionRequest ? 1200 : (mode === "code" || mode === "file" ? 7000 : 2400),
+          temperature: isVisionRequest ? 0.2 : 0.35,
+          max_tokens: isVisionRequest ? 500 : (mode === "code" || mode === "file" ? 7000 : 180),
           messages: [
                 { role: "system", content: isVisionRequest
                   ? "Ты — собственная модель анализа изображений NEXORA. Отвечай по-русски, описывай только видимое и не идентифицируй людей."
@@ -295,7 +295,14 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
       throw new Error("NEXUS вернул некорректный ответ. Попробуй ещё раз.");
     }
   }
-  const answer = String(result.text || "Не получилось сформировать ответ.").slice(0, 6000);
+  let answer = String(result.text || "Не получилось сформировать ответ.").slice(0, 6000);
+  // Attach verifiable retrieval URLs; never invent citations when no source was retrieved.
+  if (nexoraContext) {
+    const sourceUrls = [...new Set([...nexoraContext.matchAll(/https?:\\/\\/[^\\s)\\]]+/g)].map(match => match[0].replace(/[.,;]+$/, "")))].slice(0, 3);
+    if (sourceUrls.length && !/источники\\s*:/i.test(answer)) {
+      answer += "\\n\\n**Источники:**\\n" + sourceUrls.map((url, index) => `[${index + 1}] ${url}`).join("\\n");
+    }
+  }
   const isCode = mode === "code" || mode === "file" || result.mode === "code" || result.mode === "file";
   const code = String(result.code || result.content || "");
   const language = String(result.language || result.format || "text").toLowerCase();
