@@ -1172,7 +1172,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
       return res.sendStatus(200);
     }
     if (message && ["/help","/menu"].includes(command)) {
-      await sendBot("✦ N E X O R A  /  М Е Н Ю ✦\n━━━━━━━━━━━━━━━━━━\n💬 ЧАТ С РИН\nЗадавай вопросы, проси объяснить тему, написать код или помочь с проектом.\n\n📂 РАБОТА С ФАЙЛАМИ\nОтправь PDF, DOCX, XLSX, TXT, MD, CSV, JSON, исходник или конфиг — РИН прочитает и разберёт содержимое.\n\n🎭 РЕЖИМЫ ОБЩЕНИЯ\n/mode — TikTok, Друг, Подколы, Эксперт, Ролевая история и обычный режим.\nИстория сохраняется автоматически. Для полного удаления нажми кнопку «Очистить историю».\nФото: отправь изображение с подписью или без неё — РИН попробует его разобрать.\n\n🧩 ДОПОЛНИТЕЛЬНО\nMinecraft: обработка ZIP, MCADDON, MCPACK и Java-текстур.\n\n━━━━━━━━━━━━━━━━━━\n🎲 /dice и /rps — мини-игры с наградами\n🪙 /coin — бросить монету\n📊 /stats — твоя статистика\n🏆 /top — игроки · /top chats — чаты\n💱 /piu 100 USD EUR — конвертер валют\n⭐ /premium — тарифы и лимиты\n🎁 /gift — каталог подарков\n🆘 /support — связь с поддержкой\n/start — главное меню", mainKeyboard);
+      await sendBot("✦ N E X O R A  /  М Е Н Ю ✦\n━━━━━━━━━━━━━━━━━━\n💬 ЧАТ С РИН\nЗадавай вопросы, проси объяснить тему, написать код или помочь с проектом.\n\n📂 РАБОТА С ФАЙЛАМИ\nОтправь PDF, DOCX, XLSX, TXT, MD, CSV, JSON, исходник или конфиг — РИН прочитает и разберёт содержимое.\n\n🎭 РЕЖИМЫ ОБЩЕНИЯ\n/mode — TikTok, Друг, Подколы, Эксперт, Ролевая история и обычный режим.\nИстория сохраняется автоматически. Для полного удаления нажми кнопку «Очистить историю».\nФото: отправь изображение с подписью или без неё — РИН попробует его разобрать.\n\n🧩 ДОПОЛНИТЕЛЬНО\nMinecraft: обработка ZIP, MCADDON, MCPACK и Java-текстур.\n\n━━━━━━━━━━━━━━━━━━\n🎲 /dice и /rps — мини-игры с наградами\n🪙 /coin — бросить монету\n📊 /stats — статистика · /stats short — кратко\n🏆 /top — игроки · /top chats — чаты\n💱 /piu 100 USD EUR — конвертер валют\n⭐ /premium — тарифы и лимиты\n🎁 /gift — каталог подарков\n🆘 /support — связь с поддержкой\n/start — главное меню", mainKeyboard);
       return res.sendStatus(200);
     }
     const ensureArcadePlayer = async () => {
@@ -1212,7 +1212,10 @@ app.post("/api/telegram-webhook", async (req, res) => {
           [userId]
         );
         const p=q.rows[0];
-        await sendBot("📊 ТВОЯ СТАТИСТИКА\n\nУровень: "+p.level+" · XP: "+p.xp+"\nМонеты: "+p.coins+" · Билеты: "+p.spin_tickets+"\nИгры: "+p.games_played+" · Победы: "+p.wins+" · Ничьи: "+p.draws+" · Поражения: "+p.losses+"\nОчки аркады: "+p.points+"\n\n🏆 Рейтинг: /top\n🎲 Кубики: /dice\n✊ Камень-ножницы-бумага: /rps камень");
+        const compact=String(args[0]||"").toLowerCase()==="short";
+        const fullStats="📊 ТВОЯ СТАТИСТИКА\n\nУровень: "+p.level+" · XP: "+p.xp+"\nМонеты: "+p.coins+" · Билеты: "+p.spin_tickets+"\nИгры: "+p.games_played+" · Победы: "+p.wins+" · Ничьи: "+p.draws+" · Поражения: "+p.losses+"\nОчки аркады: "+p.points+"\n\n🏆 Рейтинг: /top\n🎲 Кубики: /dice\n✊ Камень-ножницы-бумага: /rps камень";
+        const shortStats="📊 "+p.nickname+" · ур. "+p.level+" · "+p.coins+" монет\n🎮 Игр: "+p.games_played+" · 🏆 Побед: "+p.wins+" · Очки: "+p.points+"\nПолная статистика: /stats";
+        await sendBot(compact?shortStats:fullStats);
       } catch(error) {
         console.error("[NEXORA] /stats failed:",String(error?.message||error).slice(0,200));
         await sendBot("Статистика временно недоступна. Попробуй позже.");
