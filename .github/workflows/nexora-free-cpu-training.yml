@@ -86,6 +86,7 @@ jobs:
         run: |
           python - <<'PY'
           import os, torch
+          from pathlib import Path
           payload = torch.load("checkpoints/nexora-core.pt", map_location="cpu", weights_only=True)
           config = payload.get("model_config", {})
           target = (
