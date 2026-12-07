@@ -119,7 +119,15 @@ def run_cycle(args, last_digest: str | None) -> str | None:
         "TOKENIZERS_PARALLELISM": "false",
     })
 
-    common = [sys.executable, str(evaluator), "--max-windows", str(args.max_windows), "--device", args.device]
+    common = [
+        sys.executable, str(evaluator), "--max-windows", str(args.max_windows),
+        "--device", args.device,
+        "--prompt", "Привет! Как дела?",
+        "--prompt", "Объясни простыми словами, что такое нейронная сеть.",
+        "--prompt", "Как начать изучать Python?",
+        "--prompt", "Сколько будет 17 умножить на 23?",
+        "--prompt", "Что ты умеешь и чего пока не умеешь?",
+    ]
     validation_command = common + ["--data", str(validation_path)]
     subprocess.run(validation_command + ["--checkpoint", str(candidate), "--out", str(validation_report)], check=True)
     candidate_loss = read_metrics(validation_report)
