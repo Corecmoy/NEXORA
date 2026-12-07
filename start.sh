@@ -17,7 +17,7 @@ python "$MODEL_DIR/serve.py" \
   --checkpoint "$CHECKPOINT_DIR/nexora-core.pt" \
   --vision-checkpoint "$CHECKPOINT_DIR/nexora-vision.pt" \
   --host 127.0.0.1 --port 8088 --device cpu \
-  --sync-interval "${NEXORA_MODEL_SYNC_INTERVAL:-900}" &
+  --sync-interval "${NEXORA_MODEL_SYNC_INTERVAL:-300}" &
 MODEL_PID=$!
 NODE_PID=""
 
