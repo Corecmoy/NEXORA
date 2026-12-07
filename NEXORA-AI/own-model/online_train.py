@@ -45,6 +45,25 @@ def read_metrics(path: Path) -> float:
     return float(value)
 
 
+def run_reward(args, checkpoint: Path, report_path: Path) -> dict:
+    reward_script = Path(__file__).resolve().parent / "reward.py"
+    subprocess.run([
+        sys.executable, str(reward_script),
+        "--checkpoint", str(checkpoint),
+        "--out", str(report_path),
+        "--device", "cpu",
+    ], check=True, env={
+        **os.environ,
+        "OMP_NUM_THREADS": str(args.threads),
+        "MKL_NUM_THREADS": str(args.threads),
+        "OPENBLAS_NUM_THREADS": str(args.threads),
+    })
+    report = json.loads(report_path.read_text(encoding="utf-8"))
+    if not isinstance(report.get("points"), int) or not isinstance(report.get("possible_points"), int):
+        raise ValueError("Reward report is missing integer points")
+    return report
+
+
 def run_cycle(args, last_digest: str | None) -> str | None:
     train_path, validation_path, test_path = map(Path, (args.train, args.validation, args.test))
     for item in (train_path, validation_path, test_path):
@@ -132,6 +151,23 @@ def run_cycle(args, last_digest: str | None) -> str | None:
     subprocess.run(validation_command + ["--checkpoint", str(candidate), "--out", str(validation_report)], check=True)
     candidate_loss = read_metrics(validation_report)
 
+    # Reward is a second, behavioral gate alongside validation loss.
+    # It never trains on the model's own generated text; it only scores fixed tests.
+    candidate_reward_path = candidate.with_suffix(".reward.json")
+    candidate_reward = run_reward(args, candidate, candidate_reward_path)
+    baseline_reward = None
+    if active.is_file():
+        baseline_reward_path = candidate.with_suffix(".baseline-reward.json")
+        baseline_reward = run_reward(args, active, baseline_reward_path)
+        if candidate_reward["points"] < baseline_reward["points"]:
+            print(
+                f"[trainer] rejected candidate: reward {candidate_reward['points']}/{candidate_reward['possible_points']} "
+                f"< active {baseline_reward['points']}/{baseline_reward['possible_points']}; active model unchanged",
+                flush=True,
+            )
+            candidate.unlink(missing_ok=True)
+            return current_digest
+
     candidate_payload = __import__("torch").load(candidate, map_location="cpu", weights_only=True)
     candidate_tokenizer = candidate_payload.get("tokenizer", {})
     candidate_config = candidate_payload.get("model_config", {})
@@ -172,12 +208,54 @@ def run_cycle(args, last_digest: str | None) -> str | None:
     test_command = common + ["--data", str(test_path), "--checkpoint", str(candidate), "--out", str(test_report)]
     subprocess.run(test_command, check=True)
     test_loss = read_metrics(test_report)
+
+    # Persist a transparent progress ledger. A badge is earned only from the fixed,
+    # reproducible benchmark; weak topics become the next curriculum priorities.
+    progress_path = active.parent / "learning-progress.json"
+    previous_progress = {}
+    if progress_path.is_file():
+        try:
+            previous_progress = json.loads(progress_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            previous_progress = {}
+    earned = int(candidate_reward["points"])
+    total_earned = int(previous_progress.get("total_points", 0)) + earned
+    badges = list(previous_progress.get("badges", []))
+    if candidate_reward["passed"] == len(candidate_reward["tasks"]) and "Первый безошибочный тест" not in badges:
+        badges.append("Первый безошибочный тест")
+    if earned > int((baseline_reward or {}).get("points", 0)) and "Прогресс в обучении" not in badges:
+        badges.append("Прогресс в обучении")
+    progress = {
+        "format": "nexora-learning-progress-v1",
+        "total_points": total_earned,
+        "last_reward_points": earned,
+        "last_possible_points": int(candidate_reward["possible_points"]),
+        "last_score_percent": candidate_reward["score_percent"],
+        "badges": badges,
+        "priority_lessons": candidate_reward["priority_lessons"],
+        "last_checkpoint_sha256": candidate_reward["checkpoint_sha256"],
+        "note": "Rewards measure benchmark performance; they are not emotions or consciousness.",
+    }
+    progress_path.write_text(json.dumps(progress, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    candidate_payload = __import__("torch").load(candidate, map_location="cpu", weights_only=True)
+    training_meta = candidate_payload.setdefault("training", {})
+    training_meta["learning_reward_points"] = earned
+    training_meta["learning_reward_possible"] = int(candidate_reward["possible_points"])
+    training_meta["learning_reward_score_percent"] = candidate_reward["score_percent"]
+    training_meta["learning_priority_lessons"] = candidate_reward["priority_lessons"]
+    __import__("torch").save(candidate_payload, candidate)
+
     active.parent.mkdir(parents=True, exist_ok=True)
     temporary = active.with_suffix(active.suffix + ".next")
     os.replace(candidate, temporary)
     os.replace(temporary, active)
     test_report.replace(active.with_suffix(".test-evaluation.json"))
-    print(f"[trainer] promoted checkpoint atomically; validation_loss={candidate_loss:.4f}; held_out_test_loss={test_loss:.4f}", flush=True)
+    print(
+        f"[trainer] promoted checkpoint atomically; validation_loss={candidate_loss:.4f}; "
+        f"held_out_test_loss={test_loss:.4f}; reward={earned}/{candidate_reward['possible_points']}; "
+        f"badges={badges}; next_lessons={len(candidate_reward['priority_lessons'])}",
+        flush=True,
+    )
     return current_digest
 
 
