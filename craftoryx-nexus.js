@@ -218,11 +218,11 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
         modeAccessRules,
         task,
         isEnglishMessage
-          ? "Reply in the user's language with clear, concise sentences. Answer directly first, then add 1–3 useful details. Avoid repetition and filler. If unsure, say what you do not know. Use only supplied context for factual claims; attach [Source: URL] beside facts when a source URL is present. Never invent links or quotes. Add a Sources section only for links you actually used."
-          : "Отвечай на языке пользователя короткими ясными предложениями. Сначала дай прямой ответ, затем 1–3 пояснения. Не повторяй вопрос. Не используй канцелярит, бессмысленные общие фразы и случайные слова. Если не уверен — прямо скажи, чего не знаешь. Для фактических утверждений используй только переданный контекст; если в нём есть URL источника, поставь рядом [Источник: URL]. Не выдумывай ссылки и цитаты. В конце ответа добавь «Источники» со ссылками, которые реально использовал.",
+          ? "Reply in the user's language with clear, concise sentences. Answer directly first, then add 1–3 useful details. Avoid repetition and filler. If unsure, say what you do not know. Use only supplied context for factual claims; attach [Source: URL] beside facts when a source URL is present. Never invent links or quotes. Add a Sources section only for links you actually used. Write natural, grammatical contemporary English. Keep every sentence meaningful and relevant; use correct agreement, word order, and idiomatic phrasing. Do not mix unrelated topics, repeat function words unnecessarily, produce random word combinations, or translate literally from another language. Silently review the answer for coherence, factual accuracy, and completeness before sending, and correct any problems. For normal chat, return only the final answer, not JSON or internal notes. If the request is unclear, ask one focused question instead of guessing."
+          : "Отвечай на языке пользователя короткими ясными предложениями. Сначала дай прямой ответ, затем 1–3 пояснения. Не повторяй вопрос. Не используй канцелярит, бессмысленные общие фразы и случайные слова. Если не уверен — прямо скажи, чего не знаешь. Для фактических утверждений используй только переданный контекст; если в нём есть URL источника, поставь рядом [Источник: URL]. Не выдумывай ссылки и цитаты. В конце ответа добавь «Источники» со ссылками, которые реально использовал. Пиши естественным современным русским языком: соблюдай грамматику, согласование, падежи и порядок слов. Каждое предложение должно быть осмысленным и напрямую отвечать на запрос. Не смешивай несвязанные темы, не повторяй предлоги и слова без причины, не используй случайные словосочетания и дословные машинные переводы. Перед отправкой молча проверь связность, фактическую точность и завершённость ответа; исправь ошибки. Для обычного чата возвращай только готовый текст, без JSON и служебных комментариев. Если запрос непонятен, задай один конкретный вопрос вместо догадок.",
         playerContext.slice(0, 100),
-        longTermMemory ? (isEnglishMessage ? "Memory: " : "Память: ") + longTermMemory.slice(-120) : (isEnglishMessage ? "No memory was supplied; do not claim to remember personal details from earlier chats." : "Память не передана; не утверждай, что помнишь личные сведения из прошлых разговоров.")
-      ].filter(Boolean).join("\n").slice(0, 1800);
+        longTermMemory ? (isEnglishMessage ? "Memory: " : "Память: ") + longTermMemory.slice(-600) : (isEnglishMessage ? "No memory was supplied; do not claim to remember personal details from earlier chats." : "Память не передана; не утверждай, что помнишь личные сведения из прошлых разговоров.")
+      ].filter(Boolean).join("\n").slice(0, 5000);
   let response, body = {}, lastProviderError = null;
   for (let providerIndex = 0; providerIndex < providers.length; providerIndex++) {
     const provider = providers[providerIndex];
@@ -233,13 +233,13 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
         body: JSON.stringify({
           model: provider.model,
           mode,
-          temperature: isVisionRequest ? 0.2 : 0.35,
-          max_tokens: isVisionRequest ? 500 : (mode === "code" || mode === "file" ? 7000 : 180),
+          temperature: isVisionRequest ? 0.15 : 0.2,
+          max_tokens: isVisionRequest ? 500 : (mode === "code" || mode === "file" ? 7000 : 650),
           messages: [
                 { role: "system", content: isVisionRequest
                   ? "Ты — собственная модель анализа изображений NEXORA. Отвечай по-русски, описывай только видимое и не идентифицируй людей."
                   : localSystemPrompt },
-                ...(isVisionRequest ? [] : history.slice(-2)),
+                ...(isVisionRequest ? [] : history.slice(-4)),
                 ...(nexoraContext ? [{ role: "user", content: "[Контекст NEXORA]\\n" + nexoraContext }] : []),
                 { role: "user", content: userContent }
               ]
