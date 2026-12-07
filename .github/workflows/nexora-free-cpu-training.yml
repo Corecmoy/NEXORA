@@ -8,6 +8,7 @@ on:
       - fix/first-party-model-routing
       - fix/model-quality-gate
     paths:
+      - .github/workflows/nexora-free-cpu-training.yml
       - NEXORA-AI/own-model/**
       - NEXORA-AI/training/**
   schedule:
