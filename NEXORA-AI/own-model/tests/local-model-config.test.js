@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { loadLocalModelConfig, buildLlamaServerArgs, buildBotEnvironment } from "../model-server/config.js";
+import { loadLocalModelConfig, buildLlamaServerArgs, buildBotEnvironment } from "../../model-server/config.js";
 
 test("local Qwen configuration defaults to the bundled GGUF model and loopback endpoint", () => {
   const config = loadLocalModelConfig({});
