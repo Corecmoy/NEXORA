@@ -21,4 +21,8 @@ test("RIN compact chat prompt preserves language and paid character mode", () =>
   const lyra = buildCompactChatMessages("Привет", { social_mode: "lyra" });
   assert.match(lyra[0].content, /Lyra, female/);
   assert.match(lyra[0].content, /Russian/);
+  assert.match(lyra[0].content, /Stay as Lyra/);
+  const paid = buildCompactChatMessages("Объясни подробнее", { social_mode: "expert", plan_tier: "PRO" });
+  assert.match(paid[0].content, /Paid plan: give deeper, more complete answers/);
+  assert.match(paid[0].content, /RIN, male/);
 });
