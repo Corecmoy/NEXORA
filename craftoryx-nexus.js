@@ -85,7 +85,7 @@ function generateLocalBasicReply(chatId, prompt, mode = "chat", rinSettings = {}
     return remember(message);
   }
   if (/^(привет|здравствуй|хай|hello|hi|ку|доброе утро|добрый вечер)[!., ]*$/i.test(q)) {
-    return remember("О, привет. Я РИН 😼");
+    return remember(isEnglishMessage ? "Hey! I’m RIN 😼" : "О, привет. Я РИН 😼");
   }
   if (/^(как дела|как ты|как настроение|how are you)[!?., ]*$/i.test(q)) {
     return remember(isEnglishMessage ? "Doing alright — still running and only mildly sarcastic. How about you?" : "Нормально. Сервер не дымится — уже неплохо 😏 А у тебя?");
@@ -96,16 +96,16 @@ function generateLocalBasicReply(chatId, prompt, mode = "chat", rinSettings = {}
   if (/^(мне скучно|скучно|i am bored|im bored)[!?., ]*$/i.test(q)) {
     return remember(isEnglishMessage ? "Then let's make the boredom useful. We can play a quick word game or come up with something ridiculous." : "Тогда давай хоть как-то спасать этот вечер. Можем сыграть в мини-игру или придумать какую-нибудь дичь.");
   }
-  if (/(как тебя зовут|кто ты|ты кто)/i.test(q)) {
-    return remember("Я РИН — ИИ-персонаж проекта NEXORA.");
+  if (/(как тебя зовут|кто ты|ты кто|what is your name|who are you)/i.test(q)) {
+    return remember(isEnglishMessage ? "I’m RIN, the AI character of the NEXORA project." : "Я РИН — ИИ-персонаж проекта NEXORA.");
   }
-  if (/(что ты умеешь|твои возможност|что можешь)/i.test(q)) {
-    return remember("Я могу поддержать разговор и помочь с теми задачами, для которых в проекте есть работающие инструменты. Сейчас я работаю в текстовом режиме и могу помочь с разговором, объяснениями и задачами.");
+  if (/(что ты умеешь|твои возможност|что можешь|what can you do|your capabilities)/i.test(q)) {
+    return remember(isEnglishMessage ? "I can chat, explain topics, help reason through problems, and use the tools currently enabled in NEXORA. I’m operating in text-only mode." : "Я могу поддержать разговор, объяснять темы и помогать разбирать задачи с помощью доступных инструментов. Сейчас я работаю в текстовом режиме.");
   }
-  if (/(nexora|нексора)/i.test(q) && /(что|проект|бот|создал|основал)/i.test(q)) {
-    return remember("NEXORA — проект с Telegram-ботом @craftoryxbot и персонажем РИН.");
+  if (/(nexora|нексора)/i.test(q) && /(что|проект|бот|создал|основал|what|project|bot|created|founded)/i.test(q)) {
+    return remember(isEnglishMessage ? "NEXORA is a project with the @craftoryxbot Telegram bot and the RIN character." : "NEXORA — проект с Telegram-ботом @craftoryxbot и персонажем РИН.");
   }
-  const mathMatch = q.match(/(?:сколько будет|посчитай|вычисли|реши)\s*(-?\d+(?:[.,]\d+)?)\s*([+*/xх-])\s*(-?\d+(?:[.,]\d+)?)/i)
+  const mathMatch = q.match(/(?:сколько будет|посчитай|вычисли|реши|what is|calculate|compute)\s*(-?\d+(?:[.,]\d+)?)\s*([+*/xх-])\s*(-?\d+(?:[.,]\d+)?)/i)
     || q.match(/^\s*(-?\d+(?:[.,]\d+)?)\s*([+*/xх-])\s*(-?\d+(?:[.,]\d+)?)\s*[?=]?\s*$/i);
   if (mathMatch) {
     const a = Number(mathMatch[1].replace(",", "."));
@@ -119,14 +119,14 @@ function generateLocalBasicReply(chatId, prompt, mode = "chat", rinSettings = {}
     else if (op === "/" && b === 0) return remember("На ноль делить нельзя. Даже я не настолько дерзкий.");
     if (Number.isFinite(value)) return remember(String(value));
   }
-  if (/(спасибо|благодарю|пасиб)/i.test(q)) return remember("Да без проблем 😏");
-  if (/(пока|до свидания|увидимся)/i.test(q)) return remember("Давай, не пропадай.");
-  if (/(что такое искусственный интеллект|что такое ии|что такое ai)/i.test(q)) {
-    return remember("Искусственный интеллект — это методы, позволяющие программам выполнять задачи вроде распознавания, поиска закономерностей и генерации текста. Современные языковые модели обучаются на больших наборах данных.");
+  if (/(спасибо|благодарю|пасиб|thanks|thank you)/i.test(q)) return remember(isEnglishMessage ? "No problem 😏" : "Да без проблем 😏");
+  if (/(пока|до свидания|увидимся|bye|goodbye|see you)/i.test(q)) return remember(isEnglishMessage ? "See you. Don’t disappear." : "Давай, не пропадай.");
+  if (/(что такое искусственный интеллект|что такое ии|что такое ai|what is artificial intelligence|what is ai)/i.test(q)) {
+    return remember(isEnglishMessage ? "Artificial intelligence is a set of methods that lets software perform tasks such as finding patterns, understanding language, and generating text. Language models learn statistical patterns from training data." : "Искусственный интеллект — это методы, позволяющие программам выполнять задачи вроде распознавания, поиска закономерностей и генерации текста. Современные языковые модели обучаются на больших наборах данных.");
   }
   const lastAssistant = [...history].reverse().find(item => item.role === "assistant")?.content;
-  if (lastAssistant && /^(да|нет|ага|неа|понятно|ясно|ок|окей|почему|зачем|как именно|и что\??)$/i.test(q)) {
-    if (/^(да|нет|ага|неа|понятно|ясно|ок|окей)$/i.test(q)) {
+  if (lastAssistant && /^(да|нет|ага|неа|понятно|ясно|ок|окей|почему|зачем|как именно|и что\??|yes|no|yeah|nope|got it|okay|ok|why|how exactly|so what\??)$/i.test(q)) {
+    if (/^(да|нет|ага|неа|понятно|ясно|ок|окей|yes|no|yeah|nope|got it|okay|ok)$/i.test(q)) {
       return remember(isEnglishMessage ? "Got it. Go on." : "Ага, понял тебя.");
     }
     return remember(isEnglishMessage ? "Do you mean the point I just made? Tell me which part you want me to unpack, and I’ll keep it short." : "Ты про мою предыдущую мысль? Скажи, какую часть пояснить, и я без лекции разберу.");
