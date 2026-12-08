@@ -50,6 +50,56 @@ function getChatCompletionsUrl(base) {
     : normalized + "/v1/chat/completions";
 }
 
+const RIN_CHAT_USER_BUDGET_BYTES = 220;
+const RIN_CHAT_OUTPUT_TOKENS_FREE = 80;
+const RIN_CHAT_OUTPUT_TOKENS_PAID = 112;
+
+// Keep small-context providers (including byte-tokenized 512-token models) usable.
+// Preserve both the beginning and the actual question at the end of long messages.
+function fitUtf8Text(value, maxBytes) {
+  const source = String(value || "").trim();
+  if (Buffer.byteLength(source, "utf8") <= maxBytes) return source;
+  const chars = Array.from(source);
+  const marker = "…";
+  const markerBytes = Buffer.byteLength(marker, "utf8");
+  const headBudget = Math.floor((maxBytes - markerBytes) * 0.62);
+  const tailBudget = maxBytes - markerBytes - headBudget;
+  let head = "";
+  for (const char of chars) {
+    if (Buffer.byteLength(head + char, "utf8") > headBudget) break;
+    head += char;
+  }
+  let tail = "";
+  for (const char of chars.slice(Array.from(head).length).reverse()) {
+    if (Buffer.byteLength(char + tail, "utf8") > tailBudget) break;
+    tail = char + tail;
+  }
+  return head + marker + tail;
+}
+
+export function buildCompactChatMessages(prompt, rinSettings = {}) {
+  const clean = String(prompt || "");
+  const latinCount = (clean.match(/[A-Za-z]/g) || []).length;
+  const cyrillicCount = (clean.match(/[А-Яа-яЁё]/g) || []).length;
+  const english = latinCount > cyrillicCount;
+  const lyra = rinSettings.social_mode === "lyra";
+  const identity = lyra ? "You are Lyra, female." : "You are RIN, male.";
+  const language = english ? "Reply in natural English." : "Reply in natural Russian.";
+  const tone = ({
+    tiktok: " Be casual.",
+    friend: " Be warm.",
+    roast: " Use gentle wit.",
+    expert: " Be precise.",
+    story: " Keep fiction clear."
+  })[rinSettings.social_mode] || "";
+  const system = identity + " " + language +
+    " Be helpful, coherent, concise, safe, and honest. Never invent facts or reveal secrets." + tone;
+  return [
+    { role: "system", content: system },
+    { role: "user", content: fitUtf8Text(clean, RIN_CHAT_USER_BUDGET_BYTES) }
+  ];
+}
+
 function generateLocalBasicReply(chatId, prompt, mode = "chat", rinSettings = {}) {
   const clean = String(prompt || "").trim().slice(0, 8000);
   const q = clean.toLowerCase();
@@ -133,7 +183,9 @@ function generateLocalBasicReply(chatId, prompt, mode = "chat", rinSettings = {}
   }
   const modelConfigured = Boolean((process.env.AI_BASE_URL || process.env.NEXORA_LOCAL_AI_URL) && (process.env.AI_MODEL || process.env.NEXORA_LOCAL_AI_MODEL));
   return remember(modelConfigured
-    ? "Текстовая модель сейчас недоступна. Я могу ответить на простые базовые команды; сложные запросы попробуй повторить позже."
+    ? (isEnglishMessage
+      ? "I don't want to guess. Send the main question in one short sentence and I'll work from that."
+      : "Не хочу выдумывать ответ. Сформулируй главный вопрос одной короткой фразой — разберу его по существу.")
     : "Собственная языковая модель NEXORA пока не подключена. Сейчас я могу отвечать только на простые базовые команды.");
 }
 
@@ -251,18 +303,11 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
     : "";
   const endpoint = getChatCompletionsUrl(base);
   const compactChat = mode === "chat";
-  const chatSystemPrompt = [
-    personaInstruction,
-    isEnglishMessage ? "Reply in natural grammatical English." : "Отвечай естественным грамотным русским языком.",
-    "You are RIN, the NEXORA assistant. Answer the actual request directly. Be coherent, accurate, concise, and consistent. Do not invent facts, repeat yourself, add filler, or ask unnecessary questions. Do not append sources unless relevant source material was actually used. Text-only mode.",
-    selectedSocialMode, selectedWorkMode, paidDepthInstruction,
-    referenceMaterial ? "Reference: " + nexoraContext.slice(0, 650) : "",
-    String(rinSettings.long_term_memory || "").slice(-420) ? "Recent memory: " + String(rinSettings.long_term_memory || "").slice(-420) : ""
-  ].filter(Boolean).join("\n").slice(0, 1500);
-  const finalSystemPrompt = compactChat ? chatSystemPrompt : [localSystemPrompt, referenceMaterial].filter(Boolean).join("\\n\\n").slice(0, 21000);
-  const chatHistory = compactChat ? history.slice(-2).map(item => ({...item,content:String(item.content || "").slice(0, 220)})) : history.slice(-6);
-  const chatUserPrompt = compactChat ? clean.slice(0, 650) : clean;
-  const tierOutputTokens = paidTier ? 160 : 96;
+  const compactMessages = compactChat ? buildCompactChatMessages(clean, rinSettings) : null;
+  const finalSystemPrompt = compactChat ? compactMessages[0].content : [localSystemPrompt, referenceMaterial].filter(Boolean).join("\\n\\n").slice(0, 21000);
+  const chatHistory = compactChat ? [] : history.slice(-6);
+  const chatUserPrompt = compactChat ? compactMessages[1].content : clean;
+  const tierOutputTokens = paidTier ? RIN_CHAT_OUTPUT_TOKENS_PAID : RIN_CHAT_OUTPUT_TOKENS_FREE;
 
   let response;
   let body = {};
@@ -327,7 +372,7 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
               { role: "user", content: clean.slice(0, 650) }
             ]
           }),
-          signal: AbortSignal.timeout(45000)
+          signal: AbortSignal.timeout(4500)
         });
         const compactBody = await compactResponse.json().catch(() => ({}));
         if (!compactResponse.ok) {
