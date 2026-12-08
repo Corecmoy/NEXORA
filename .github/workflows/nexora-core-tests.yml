@@ -22,6 +22,7 @@ on:
   pull_request:
     paths:
       - 'NEXORA-AI/own-model/**'
+      - 'NEXORA-AI/model-server/**'
       - 'Dockerfile'
       - 'start.sh'
       - 'craftoryx-nexus.js'
@@ -129,6 +130,11 @@ jobs:
             sleep 1
           done
           test "$code" = "200"
+          curl --fail --silent --show-error --max-time 60 http://127.0.0.1:8081/v1/chat/completions \
+            -H "content-type: application/json" \
+            -d '{"model":"qwen2.5-0.5b-instruct","messages":[{"role":"system","content":"Reply clearly in Russian."},{"role":"user","content":"Привет! Ответь одним коротким предложением."}],"max_tokens":24,"temperature":0.2}' \
+            -o /tmp/qwen-response.json
+          python -c "import json; d=json.load(open('/tmp/qwen-response.json')); assert d['choices'][0]['message']['content'].strip(); print('Local Qwen inference passed')"
           docker exec nexora-free-tier-ci node --input-type=module -e '
             const response = await fetch("http://127.0.0.1:3000/api/health");
             const health = await response.json();
