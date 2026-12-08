@@ -22,17 +22,23 @@ ENV NODE_ENV=production \
     NEXORA_QWEN_MODEL_PATH=/opt/models/Qwen2.5-0.5B-Instruct-Q2_K.gguf \
     NEXORA_QWEN_MODEL_NAME=qwen2.5-0.5b-instruct \
     NEXORA_LLAMA_CONTEXT=512 \
-    NEXORA_LLAMA_THREADS=1
+    NEXORA_LLAMA_THREADS=1 \
+    LD_LIBRARY_PATH=/usr/local/lib
 WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates curl libcurl4 libgomp1 libstdc++6 \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=llama-build /src/llama.cpp/build/bin/llama-server /usr/local/bin/llama-server
-RUN mkdir -p /opt/models \
+# llama.cpp builds several versioned shared libraries beside the server binary.
+# Copy them too; copying only llama-server leaves unresolved libllama/libggml symbols.
+COPY --from=llama-build /src/llama.cpp/build/bin/*.so* /usr/local/lib/
+RUN ldconfig \
+    && mkdir -p /opt/models \
     && curl -L --fail --retry 5 --retry-delay 2 \
        "https://huggingface.co/tensorblock/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/Qwen2.5-0.5B-Instruct-Q2_K.gguf?download=true" \
        -o /opt/models/Qwen2.5-0.5B-Instruct-Q2_K.gguf \
     && echo "8a817b744a4e38b35b45d79963a418090df3c6509aee8527bc3522aebc8b3bba  /opt/models/Qwen2.5-0.5B-Instruct-Q2_K.gguf" | sha256sum -c - \
+    && ldd /usr/local/bin/llama-server \
     && if ldd /usr/local/bin/llama-server | grep -q "not found"; then echo "Missing llama.cpp runtime dependency" >&2; exit 1; fi
 COPY package*.json ./
 RUN npm install --omit=dev
