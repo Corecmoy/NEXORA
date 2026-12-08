@@ -40,7 +40,7 @@ function getRinModelLabel() {
 }
 
 function withRinModelLabel(text) {
-  return "**RIN МОДЕЛЬ -**\n" + String(text || "");
+  return "**РИН МОДЕЛЬ -**\n" + String(text || "");
 }
 
 function getChatCompletionsUrl(base) {
