@@ -30,7 +30,7 @@ test("RIN compact chat prompt preserves language and paid character mode", () =>
 test("compact roleplay prompt protects player agency and states real limits", () => {
   const [system] = buildCompactChatMessages("Продолжим сцену", { social_mode: "story", plan_tier: "PRO" });
   assert.match(system.content, /never control the user's character/i);
-  assert.match(system.content, /context, output, timeout, and web limits/i);
+  assert.match(system.content, /context, timeout, and web limits/i);
   assert.match(system.content, /Paid: fuller answers/);
 });
 
