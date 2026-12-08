@@ -8,7 +8,7 @@ import { buildBedrockTexturePack, buildMcAddonFromZip } from "./minecraft.js";
 import { generateAiAddon } from "./craftoryx-ai.js";
 import { generateNexusReply, resetNexusSession } from "./craftoryx-nexus.js";
 import { isPrivateTelegramConversation, buildConversationContext, buildConversationEntry } from "./NEXORA-AI/memory/conversation.js";
-import { getPlan, consumePlanUsage, planSummary } from "./craftoryx-plans.js";
+import { getPlan, consumePlanUsage, refundPlanUsage, planSummary } from "./craftoryx-plans.js";
 
 
 
@@ -1094,6 +1094,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
           await sendBot("📄 Разбор файла: "+name+"\\n\\n"+result.text);
           await sendMoodSticker(result.stickerEmoji);
         } catch(error) {
+          await refundPlanUsage(pool,message.from?.id,"code");
           await sendBot("⚠️ Не получилось прочитать файл: "+String(error?.message||"ошибка обработки").slice(0,450),mainKeyboard);
         }
         return res.sendStatus(200);
@@ -1295,14 +1296,14 @@ app.post("/api/telegram-webhook", async (req, res) => {
       const prompt=args.join(" ").trim();
       if(prompt) {
         const activePlanRows=await pool.query("SELECT plan_key FROM plan_subscriptions WHERE telegram_user_id=$1 AND expires_at>NOW()",[String(message.from.id)]);
-        const quota=consumePlanUsage(message.from?.id,"chat",activePlanRows.rows[0]?.plan_key||getPlan(message.from?.id));
+        const quota=await consumePlanUsage(pool,message.from?.id,"chat",activePlanRows.rows[0]?.plan_key||getPlan(message.from?.id));
         if(!quota.ok){await sendBot(quota.message);return res.sendStatus(200);}
         try {
           const result=await generateRinReplyWithMemory(String(chatId)+":"+String(message.from?.id),prompt,"chat",{...rinPlayerContext(message.from),social_mode:await resolveRinMode(message.from.id),long_term_memory:await loadRinMemoryContext(message.from.id,chatId,message.chat.type)});
           await sendBot("🤖 РИН\n\n"+result.text);
           if (!result.buffer) await sendMoodSticker(result.stickerEmoji);
           if(result.buffer){const form=new FormData();form.append("chat_id",String(chatId));form.append("document",new Blob([result.buffer],{type:"application/octet-stream"}),result.filename||"nexora-file.txt");await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendDocument",{method:"POST",body:form,signal:AbortSignal.timeout(30000)});}
-        } catch(error){await sendBot("⚠️ РИН не смог выполнить запрос: "+String(error?.message||"ошибка").slice(0,350));}
+        } catch(error){await refundPlanUsage(pool,message.from?.id,"chat");await sendBot("⚠️ РИН не смог выполнить запрос: "+String(error?.message||"ошибка").slice(0,350));}
       } else await sendBot("🤖 РИН активен. Напиши, что нужно сделать, обычным сообщением.",mainKeyboard);
       return res.sendStatus(200);
     }
@@ -1389,6 +1390,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
           await sendMoodSticker(result.stickerEmoji);
         }
       } catch (error) {
+        await refundPlanUsage(pool,message.from?.id,["/code","/file"].includes(command)?"code":"chat");
         await sendBot("⚠️ РИН: " + String(error?.message || "Не удалось ответить").slice(0,500));
       }
       return res.sendStatus(200);
@@ -1437,6 +1439,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
             }
           }
         } catch (error) {
+          await refundPlanUsage(pool,message.from?.id,addonIntent?"addon":(taskMode==="chat"?"chat":"code"));
           await sendBot("⚠️ РИН пока не смог выполнить задачу: " + String(error?.message || "ошибка").slice(0,400));
         }
         return res.sendStatus(200);
