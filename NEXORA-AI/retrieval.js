@@ -33,13 +33,17 @@ const seedFiles = [
 
 function loadApprovedKnowledge() {
   const items = [];
+  const seenIds = new Set();
   for (const file of seedFiles) {
     try {
       const lines = readFileSync(file, "utf8").split(/\r?\n/).filter(Boolean);
       for (const line of lines) {
         try {
           const item = JSON.parse(line);
-          if (item.review_status === "reviewed" && item.content && item.title) items.push(item);
+          if (item.review_status === "reviewed" && item.content && item.title && !seenIds.has(item.id)) {
+            seenIds.add(item.id);
+            items.push(item);
+          }
         } catch { /* Ignore malformed seed lines; validator reports them separately. */ }
       }
     } catch { /* A missing optional seed file must not break bot startup. */ }
