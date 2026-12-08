@@ -157,7 +157,7 @@ async function searchDuckDuckGo(query) {
   return results;
 }
 
-async function searchWeb(query) {
+export async function searchWeb(query) {
   if (!shouldSearchWeb(query)) return [];
   const apiKey = process.env.NEXORA_WEB_SEARCH_API_KEY || "";
   if (!apiKey) {
