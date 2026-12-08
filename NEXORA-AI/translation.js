@@ -1,4 +1,4 @@
-const PROTECTED_PATTERN = /(\x60\x60\x60[\\s\\S]*?\x60\x60\x60|\x60[^\x60\\n]+\x60|https?:\\/\\/[^\\s)\\]]+|\\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}\\b|@[A-Za-z0-9_]+|\\/[A-Za-z0-9_]+)/gi;
+const PROTECTED_PATTERN = /(\x60{3}[\s\S]*?\x60{3}|\x60[^\x60\n]+\x60|https?:\/\/[^\s)\]]+|\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b|@[A-Za-z0-9_]+|\/[A-Za-z0-9_]+)/gi;
 
 export function detectLanguage(text) {
   const value = String(text || "");
@@ -50,9 +50,8 @@ async function translateChunk(text, source, target, options) {
     const provider = String(options.provider || process.env.RIN_TRANSLATOR_PROVIDER || (configuredUrl ? "libretranslate" : "mymemory")).toLowerCase();
     if (provider === "libretranslate" || provider === "libre") {
       if (!configuredUrl) throw new Error("Не задан RIN_TRANSLATOR_URL.");
-      const endpoint = configuredUrl.replace(/\\/+$/, "").endsWith("/translate")
-        ? configuredUrl.replace(/\\/+$/, "")
-        : configuredUrl.replace(/\\/+$/, "") + "/translate";
+      const base = configuredUrl.replace(/\/+$/, "");
+      const endpoint = base.endsWith("/translate") ? base : base + "/translate";
       const key = String(options.apiKey || process.env.RIN_TRANSLATOR_API_KEY || "");
       const response = await fetchImpl(endpoint, {
         method: "POST",
@@ -93,12 +92,11 @@ export async function translateText(input, source, target, options = {}) {
   const output = [];
   for (const piece of pieces) {
     if (!piece) continue;
+    PROTECTED_PATTERN.lastIndex = 0;
     if (PROTECTED_PATTERN.test(piece)) {
-      PROTECTED_PATTERN.lastIndex = 0;
       output.push(piece);
       continue;
     }
-    PROTECTED_PATTERN.lastIndex = 0;
     const chunks = splitByUtf8Bytes(piece, options.maxBytes || 430);
     for (const chunk of chunks) {
       if (!chunk.trim()) {
