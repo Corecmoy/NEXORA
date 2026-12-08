@@ -113,7 +113,8 @@ test("chat prompt prioritizes natural short conversation and contextual repair",
   const source = readFileSync(new URL("../../../craftoryx-nexus.js", import.meta.url), "utf8");
   assert.match(source, /обычно 1–3 короткими предложениями/);
   assert.match(source, /не превращай болтовню в интервью/);
-  assert.match(source, /looksLikeBrokenChatOutput\\(raw/);\n  assert.match(source, /retryResponse/);
+  assert.ok(source.includes("looksLikeBrokenChatOutput(raw"));
+  assert.ok(source.includes("retryResponse"));
   assert.ok(source.includes("temperature: 0.1"));
   assert.match(source, /longTermMemory\.slice\(-1800\)/);
 });
