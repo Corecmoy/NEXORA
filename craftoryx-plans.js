@@ -28,7 +28,7 @@ async function ensureUsageTable(pool) {
 }
 
 function idsFromEnv(name) {
-  return new Set(String(process.env[name] || "").split(",").map(x => x.trim()).filter(x => /^\\d+$/.test(x)));
+  return new Set(String(process.env[name] || "").split(",").map(x => x.trim()).filter(x => /^\d+$/.test(x)));
 }
 
 export function getPlan(userId) {
