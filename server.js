@@ -994,7 +994,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
               method:"POST", headers:{"content-type":"application/json"},
               body:JSON.stringify({
                 chat_id:targetChat,
-                text:"🧠 РИН думает…\\n⏳ Ориентировочное время до ответа: 5–15 секунд. Сложный запрос может занять больше времени."
+                text:"🧠 РИН думает…\\n⏳ Обычно ответ будет готов не позднее чем через 5 секунд."
               }),
               signal:AbortSignal.timeout(8000)
             });
