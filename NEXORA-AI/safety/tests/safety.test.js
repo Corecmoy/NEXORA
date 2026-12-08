@@ -36,7 +36,7 @@ test("self-hosted model server auth is wired into the production request", async
   const source = await readFile(new URL("../../../craftoryx-nexus.js", import.meta.url), "utf8");
   assert.match(source, /NEXORA_LOCAL_AI_KEY/);
   assert.ok(source.includes('authorization: "Bearer " + apiKey'));
-  assert.ok(source.includes("Текстовая языковая модель не настроена"));
+  assert.ok(source.includes("Собственная языковая модель NEXORA пока не подключена"));
   assert.doesNotMatch(source, /базовый автономный режим|автономный режим NEXORA/i);
   assert.match(source, /function getChatCompletionsUrl/);
   assert.match(source, /max_tokens:/);
