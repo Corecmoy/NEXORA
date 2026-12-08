@@ -2,18 +2,7 @@ name: NEXORA free CPU model training
 # The importer, evaluator, and inference server share the same first-party RIN system prefix.
 
 on:
-  push:
-    branches:
-      - main
-      - fix/first-party-model-routing
-      - fix/model-quality-gate
-    paths:
-      - .github/workflows/nexora-free-cpu-training.yml
-      - NEXORA-AI/own-model/**
-      - NEXORA-AI/training/**
-  schedule:
-    # Train in a separate GitHub Actions worker while the Render bot keeps serving the last accepted checkpoint.
-    - cron: "0 */6 * * *"
+  # Weight training is paused by default. Run manually only after an explicit decision.
   workflow_dispatch:
 
 permissions:
