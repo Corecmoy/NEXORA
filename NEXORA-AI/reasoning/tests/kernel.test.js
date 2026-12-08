@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { reasonLocally } from "../kernel.js";
 import { generateNexusReply } from "../../../craftoryx-nexus.js";
 import { looksLikeBrokenChatOutput } from "../../response-quality.js";
-import { shouldSearchWeb } from "../../retrieval.js";
+import { shouldSearchWeb, searchWeb } from "../../retrieval.js";
 
 test("solves expressions using operator precedence", () => {
   assert.match(reasonLocally("Сколько будет 2 + 3 * 4?"), /Ответ: 14/);
@@ -189,4 +189,29 @@ test("welcome wallet credit is one-time, ledger-backed, and non-cash", () => {
   assert.match(source, /wallet_stars=c\.wallet_stars\+granted\.amount_stars/);
   assert.match(source, /внутренним балансом доступные режимы, тарифы и товары/);
   assert.match(source, /не выводятся в деньги/);
+});
+
+test("live web search falls back to public DuckDuckGo results without an API key", async () => {
+  const previousKey = process.env.NEXORA_WEB_SEARCH_API_KEY;
+  const previousFetch = globalThis.fetch;
+  delete process.env.NEXORA_WEB_SEARCH_API_KEY;
+  globalThis.fetch = async (url) => {
+    assert.match(String(url), /html\.duckduckgo\.com\/html/);
+    return {
+      ok: true,
+      status: 200,
+      text: async () => '<a class="result__a" href="https://example.org/docs">Official docs</a><a class="result__snippet">Current documentation and release notes.</a>'
+    };
+  };
+  try {
+    const results = await searchWeb("Найди свежую документацию");
+    assert.equal(results.length, 1);
+    assert.equal(results[0].title, "Official docs");
+    assert.equal(results[0].url, "https://example.org/docs");
+    assert.match(results[0].content, /Current documentation/);
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousKey === undefined) delete process.env.NEXORA_WEB_SEARCH_API_KEY;
+    else process.env.NEXORA_WEB_SEARCH_API_KEY = previousKey;
+  }
 });
