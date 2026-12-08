@@ -1196,7 +1196,25 @@ app.post("/api/telegram-webhook", async (req, res) => {
     }
     if (message && command === "/start") {
       const firstName = String(message.from?.first_name || "игрок").replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
-      const welcome = `✦ N E X O R A  /  R I N ✦\n━━━━━━━━━━━━━━━━━━\nПривет, ${firstName}! Я РИН — одна из моделей NEXORA.\n\n◈  ЧЕМ МОГУ ПОМОЧЬ\n• Отвечаю на вопросы и разбираю сложные темы\n• Пишу, объясняю и проверяю код\n• Читаю PDF, DOCX, XLSX, TXT, CSV, JSON и исходники\n• Помогаю с Minecraft-файлами и проектами
+      const userId = String(message.from.id);
+      const bonusGrant = await pool.query(`
+        WITH granted AS (
+          INSERT INTO wallet_transactions(telegram_user_id,amount_stars,kind,reference)
+          VALUES($1,25,'welcome_bonus','welcome_bonus:' || $1)
+          ON CONFLICT(reference) DO NOTHING
+          RETURNING telegram_user_id,amount_stars
+        )
+        UPDATE customers c
+        SET wallet_stars=c.wallet_stars+granted.amount_stars,updated_at=NOW()
+        FROM granted
+        WHERE c.telegram_user_id=granted.telegram_user_id
+        RETURNING c.wallet_stars
+      `,[userId]);
+      const wallet = await pool.query("SELECT wallet_stars FROM customers WHERE telegram_user_id=$1",[userId]);
+      const welcomeReward = bonusGrant.rowCount
+        ? "🎁 Стартовый бонус: +25 ⭐ на NEXORA Wallet! Он выдаётся один раз на аккаунт и подходит для платных режимов и тарифов, которые оплачиваются внутренним балансом.\n"
+        : "💎 Баланс NEXORA Wallet: " + Number(wallet.rows[0]?.wallet_stars||0) + " ⭐.\n";
+      const welcome = `✦ N E X O R A  /  R I N ✦\n━━━━━━━━━━━━━━━━━━\nПривет, ${firstName}! Я РИН — одна из моделей NEXORA.\n\n${welcomeReward}\n◈  ЧЕМ МОГУ ПОМОЧЬ\n• Отвечаю на вопросы и разбираю сложные темы\n• Пишу, объясняю и проверяю код\n• Читаю PDF, DOCX, XLSX, TXT, CSV, JSON и исходники\n• Помогаю с Minecraft-файлами и проектами
 • Режимы общения: TikTok, Друг, Подколы, Эксперт и другие
 • Анализирую присланные фотографии\n\n◈  КАК НАЧАТЬ\nПросто напиши сообщение или прикрепи документ с вопросом.\n\n━━━━━━━━━━━━━━━━━━\n⭐ Тарифы увеличивают дневные лимиты.\n🎁 В каталоге доступны Telegram-подарки.`;
       const form = new FormData();
@@ -1906,7 +1924,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
       if(q.data==="wallet_open") {
         const w=await pool.query("SELECT wallet_stars FROM customers WHERE telegram_user_id=$1",[String(q.from.id)]);
         const balance=Number(w.rows[0]?.wallet_stars||0);
-        await sendDirect(q.message.chat.id,"💎 NEXORA WALLET\n\nТвой баланс: "+balance+" ⭐\n\nПополняй кошелёк Telegram Stars и оплачивай им все платные функции NEXORA. Баланс хранится в аккаунте.",{inline_keyboard:[[50,100],[250,500]].map(row=>row.map(n=>({text:"➕ "+n+" ⭐",callback_data:"wallet_topup_"+n})))});
+        await sendDirect(q.message.chat.id,"💎 NEXORA WALLET\n\nТвой баланс: "+balance+" ⭐\n\nПополняй кошелёк через Telegram Stars и оплачивай внутренним балансом доступные режимы, тарифы и товары. Бонусы и баланс NEXORA не выводятся в деньги.",{inline_keyboard:[[50,100],[250,500]].map(row=>row.map(n=>({text:"➕ "+n+" ⭐",callback_data:"wallet_topup_"+n})))});
       }
       if(q.data.startsWith("wallet_topup_")) {
         const amount=Number(q.data.slice("wallet_topup_".length));
