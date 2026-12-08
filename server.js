@@ -1077,7 +1077,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
         }
         const activePlanRows=await pool.query("SELECT plan_key FROM plan_subscriptions WHERE telegram_user_id=$1 AND expires_at>NOW()",[String(message.from.id)]);
         const effectivePlan=activePlanRows.rows[0]?.plan_key || getPlan(message.from?.id);
-        const quota=consumePlanUsage(message.from?.id,"code",effectivePlan);
+        const quota=await consumePlanUsage(pool,message.from?.id,"code",effectivePlan);
         if(!quota.ok){await sendBot(quota.message,mainKeyboard);return res.sendStatus(200);}
         try {
           await sendBot("📄 Читаю файл «"+name.slice(0,100)+"»…");
@@ -1371,7 +1371,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
     if (message && ["/ask","/code","/file"].includes(command)) {
       const activePlanRows=await pool.query("SELECT plan_key FROM plan_subscriptions WHERE telegram_user_id=$1 AND expires_at>NOW()",[String(message.from.id)]);
       const effectivePlan=activePlanRows.rows[0]?.plan_key || getPlan(message.from?.id);
-      const quota = consumePlanUsage(message.from?.id, ["/code","/file"].includes(command) ? "code" : "chat", effectivePlan);
+      const quota = await consumePlanUsage(pool,message.from?.id, ["/code","/file"].includes(command) ? "code" : "chat", effectivePlan);
       if (!quota.ok) { await sendBot(quota.message, mainKeyboard); return res.sendStatus(200); }
       const task = args.join(" ").trim();
       try {
@@ -1409,7 +1409,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
         const taskMode = fileIntent ? "file" : codeIntent ? "code" : "chat";
         const activePlanRows=await pool.query("SELECT plan_key FROM plan_subscriptions WHERE telegram_user_id=$1 AND expires_at>NOW()",[String(message.from.id)]);
         const effectivePlan=activePlanRows.rows[0]?.plan_key || getPlan(message.from?.id);
-        const quota = consumePlanUsage(message.from?.id, addonIntent ? "addon" : (taskMode==="chat" ? "chat" : "code"), effectivePlan);
+        const quota = await consumePlanUsage(pool,message.from?.id, addonIntent ? "addon" : (taskMode==="chat" ? "chat" : "code"), effectivePlan);
         if (!quota.ok) { await sendBot(quota.message); return res.sendStatus(200); }
         try {
           if(addonIntent) {
