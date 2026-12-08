@@ -31,8 +31,8 @@ const safeName = value => String(value || "nexus-code").toLowerCase()
 function getRinModelLabel() {
   const configured = String(process.env.NEXORA_DISPLAY_MODEL || "").trim();
   if (configured) return configured.toUpperCase().startsWith("RIN ") ? configured.toUpperCase() : "RIN " + configured.toUpperCase();
-  const endpoint = String(process.env.AI_BASE_URL || process.env.NEXORA_LOCAL_AI_URL || "").trim();
-  const model = String(process.env.AI_MODEL || process.env.NEXORA_LOCAL_AI_MODEL || "").trim();
+  const endpoint = String(process.env.NEXORA_LOCAL_AI_URL || process.env.AI_BASE_URL || "").trim();
+  const model = String(process.env.NEXORA_LOCAL_AI_MODEL || process.env.AI_MODEL || "").trim();
   if (endpoint && model && /nexora[-_ ]?core|rin[-_ ]?core/i.test(model)) return "RIN CORE";
   if (!endpoint || !model) return "RIN LIGHT";
   if (/nexora[-_ ]?core|rin[-_ ]?core/i.test(model)) return "RIN CORE";
@@ -40,7 +40,7 @@ function getRinModelLabel() {
 }
 
 function withRinModelLabel(text) {
-  return "**RIN МОДЕЛЬ -**\n" + String(text || "");
+  return "**РИН МОДЕЛЬ -**\n" + String(text || "");
 }
 
 function getChatCompletionsUrl(base) {
@@ -131,7 +131,7 @@ function generateLocalBasicReply(chatId, prompt, mode = "chat", rinSettings = {}
     }
   }
   if (mode === "code" || mode === "file") {
-    const message = (process.env.AI_BASE_URL || process.env.NEXORA_LOCAL_AI_URL) && (process.env.AI_MODEL || process.env.NEXORA_LOCAL_AI_MODEL)
+    const message = (process.env.NEXORA_LOCAL_AI_URL || process.env.AI_BASE_URL) && (process.env.NEXORA_LOCAL_AI_MODEL || process.env.AI_MODEL)
       ? "Текстовая модель сейчас недоступна. Я не буду выдавать шаблон за готовый исходник; попробуй позже."
       : "Собственная языковая модель NEXORA пока не подключена. Я не буду выдавать шаблон за готовый исходник.";
     return remember(message);
@@ -183,7 +183,7 @@ function generateLocalBasicReply(chatId, prompt, mode = "chat", rinSettings = {}
     }
     return remember(isEnglishMessage ? "Do you mean the point I just made? Tell me which part you want me to unpack, and I’ll keep it short." : "Ты про мою предыдущую мысль? Скажи, какую часть пояснить, и я без лекции разберу.");
   }
-  const modelConfigured = Boolean((process.env.AI_BASE_URL || process.env.NEXORA_LOCAL_AI_URL) && (process.env.AI_MODEL || process.env.NEXORA_LOCAL_AI_MODEL));
+  const modelConfigured = Boolean((process.env.NEXORA_LOCAL_AI_URL || process.env.AI_BASE_URL) && (process.env.NEXORA_LOCAL_AI_MODEL || process.env.AI_MODEL));
   return remember(modelConfigured
     ? (isEnglishMessage
       ? "I don't want to guess. Send the main question in one short sentence and I'll work from that."
@@ -201,9 +201,9 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
 
   // Prefer the explicitly configured provider. The experimental local checkpoint
   // must never silently override the production language-model endpoint.
-  const base = String(process.env.AI_BASE_URL || process.env.NEXORA_LOCAL_AI_URL || "").replace(/\/+$/, "");
-  const model = String(process.env.AI_MODEL || process.env.NEXORA_LOCAL_AI_MODEL || "").trim();
-  const apiKey = String(process.env.AI_API_KEY || process.env.NEXORA_LOCAL_AI_KEY || "");
+  const base = String(process.env.NEXORA_LOCAL_AI_URL || process.env.AI_BASE_URL || "").replace(/\/+$/, "");
+  const model = String(process.env.NEXORA_LOCAL_AI_MODEL || process.env.AI_MODEL || "").trim();
+  const apiKey = String(process.env.NEXORA_LOCAL_AI_KEY || process.env.AI_API_KEY || "");
   if (!base || !model) {
     return generateLocalBasicReply(chatId, clean, mode, rinSettings);
   }
@@ -329,7 +329,7 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
         ]
       }),
       // Chat replies have a strict provider deadline; slow providers fall back locally.
-      signal: AbortSignal.timeout(4500)
+      signal: AbortSignal.timeout(process.env.NEXORA_FORCE_LOCAL_MODEL === "true" ? 12000 : 4500)
     });
     body = await response.json().catch(() => ({}));
     if (!response.ok) {
@@ -397,7 +397,6 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
       ? "I couldn't produce a coherent answer just now. Please try once more."
       : "Сейчас не получилось составить связный ответ. Попробуй отправить сообщение ещё раз.";
     try {
-      if (mode === "chat") throw new Error("Skip slow rewrite retry to preserve the 5-second chat deadline.");
       const retryResponse = await fetch(endpoint, {
         method: "POST",
         headers: { "content-type": "application/json", ...(apiKey ? { authorization: "Bearer " + apiKey } : {}) },
@@ -413,7 +412,7 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
             { role: "user", content: chatUserPrompt }
           ]
         }),
-        signal: AbortSignal.timeout(45000)
+        signal: AbortSignal.timeout(process.env.NEXORA_FORCE_LOCAL_MODEL === "true" ? 15000 : 45000)
       });
       const retryBody = await retryResponse.json().catch(() => ({}));
       const retryRaw = retryBody?.answer ?? retryBody?.choices?.[0]?.message?.content;
