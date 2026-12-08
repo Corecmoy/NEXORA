@@ -56,11 +56,10 @@ const RIN_CHAT_OUTPUT_TOKENS_PAID = 160;
 
 // Keep small-context providers (including byte-tokenized 512-token models) usable.
 // Preserve both the beginning and the actual question at the end of long messages.
-function fitUtf8Text(value, maxBytes) {
+function fitUtf8Text(value, maxBytes, marker = "…") {
   const source = String(value || "").trim();
   if (Buffer.byteLength(source, "utf8") <= maxBytes) return source;
   const chars = Array.from(source);
-  const marker = "…";
   const markerBytes = Buffer.byteLength(marker, "utf8");
   const headBudget = Math.floor((maxBytes - markerBytes) * 0.42);
   const tailBudget = maxBytes - markerBytes - headBudget;
@@ -91,7 +90,7 @@ export function buildCompactChatMessages(prompt, rinSettings = {}, referenceMate
     friend: "Warm and attentive.",
     roast: "Harmless witty teasing.",
     expert: "Precise; separate facts from guesses.",
-    story: "Roleplay: preserve canon and continuity; never control the user's character.",
+    story: "Story: keep canon and continuity; do not control the user's character.",
     lyra: "Stay as Lyra; never switch to RIN."
   };
   const workModes = {
@@ -110,13 +109,14 @@ export function buildCompactChatMessages(prompt, rinSettings = {}, referenceMate
     socialModes[rinSettings.social_mode] || socialModes.normal,
     workModes[rinSettings.work_mode] || workModes.normal,
     "Stay in role; be safe and accurate; no inventions.",
-    "Cite URLs; state context, timeout, and web limits; never fake searches.",
+    "Cite URLs; state context/output/time/web limits; no fake searches.",
+    "If [cut], ask for the missing part.",
     depth
   ].join(" ").slice(0, 280);
-  const reference = fitUtf8Text(referenceMaterial, 280);
+  const reference = fitUtf8Text(referenceMaterial, 280, "…[ref cut]");
   return [
     { role: "system", content: system + (reference ? " Ref: " + reference : "") },
-    { role: "user", content: fitUtf8Text(clean, reference ? 220 : RIN_CHAT_USER_BUDGET_BYTES) }
+    { role: "user", content: fitUtf8Text(clean, reference ? 220 : RIN_CHAT_USER_BUDGET_BYTES, "…[cut]") }
   ];
 }
 
@@ -391,7 +391,7 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
       try {
         const compactRetryMessages = [
           { role: "system", content: fitUtf8Text(compactMessages?.[0]?.content || (isEnglishMessage ? "You are RIN. Be accurate and honest." : "Ты РИН. Будь точным и честным."), 180) },
-          { role: "user", content: fitUtf8Text(clean, 140) }
+          { role: "user", content: fitUtf8Text(clean, 140, "…[cut]") }
         ];
         const compactResponse = await fetch(endpoint, {
           method: "POST",
