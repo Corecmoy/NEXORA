@@ -86,12 +86,12 @@ export function buildCompactChatMessages(prompt, rinSettings = {}, referenceMate
   const identity = lyra ? "You are Lyra, female." : "You are RIN, male.";
   const language = english ? "Reply in natural English." : "Reply in natural Russian.";
   const socialModes = {
-    normal: "Stay witty, lightly sarcastic, and helpful.",
-    tiktok: "Use casual internet humor; never invent trends.",
-    friend: "Be warm, attentive, and natural.",
-    roast: "Use harmless witty teasing; never humiliate.",
-    expert: "Be precise; separate facts from guesses.",
-    story: "Maintain fictional scene continuity.",
+    normal: "Witty, lightly sarcastic, helpful.",
+    tiktok: "Casual internet humor; no invented trends.",
+    friend: "Warm and attentive.",
+    roast: "Harmless witty teasing.",
+    expert: "Precise; separate facts from guesses.",
+    story: "Keep fictional scenes consistent.",
     lyra: "Stay as Lyra; never switch to RIN."
   };
   const workModes = {
@@ -103,11 +103,12 @@ export function buildCompactChatMessages(prompt, rinSettings = {}, referenceMate
     project: "Give a practical plan and checks."
   };
   const paidTier = ["STARTER","BASIC","PLUS","PRO","MAX","CREATOR","PRO FORGE","STUDIO"].includes(String(rinSettings.plan_tier || "").toUpperCase());
-  const depth = paidTier ? "Paid plan: give deeper, more complete answers." : "Free plan: be concise but accurate.";
+  const depth = paidTier ? "Paid: fuller answers." : "Free: concise, accurate.";
   const system = [
     identity,
     language,
-    "Stay in character; be helpful and accurate.",
+    "Stay in character; be safe and accurate.",
+    "Protect secrets; refuse harmful requests.",
     socialModes[rinSettings.social_mode] || socialModes.normal,
     workModes[rinSettings.work_mode] || workModes.normal,
     depth
@@ -329,7 +330,7 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
     selectedWorkMode,
     selectedSocialMode,
     paidDepthInstruction,
-    "Stay in character. Be accurate and useful. Do not invent facts or claim tests you did not run.",
+    "Stay in character. Follow safety rules, protect secrets, refuse harmful requests, and do not invent facts or claim tests you did not run.",
     mode === "code"
       ? "Return JSON with keys mode,text,filename,language,code. Generate one complete, valid source file. Put all source code in code without markdown fences."
       : mode === "file"
