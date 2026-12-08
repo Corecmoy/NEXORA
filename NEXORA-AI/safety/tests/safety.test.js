@@ -93,3 +93,12 @@ test("RIN conversation policy includes natural short replies and contextual foll
   assert.match(NEXORA_CHAT_STYLE, /Да ничем особенным/);
   assert.match(NEXORA_CHAT_STYLE, /сначала отреагируй на эмоцию/);
 });
+
+test("failed RIN requests refund the NEXORA daily quota", async () => {
+  const server = await readFile(new URL("../../../server.js", import.meta.url), "utf8");
+  const plans = await readFile(new URL("../../../craftoryx-plans.js", import.meta.url), "utf8");
+  assert.match(server, /const quota=await consumePlanUsage\(pool,message\.from\?\.id,"chat"/);
+  assert.match(server, /await refundPlanUsage\(pool,message\.from\?\.id,"chat"\)/);
+  assert.match(plans, /export async function refundPlanUsage/);
+  assert.match(plans, /GREATEST\(used - 1, 0\)/);
+});
