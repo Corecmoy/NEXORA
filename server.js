@@ -965,10 +965,10 @@ app.post("/api/telegram-webhook", async (req, res) => {
     };
     const escapeTelegramHtml = (value) => String(value || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
     const sendRinAnswer = async (value, targetChat=chatId) => {
-      const body = String(value || "").replace(/^\\*\\*RIN МОДЕЛЬ -\\*\\*\\s*/i,"").replace(/^\\*\\*[^*]+\\*\\*\\s*/,"");
+      const body = String(value || "").replace(/^\*\*RIN МОДЕЛЬ -\*\*\s*/i,"").replace(/^\*\*[^*]+\*\*\s*/,"");
       const replyTo = message?.chat?.id === targetChat ? message.message_id : undefined;
-      const html = "<b>🤖 РИН</b>\\n\\n<b>RIN МОДЕЛЬ -</b>\\n<blockquote>" + escapeTelegramHtml(body) + "</blockquote>";
-      return fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+      const html = "<b>🤖 РИН</b>\n\n<b>RIN МОДЕЛЬ -</b>\n<blockquote>" + escapeTelegramHtml(body) + "</blockquote>";
+      return fetch(\`https://api.telegram.org/bot\${BOT_TOKEN}/sendMessage\`, {
         method:"POST", headers:{"content-type":"application/json"},
         body:JSON.stringify({chat_id:targetChat,text:html,parse_mode:"HTML",...(replyTo?{reply_parameters:{message_id:replyTo,allow_sending_without_reply:true}}:{}),disable_web_page_preview:true}),
         signal:AbortSignal.timeout(10000)
