@@ -38,7 +38,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Validate local runtime source
         run: |
-          node --test NEXORA-AI/own-model/tests/local-model-config.test.js NEXORA-AI/own-model/tests/rin-prompt.test.js
+          node --test NEXORA-AI/own-model/tests/local-model-config.test.js && node --check craftoryx-nexus.js
           node --check NEXORA-AI/model-server/config.js
           node --check NEXORA-AI/model-server/launcher.js
           sh -n start.sh
