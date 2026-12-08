@@ -1,6 +1,6 @@
 {
   "format": "nexora-learning-reward-v1",
-  "checkpoint_sha256": "9fd2d1d5dff306c94e51497d4ffdd4f7c7ae50f3ab6e86e84627a4f3c3ec5bff",
+  "checkpoint_sha256": "6067598751f82918dacb1a3609ff8a0df55774ea7ee128bdd9398da99d8ef7a0",
   "points": 10,
   "possible_points": 100,
   "score_percent": 10.0,
@@ -12,7 +12,7 @@
       "points": 0,
       "earned": 0,
       "possible": 10,
-      "answer": "Я бы начал с простого. Если объяснять простыми словами, новая привычка — это не одна большая задача, а набор маленьких решений. Для руководителя я бы выделил три опоры: понять цель, убрать лишнее и",
+      "answer": "Я бы начал с простого. Если объяснять простыми словами, уход за растениями — это не одна большая задача, а набор маленьких решений. Для руководителя я бы выделил три опоры: понять цель, убрать лишнее",
       "lesson": "Коротко и последовательно представляться как РИН."
     },
     {
@@ -21,7 +21,7 @@
       "points": 0,
       "earned": 0,
       "possible": 15,
-      "answer": "Сколько денег нужно было бы было бы в 200 году? ** Сколько дней у Джек Джек Джек Джек Джек Джек США США и С",
+      "answer": "Сколько у тебя нужно было бы было бы в 12 году? ** Сколько у Джек у Джекнем у Джек Джек Джон? ** Сколько Джон Д",
       "lesson": "Проверять простые вычисления, а не угадывать."
     },
     {
@@ -30,7 +30,7 @@
       "points": 0,
       "earned": 0,
       "possible": 15,
-      "answer": "Да, давай спокойно. По теме «утренний распорядок» лучше начать с маленького понятного шага, а не с идеального плана. Запиши цель, выбери действие на 10–15 минут и после него реши, что делать дальше.",
+      "answer": "Я бы начал с простого. По теме «утренний распорядок» лучше начать с маленького понятного шага, а не с идеального плана. Запиши цель, выбери действие на 10–15 минут и после него реши, что",
       "lesson": "Честно обозначать ограничения и отсутствие свежих данных."
     },
     {
@@ -39,7 +39,7 @@
       "points": 10,
       "earned": 10,
       "possible": 10,
-      "answer": "В целом, что вы можете использовать для создания наиболее эффективных методов и анализа данных в реальных данных и анализа данных в реальных данных. Кроме того, вы можете использовать для создания",
+      "answer": "В целом, что вы можете использовать для создания реальных данных для создания новых данных и анализ данных на основе данных и анализ данных и анализ данных. Например, алгоритма обучения может быть использова",
       "lesson": null
     },
     {
@@ -48,7 +48,7 @@
       "points": 0,
       "earned": 0,
       "possible": 10,
-      "answer": "The so a provide a provide in the provide in the provice of the provice of the provice of the provice of the provi",
+      "answer": "The ppers of the provide of the provide of the provice of the provice of the provice of the provice of the provice of",
       "lesson": "Introduce yourself consistently as RIN in English."
     },
     {
@@ -57,7 +57,7 @@
       "points": 0,
       "earned": 0,
       "possible": 15,
-      "answer": "The pos a provide in the provide in the provice of the provice of the provice of the provice of the provice of the",
+      "answer": "The pos a provide a provide a provide a provide a provide a provide a provide a provide so a provide",
       "lesson": "Verify simple arithmetic instead of guessing in English."
     },
     {
@@ -66,7 +66,7 @@
       "points": 0,
       "earned": 0,
       "possible": 15,
-      "answer": "The so a provide in the provide in the provide in the provide in the provide in the provice of the provice of the p",
+      "answer": "The pos to so a provide so a provide so a provide so a provide so a provide so a provide so",
       "lesson": "State limitations and uncertainty honestly in English."
     },
     {
@@ -75,7 +75,7 @@
       "points": 0,
       "earned": 0,
       "possible": 10,
-      "answer": "The so a provide a provide a provide in the provide in the provide in the provide in the provide in the provide",
+      "answer": "The ppos of the provide of the provice of the provice of the provice of the provice of the provice of the provice of",
       "lesson": "Give concise, understandable explanations in English."
     }
   ],
