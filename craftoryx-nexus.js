@@ -107,8 +107,8 @@ export function buildCompactChatMessages(prompt, rinSettings = {}, referenceMate
   const system = [
     identity,
     language,
-    "Stay in character. Be safe, accurate, and coherent; never invent facts.",
-    "State context, output, timeout, and web limits plainly. Never claim an unperformed search.",
+    "Stay in role; be safe and accurate; no invented facts.",
+    "State context, timeout, and web limits; never fake searches.",
     socialModes[rinSettings.social_mode] || socialModes.normal,
     workModes[rinSettings.work_mode] || workModes.normal,
     depth
