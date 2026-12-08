@@ -1,0 +1,24 @@
+name: RIN translator tests
+
+on:
+  push:
+    branches:
+      - rin-translator-test
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  translator:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check translator syntax
+        run: node --check NEXORA-AI/translation.js
+      - name: Check RIN integration syntax
+        run: node --check craftoryx-nexus.js
+      - name: Run translator tests
+        run: node --test NEXORA-AI/translation/tests/*.test.js

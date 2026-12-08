@@ -3,6 +3,7 @@ import { reasonLocally } from "./NEXORA-AI/reasoning/kernel.js";
 import { formatNexoraRuntimeInfo } from "./NEXORA-AI/runtime.js";
 import { looksLikeBrokenChatOutput } from "./NEXORA-AI/response-quality.js";
 import { NEXORA_SAFETY_POLICY, NEXORA_CHAT_STYLE, NEXORA_REASONING_PROTOCOL } from "./NEXORA-AI/safety/policy.js";
+import { detectLanguage, translateText } from "./NEXORA-AI/translation.js";
 
 // NEXORA-AUTHORSHIP-FINGERPRINT: NXR-KRITER-2026-12-06-7F3C91
 const sessions = new Map();
@@ -145,6 +146,19 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
   const clean = String(prompt || "").trim().slice(0, 8000);
   if (clean.length < 2) throw new Error("Напиши, что нужно сделать.");
 
+  // Translation is opt-in until the external provider has passed staging checks.
+  const sourceLanguage = detectLanguage(clean);
+  let modelClean = clean;
+  let translatedFromRussian = false;
+  if (process.env.RIN_TRANSLATION_ENABLED === "true" && sourceLanguage === "ru") {
+    try {
+      modelClean = await translateText(clean, "ru", "en");
+      translatedFromRussian = Boolean(modelClean && modelClean.trim());
+    } catch (error) {
+      console.warn("[NEXORA] RU->EN translation unavailable; using original input:", String(error?.message || error).slice(0, 180));
+    }
+  }
+
   // Prefer the explicitly configured provider. The experimental local checkpoint
   // must never silently override the production language-model endpoint.
   const base = String(process.env.AI_BASE_URL || process.env.NEXORA_LOCAL_AI_URL || "").replace(/\/+$/, "");
@@ -161,10 +175,13 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
   }));
 
   if (mode === "chat") {
-    const deterministic = reasonLocally(clean, history);
+    const deterministic = reasonLocally(modelClean, history);
     if (deterministic) {
-      sessions.set(String(chatId), [...history, { role: "user", content: clean }, { role: "assistant", content: deterministic }].slice(-12));
-      return { mode: "chat", text: withRinModelLabel(deterministic), stickerEmoji: "" };
+      const visibleDeterministic = translatedFromRussian && detectLanguage(deterministic) === "en"
+        ? await translateText(deterministic, "en", "ru").catch(() => deterministic)
+        : deterministic;
+      sessions.set(String(chatId), [...history, { role: "user", content: modelClean }, { role: "assistant", content: deterministic }].slice(-12));
+      return { mode: "chat", text: withRinModelLabel(visibleDeterministic), stickerEmoji: "" };
     }
   }
 
@@ -199,8 +216,8 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
     : mode === "file"
       ? "РЕЖИМ СОЗДАНИЯ ФАЙЛА: создай полное текстовое содержимое файла по запросу пользователя. Поддерживаются исходники, JSON, HTML, CSS, Markdown, CSV, XML, SQL, конфиги и другие текстовые форматы. В language укажи формат, filename — имя без расширения, code — всё содержимое файла без markdown fences. Не заменяй файл инструкциями или фрагментом."
       : "Режим CHAT: ответь на вопрос. Если пользователь просит код или готовый файл, переключись на code и верни полный исходник. Иначе дай понятный ответ. Не утверждай, что запускал или тестировал код.";
-  const latinCount = (clean.match(/[A-Za-z]/g) || []).length;
-  const cyrillicCount = (clean.match(/[А-Яа-яЁё]/g) || []).length;
+  const latinCount = (modelClean.match(/[A-Za-z]/g) || []).length;
+  const cyrillicCount = (modelClean.match(/[А-Яа-яЁё]/g) || []).length;
   const isEnglishMessage = latinCount > cyrillicCount;
   const personaInstruction = isEnglishMessage
     ? (rinSettings.social_mode === "lyra" ? "You are Lyra, a female NEXORA character." : "You are RIN, the male NEXORA assistant.")
@@ -255,7 +272,7 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
         messages: [
           { role: "system", content: finalSystemPrompt },
           ...history.slice(-6),
-          { role: "user", content: clean }
+          { role: "user", content: modelClean }
         ]
       }),
       signal: AbortSignal.timeout(60000)
@@ -298,7 +315,7 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
               ? "\nRewrite naturally in grammatical English. Answer the original request directly, without repetition or filler. Return plain text only."
               : "\nПерепиши естественным грамотным русским языком. Ответь прямо на исходный запрос, без повторов и воды. Верни только готовый текст.") },
             ...history.slice(-6),
-            { role: "user", content: clean },
+            { role: "user", content: modelClean },
             { role: "assistant", content: raw.slice(0, 1400) },
             { role: "user", content: isEnglishMessage ? "Give me a fresh coherent answer to my original request." : "Дай новый связный ответ на мой исходный запрос." }
           ]
@@ -330,8 +347,16 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
     }
   }
 
-  let answer = String(result.text || raw).trim().slice(0, 6000);
-  if (!answer) throw new Error("Языковая модель вернула пустой ответ.");
+  const modelAnswer = String(result.text || raw).trim().slice(0, 6000);
+  if (!modelAnswer) throw new Error("Языковая модель вернула пустой ответ.");
+  let answer = modelAnswer;
+  if (translatedFromRussian && detectLanguage(modelAnswer) === "en") {
+    try {
+      answer = await translateText(modelAnswer, "en", "ru");
+    } catch (error) {
+      console.warn("[NEXORA] EN->RU translation unavailable; returning model language:", String(error?.message || error).slice(0, 180));
+    }
+  }
 
   if (nexoraContext) {
     const sourceUrls = [...new Set([...nexoraContext.matchAll(/https?:\/\/[^\s)\]]+/g)]
@@ -347,11 +372,11 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
   if (isCode && code) {
     if (code.length > 45000) throw new Error("Код слишком большой для одного файла. Попроси разделить проект на части.");
     const filename = safeName(result.filename) + "." + (EXTENSIONS[language] || "txt");
-    sessions.set(String(chatId), [...history, { role: "user", content: clean }, { role: "assistant", content: answer + "\nСоздан файл: " + filename }].slice(-12));
+    sessions.set(String(chatId), [...history, { role: "user", content: modelClean }, { role: "assistant", content: modelAnswer + "\nCreated file: " + filename }].slice(-12));
     return { mode: "code", text: answer, filename, language, buffer: Buffer.from(code, "utf8") };
   }
 
-  sessions.set(String(chatId), [...history, { role: "user", content: clean }, { role: "assistant", content: answer }].slice(-12));
+  sessions.set(String(chatId), [...history, { role: "user", content: modelClean }, { role: "assistant", content: modelAnswer }].slice(-12));
   const stickerEmoji = ["😀","😁","😂","🤣","😊","😏","😼","😻","😿","😔","😢","😭","😡","🤬","🤨","🙄","😳","🥺","😴","🤔","❤️","💔","👍","👎","🔥","✨","🎉"].includes(result.sticker_emoji) ? result.sticker_emoji : "";
   return { mode: "chat", text: withRinModelLabel(answer), stickerEmoji };
 }
