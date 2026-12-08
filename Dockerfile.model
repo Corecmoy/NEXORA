@@ -10,5 +10,6 @@ RUN test -s /model/model.gguf
 FROM ghcr.io/ggml-org/llama.cpp:server
 COPY --from=model /model/model.gguf /models/qwen2.5-0.5b-q2k.gguf
 EXPOSE 10000
-ENTRYPOINT ["/bin/sh", "-c"]
-CMD ["exec llama-server -m /models/qwen2.5-0.5b-q2k.gguf --host 0.0.0.0 --port ${PORT:-10000} --api-key \"${MODEL_API_KEY}\" --ctx-size 512 --threads 1 --threads-batch 1 --parallel 1 --n-predict 160"]
+# The official image already sets ENTRYPOINT=/app/llama-server.
+# LLAMA_API_KEY is read by llama-server directly from the environment.
+CMD ["-m", "/models/qwen2.5-0.5b-q2k.gguf", "--host", "0.0.0.0", "--port", "10000", "--ctx-size", "512", "--threads", "1", "--threads-batch", "1", "--parallel", "1"]
