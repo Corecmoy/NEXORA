@@ -1084,13 +1084,23 @@ app.post("/api/telegram-webhook", async (req, res) => {
       if (previous) { await deleteBotMessage(targetChat, previous); botLastMessages.delete(String(targetChat)); }
     };
     const mainKeyboard = { inline_keyboard: [
-      [{ text: "💬  ЧАТ С РИН", callback_data: "mode_nexus" }],
-      [{ text: "🎭  РЕЖИМЫ РИНА", callback_data: "rin_modes" }],
       [
-        { text: "👑  ТАРИФЫ", callback_data: "mc_premium" },
-        { text: "🎁  ПОДАРКИ", callback_data: "gift_catalog" }
+        { text: "💬 Чат с РИН", callback_data: "mode_nexus" },
+        { text: "🎭 Режимы", callback_data: "rin_modes" }
       ],
-      [{ text: "🛟  ПОДДЕРЖКА", callback_data: "bot_support" }]
+      [
+        { text: "📂 Файлы", callback_data: "menu_files" },
+        { text: "🧩 Minecraft", callback_data: "menu_minecraft" }
+      ],
+      [
+        { text: "💎 Баланс", callback_data: "wallet_open" },
+        { text: "👑 Тарифы", callback_data: "mc_premium" }
+      ],
+      [
+        { text: "🎁 Подарки", callback_data: "gift_catalog" },
+        { text: "👤 Профиль", callback_data: "menu_profile" }
+      ],
+      [{ text: "🛟 Поддержка", callback_data: "bot_support" }]
     ] };
     const isBotAdmin = async (userId) => {
       if (OWNER_ID && String(userId) === OWNER_ID) return true;
@@ -1758,7 +1768,26 @@ app.post("/api/telegram-webhook", async (req, res) => {
         return res.sendStatus(200);
       }
       if (q.data === "mode_nexus") {
-        await sendBot("🤖 РИН готов. Напиши задачу обычным сообщением. Режим общения можно выбрать через /mode.", mainKeyboard, q.message.chat.id);
+        await sendBot("🤖 РИН готов. Просто напиши сообщение или прикрепи документ. Режим можно выбрать кнопкой «Режимы».", mainKeyboard, q.message.chat.id);
+      }
+      if (q.data === "menu_files") {
+        await sendDirect(q.message.chat.id,"📂 РАБОТА С ФАЙЛАМИ\\n\\nПрикрепи документ прямо сюда: PDF, DOCX, XLSX, TXT, MD, CSV, JSON, исходник или конфиг. РИН извлечёт текст и поможет с содержимым. Лимит файла — 18 МБ.",{inline_keyboard:[[{text:"💬 Вернуться в чат",callback_data:"mode_nexus"},{text:"🏠 Главное меню",callback_data:"menu_home"}]]});
+      }
+      if (q.data === "menu_minecraft") {
+        await sendDirect(q.message.chat.id,"🧩 MINECRAFT-ИНСТРУМЕНТЫ\\n\\nОтправь ZIP, MCADDON или MCPACK для упаковки Bedrock Add-On. Архив Java с PNG-текстурами можно отправить для конвертации. Отправляй файл как документ.",{inline_keyboard:[[{text:"📂 Как отправить файл",callback_data:"menu_files"},{text:"🏠 Главное меню",callback_data:"menu_home"}]]});
+      }
+      if (q.data === "menu_home") {
+        await sendDirect(q.message.chat.id,"✦ NEXORA / RIN ✦\\nВыбери нужный раздел кнопками ниже.",mainKeyboard);
+      }
+      if (q.data === "menu_profile") {
+        const userId=String(q.from.id);
+        const p=await pool.query("SELECT nickname,level,xp,coins,spin_tickets FROM game_players WHERE telegram_user_id=$1",[userId]);
+        const c=await pool.query("SELECT wallet_stars,rin_mode FROM customers WHERE telegram_user_id=$1",[userId]);
+        const player=p.rows[0], customer=c.rows[0];
+        const profile=player
+          ? "👤 ТВОЙ ПРОФИЛЬ\\n\\n"+player.nickname+"\\nУровень: "+player.level+" · XP: "+player.xp+"\\n🪙 Монеты: "+player.coins+" · 🎟 Билеты: "+player.spin_tickets
+          : "👤 ТВОЙ ПРОФИЛЬ\\n\\nИгровой профиль появится после первой игры.";
+        await sendDirect(q.message.chat.id,profile+"\\n💎 Баланс: "+Number(customer?.wallet_stars||0)+" ⭐\\n🎭 Режим: "+String(customer?.rin_mode||"normal"),{inline_keyboard:[[{text:"💎 Кошелёк",callback_data:"wallet_open"},{text:"🎭 Режимы",callback_data:"rin_modes"}],[{text:"🏠 Главное меню",callback_data:"menu_home"}]]});
       }
       if (q.data === "rin_modes") {
         const current=await resolveRinMode(q.from.id);
