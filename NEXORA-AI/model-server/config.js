@@ -15,6 +15,7 @@ export function loadLocalModelConfig(env = process.env) {
 export function buildLlamaServerArgs(config) {
   return [
     "--model", config.modelPath,
+    "--alias", config.modelName,
     "--host", config.host,
     "--port", String(config.port),
     "--ctx-size", String(config.contextSize),
