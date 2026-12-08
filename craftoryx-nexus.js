@@ -31,8 +31,8 @@ const safeName = value => String(value || "nexus-code").toLowerCase()
 function getRinModelLabel() {
   const configured = String(process.env.NEXORA_DISPLAY_MODEL || "").trim();
   if (configured) return configured.toUpperCase().startsWith("RIN ") ? configured.toUpperCase() : "RIN " + configured.toUpperCase();
-  const endpoint = String(process.env.AI_BASE_URL || process.env.NEXORA_LOCAL_AI_URL || "").trim();
-  const model = String(process.env.AI_MODEL || process.env.NEXORA_LOCAL_AI_MODEL || "").trim();
+  const endpoint = String(process.env.NEXORA_LOCAL_AI_URL || process.env.AI_BASE_URL || "").trim();
+  const model = String(process.env.NEXORA_LOCAL_AI_MODEL || process.env.AI_MODEL || "").trim();
   if (endpoint && model && /nexora[-_ ]?core|rin[-_ ]?core/i.test(model)) return "RIN CORE";
   if (!endpoint || !model) return "RIN LIGHT";
   if (/nexora[-_ ]?core|rin[-_ ]?core/i.test(model)) return "RIN CORE";
@@ -131,7 +131,7 @@ function generateLocalBasicReply(chatId, prompt, mode = "chat", rinSettings = {}
     }
   }
   if (mode === "code" || mode === "file") {
-    const message = (process.env.AI_BASE_URL || process.env.NEXORA_LOCAL_AI_URL) && (process.env.AI_MODEL || process.env.NEXORA_LOCAL_AI_MODEL)
+    const message = (process.env.NEXORA_LOCAL_AI_URL || process.env.AI_BASE_URL) && (process.env.NEXORA_LOCAL_AI_MODEL || process.env.AI_MODEL)
       ? "Текстовая модель сейчас недоступна. Я не буду выдавать шаблон за готовый исходник; попробуй позже."
       : "Собственная языковая модель NEXORA пока не подключена. Я не буду выдавать шаблон за готовый исходник.";
     return remember(message);
@@ -183,7 +183,7 @@ function generateLocalBasicReply(chatId, prompt, mode = "chat", rinSettings = {}
     }
     return remember(isEnglishMessage ? "Do you mean the point I just made? Tell me which part you want me to unpack, and I’ll keep it short." : "Ты про мою предыдущую мысль? Скажи, какую часть пояснить, и я без лекции разберу.");
   }
-  const modelConfigured = Boolean((process.env.AI_BASE_URL || process.env.NEXORA_LOCAL_AI_URL) && (process.env.AI_MODEL || process.env.NEXORA_LOCAL_AI_MODEL));
+  const modelConfigured = Boolean((process.env.NEXORA_LOCAL_AI_URL || process.env.AI_BASE_URL) && (process.env.NEXORA_LOCAL_AI_MODEL || process.env.AI_MODEL));
   return remember(modelConfigured
     ? (isEnglishMessage
       ? "I don't want to guess. Send the main question in one short sentence and I'll work from that."
@@ -201,9 +201,9 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
 
   // Prefer the explicitly configured provider. The experimental local checkpoint
   // must never silently override the production language-model endpoint.
-  const base = String(process.env.AI_BASE_URL || process.env.NEXORA_LOCAL_AI_URL || "").replace(/\/+$/, "");
-  const model = String(process.env.AI_MODEL || process.env.NEXORA_LOCAL_AI_MODEL || "").trim();
-  const apiKey = String(process.env.AI_API_KEY || process.env.NEXORA_LOCAL_AI_KEY || "");
+  const base = String(process.env.NEXORA_LOCAL_AI_URL || process.env.AI_BASE_URL || "").replace(/\/+$/, "");
+  const model = String(process.env.NEXORA_LOCAL_AI_MODEL || process.env.AI_MODEL || "").trim();
+  const apiKey = String(process.env.NEXORA_LOCAL_AI_KEY || process.env.AI_API_KEY || "");
   if (!base || !model) {
     return generateLocalBasicReply(chatId, clean, mode, rinSettings);
   }
