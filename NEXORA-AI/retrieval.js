@@ -112,9 +112,58 @@ export function shouldSearchWeb(query) {
   return explicit || complexResearch;
 }
 
+function stripHtml(value) {
+  return String(value || "").replace(/<[^>]*>/g, " ")
+    .replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'")
+    .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#x([\\da-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+    .replace(/&#(\\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/\\s+/g, " ").trim();
+}
+
+async function searchDuckDuckGo(query) {
+  const url = "https://html.duckduckgo.com/html/?" + new URLSearchParams({ q: String(query).slice(0, 500) });
+  const response = await fetch(url, {
+    headers: {
+      "user-agent": "Mozilla/5.0 (compatible; NEXORA/1.0; +https://t.me/craftoryxbot)",
+      "accept": "text/html,application/xhtml+xml"
+    },
+    signal: AbortSignal.timeout(12000)
+  });
+  if (!response.ok) {
+    console.warn("[NEXORA-AI] DuckDuckGo search unavailable:", response.status);
+    return [];
+  }
+  const html = await response.text();
+  const anchors = [...html.matchAll(/<a\\b([^>]*)>([\\s\\S]*?)<\\/a>/gi)]
+    .filter(match => /result__a/.test(match[1]))
+    .slice(0, 4);
+  const snippets = [...html.matchAll(/<a\\b([^>]*)>([\\s\\S]*?)<\\/a>/gi)]
+    .filter(match => /result__snippet/.test(match[1]));
+  const results = [];
+  for (let i = 0; i < anchors.length; i++) {
+    const href = (anchors[i][1].match(/href=["']([^"']+)["']/i) || [])[1] || "";
+    const title = stripHtml(anchors[i][2]);
+    const snippet = stripHtml(snippets[i]?.[2] || "");
+    let target = href;
+    try {
+      const parsed = new URL(href, "https://duckduckgo.com");
+      if (parsed.hostname.endsWith("duckduckgo.com") && parsed.searchParams.has("uddg")) {
+        target = parsed.searchParams.get("uddg") || "";
+      }
+    } catch { target = ""; }
+    if (/^https?:\\/\\//i.test(target) && title && snippet) {
+      results.push({ title: title.slice(0,180), url: target.slice(0,500), content: snippet.slice(0,900) });
+    }
+  }
+  return results;
+}
+
 async function searchWeb(query) {
+  if (!shouldSearchWeb(query)) return [];
   const apiKey = process.env.NEXORA_WEB_SEARCH_API_KEY || "";
-  if (!apiKey || !shouldSearchWeb(query)) return [];
+  if (!apiKey) {
+    // No paid key is required for the basic public web-search fallback.
+    return searchDuckDuckGo(query);
+  }
   const complexResearch = String(query || "").trim().length >= 120;
   const response = await fetch("https://api.tavily.com/search", {
     method: "POST",
@@ -131,15 +180,15 @@ async function searchWeb(query) {
     signal: AbortSignal.timeout(18000)
   });
   if (!response.ok) {
-    console.warn("[NEXORA-AI] Web search unavailable:", response.status);
-    return [];
+    console.warn("[NEXORA-AI] Tavily search unavailable:", response.status);
+    return searchDuckDuckGo(query);
   }
   const body = await response.json().catch(() => ({}));
-  return (Array.isArray(body.results) ? body.results : []).slice(0,3).map(result => ({
+  return (Array.isArray(body.results) ? body.results : []).slice(0,4).map(result => ({
     title: String(result.title || "Источник").slice(0,180),
     url: String(result.url || "").slice(0,500),
-    content: String(result.raw_content || result.content || "").replace(/\s+/g," ").slice(0,1400)
-  })).filter(result => result.content && /^https?:\/\//i.test(result.url));
+    content: String(result.raw_content || result.content || "").replace(/\\s+/g," ").slice(0,1400)
+  })).filter(result => result.content && /^https?:\\/\\//i.test(result.url));
 }
 
 export async function getNexoraContext(query, userSettings = {}) {
@@ -151,7 +200,7 @@ export async function getNexoraContext(query, userSettings = {}) {
   let web = [];
   let webStatus = "not_requested";
   if (wantsWeb) {
-    webStatus = hasWebKey ? "unavailable" : "not_configured";
+    webStatus = "unavailable";
     try {
       web = await searchWeb(query);
       if (web.length) webStatus = "ok";
@@ -175,7 +224,7 @@ export async function getNexoraContext(query, userSettings = {}) {
     }
     parts.push("Сопоставь источники. Отметь расхождения и неопределённость. В конце укажи URL только реально использованных источников.");
   } else if (webStatus === "not_configured") {
-    parts.push("ИНТЕРНЕТ-ОГРАНИЧЕНИЕ: поиск не подключён — отсутствует NEXORA_WEB_SEARCH_API_KEY. Не утверждай, что проверил интернет; прямо сообщи об этом, если вопрос требует актуальных данных.");
+    parts.push("ИНТЕРНЕТ-ОГРАНИЧЕНИЕ: поиск не подключён. Не утверждай, что проверил интернет; прямо сообщи об этом, если вопрос требует актуальных данных.");
   } else if (webStatus === "unavailable") {
     parts.push("ИНТЕРНЕТ-ОГРАНИЧЕНИЕ: поиск сейчас недоступен или не вернул источники. Не утверждай, что проверил интернет; сообщи об ограничении.");
   }
