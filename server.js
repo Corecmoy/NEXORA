@@ -1243,7 +1243,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
       return res.sendStatus(200);
     }
     if (message && ["/help","/menu"].includes(command)) {
-      await sendBot("✦ N E X O R A  /  М Е Н Ю ✦\n━━━━━━━━━━━━━━━━━━\n💬 ЧАТ С РИН\nЗадавай вопросы, проси объяснить тему, найти актуальные сведения в интернете, написать код или помочь с проектом.\n\n📂 РАБОТА С ФАЙЛАМИ\nОтправь PDF, DOCX, XLSX, TXT, MD, CSV, JSON, исходник или конфиг — РИН прочитает и разберёт содержимое.\n\n🎭 РЕЖИМЫ ОБЩЕНИЯ\n/mode — TikTok, Друг, Подколы, Эксперт, Ролевая история и обычный режим.\nИстория сохраняется автоматически. Для полного удаления нажми кнопку «Очистить историю».\nФото: отправь изображение с подписью или без неё — РИН попробует его разобрать.\n\n🧩 ДОПОЛНИТЕЛЬНО\nMinecraft: обработка ZIP, MCADDON, MCPACK и Java-текстур.\n\n━━━━━━━━━━━━━━━━━━\n🎲 /dice и /rps — мини-игры с наградами\n🪙 /coin — бросить монету\n📊 /stats — статистика · /stats short — кратко\n🏆 /top — игроки · /top chats — чаты\n💱 /piu 100 USD EUR — конвертер валют\n⭐ /premium — тарифы и лимиты\n🎁 /gift — каталог подарков\n🆘 /support — связь с поддержкой\n/start — главное меню", mainKeyboard);
+      await sendBot("✦ N E X O R A  /  М Е Н Ю ✦\n━━━━━━━━━━━━━━━━━━\nВыбирай нужный раздел кнопками ниже — команды запоминать не нужно.\n\n💬 Чат с РИН — вопросы, тексты, код и поиск актуальной информации.\n📂 Файлы — отправь документ прямо в чат.\n🧩 Minecraft — отправь ZIP, MCADDON или MCPACK.\n🎭 Режимы — переключение стиля общения.\n💎 Баланс и 👑 Тарифы — управление Stars и доступом.\n🎁 Подарки · 👤 Профиль · 🛟 Поддержка — тоже доступны кнопками.\n\nФотоанализ и генерация изображений сейчас отключены. История чата сохраняется автоматически; очистить её можно отдельной кнопкой.", mainKeyboard);
       return res.sendStatus(200);
     }
     const ensureArcadePlayer = async () => {
@@ -1771,13 +1771,13 @@ app.post("/api/telegram-webhook", async (req, res) => {
         await sendBot("🤖 РИН готов. Просто напиши сообщение или прикрепи документ. Режим можно выбрать кнопкой «Режимы».", mainKeyboard, q.message.chat.id);
       }
       if (q.data === "menu_files") {
-        await sendDirect(q.message.chat.id,"📂 РАБОТА С ФАЙЛАМИ\\n\\nПрикрепи документ прямо сюда: PDF, DOCX, XLSX, TXT, MD, CSV, JSON, исходник или конфиг. РИН извлечёт текст и поможет с содержимым. Лимит файла — 18 МБ.",{inline_keyboard:[[{text:"💬 Вернуться в чат",callback_data:"mode_nexus"},{text:"🏠 Главное меню",callback_data:"menu_home"}]]});
+        await sendDirect(q.message.chat.id,"📂 РАБОТА С ФАЙЛАМИ\n\nПрикрепи документ прямо сюда: PDF, DOCX, XLSX, TXT, MD, CSV, JSON, исходник или конфиг. РИН извлечёт текст и поможет с содержимым. Лимит файла — 18 МБ.",{inline_keyboard:[[{text:"💬 Вернуться в чат",callback_data:"mode_nexus"},{text:"🏠 Главное меню",callback_data:"menu_home"}]]});
       }
       if (q.data === "menu_minecraft") {
-        await sendDirect(q.message.chat.id,"🧩 MINECRAFT-ИНСТРУМЕНТЫ\\n\\nОтправь ZIP, MCADDON или MCPACK для упаковки Bedrock Add-On. Архив Java с PNG-текстурами можно отправить для конвертации. Отправляй файл как документ.",{inline_keyboard:[[{text:"📂 Как отправить файл",callback_data:"menu_files"},{text:"🏠 Главное меню",callback_data:"menu_home"}]]});
+        await sendDirect(q.message.chat.id,"🧩 MINECRAFT-ИНСТРУМЕНТЫ\n\nОтправь ZIP, MCADDON или MCPACK для упаковки Bedrock Add-On. Архив Java с PNG-текстурами можно отправить для конвертации. Отправляй файл как документ.",{inline_keyboard:[[{text:"📂 Как отправить файл",callback_data:"menu_files"},{text:"🏠 Главное меню",callback_data:"menu_home"}]]});
       }
       if (q.data === "menu_home") {
-        await sendDirect(q.message.chat.id,"✦ NEXORA / RIN ✦\\nВыбери нужный раздел кнопками ниже.",mainKeyboard);
+        await sendDirect(q.message.chat.id,"✦ NEXORA / RIN ✦\nВыбери нужный раздел кнопками ниже.",mainKeyboard);
       }
       if (q.data === "menu_profile") {
         const userId=String(q.from.id);
@@ -1785,9 +1785,9 @@ app.post("/api/telegram-webhook", async (req, res) => {
         const c=await pool.query("SELECT wallet_stars,rin_mode FROM customers WHERE telegram_user_id=$1",[userId]);
         const player=p.rows[0], customer=c.rows[0];
         const profile=player
-          ? "👤 ТВОЙ ПРОФИЛЬ\\n\\n"+player.nickname+"\\nУровень: "+player.level+" · XP: "+player.xp+"\\n🪙 Монеты: "+player.coins+" · 🎟 Билеты: "+player.spin_tickets
-          : "👤 ТВОЙ ПРОФИЛЬ\\n\\nИгровой профиль появится после первой игры.";
-        await sendDirect(q.message.chat.id,profile+"\\n💎 Баланс: "+Number(customer?.wallet_stars||0)+" ⭐\\n🎭 Режим: "+String(customer?.rin_mode||"normal"),{inline_keyboard:[[{text:"💎 Кошелёк",callback_data:"wallet_open"},{text:"🎭 Режимы",callback_data:"rin_modes"}],[{text:"🏠 Главное меню",callback_data:"menu_home"}]]});
+          ? "👤 ТВОЙ ПРОФИЛЬ\n\n"+player.nickname+"\nУровень: "+player.level+" · XP: "+player.xp+"\n🪙 Монеты: "+player.coins+" · 🎟 Билеты: "+player.spin_tickets
+          : "👤 ТВОЙ ПРОФИЛЬ\n\nИгровой профиль появится после первой игры.";
+        await sendDirect(q.message.chat.id,profile+"\n💎 Баланс: "+Number(customer?.wallet_stars||0)+" ⭐\n🎭 Режим: "+String(customer?.rin_mode||"normal"),{inline_keyboard:[[{text:"💎 Кошелёк",callback_data:"wallet_open"},{text:"🎭 Режимы",callback_data:"rin_modes"}],[{text:"🏠 Главное меню",callback_data:"menu_home"}]]});
       }
       if (q.data === "rin_modes") {
         const current=await resolveRinMode(q.from.id);
