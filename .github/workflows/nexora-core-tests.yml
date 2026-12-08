@@ -178,9 +178,9 @@ jobs:
           set -euo pipefail
           cleanup() { docker logs nexora-local-qwen-test || true; docker rm -f nexora-local-qwen-test >/dev/null 2>&1 || true; }
           trap cleanup EXIT
-          docker run -d --name nexora-local-qwen-test --network host --memory=512m --memory-swap=512m --cpus=1 \\
-            -e PORT=3000 \\
-            -e DATABASE_URL=postgresql://nexora:nexora-test-password@127.0.0.1:5432/nexora_test \\
+          docker run -d --name nexora-local-qwen-test --network host --memory=512m --memory-swap=512m --cpus=1 \
+            -e PORT=3000 \
+            -e DATABASE_URL=postgresql://nexora:nexora-test-password@127.0.0.1:5432/nexora_test \
             nexora-local-qwen
           ready=0
           for attempt in $(seq 1 90); do
@@ -190,9 +190,9 @@ jobs:
             sleep 2
           done
           test "$ready" = "1"
-          curl --fail --silent --show-error --max-time 90 http://127.0.0.1:8081/v1/chat/completions \\
-            -H 'content-type: application/json' \\
-            -d '{"model":"qwen2.5-0.5b-instruct","messages":[{"role":"system","content":"Reply clearly in Russian."},{"role":"user","content":"Привет! Ответь одним коротким предложением."}],"max_tokens":24,"temperature":0.2}' \\
+          curl --fail --silent --show-error --max-time 90 http://127.0.0.1:8081/v1/chat/completions \
+            -H 'content-type: application/json' \
+            -d '{"model":"qwen2.5-0.5b-instruct","messages":[{"role":"system","content":"Reply clearly in Russian."},{"role":"user","content":"Привет! Ответь одним коротким предложением."}],"max_tokens":24,"temperature":0.2}' \
             -o /tmp/qwen-response.json
           python -c "import json; d=json.load(open('/tmp/qwen-response.json')); t=d['choices'][0]['message']['content']; assert isinstance(t,str) and t.strip(), d; print('Qwen inference:', t[:200])"
           docker exec nexora-local-qwen-test node --input-type=module -e '
