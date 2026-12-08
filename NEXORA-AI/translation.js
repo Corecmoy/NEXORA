@@ -1,7 +1,7 @@
 const PROTECTED_PATTERN = /(\x60{3}[\s\S]*?\x60{3}|\x60[^\x60\n]+\x60|https?:\/\/[^\s)\]]+|\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b|@[A-Za-z0-9_]+|\/[A-Za-z0-9_]+)/gi;
 
 export function detectLanguage(text) {
-  const value = String(text || "");
+  const value = String(text || "").replace(PROTECTED_PATTERN, " ");
   const latin = (value.match(/[A-Za-z]/g) || []).length;
   const cyrillic = (value.match(/[А-Яа-яЁё]/g) || []).length;
   if (cyrillic === 0 && latin === 0) return "unknown";
