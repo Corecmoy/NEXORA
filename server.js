@@ -656,15 +656,19 @@ app.get("/api/health", async (_req, res) => {
   }
   const modelBase = String(process.env.AI_BASE_URL || process.env.NEXORA_LOCAL_AI_URL || "").replace(/\/+$/, "");
   const modelName = String(process.env.AI_MODEL || process.env.NEXORA_LOCAL_AI_MODEL || "").trim();
-  if (modelBase && modelName) {
-    try {
-      const endpoint = /\/v1$/i.test(modelBase) ? modelBase.replace(/\/v1$/i, "") + "/health" : modelBase + "/health";
-      const response = await fetch(endpoint, { signal: AbortSignal.timeout(1500) });
-      const payload = await response.json().catch(() => ({}));
-      model = response.ok && payload.status === "ok" ? "ok" : "unavailable";
-    } catch { model = "unavailable"; }
-  }
-  res.json({ ok: true, database, model, knowledge, model_configured: Boolean(modelBase && modelName), text_ai_ready: model === "ok" });
+  // External OpenAI-compatible providers do not necessarily expose /health.
+  // Readiness here means the text endpoint and model are configured; actual
+  // inference errors are reported by the Telegram request handler.
+  model = modelBase && modelName ? "configured" : "not_configured";
+  res.json({
+    ok: true,
+    database,
+    model,
+    knowledge,
+    model_configured: Boolean(modelBase && modelName),
+    text_ai_ready: Boolean(modelBase && modelName),
+    text_provider_check: "configuration_only"
+  });
 });
 
 app.get("/api/me", requireUser, async (req, res) => {
