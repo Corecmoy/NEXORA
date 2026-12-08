@@ -62,7 +62,7 @@ function fitUtf8Text(value, maxBytes) {
   const chars = Array.from(source);
   const marker = "…";
   const markerBytes = Buffer.byteLength(marker, "utf8");
-  const headBudget = Math.floor((maxBytes - markerBytes) * 0.62);
+  const headBudget = Math.floor((maxBytes - markerBytes) * 0.42);
   const tailBudget = maxBytes - markerBytes - headBudget;
   let head = "";
   for (const char of chars) {
