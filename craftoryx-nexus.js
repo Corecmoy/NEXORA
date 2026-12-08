@@ -62,7 +62,7 @@ function generateLocalBasicReply(chatId, prompt, mode = "chat", rinSettings = {}
   }).filter(Boolean).slice(-12);
   const history = sessions.get(String(chatId)) || persistedHistory;
   const remember = answer => {
-    sessions.set(String(chatId), [...history, { role: "user", content: modelClean }, { role: "assistant", content: modelAnswer }].slice(-12));
+    sessions.set(String(chatId), [...history, { role: "user", content: clean }, { role: "assistant", content: answer }].slice(-12));
     return { mode: "chat", text: withRinModelLabel(answer), stickerEmoji: "" };
   };
   if (persistedHistory.length && /(что ты помнишь обо мне|что знаешь обо мне|о чём мы говорили|что обсуждали)/i.test(q)) {
@@ -175,10 +175,13 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
   }));
 
   if (mode === "chat") {
-    const deterministic = reasonLocally(clean, history);
+    const deterministic = reasonLocally(modelClean, history);
     if (deterministic) {
-      sessions.set(String(chatId), [...history, { role: "user", content: clean }, { role: "assistant", content: deterministic }].slice(-12));
-      return { mode: "chat", text: withRinModelLabel(deterministic), stickerEmoji: "" };
+      const visibleDeterministic = translatedFromRussian
+        ? await translateText(deterministic, "en", "ru").catch(() => deterministic)
+        : deterministic;
+      sessions.set(String(chatId), [...history, { role: "user", content: modelClean }, { role: "assistant", content: deterministic }].slice(-12));
+      return { mode: "chat", text: withRinModelLabel(visibleDeterministic), stickerEmoji: "" };
     }
   }
 
@@ -373,7 +376,7 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
     return { mode: "code", text: answer, filename, language, buffer: Buffer.from(code, "utf8") };
   }
 
-  sessions.set(String(chatId), [...history, { role: "user", content: clean }, { role: "assistant", content: answer }].slice(-12));
+  sessions.set(String(chatId), [...history, { role: "user", content: modelClean }, { role: "assistant", content: modelAnswer }].slice(-12));
   const stickerEmoji = ["😀","😁","😂","🤣","😊","😏","😼","😻","😿","😔","😢","😭","😡","🤬","🤨","🙄","😳","🥺","😴","🤔","❤️","💔","👍","👎","🔥","✨","🎉"].includes(result.sticker_emoji) ? result.sticker_emoji : "";
   return { mode: "chat", text: withRinModelLabel(answer), stickerEmoji };
 }
