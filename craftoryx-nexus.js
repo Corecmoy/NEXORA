@@ -137,7 +137,7 @@ export function buildCompactChatMessages(prompt, rinSettings = {}, referenceMate
     "Cite URLs; state context/output/time/web limits.",
     "If [cut], ask for rest.",
     depth
-  ].join(" ").slice(0, 340);
+  ].join(" ").slice(0, 460);
   const reference = fitUtf8Text(referenceMaterial, 80, "…[ref cut]");
   return [
     { role: "system", content: system + (reference ? " Ref: " + reference : "") },
