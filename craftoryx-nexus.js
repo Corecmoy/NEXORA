@@ -281,7 +281,8 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
           { role: "user", content: chatUserPrompt }
         ]
       }),
-      signal: AbortSignal.timeout(60000)
+      // Chat replies have a strict provider deadline; slow providers fall back locally.
+      signal: AbortSignal.timeout(mode === "chat" ? 4500 : 60000)
     });
     body = await response.json().catch(() => ({}));
     if (!response.ok) {
@@ -302,7 +303,8 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
     // straight back to canned local replies. No history or retrieved documents are
     // sent on this recovery path, so it remains safely within small context windows.
     const contextTooSmall = /context size|context length|maximum context|prompt.{0,30}too long|exceeds.{0,40}context/i.test(failure);
-    if (contextTooSmall && mode === "chat") {
+    const requestTimedOut = /timeout|timed out|abort/i.test(failure);
+    if (contextTooSmall && mode === "chat" && !requestTimedOut) {
       try {
         const compactLanguage = isEnglishMessage
           ? "Reply in natural, grammatical English."
@@ -354,6 +356,7 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
       ? "I couldn't produce a coherent answer just now. Please try once more."
       : "Сейчас не получилось составить связный ответ. Попробуй отправить сообщение ещё раз.";
     try {
+      if (mode === "chat") throw new Error("Skip slow rewrite retry to preserve the 5-second chat deadline.");
       const retryResponse = await fetch(endpoint, {
         method: "POST",
         headers: { "content-type": "application/json", ...(apiKey ? { authorization: "Bearer " + apiKey } : {}) },
