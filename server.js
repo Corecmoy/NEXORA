@@ -1200,7 +1200,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
       const bonusGrant = await pool.query(`
         WITH granted AS (
           INSERT INTO wallet_transactions(telegram_user_id,amount_stars,kind,reference)
-          VALUES($1,25,'welcome_bonus','welcome_bonus:' || $1)
+          VALUES($1,25,'welcome_bonus','welcome_bonus:' || $1::text)
           ON CONFLICT(reference) DO NOTHING
           RETURNING telegram_user_id,amount_stars
         )
