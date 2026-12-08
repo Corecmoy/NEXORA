@@ -102,3 +102,17 @@ test("failed RIN requests refund the NEXORA daily quota", async () => {
   assert.match(plans, /export async function refundPlanUsage/);
   assert.match(plans, /GREATEST\(used - 1, 0\)/);
 });
+
+test("numeric Telegram IDs correctly activate NEXORA plan overrides", async () => {
+  const { getPlan } = await import("../../../craftoryx-plans.js");
+  const previous = process.env.STUDIO_TELEGRAM_IDS;
+  process.env.STUDIO_TELEGRAM_IDS = "123456789, 987654321";
+  try {
+    assert.equal(getPlan("123456789"), "MAX");
+    assert.equal(getPlan("987654321"), "MAX");
+    assert.equal(getPlan("not-a-number"), "FREE");
+  } finally {
+    if (previous === undefined) delete process.env.STUDIO_TELEGRAM_IDS;
+    else process.env.STUDIO_TELEGRAM_IDS = previous;
+  }
+});
