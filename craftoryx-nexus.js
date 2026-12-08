@@ -79,7 +79,10 @@ function generateLocalBasicReply(chatId, prompt, mode = "chat", rinSettings = {}
     }
   }
   if (mode === "code" || mode === "file") {
-    return remember("Сейчас генерация кода недоступна: в NEXORA не настроена собственная языковая модель. Я не буду выдавать шаблон за готовый исходник.");
+    const message = (process.env.AI_BASE_URL || process.env.NEXORA_LOCAL_AI_URL) && (process.env.AI_MODEL || process.env.NEXORA_LOCAL_AI_MODEL)
+      ? "Текстовая модель сейчас недоступна. Я не буду выдавать шаблон за готовый исходник; попробуй позже."
+      : "Собственная языковая модель NEXORA пока не подключена. Я не буду выдавать шаблон за готовый исходник.";
+    return remember(message);
   }
   if (/^(привет|здравствуй|хай|hello|hi|ку|доброе утро|добрый вечер)[!., ]*$/i.test(q)) {
     return remember("О, привет. Я РИН 😼");
@@ -128,7 +131,10 @@ function generateLocalBasicReply(chatId, prompt, mode = "chat", rinSettings = {}
     }
     return remember(isEnglishMessage ? "Do you mean the point I just made? Tell me which part you want me to unpack, and I’ll keep it short." : "Ты про мою предыдущую мысль? Скажи, какую часть пояснить, и я без лекции разберу.");
   }
-  return remember("Полноценная языковая модель сейчас не настроена. Я могу отвечать только на простые базовые команды.");
+  const modelConfigured = Boolean((process.env.AI_BASE_URL || process.env.NEXORA_LOCAL_AI_URL) && (process.env.AI_MODEL || process.env.NEXORA_LOCAL_AI_MODEL));
+  return remember(modelConfigured
+    ? "Текстовая модель сейчас недоступна. Я могу ответить на простые базовые команды; сложные запросы попробуй повторить позже."
+    : "Собственная языковая модель NEXORA пока не подключена. Сейчас я могу отвечать только на простые базовые команды.");
 }
 
 export async function generateNexusReply(chatId, prompt, mode = "chat", rinSettings = {}) {
@@ -145,7 +151,7 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
   const model = String(process.env.AI_MODEL || process.env.NEXORA_LOCAL_AI_MODEL || "").trim();
   const apiKey = String(process.env.AI_API_KEY || process.env.NEXORA_LOCAL_AI_KEY || "");
   if (!base || !model) {
-    throw new Error("Текстовая языковая модель не настроена. Проверь AI_BASE_URL и AI_MODEL в Render.");
+    return generateLocalBasicReply(chatId, clean, mode, rinSettings);
   }
 
   const nexoraContext = await getNexoraContext(clean, rinSettings);
@@ -267,7 +273,7 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
     }
   } catch (error) {
     console.error("[NEXORA] Text model request failed:", String(error?.message || error).slice(0, 260));
-    throw error instanceof Error ? error : new Error("Не удалось связаться с текстовой моделью.");
+    return generateLocalBasicReply(chatId, clean, mode, rinSettings);
   }
 
   let raw = body?.answer ?? body?.choices?.[0]?.message?.content;
