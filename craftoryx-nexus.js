@@ -239,7 +239,7 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
       ? (isEnglishMessage ? "Memory: " : "Память: ") + longTermMemory.slice(-1800)
       : (isEnglishMessage ? "No memory was supplied; do not claim to remember personal details from earlier chats." : "Память не передана; не утверждай, что помнишь личные сведения из прошлых разговоров.")
   ].filter(Boolean).join("\n").slice(0, 14000);
-  const wantsSources = /\\b(source|sources|citation|citations|references|reference|latest|current|today|recent)\\b|источник|источники|ссылк|цитат|актуальн|сегодня|последн/i.test(clean);
+  const wantsSources = /\b(source|sources|citation|citations|references|reference|latest|current|today|recent)\b|источник|источники|ссылк|цитат|актуальн|сегодня|последн/i.test(clean);
   if (mode === "chat" && wantsSources) {
     try { nexoraContext = await getNexoraContext(clean, rinSettings); }
     catch (error) { console.warn("[NEXORA] Optional retrieval skipped:", String(error?.message || error).slice(0,140)); }
@@ -257,7 +257,7 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
     selectedSocialMode, selectedWorkMode, paidDepthInstruction,
     referenceMaterial ? "Reference: " + nexoraContext.slice(0, 650) : "",
     String(rinSettings.long_term_memory || "").slice(-420) ? "Recent memory: " + String(rinSettings.long_term_memory || "").slice(-420) : ""
-  ].filter(Boolean).join("\\n").slice(0, 1500);
+  ].filter(Boolean).join("\n").slice(0, 1500);
   const finalSystemPrompt = compactChat ? chatSystemPrompt : [localSystemPrompt, referenceMaterial].filter(Boolean).join("\\n\\n").slice(0, 21000);
   const chatHistory = compactChat ? history.slice(-2).map(item => ({...item,content:String(item.content || "").slice(0, 220)})) : history.slice(-6);
   const chatUserPrompt = compactChat ? clean.slice(0, 650) : clean;
