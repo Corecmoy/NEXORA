@@ -115,8 +115,8 @@ export function shouldSearchWeb(query) {
 function stripHtml(value) {
   return String(value || "").replace(/<[^>]*>/g, " ")
     .replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'")
-    .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#x([\\da-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
-    .replace(/&#(\\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/\\s+/g, " ").trim();
+    .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#x([\da-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+    .replace(/&#(\\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/\s+/g, " ").trim();
 }
 
 async function searchDuckDuckGo(query) {
@@ -133,10 +133,10 @@ async function searchDuckDuckGo(query) {
     return [];
   }
   const html = await response.text();
-  const anchors = [...html.matchAll(/<a\\b([^>]*)>([\\s\\S]*?)<\\/a>/gi)]
+  const anchors = [...html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)]
     .filter(match => /result__a/.test(match[1]))
     .slice(0, 4);
-  const snippets = [...html.matchAll(/<a\\b([^>]*)>([\\s\\S]*?)<\\/a>/gi)]
+  const snippets = [...html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)]
     .filter(match => /result__snippet/.test(match[1]));
   const results = [];
   for (let i = 0; i < anchors.length; i++) {
@@ -150,7 +150,7 @@ async function searchDuckDuckGo(query) {
         target = parsed.searchParams.get("uddg") || "";
       }
     } catch { target = ""; }
-    if (/^https?:\\/\\//i.test(target) && title && snippet) {
+    if (/^https?:\/\//i.test(target) && title && snippet) {
       results.push({ title: title.slice(0,180), url: target.slice(0,500), content: snippet.slice(0,900) });
     }
   }
@@ -187,8 +187,8 @@ async function searchWeb(query) {
   return (Array.isArray(body.results) ? body.results : []).slice(0,4).map(result => ({
     title: String(result.title || "Источник").slice(0,180),
     url: String(result.url || "").slice(0,500),
-    content: String(result.raw_content || result.content || "").replace(/\\s+/g," ").slice(0,1400)
-  })).filter(result => result.content && /^https?:\\/\\//i.test(result.url));
+    content: String(result.raw_content || result.content || "").replace(/\s+/g," ").slice(0,1400)
+  })).filter(result => result.content && /^https?:\/\//i.test(result.url));
 }
 
 export async function getNexoraContext(query, userSettings = {}) {
