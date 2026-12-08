@@ -17,7 +17,7 @@ test("Telegram RIN requests put retrieved knowledge in the system context", asyn
   assert.match(nexus, /if \(mode === "chat"\)/);
   assert.match(nexus, /await getNexoraContext\(clean, rinSettings\)/);
   assert.match(nexus, /const finalSystemPrompt = compactChat \? compactMessages\[0\]\.content/s);
-  assert.match(nexus, /const reference = fitUtf8Text\(referenceMaterial, 280/);
+  assert.match(nexus, /const reference = fitUtf8Text\(referenceMaterial, 80/);
   assert.match(nexus, /Cite URLs; state context\/output\/time\/web limits/);
   assert.match(nexus, /getNexoraContext\(clean, rinSettings\)/);
   assert.match(nexus, /: finalSystemPrompt \}/);
