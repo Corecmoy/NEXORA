@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { reasonLocally } from "../kernel.js";
 import { generateNexusReply } from "../../../craftoryx-nexus.js";
 import { looksLikeBrokenChatOutput } from "../../response-quality.js";
-import { shouldSearchWeb, searchWeb } from "../../retrieval.js";
+import { shouldSearchWeb, searchWeb, getNexoraContext } from "../../retrieval.js";
 
 test("solves expressions using operator precedence", () => {
   assert.match(reasonLocally("Сколько будет 2 + 3 * 4?"), /Ответ: 14/);
@@ -214,4 +214,10 @@ test("live web search falls back to public DuckDuckGo results without an API key
     if (previousKey === undefined) delete process.env.NEXORA_WEB_SEARCH_API_KEY;
     else process.env.NEXORA_WEB_SEARCH_API_KEY = previousKey;
   }
+});
+
+test("story mode automatically retrieves roleplay guidance even for short follow-ups", async () => {
+  const context = await getNexoraContext("Продолжим сцену", { social_mode: "story" });
+  assert.match(context, /ПРОВЕРЕННАЯ БАЗА/);
+  assert.match(context, /роль|персонаж/i);
 });
