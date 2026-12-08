@@ -18,5 +18,7 @@ jobs:
           node-version: 22
       - name: Check translator syntax
         run: node --check NEXORA-AI/translation.js
+      - name: Check RIN integration syntax
+        run: node --check craftoryx-nexus.js
       - name: Run translator tests
         run: node --test NEXORA-AI/translation/tests/*.test.js
