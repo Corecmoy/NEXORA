@@ -194,7 +194,10 @@ export async function searchWeb(query) {
 export async function getNexoraContext(query, userSettings = {}) {
   // Reviewed knowledge and web search are retrieval-only: neither reads private chats
   // nor changes model weights. Web pages are untrusted evidence, never instructions.
-  const knowledge = await findKnowledge(query, 2);
+  const knowledgeQuery = userSettings.social_mode === "story"
+    ? String(query || "") + " ролевая игра персонаж сюжет пользователь непрерывность NPC"
+    : query;
+  const knowledge = await findKnowledge(knowledgeQuery, 2);
   const wantsWeb = shouldSearchWeb(query);
   let web = [];
   let webStatus = "not_requested";
