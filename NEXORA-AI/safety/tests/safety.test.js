@@ -20,7 +20,10 @@ test("persona remains RIN while conversation style stays natural", () => {
 
 test("safety and persona policies are wired into the production reply path", async () => {
   const source = await readFile(new URL("../../../craftoryx-nexus.js", import.meta.url), "utf8");
-  assert.match(source, /const localSystemPrompt = isVisionRequest/);
+  assert.ok(source.includes("const localSystemPrompt = ["));
+  assert.ok(source.includes("NEXORA_SAFETY_POLICY"));
+  assert.ok(source.includes("NEXORA_CHAT_STYLE"));
+  assert.ok(source.includes("NEXORA_REASONING_PROTOCOL"));
   assert.match(source, /personaInstruction/);
   assert.match(source, /selectedWorkMode/);
   assert.match(source, /selectedSocialMode/);
@@ -32,14 +35,14 @@ test("safety and persona policies are wired into the production reply path", asy
 test("self-hosted model server auth is wired into the production request", async () => {
   const source = await readFile(new URL("../../../craftoryx-nexus.js", import.meta.url), "utf8");
   assert.match(source, /NEXORA_LOCAL_AI_KEY/);
-  assert.match(source, /authorization: "Bearer " \+ provider\.apiKey/);
-  assert.match(source, /собственный сервер языковой модели NEXORA ещё не подключён/);
+  assert.ok(source.includes('authorization: "Bearer " + apiKey'));
+  assert.ok(source.includes("Текстовая языковая модель не настроена"));
   assert.doesNotMatch(source, /базовый автономный режим|автономный режим NEXORA/i);
   assert.match(source, /function getChatCompletionsUrl/);
   assert.match(source, /max_tokens:/);
 });
 
-test("third-party language models are not used for live RIN inference", async () => {
+test("RIN production path is text-only and uses one configured completion endpoint", async () => {
   const source = await readFile(new URL("../../../craftoryx-nexus.js", import.meta.url), "utf8");
   const runtime = await readFile(new URL("../../runtime.js", import.meta.url), "utf8");
   assert.doesNotMatch(source, /OPENROUTER_API_KEY|NEXORA_PROVIDER_URL|hostedProvider/);
@@ -47,7 +50,8 @@ test("third-party language models are not used for live RIN inference", async ()
   assert.match(source, /NEXORA_SAFETY_POLICY/);
   assert.match(source, /NEXORA_CHAT_STYLE/);
   assert.match(source, /NEXORA_REASONING_PROTOCOL/);
-  assert.match(source, /const providers = isVisionRequest \? localVisionProvider : localProvider/);
+  assert.ok(source.includes("const endpoint = getChatCompletionsUrl(base)"));
+  assert.doesNotMatch(source, /isVisionRequest|localVisionProvider|images\/generations/);
   assert.doesNotMatch(runtime, /OPENROUTER_API_KEY|NEXORA_PROVIDER_URL/);
 });
 
