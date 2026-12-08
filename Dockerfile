@@ -31,7 +31,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY --from=llama-build /src/llama.cpp/build/bin/llama-server /usr/local/bin/llama-server
 # llama.cpp builds several versioned shared libraries beside the server binary.
 # Copy them too; copying only llama-server leaves unresolved libllama/libggml symbols.
-COPY --from=llama-build /src/llama.cpp/build/bin/*.so* /usr/local/lib/
+RUN mkdir -p /runtime-libs \
+    && find /src/llama.cpp/build -type f -o -type l | while read -r file; do \
+         case "$file" in *.so|*.so.*) cp -a "$file" /runtime-libs/ ;; esac; \
+       done
+COPY --from=llama-build /runtime-libs/ /usr/local/lib/
 RUN ldconfig \
     && mkdir -p /opt/models \
     && curl -L --fail --retry 5 --retry-delay 2 \
