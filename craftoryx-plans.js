@@ -71,6 +71,27 @@ export async function consumePlanUsage(pool, userId, kind, planOverride) {
   }
 }
 
+
+export async function refundPlanUsage(pool, userId, kind) {
+  if (!pool || !userId || !["chat", "code", "addon"].includes(kind)) return false;
+  try {
+    await ensureUsageTable(pool);
+    const result = await pool.query(`
+      UPDATE nexora_daily_usage
+      SET used = GREATEST(used - 1, 0), updated_at = NOW()
+      WHERE telegram_user_id = $1
+        AND usage_date = (NOW() AT TIME ZONE 'UTC')::date
+        AND usage_kind = $2
+        AND used > 0
+      RETURNING used
+    `, [String(userId), kind]);
+    return result.rowCount > 0;
+  } catch (error) {
+    console.error("[NEXORA] Daily quota refund failed:", String(error?.message || error).slice(0, 180));
+    return false;
+  }
+}
+
 export function planSummary(plan) {
   const limits = TIERS[plan] || TIERS.FREE;
   return `⭐ NEXORA — ЛИМИТЫ РИН
