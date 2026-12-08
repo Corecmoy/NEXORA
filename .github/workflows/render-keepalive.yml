@@ -8,10 +8,20 @@ on:
 jobs:
   ping:
     runs-on: ubuntu-latest
-    timeout-minutes: 1
+    timeout-minutes: 3
     steps:
-      - name: Ping Render health endpoint
+      - name: Wake Render and verify health endpoint
         run: |
-          code="$(curl --silent --show-error --output /tmp/nexora-health.json --write-out '%{http_code}' --max-time 30 https://nexora-v06c.onrender.com/api/health)"
-          cat /tmp/nexora-health.json
-          test "$code" = "200"
+          for attempt in 1 2 3 4; do
+            code="$(curl --silent --show-error --output /tmp/nexora-health.json --write-out '%{http_code}' --max-time 35 https://nexora-v06c.onrender.com/api/health || true)"
+            if [ "$code" = "200" ] && grep -q '"ok":true' /tmp/nexora-health.json; then
+              cat /tmp/nexora-health.json
+              echo "NEXORA is healthy."
+              exit 0
+            fi
+            echo "Health attempt $attempt returned HTTP $code; retrying."
+            cat /tmp/nexora-health.json || true
+            sleep 10
+          done
+          echo "NEXORA did not become healthy after four attempts."
+          exit 1
