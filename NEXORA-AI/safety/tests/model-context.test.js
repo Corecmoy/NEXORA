@@ -12,6 +12,7 @@ test("RIN chat payload stays inside a 512-token byte-oriented context budget", (
   assert.ok(promptBytes + 160 + 32 <= 1024, `Prompt plus output budget exceeds 1024: ${promptBytes + 112 + 32}`);
   assert.ok(Buffer.byteLength(messages[1].content, "utf8") <= 340);
   assert.match(messages[1].content, /последний вопрос/);
+  assert.match(messages[1].content, /\\[cut\\]/);
 });
 
 test("RIN compact chat prompt preserves language and paid character mode", () => {
@@ -29,8 +30,8 @@ test("RIN compact chat prompt preserves language and paid character mode", () =>
 
 test("compact roleplay prompt protects player agency and states real limits", () => {
   const [system] = buildCompactChatMessages("Продолжим сцену", { social_mode: "story", plan_tier: "PRO" });
-  assert.match(system.content, /never control the user's character/i);
-  assert.match(system.content, /context, timeout, and web limits/i);
+  assert.match(system.content, /user controls their character/i);
+  assert.match(system.content, /context\/output\/time\/web limits/i);
   assert.match(system.content, /Paid: fuller answers/);
 });
 
