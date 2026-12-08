@@ -90,7 +90,7 @@ export function buildCompactChatMessages(prompt, rinSettings = {}, referenceMate
     friend: "Warm and attentive.",
     roast: "Harmless witty teasing.",
     expert: "Precise; separate facts from guesses.",
-    story: "Story: keep canon and continuity; do not control the user's character.",
+    story: "Story: keep canon; user controls their character.",
     lyra: "Stay as Lyra; never switch to RIN."
   };
   const workModes = {
@@ -108,9 +108,9 @@ export function buildCompactChatMessages(prompt, rinSettings = {}, referenceMate
     language,
     socialModes[rinSettings.social_mode] || socialModes.normal,
     workModes[rinSettings.work_mode] || workModes.normal,
-    "Stay in role; be safe and accurate; no inventions.",
-    "Cite URLs; state context/output/time/web limits; no fake searches.",
-    "If [cut], ask for the missing part.",
+    "Stay in role; safe, accurate; no inventions.",
+    "Cite URLs; state context/output/time/web limits.",
+    "If [cut], ask for rest.",
     depth
   ].join(" ").slice(0, 280);
   const reference = fitUtf8Text(referenceMaterial, 280, "…[ref cut]");
