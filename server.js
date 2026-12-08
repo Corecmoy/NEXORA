@@ -1736,7 +1736,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
           await pool.query("UPDATE customers SET rin_mode=$1 WHERE telegram_user_id=$2",[selected,String(q.from.id)]);
           if(selected==="normal") await sendBot("🙂 Бесплатный обычный режим включён.",null,q.message.chat.id);
           else if(access?.rowCount) await sendBot("🎭 Режим «"+labels[selected]+"» активен до "+new Date(access.rows[0].expires_at).toLocaleDateString("ru-RU")+".",null,q.message.chat.id);
-          else await sendBot("🎭 Режим «"+labels[selected]+"» включён. Можешь писать или отправлять фото.",null,q.message.chat.id);
+          else await sendBot("🎭 Режим «"+labels[selected]+"» включён. Можешь писать текстовые сообщения и отправлять документы.",null,q.message.chat.id);
         }
       }
       if(q.data==="gift_catalog") {
