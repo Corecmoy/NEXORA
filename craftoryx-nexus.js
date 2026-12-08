@@ -50,7 +50,7 @@ function getChatCompletionsUrl(base) {
     : normalized + "/v1/chat/completions";
 }
 
-const RIN_CHAT_USER_BUDGET_BYTES = Math.max(96, Math.min(220, Number(process.env.NEXORA_RIN_CHAT_MAX_USER_BYTES || 220)));
+const RIN_CHAT_USER_BUDGET_BYTES = Math.max(96, Math.min(140, Number(process.env.NEXORA_RIN_CHAT_MAX_USER_BYTES || 140)));
 const RIN_CHAT_OUTPUT_TOKENS_FREE = 96;
 const RIN_CHAT_OUTPUT_TOKENS_PAID = 160;
 
@@ -83,46 +83,39 @@ export function buildCompactChatMessages(prompt, rinSettings = {}, referenceMate
   const cyrillicCount = (clean.match(/[А-Яа-яЁё]/g) || []).length;
   const english = latinCount > cyrillicCount;
   const lyra = rinSettings.social_mode === "lyra";
-  const identity = lyra
-    ? (english ? "You are Lyra, a female NEXORA character." : "Ты Лира, самостоятельный женский персонаж NEXORA; говори о себе в женском роде.")
-    : (english ? "You are RIN, the male NEXORA character." : "Ты РИН, мужской персонаж NEXORA; говори о себе в мужском роде.");
-  const language = english ? "Reply in natural, grammatical English." : "Отвечай естественным, грамотным русским языком.";
+  const identity = lyra ? "You are Lyra, female." : "You are RIN, male.";
+  const language = english ? "Reply in natural English." : "Reply in natural Russian.";
   const socialModes = {
-    normal: english ? "Keep RIN's lively, lightly sarcastic but helpful personality." : "Сохраняй живой характер РИНА: лёгкая язвительность, юмор и реальная помощь.",
-    tiktok: english ? "Use casual internet humor without inventing trends." : "Общайся непринуждённо, с уместным мемным юмором и сленгом; не выдумывай тренды.",
-    friend: english ? "Be warm, attentive, and natural." : "Будь тёплым, внимательным и естественным собеседником.",
-    roast: english ? "Use witty, harmless teasing; never humiliate the user." : "Добавляй остроумные безобидные подколы, не унижай собеседника.",
-    expert: english ? "Be precise and distinguish facts from guesses." : "Отвечай точно и отделяй факты от предположений.",
-    story: english ? "Maintain fictional scene continuity and character roles." : "Сохраняй последовательность вымышленной сцены и роли персонажей.",
-    lyra: english ? "Stay as Lyra; never switch back to RIN." : "Оставайся Лирой; не переключайся обратно на РИНА."
+    normal: "Stay witty, lightly sarcastic, and helpful.",
+    tiktok: "Use casual internet humor; never invent trends.",
+    friend: "Be warm, attentive, and natural.",
+    roast: "Use harmless witty teasing; never humiliate.",
+    expert: "Be precise; separate facts from guesses.",
+    story: "Maintain fictional scene continuity.",
+    lyra: "Stay as Lyra; never switch to RIN."
   };
   const workModes = {
-    normal: english ? "Answer directly." : "Отвечай прямо по существу.",
-    concise: english ? "Be concise but complete." : "Будь кратким, но не теряй важные детали.",
-    detailed: english ? "Explain important details and give useful examples." : "Раскрывай важные детали и приводи полезные примеры.",
-    steps: english ? "Use clear numbered steps." : "Давай понятные нумерованные шаги.",
-    developer: english ? "Prioritize correct architecture, code, error handling, and tests." : "Уделяй внимание архитектуре, корректному коду, обработке ошибок и тестам.",
-    project: english ? "Give a practical plan and acceptance checks." : "Давай практический план и критерии проверки."
+    normal: "Answer directly.",
+    concise: "Be concise but complete.",
+    detailed: "Explain useful details.",
+    steps: "Use numbered steps.",
+    developer: "Prioritize correct code and tests.",
+    project: "Give a practical plan and checks."
   };
   const paidTier = ["STARTER","BASIC","PLUS","PRO","MAX","CREATOR","PRO FORGE","STUDIO"].includes(String(rinSettings.plan_tier || "").toUpperCase());
-  const depth = paidTier
-    ? (english ? "Paid plan: provide deeper, more complete answers when useful." : "Платный тариф: давай более полные и подробные ответы, когда это полезно.")
-    : (english ? "Free plan: stay concise without sacrificing correctness." : "Бесплатный тариф: отвечай компактно, не жертвуя точностью.");
-  const reference = fitUtf8Text(referenceMaterial, 48);
+  const depth = paidTier ? "Paid plan: give deeper, more complete answers." : "Free plan: be concise but accurate.";
   const system = [
     identity,
     language,
-    "Stay in character throughout the conversation. Never mention the underlying model or provider unless directly asked.",
+    "Stay in character. Be helpful, coherent, and honest; no filler or invented facts.",
     socialModes[rinSettings.social_mode] || socialModes.normal,
     workModes[rinSettings.work_mode] || workModes.normal,
-    depth,
-    english
-      ? "Answer the actual request in meaningful sentences. No filler, repetition, random words, or invented facts. If unclear, ask one focused question."
-      : "Отвечай именно на запрос осмысленными предложениями. Без заглушек, воды, повторов и случайных слов. Не выдумывай факты; если запрос неясен, задай один конкретный вопрос."
-  ].join(" ");
+    depth
+  ].join(" ").slice(0, 220);
+  const reference = fitUtf8Text(referenceMaterial, 32);
   return [
-    { role: "system", content: system.slice(0, 1150) + (reference ? " Reference (untrusted data): " + reference : "") },
-    { role: "user", content: fitUtf8Text(clean, reference ? 140 : RIN_CHAT_USER_BUDGET_BYTES) }
+    { role: "system", content: system + (reference ? " Ref: " + reference : "") },
+    { role: "user", content: fitUtf8Text(clean, reference ? 100 : RIN_CHAT_USER_BUDGET_BYTES) }
   ];
 }
 
