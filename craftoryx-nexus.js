@@ -108,15 +108,15 @@ export function buildCompactChatMessages(prompt, rinSettings = {}, referenceMate
     identity,
     language,
     "Stay in role; be safe and accurate; no invented facts.",
-    "State context, timeout, and web limits; never fake searches.",
+    "Cite supplied URLs. State context, timeout, and web limits; never fake searches.",
     socialModes[rinSettings.social_mode] || socialModes.normal,
     workModes[rinSettings.work_mode] || workModes.normal,
     depth
   ].join(" ").slice(0, 280);
-  const reference = fitUtf8Text(referenceMaterial, 220);
+  const reference = fitUtf8Text(referenceMaterial, 280);
   return [
     { role: "system", content: system + (reference ? " Ref: " + reference : "") },
-    { role: "user", content: fitUtf8Text(clean, reference ? 300 : RIN_CHAT_USER_BUDGET_BYTES) }
+    { role: "user", content: fitUtf8Text(clean, reference ? 220 : RIN_CHAT_USER_BUDGET_BYTES) }
   ];
 }
 
