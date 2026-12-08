@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { reasonLocally } from "../kernel.js";
 import { generateNexusReply } from "../../../craftoryx-nexus.js";
 import { looksLikeBrokenChatOutput } from "../../response-quality.js";
+import { shouldSearchWeb } from "../../retrieval.js";
 
 test("solves expressions using operator precedence", () => {
   assert.match(reasonLocally("Сколько будет 2 + 3 * 4?"), /Ответ: 14/);
@@ -163,4 +164,20 @@ test("RIN stays responsive with first-party fallback when no model endpoint is c
       else process.env[key] = saved[key];
     }
   }
+});
+
+test("roleplay knowledge base contains reviewed guidance for player agency and continuity", () => {
+  const rows = readFileSync(new URL("../../data/roleplay_playbook_ru.jsonl", import.meta.url), "utf8")
+    .trim().split(/\r?\n/).map(line => JSON.parse(line));
+  assert.equal(rows.length, 48);
+  for (const id of ["rp-001","rp-003","rp-005","rp-011","rp-024","rp-031","rp-032","rp-048"]) {
+    assert.ok(rows.some(item => item.id === id && item.review_status === "reviewed" && item.content));
+  }
+  assert.ok(rows.find(item => item.id === "rp-003").content.includes("Не описывай мысли"));
+});
+
+test("web research is triggered for explicit lookups and complex factual questions", () => {
+  assert.equal(shouldSearchWeb("Найди свежую документацию по Node.js"), true);
+  assert.equal(shouldSearchWeb("Сравни последние изменения и объясни, почему они важны для проекта. ".repeat(2)), true);
+  assert.equal(shouldSearchWeb("Привет, как настроение?"), false);
 });
