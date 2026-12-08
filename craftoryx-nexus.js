@@ -329,7 +329,7 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
         ]
       }),
       // Chat replies have a strict provider deadline; slow providers fall back locally.
-      signal: AbortSignal.timeout(4500)
+      signal: AbortSignal.timeout(process.env.NEXORA_FORCE_LOCAL_MODEL === "true" ? 12000 : 4500)
     });
     body = await response.json().catch(() => ({}));
     if (!response.ok) {
@@ -397,7 +397,6 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
       ? "I couldn't produce a coherent answer just now. Please try once more."
       : "Сейчас не получилось составить связный ответ. Попробуй отправить сообщение ещё раз.";
     try {
-      if (mode === "chat") throw new Error("Skip slow rewrite retry to preserve the 5-second chat deadline.");
       const retryResponse = await fetch(endpoint, {
         method: "POST",
         headers: { "content-type": "application/json", ...(apiKey ? { authorization: "Bearer " + apiKey } : {}) },
@@ -413,7 +412,7 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
             { role: "user", content: chatUserPrompt }
           ]
         }),
-        signal: AbortSignal.timeout(45000)
+        signal: AbortSignal.timeout(process.env.NEXORA_FORCE_LOCAL_MODEL === "true" ? 15000 : 45000)
       });
       const retryBody = await retryResponse.json().catch(() => ({}));
       const retryRaw = retryBody?.answer ?? retryBody?.choices?.[0]?.message?.content;
