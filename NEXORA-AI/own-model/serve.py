@@ -463,7 +463,7 @@ def make_handler(checkpoint_path, device, api_key, vision_checkpoint_path=None, 
                         original = messages[latest_user_index].get("content", "")
                         if isinstance(original, str):
                             messages[latest_user_index]["content"] = (
-                                original + "\\n\\nПодтверждённый справочный контекст "
+                                original + "\n\nПодтверждённый справочный контекст "
                                 "(используй только если он относится к вопросу): " + retrieved["text"]
                             )
                 input_ids = torch.tensor([build_prompt_ids(tokenizer, messages, model.config.context_length)], dtype=torch.long, device=device)
