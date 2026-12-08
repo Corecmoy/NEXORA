@@ -272,8 +272,54 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
       throw new Error("Языковая модель отклонила запрос (HTTP " + response.status + "). " + (detail || "Проверь настройки AI_BASE_URL и AI_MODEL."));
     }
   } catch (error) {
-    console.error("[NEXORA] Text model request failed:", String(error?.message || error).slice(0, 260));
-    return generateLocalBasicReply(chatId, clean, mode, rinSettings);
+    const failure = String(error?.message || error);
+    // Some free text endpoints expose very small context windows (e.g. 512 tokens).
+    // The full NEXORA persona + retrieval + memory prompt can exceed that limit.
+    // Retry ordinary chat once with a compact, text-only prompt instead of falling
+    // straight back to canned local replies. No history or retrieved documents are
+    // sent on this recovery path, so it remains safely within small context windows.
+    const contextTooSmall = /context size|context length|maximum context|prompt.{0,30}too long|exceeds.{0,40}context/i.test(failure);
+    if (contextTooSmall && mode === "chat") {
+      try {
+        const compactLanguage = isEnglishMessage
+          ? "Reply in natural, grammatical English."
+          : "Отвечай естественным, грамотным русским языком.";
+        const compactSystem = [
+          "You are RIN, the helpful, witty male AI character of NEXORA.",
+          compactLanguage,
+          "Answer the user's actual request directly. Be coherent, accurate, concise, and do not invent facts.",
+          "Keep the NEXORA text-only and safety rules. Do not mention providers or internal errors."
+        ].join(" ");
+        const compactResponse = await fetch(endpoint, {
+          method: "POST",
+          headers: { "content-type": "application/json", ...(apiKey ? { authorization: "Bearer " + apiKey } : {}) },
+          body: JSON.stringify({
+            model,
+            temperature: 0.2,
+            max_tokens: 112,
+            messages: [
+              { role: "system", content: compactSystem },
+              { role: "user", content: clean.slice(0, 650) }
+            ]
+          }),
+          signal: AbortSignal.timeout(45000)
+        });
+        const compactBody = await compactResponse.json().catch(() => ({}));
+        if (!compactResponse.ok) {
+          const compactError = String(compactBody?.error?.message || compactBody?.message || compactResponse.status).slice(0, 180);
+          throw new Error("Compact context retry failed (HTTP " + compactResponse.status + "): " + compactError);
+        }
+        body = compactBody;
+        response = compactResponse;
+        console.warn("[NEXORA] Text model recovered with compact context prompt.");
+      } catch (retryError) {
+        console.error("[NEXORA] Compact context retry failed:", String(retryError?.message || retryError).slice(0, 220));
+        return generateLocalBasicReply(chatId, clean, mode, rinSettings);
+      }
+    } else {
+      console.error("[NEXORA] Text model request failed:", failure.slice(0, 260));
+      return generateLocalBasicReply(chatId, clean, mode, rinSettings);
+    }
   }
 
   let raw = body?.answer ?? body?.choices?.[0]?.message?.content;
