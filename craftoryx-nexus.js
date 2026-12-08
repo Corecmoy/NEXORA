@@ -346,12 +346,12 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
   const finalSystemPrompt = compactChat ? compactMessages[0].content : taskSystemPrompt;
   const chatHistory = compactChat ? [] : history.slice(-2);
   const taskUserPrompt = (mode === "code" || mode === "file")
-    ? fitUtf8Text(clean, paidTier ? 560 : 420)
+    ? fitUtf8Text(clean, paidTier ? 360 : 300)
     : clean;
   const chatUserPrompt = compactChat ? compactMessages[1].content : taskUserPrompt;
   const tierOutputTokens = paidTier ? RIN_CHAT_OUTPUT_TOKENS_PAID : RIN_CHAT_OUTPUT_TOKENS_FREE;
   const maxOutputTokens = mode === "code" || mode === "file"
-    ? (paidTier ? 380 : 260)
+    = (paidTier ? 300 : 220)
     : tierOutputTokens;
 
   let response;
