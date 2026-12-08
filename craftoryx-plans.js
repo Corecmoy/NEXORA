@@ -9,10 +9,26 @@ const TIERS = {
   "PRO FORGE": { chat: 420, code: 100, addon: 40, label: "PRO · 499 ⭐" },
   STUDIO: { chat: 960, code: 250, addon: 100, label: "MAX · 999 ⭐" }
 };
-const usage = new Map();
+
+let usageTableReady;
+async function ensureUsageTable(pool) {
+  if (!usageTableReady) {
+    usageTableReady = pool.query(`
+      CREATE TABLE IF NOT EXISTS nexora_daily_usage (
+        telegram_user_id BIGINT NOT NULL,
+        usage_date DATE NOT NULL,
+        usage_kind TEXT NOT NULL CHECK (usage_kind IN ('chat','code','addon')),
+        used INTEGER NOT NULL DEFAULT 0 CHECK (used >= 0),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        PRIMARY KEY (telegram_user_id, usage_date, usage_kind)
+      )
+    `).catch(error => { usageTableReady = null; throw error; });
+  }
+  await usageTableReady;
+}
 
 function idsFromEnv(name) {
-  return new Set(String(process.env[name] || "").split(",").map(x => x.trim()).filter(x => /^\d+$/.test(x)));
+  return new Set(String(process.env[name] || "").split(",").map(x => x.trim()).filter(x => /^\\d+$/.test(x)));
 }
 
 export function getPlan(userId) {
@@ -23,39 +39,36 @@ export function getPlan(userId) {
   return "FREE";
 }
 
-function currentUsage(userId) {
-  const key = String(userId || "unknown");
-  const day = new Date().toISOString().slice(0, 10);
-  let entry = usage.get(key);
-  if (!entry || entry.day !== day) {
-    entry = { day, chat: 0, code: 0, addon: 0 };
-    usage.set(key, entry);
-  }
-  return entry;
-}
-
-export function consumePlanUsage(userId, kind, planOverride) {
+export async function consumePlanUsage(pool, userId, kind, planOverride) {
+  if (!pool) return { ok: false, message: "Учёт лимитов NEXORA временно недоступен. Попробуй позже." };
   const plan = TIERS[planOverride] ? planOverride : getPlan(userId);
-  const limits = TIERS[plan];
-  if (!Object.hasOwn(limits, kind)) return { ok: false, message: "Неизвестный тип запроса." };
-  const entry = currentUsage(userId);
-  if (entry[kind] >= limits[kind]) {
+  const limit = TIERS[plan][kind];
+  if (!Number.isInteger(limit)) return { ok: false, message: "Неизвестный тип запроса." };
+  try {
+    await ensureUsageTable(pool);
+    const result = await pool.query(`
+      INSERT INTO nexora_daily_usage (telegram_user_id, usage_date, usage_kind, used)
+      VALUES ($1, (NOW() AT TIME ZONE 'UTC')::date, $2, 1)
+      ON CONFLICT (telegram_user_id, usage_date, usage_kind)
+      DO UPDATE SET used = nexora_daily_usage.used + 1, updated_at = NOW()
+      WHERE nexora_daily_usage.used < $3
+      RETURNING used
+    `, [String(userId), kind, limit]);
+    if (result.rowCount) return { ok: true, used: Number(result.rows[0].used), limit, plan };
+    const current = await pool.query(
+      "SELECT used FROM nexora_daily_usage WHERE telegram_user_id=$1 AND usage_date=(NOW() AT TIME ZONE 'UTC')::date AND usage_kind=$2",
+      [String(userId), kind]
+    );
     const labels = { chat: "сообщений с РИН", code: "генераций кода/файлов", addon: "генераций Add-On" };
     return {
       ok: false,
-      message: `⏳ Дневной лимит ${labels[kind]} для ${limits.label} исчерпан (${limits[kind]}). Счётчик обновится в 00:00 UTC. Посмотреть тарифы: /premium.`
+      message: `⏳ Дневной лимит NEXORA для тарифа ${TIERS[plan].label} исчерпан: ${limit} ${labels[kind]}. Счётчик обновится в 00:00 UTC. Посмотреть тарифы: /premium.`,
+      used: Number(current.rows[0]?.used || limit), limit, plan
     };
+  } catch (error) {
+    console.error("[NEXORA] Daily quota storage failed:", String(error?.message || error).slice(0, 180));
+    return { ok: false, message: "Не удалось проверить лимит NEXORA. Запрос не выполнен, попробуй позже." };
   }
-  entry[kind] += 1;
-  return { ok: true, used: entry[kind], limit: limits[kind], plan };
-}
-
-export function refundPlanUsage(userId, kind) {
-  if (!["chat","code","addon"].includes(kind)) return false;
-  const entry=currentUsage(userId);
-  if (entry[kind] <= 0) return false;
-  entry[kind]-=1;
-  return true;
 }
 
 export function planSummary(plan) {
@@ -77,5 +90,5 @@ PRO — 499 ⭐
 MAX — 999 ⭐
 
 Покупка: /premium
-Отключить автопродление: /cancelpremium.`;
+Автопродления нет.`;
 }
