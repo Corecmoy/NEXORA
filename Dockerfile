@@ -16,7 +16,7 @@ RUN git clone --depth 1 --branch ${LLAMA_CPP_TAG} https://github.com/ggml-org/ll
        -DLLAMA_CURL=OFF \
     && cmake --build /src/llama.cpp/build --target llama-server -j2
 RUN mkdir -p /runtime-libs \
-    && find /src/llama.cpp/build -name 'lib*.so*' -exec cp -a {} /runtime-libs/ + \
+    && find /src/llama.cpp/build -type f -name 'lib*.so*' -print | while IFS= read -r lib; do cp -a "$lib" /runtime-libs/; done \
     && test -n "$(find /runtime-libs -name 'libllama.so*' -print -quit)"
 
 # The model is baked into this same Render service image; no remote inference API is used.
