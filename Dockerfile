@@ -25,7 +25,7 @@ ENV NODE_ENV=production \
     NEXORA_LLAMA_THREADS=1
 WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    ca-certificates curl libgomp1 libstdc++6 \
+    ca-certificates curl libcurl4 libgomp1 libstdc++6 \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=llama-build /src/llama.cpp/build/bin/llama-server /usr/local/bin/llama-server
 RUN mkdir -p /opt/models \
