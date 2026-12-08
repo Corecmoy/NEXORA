@@ -107,10 +107,10 @@ export function buildCompactChatMessages(prompt, rinSettings = {}, referenceMate
   const system = [
     identity,
     language,
-    "Stay in role; be safe and accurate; no invented facts.",
-    "Cite supplied URLs. State context, timeout, and web limits; never fake searches.",
     socialModes[rinSettings.social_mode] || socialModes.normal,
     workModes[rinSettings.work_mode] || workModes.normal,
+    "Stay in role; be safe and accurate; no inventions.",
+    "Cite URLs; state context, timeout, and web limits; never fake searches.",
     depth
   ].join(" ").slice(0, 280);
   const reference = fitUtf8Text(referenceMaterial, 280);
