@@ -151,6 +151,10 @@ test("RIN stays responsive with first-party fallback when no model endpoint is c
     assert.match(greeting.text, /привет/i);
     const math = await generateNexusReply("fallback-test", "Сколько будет 17 умножить на 23?", "chat", {});
     assert.match(math.text, /391/);
+    const englishGreeting = await generateNexusReply("fallback-test-en", "Hello", "chat", {});
+    assert.match(englishGreeting.text, /Hey!/);
+    const englishMath = await generateNexusReply("fallback-test-en", "What is 17 * 23?", "chat", {});
+    assert.match(englishMath.text, /391/);
   } finally {
     for (const key of keys) {
       if (saved[key] === undefined) delete process.env[key];
