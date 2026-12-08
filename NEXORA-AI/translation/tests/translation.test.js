@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { detectLanguage, translateText } from "../translation.js";
+import { detectLanguage, translateText } from "../../translation.js";
 
 test("detectLanguage distinguishes Russian and English", () => {
   assert.equal(detectLanguage("Привет, как дела?"), "ru");
