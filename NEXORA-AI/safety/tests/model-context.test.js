@@ -33,6 +33,8 @@ test("compact roleplay prompt protects player agency and states real limits", ()
   assert.match(system.content, /user controls their character/i);
   assert.match(system.content, /context\/output\/time\/web limits/i);
   assert.match(system.content, /Paid: fuller answers/);
+  const purchasedMode = buildCompactChatMessages("Начни сцену", { social_mode: "story", plan_tier: "FREE" });
+  assert.match(purchasedMode[0].content, /Paid: fuller answers/);
 });
 
 test("compact context preserves retrieved web source snippets and URLs", () => {
