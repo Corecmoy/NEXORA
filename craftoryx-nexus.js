@@ -95,12 +95,12 @@ export function buildCompactChatMessages(prompt, rinSettings = {}, referenceMate
     lyra: "Stay as Lyra; never switch to RIN."
   };
   const workModes = {
-    normal: "Answer directly.",
-    concise: "Be concise but complete.",
-    detailed: "Explain useful details.",
-    steps: "Use numbered steps.",
-    developer: "Prioritize correct code and tests.",
-    project: "Give a practical plan and checks."
+    normal: "Direct.",
+    concise: "Concise.",
+    detailed: "Detailed.",
+    steps: "Steps.",
+    developer: "Code quality.",
+    project: "Project plan."
   };
   const paidTier = ["STARTER","BASIC","PLUS","PRO","MAX","CREATOR","PRO FORGE","STUDIO"].includes(String(rinSettings.plan_tier || "").toUpperCase());
   const depth = paidTier ? "Paid: fuller answers." : "Free: concise, accurate.";
