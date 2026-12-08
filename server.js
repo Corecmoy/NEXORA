@@ -654,13 +654,13 @@ app.get("/api/health", async (_req, res) => {
     database = "error";
     return res.status(503).json({ ok: false, database, model, knowledge });
   }
-  const modelBase = String(process.env.NEXORA_LOCAL_AI_URL || process.env.AI_BASE_URL || "").replace(/\\/+$/, "");
+  const modelBase = String(process.env.NEXORA_LOCAL_AI_URL || process.env.AI_BASE_URL || "").replace(/\/+$/, "");
   const modelName = String(process.env.NEXORA_LOCAL_AI_MODEL || process.env.AI_MODEL || "").trim();
   const localModel = Boolean(process.env.NEXORA_FORCE_LOCAL_MODEL === "true" && process.env.NEXORA_LOCAL_AI_URL);
   let providerReady = Boolean(modelBase && modelName);
   if (localModel && providerReady) {
     try {
-      const healthUrl = modelBase.replace(/\\/v1$/i, "") + "/health";
+      const healthUrl = modelBase.replace(/\/v1$/i, "") + "/health";
       const modelResponse = await fetch(healthUrl, { signal: AbortSignal.timeout(1500) });
       providerReady = modelResponse.ok;
     } catch { providerReady = false; }
