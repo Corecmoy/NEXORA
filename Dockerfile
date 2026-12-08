@@ -33,7 +33,7 @@ RUN mkdir -p /opt/models \
        "https://huggingface.co/tensorblock/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/Qwen2.5-0.5B-Instruct-Q2_K.gguf?download=true" \
        -o /opt/models/Qwen2.5-0.5B-Instruct-Q2_K.gguf \
     && echo "8a817b744a4e38b35b45d79963a418090df3c6509aee8527bc3522aebc8b3bba  /opt/models/Qwen2.5-0.5B-Instruct-Q2_K.gguf" | sha256sum -c - \
-    && ldd /usr/local/bin/llama-server | (! grep -q "not found")
+    && if ldd /usr/local/bin/llama-server | grep -q "not found"; then echo "Missing llama.cpp runtime dependency" >&2; exit 1; fi
 COPY package*.json ./
 RUN npm install --omit=dev
 COPY . .
