@@ -177,7 +177,7 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
   if (mode === "chat") {
     const deterministic = reasonLocally(modelClean, history);
     if (deterministic) {
-      const visibleDeterministic = translatedFromRussian
+      const visibleDeterministic = translatedFromRussian && detectLanguage(deterministic) === "en"
         ? await translateText(deterministic, "en", "ru").catch(() => deterministic)
         : deterministic;
       sessions.set(String(chatId), [...history, { role: "user", content: modelClean }, { role: "assistant", content: deterministic }].slice(-12));
@@ -350,7 +350,7 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
   const modelAnswer = String(result.text || raw).trim().slice(0, 6000);
   if (!modelAnswer) throw new Error("Языковая модель вернула пустой ответ.");
   let answer = modelAnswer;
-  if (translatedFromRussian) {
+  if (translatedFromRussian && detectLanguage(modelAnswer) === "en") {
     try {
       answer = await translateText(modelAnswer, "en", "ru");
     } catch (error) {
