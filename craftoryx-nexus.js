@@ -154,6 +154,7 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
     return generateLocalBasicReply(chatId, clean, mode, rinSettings);
   }
 
+  // Keep ordinary chat compact for the provider's small context window; fetch knowledge only on source-seeking requests.
   let nexoraContext = null;
   const history = (sessions.get(String(chatId)) || []).slice(-12).map(message => ({
     role: message.role,
