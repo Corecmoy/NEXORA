@@ -7,6 +7,7 @@ on:
     branches: [main]
     paths:
       - 'NEXORA-AI/own-model/**'
+      - 'NEXORA-AI/model-server/**'
       - 'NEXORA-AI/training/**'
       - 'Dockerfile'
       - 'start.sh'
@@ -111,6 +112,8 @@ jobs:
           print("Notebook JSON and code cells are valid.")
           PY
 
+      - name: Validate local Qwen launcher and configuration
+        run: node --test NEXORA-AI/own-model/tests/local-model-config.test.js && node --check NEXORA-AI/model-server/launcher.js && node --check NEXORA-AI/model-server/config.js
       - name: Validate combined free-tier startup script
         run: sh -n start.sh
       - name: Build combined Telegram bot and first-party inference image
@@ -133,5 +136,9 @@ jobs:
               console.error(health);
               process.exit(1);
             }
-            console.log("Telegram web service and PostgreSQL health checks passed.");
+            if (health.text_provider_check !== "local_inference" || health.model !== "ready" || !health.text_ai_ready || health.model_name !== "qwen2.5-0.5b-instruct") {
+              console.error("Local Qwen inference is not ready:", health);
+              process.exit(1);
+            }
+            console.log("Telegram web service, PostgreSQL, and local Qwen health checks passed.");
           '
