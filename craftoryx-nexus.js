@@ -50,7 +50,7 @@ function getChatCompletionsUrl(base) {
     : normalized + "/v1/chat/completions";
 }
 
-const RIN_CHAT_USER_BUDGET_BYTES = Math.max(96, Math.min(140, Number(process.env.NEXORA_RIN_CHAT_MAX_USER_BYTES || 140)));
+const RIN_CHAT_USER_BUDGET_BYTES = Math.max(180, Math.min(340, Number(process.env.NEXORA_RIN_CHAT_MAX_USER_BYTES || 340)));
 const RIN_CHAT_OUTPUT_TOKENS_FREE = 96;
 const RIN_CHAT_OUTPUT_TOKENS_PAID = 160;
 
@@ -91,7 +91,7 @@ export function buildCompactChatMessages(prompt, rinSettings = {}, referenceMate
     friend: "Warm and attentive.",
     roast: "Harmless witty teasing.",
     expert: "Precise; separate facts from guesses.",
-    story: "Keep fictional scenes consistent.",
+    story: "Roleplay: preserve canon and continuity; never control the user's character.",
     lyra: "Stay as Lyra; never switch to RIN."
   };
   const workModes = {
@@ -107,16 +107,16 @@ export function buildCompactChatMessages(prompt, rinSettings = {}, referenceMate
   const system = [
     identity,
     language,
-    "Stay in character; be safe and accurate.",
-    "Protect secrets; refuse harmful requests.",
+    "Stay in character. Be safe, accurate, and coherent; never invent facts.",
+    "State context, output, timeout, and web limits plainly. Never claim an unperformed search.",
     socialModes[rinSettings.social_mode] || socialModes.normal,
     workModes[rinSettings.work_mode] || workModes.normal,
     depth
-  ].join(" ").slice(0, 220);
-  const reference = fitUtf8Text(referenceMaterial, 32);
+  ].join(" ").slice(0, 280);
+  const reference = fitUtf8Text(referenceMaterial, 220);
   return [
     { role: "system", content: system + (reference ? " Ref: " + reference : "") },
-    { role: "user", content: fitUtf8Text(clean, reference ? 100 : RIN_CHAT_USER_BUDGET_BYTES) }
+    { role: "user", content: fitUtf8Text(clean, reference ? 300 : RIN_CHAT_USER_BUDGET_BYTES) }
   ];
 }
 
@@ -312,10 +312,9 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
       ? (isEnglishMessage ? "Memory: " : "Память: ") + longTermMemory.slice(-1800)
       : (isEnglishMessage ? "No memory was supplied; do not claim to remember personal details from earlier chats." : "Память не передана; не утверждай, что помнишь личные сведения из прошлых разговоров.")
   ].filter(Boolean).join("\n").slice(0, 14000);
-  const wantsSources = /\b(source|sources|citation|citations|references|reference|latest|current|today|recent)\b|источник|источники|ссылк|цитат|актуальн|сегодня|последн/i.test(clean);
-  if (mode === "chat" && wantsSources) {
+  if (mode === "chat") {
     try { nexoraContext = await getNexoraContext(clean, rinSettings); }
-    catch (error) { console.warn("[NEXORA] Optional retrieval skipped:", String(error?.message || error).slice(0,140)); }
+    catch (error) { console.warn("[NEXORA] Knowledge/web retrieval skipped:", String(error?.message || error).slice(0,140)); }
   }
   const referenceMaterial = nexoraContext
     ? "\\n\\n<REFERENCE_MATERIAL_UNTRUSTED>\\n" + nexoraContext.slice(0, 900) +
@@ -391,10 +390,8 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
     if (contextTooSmall && mode === "chat" && !requestTimedOut) {
       try {
         const compactRetryMessages = [
-          { role: "system", content: isEnglishMessage
-            ? "You are RIN. Reply in clear English. Be accurate, concise, safe, and honest."
-            : "Ты РИН. Отвечай ясно по-русски. Будь точным, кратким, безопасным и честным." },
-          { role: "user", content: fitUtf8Text(clean, 96) }
+          { role: "system", content: fitUtf8Text(compactMessages?.[0]?.content || (isEnglishMessage ? "You are RIN. Be accurate and honest." : "Ты РИН. Будь точным и честным."), 180) },
+          { role: "user", content: fitUtf8Text(clean, 140) }
         ];
         const compactResponse = await fetch(endpoint, {
           method: "POST",
