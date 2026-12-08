@@ -654,20 +654,27 @@ app.get("/api/health", async (_req, res) => {
     database = "error";
     return res.status(503).json({ ok: false, database, model, knowledge });
   }
-  const modelBase = String(process.env.AI_BASE_URL || process.env.NEXORA_LOCAL_AI_URL || "").replace(/\/+$/, "");
-  const modelName = String(process.env.AI_MODEL || process.env.NEXORA_LOCAL_AI_MODEL || "").trim();
-  // External OpenAI-compatible providers do not necessarily expose /health.
-  // Readiness here means the text endpoint and model are configured; actual
-  // inference errors are reported by the Telegram request handler.
-  model = modelBase && modelName ? "configured" : "not_configured";
+  const modelBase = String(process.env.NEXORA_LOCAL_AI_URL || process.env.AI_BASE_URL || "").replace(/\\/+$/, "");
+  const modelName = String(process.env.NEXORA_LOCAL_AI_MODEL || process.env.AI_MODEL || "").trim();
+  const localModel = Boolean(process.env.NEXORA_FORCE_LOCAL_MODEL === "true" && process.env.NEXORA_LOCAL_AI_URL);
+  let providerReady = Boolean(modelBase && modelName);
+  if (localModel && providerReady) {
+    try {
+      const healthUrl = modelBase.replace(/\\/v1$/i, "") + "/health";
+      const modelResponse = await fetch(healthUrl, { signal: AbortSignal.timeout(1500) });
+      providerReady = modelResponse.ok;
+    } catch { providerReady = false; }
+  }
+  model = !modelBase || !modelName ? "not_configured" : localModel ? (providerReady ? "ready" : "unavailable") : "configured";
   res.json({
     ok: true,
     database,
     model,
+    model_name: modelName || null,
     knowledge,
     model_configured: Boolean(modelBase && modelName),
-    text_ai_ready: Boolean(modelBase && modelName),
-    text_provider_check: "configuration_only"
+    text_ai_ready: providerReady,
+    text_provider_check: localModel ? "local_inference" : "configuration_only"
   });
 });
 
