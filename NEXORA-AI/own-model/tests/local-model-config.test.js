@@ -8,7 +8,7 @@ test("local Qwen configuration defaults to the bundled GGUF model and loopback e
   assert.equal(config.modelName, "qwen2.5-0.5b-instruct");
   assert.equal(config.host, "127.0.0.1");
   assert.equal(config.port, 8081);
-  assert.equal(config.contextSize, 1024);
+  assert.equal(config.contextSize, 512);
   assert.equal(config.threads, 1);
 });
 
