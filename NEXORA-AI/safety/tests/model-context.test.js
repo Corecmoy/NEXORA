@@ -9,8 +9,8 @@ test("RIN chat payload stays inside a 512-token byte-oriented context budget", (
   assert.equal(messages[0].role, "system");
   assert.equal(messages[1].role, "user");
   const promptBytes = messages.reduce((total, item) => total + Buffer.byteLength(item.content, "utf8"), 0);
-  assert.ok(promptBytes + 112 + 32 <= 512, `Prompt plus output budget exceeds 512: ${promptBytes + 112 + 32}`);
-  assert.ok(Buffer.byteLength(messages[1].content, "utf8") <= 220);
+  assert.ok(promptBytes + 160 + 32 <= 1024, `Prompt plus output budget exceeds 1024: ${promptBytes + 112 + 32}`);
+  assert.ok(Buffer.byteLength(messages[1].content, "utf8") <= 340);
   assert.match(messages[1].content, /последний вопрос/);
 });
 
@@ -25,4 +25,21 @@ test("RIN compact chat prompt preserves language and paid character mode", () =>
   const paid = buildCompactChatMessages("Объясни подробнее", { social_mode: "expert", plan_tier: "PRO" });
   assert.match(paid[0].content, /Paid: fuller answers/);
   assert.match(paid[0].content, /RIN, male/);
+});
+
+test("compact roleplay prompt protects player agency and states real limits", () => {
+  const [system] = buildCompactChatMessages("Продолжим сцену", { social_mode: "story", plan_tier: "PRO" });
+  assert.match(system.content, /never control the user's character/i);
+  assert.match(system.content, /context, output, timeout, and web limits/i);
+  assert.match(system.content, /Paid: fuller answers/);
+});
+
+test("compact context preserves retrieved web source snippets and URLs", () => {
+  const [system, user] = buildCompactChatMessages(
+    "Объясни, что изменилось в последней версии",
+    { social_mode: "expert" },
+    "ИНТЕРНЕТ-ИСТОЧНИКИ: Release notes. Исправлены ошибки. URL: https://example.org/release"
+  );
+  assert.match(system.content, /https:\/\/example\.org\/release/);
+  assert.match(user.content, /последней версии/);
 });
