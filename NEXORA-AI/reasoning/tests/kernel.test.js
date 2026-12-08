@@ -66,7 +66,7 @@ test("solves natural-language Russian arithmetic", () => {
 test("RIN chat generation stays within a small-context response budget", () => {
   const source = readFileSync(new URL("../../../craftoryx-nexus.js", import.meta.url), "utf8");
   assert.match(source, /const maxOutputTokens = mode === "code" \|\| mode === "file"/);
-  assert.match(source, /chatHistory = compactChat \? \[\] : history\.slice\(-2\)/);
+  assert.match(source, /const chatHistory = history\.slice\(-2\)\.map/);
   assert.match(source, /RIN_CHAT_OUTPUT_TOKENS_PAID = 160/);
   assert.match(source, /AbortSignal\.timeout\(process\.env\.NEXORA_FORCE_LOCAL_MODEL === "true" \? 45000 : 12000\)/);
   assert.match(source, /slice\(0, 14000\)/);
