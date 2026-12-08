@@ -62,10 +62,10 @@ test("solves natural-language Russian arithmetic", () => {
   assert.match(reasonLocally("Сколько будет 17 плюс 23 минус 5?"), /Ответ: 35/);
 });
 
-test("RIN chat generation uses a practical response budget and preserves context", () => {
+test("RIN chat generation stays within a small-context response budget", () => {
   const source = readFileSync(new URL("../../../craftoryx-nexus.js", import.meta.url), "utf8");
   assert.match(source, /mode === "code" \|\| mode === "file" \? 7000 : tierOutputTokens/);
-  assert.match(source, /chatHistory = compactChat \? history\.slice\(-2\)/);
+  assert.match(source, /chatHistory = compactChat \? \[\] : history\.slice\(-6\)/);
   assert.match(source, /slice\(0, 14000\)/);
   assert.match(source, /естественным современным русским языком/);
   assert.match(source, /natural, grammatical contemporary English/);
