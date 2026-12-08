@@ -8,7 +8,7 @@ import { buildBedrockTexturePack, buildMcAddonFromZip } from "./minecraft.js";
 import { generateAiAddon } from "./craftoryx-ai.js";
 import { generateNexusReply, resetNexusSession } from "./craftoryx-nexus.js";
 import { isPrivateTelegramConversation, buildConversationContext, buildConversationEntry } from "./NEXORA-AI/memory/conversation.js";
-import { getPlan, consumePlanUsage, refundPlanUsage, planSummary } from "./craftoryx-plans.js";
+import { getPlan, consumePlanUsage, planSummary } from "./craftoryx-plans.js";
 
 
 
