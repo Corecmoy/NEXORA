@@ -282,7 +282,7 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
         ]
       }),
       // Chat replies have a strict provider deadline; slow providers fall back locally.
-      signal: AbortSignal.timeout(mode === "chat" ? 4500 : 60000)
+      signal: AbortSignal.timeout(4500)
     });
     body = await response.json().catch(() => ({}));
     if (!response.ok) {
