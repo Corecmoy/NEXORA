@@ -107,7 +107,7 @@ export function buildCompactChatMessages(prompt, rinSettings = {}, referenceMate
   const system = [
     identity,
     language,
-    "Stay in character. Be helpful, coherent, and honest; no filler or invented facts.",
+    "Stay in character; be helpful and accurate.",
     socialModes[rinSettings.social_mode] || socialModes.normal,
     workModes[rinSettings.work_mode] || workModes.normal,
     depth
