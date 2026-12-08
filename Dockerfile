@@ -15,6 +15,9 @@ RUN git clone --depth 1 --branch ${LLAMA_CPP_TAG} https://github.com/ggml-org/ll
        -DLLAMA_BUILD_EXAMPLES=ON \
        -DLLAMA_CURL=OFF \
     && cmake --build /src/llama.cpp/build --target llama-server -j2
+RUN mkdir -p /runtime-libs \
+    && find /src/llama.cpp/build \\( -type f -o -type l \\) -name 'lib*.so*' -exec cp -a {} /runtime-libs/ \\; \
+    && test -n "$(find /runtime-libs -name 'libllama.so*' -print -quit)"
 
 # The model is baked into this same Render service image; no remote inference API is used.
 FROM node:22-bookworm-slim
@@ -29,12 +32,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates curl libcurl4 libgomp1 libstdc++6 \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=llama-build /src/llama.cpp/build/bin/llama-server /usr/local/bin/llama-server
-# llama.cpp builds several versioned shared libraries beside the server binary.
-# Copy them too; copying only llama-server leaves unresolved libllama/libggml symbols.
-RUN mkdir -p /runtime-libs \
-    && find /src/llama.cpp/build -type f -o -type l | while read -r file; do \
-         case "$file" in *.so|*.so.*) cp -a "$file" /runtime-libs/ ;; esac; \
-       done
+# Copy the shared runtime libraries collected in the builder stage.
 COPY --from=llama-build /runtime-libs/ /usr/local/lib/
 RUN ldconfig \
     && mkdir -p /opt/models \
