@@ -6,6 +6,7 @@ test("detectLanguage distinguishes Russian and English", () => {
   assert.equal(detectLanguage("Привет, как дела?"), "ru");
   assert.equal(detectLanguage("Hello, how are you?"), "en");
   assert.equal(detectLanguage("12345"), "unknown");
+  assert.equal(detectLanguage("Привет @craftoryxbot"), "ru");
 });
 
 test("translateText preserves code, URLs and Telegram handles", async () => {
