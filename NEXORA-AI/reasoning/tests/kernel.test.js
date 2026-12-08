@@ -181,3 +181,12 @@ test("web research is triggered for explicit lookups and complex factual questio
   assert.equal(shouldSearchWeb("Сравни последние изменения и объясни, почему они важны для проекта. ".repeat(2)), true);
   assert.equal(shouldSearchWeb("Привет, как настроение?"), false);
 });
+
+test("welcome wallet credit is one-time, ledger-backed, and non-cash", () => {
+  const source = readFileSync(new URL("../../../server.js", import.meta.url), "utf8");
+  assert.match(source, /welcome_bonus:/);
+  assert.match(source, /ON CONFLICT\(reference\) DO NOTHING/);
+  assert.match(source, /wallet_stars=c\.wallet_stars\+granted\.amount_stars/);
+  assert.match(source, /внутренний баланс доступные режимы, тарифы и товары/);
+  assert.match(source, /не выводятся в деньги/);
+});
