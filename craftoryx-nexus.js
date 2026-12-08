@@ -54,7 +54,7 @@ const RIN_CHAT_USER_BUDGET_BYTES = Math.max(180, Math.min(340, Number(process.en
 const RIN_CHAT_OUTPUT_TOKENS_FREE = 96;
 const RIN_CHAT_OUTPUT_TOKENS_PAID = 160;
 
-// Keep small-context providers (including byte-tokenized 512-token models) usable.
+// Keep small-context providers (including byte-tokenized 1024-token models) usable.
 // Preserve both the beginning and the actual question at the end of long messages.
 function fitUtf8Text(value, maxBytes, marker = "…") {
   const source = String(value || "").trim();
