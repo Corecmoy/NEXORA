@@ -2,17 +2,17 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { buildCompactChatMessages } from "../../../craftoryx-nexus.js";
 
-test("RIN chat payload stays inside a 512-token byte-oriented context budget", () => {
+test("RIN chat payload stays inside a 1024-token byte-oriented context budget", () => {
   const longPrompt = "А".repeat(1800) + " ВАЖНО: ответь на последний вопрос и не теряй его.";
   const messages = buildCompactChatMessages(longPrompt, { social_mode: "normal" });
   assert.equal(messages.length, 2);
   assert.equal(messages[0].role, "system");
   assert.equal(messages[1].role, "user");
   const promptBytes = messages.reduce((total, item) => total + Buffer.byteLength(item.content, "utf8"), 0);
-  assert.ok(promptBytes + 160 + 32 <= 1024, `Prompt plus output budget exceeds 1024: ${promptBytes + 112 + 32}`);
+  assert.ok(promptBytes + 160 + 32 <= 1024, `Prompt plus output budget exceeds 1024: ${promptBytes + 160 + 32}`);
   assert.ok(Buffer.byteLength(messages[1].content, "utf8") <= 340);
   assert.match(messages[1].content, /последний вопрос/);
-  assert.match(messages[1].content, /\\[cut\\]/);
+  assert.match(messages[1].content, /\[cut\]/);
 });
 
 test("RIN compact chat prompt preserves language and paid character mode", () => {
