@@ -855,26 +855,6 @@ app.post("/api/checkout",requireUser,rateLimit({max:8}),async(req,res)=>{
  finally{client.release();}
 });
 
-async function generateRinImage(prompt) {
-  const localUrl=String(process.env.NEXORA_LOCAL_IMAGE_URL || process.env.NEXORA_LOCAL_VISION_URL || "").replace(/\/+$/,"");
-  if(!localUrl) throw new Error("Собственная модель генерации изображений NEXORA не подключена.");
-  const endpoint=/\/v1$/i.test(localUrl) ? localUrl+"/images/generations" : localUrl+"/v1/images/generations";
-  const response=await fetch(endpoint,{
-    method:"POST",
-    headers:{
-      "content-type":"application/json",
-      ...(process.env.NEXORA_LOCAL_VISION_KEY ? {authorization:"Bearer "+process.env.NEXORA_LOCAL_VISION_KEY} : {})
-    },
-    body:JSON.stringify({model:"nexora-vision-lite",prompt:String(prompt||"").slice(0,1200),size:"512x512",n:1}),
-    signal:AbortSignal.timeout(90000)
-  });
-  const data=await response.json().catch(()=>({}));
-  if(!response.ok) throw new Error(String(data?.error?.message||data?.message||(typeof data?.error==="string"?data.error:"")||"Собственный генератор NEXORA вернул HTTP "+response.status).slice(0,350));
-  const encoded=data?.data?.[0]?.b64_json;
-  if(typeof encoded!=="string"||!encoded) throw new Error("Собственная модель NEXORA не вернула изображение.");
-  return Buffer.from(encoded,"base64");
-}
-
 app.post("/api/telegram-webhook", async (req, res) => {
   const supplied = req.get("x-telegram-bot-api-secret-token") || "";
   if (!WEBHOOK_SECRET || supplied.length !== WEBHOOK_SECRET.length ||
@@ -922,7 +902,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
       );
       return buildConversationContext(rows.rows,6000);
     };
-    const generateRinReplyWithMemory = async (sessionKey, prompt, mode, settings = {}, imageDataUrl = "") => {
+    const generateRinReplyWithMemory = async (sessionKey, prompt, mode, settings = {}) => {
       const [chatId,userId] = String(sessionKey).split(":");
       const privateChat = isPrivateTelegramConversation("private",chatId,userId);
       if(privateChat) {
@@ -930,9 +910,9 @@ app.post("/api/telegram-webhook", async (req, res) => {
         // latest user prompt is duplicated in both system memory and user content.
         settings = {...settings,long_term_memory:await loadRinMemoryContext(userId,chatId,"private")};
         await pool.query("INSERT INTO rin_chat_memory(telegram_user_id,chat_id,role,content) VALUES($1,$2,'user',$3)",
-          [userId,chatId,buildConversationEntry(prompt,imageDataUrl)]);
+          [userId,chatId,buildConversationEntry(prompt)]);
       }
-      const result = await generateNexusReply(sessionKey,prompt,mode,settings,imageDataUrl);
+      const result = await generateNexusReply(sessionKey,prompt,mode,settings);
       if(privateChat && result?.text) {
         await pool.query("INSERT INTO rin_chat_memory(telegram_user_id,chat_id,role,content) VALUES($1,$2,'assistant',$3)",
           [userId,chatId,String(result.text).slice(0,8000)]);
@@ -1075,32 +1055,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
       await sendBot("🎨 ТВОЯ КОЛЛЕКЦИЯ\n\n"+body,mainKeyboard,targetChat);
     };
     if (message?.photo?.length) {
-      const activePlanRows=await pool.query("SELECT plan_key FROM plan_subscriptions WHERE telegram_user_id=$1 AND expires_at>NOW()",[String(message.from.id)]);
-      const effectivePlan=activePlanRows.rows[0]?.plan_key || getPlan(message.from?.id);
-      const quota=consumePlanUsage(message.from?.id,"chat",effectivePlan);
-      if(!quota.ok){await sendBot(quota.message,mainKeyboard);return res.sendStatus(200);}
-      try {
-        const photo=[...message.photo].sort((a,b)=>Number(b.file_size||0)-Number(a.file_size||0))[0];
-        const infoResponse=await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/getFile?file_id="+encodeURIComponent(photo.file_id),{signal:AbortSignal.timeout(10000)});
-        const info=await infoResponse.json();
-        if(!infoResponse.ok||!info.ok||!info.result?.file_path) throw new Error("Telegram не смог получить фото.");
-        const download=await fetch("https://api.telegram.org/file/bot"+BOT_TOKEN+"/"+info.result.file_path,{signal:AbortSignal.timeout(20000)});
-        if(!download.ok) throw new Error("Не удалось скачать фото.");
-        const bytes=Buffer.from(await download.arrayBuffer());
-        if(bytes.length>8*1024*1024) throw new Error("Фото слишком большое для анализа (лимит 8 МБ).");
-        const mime=/\.png$/i.test(info.result.file_path)?"image/png":"image/jpeg";
-        const imageDataUrl="data:"+mime+";base64,"+bytes.toString("base64");
-        const caption=String(message.caption||"").trim();
-        const prompt=caption || "Посмотри на это фото и естественно отреагируй: опиши, что видишь, отметь интересные детали и поделись впечатлением. Не выдумывай детали, которых не видно.";
-        const result=await generateRinReplyWithMemory(String(chatId)+":"+String(message.from?.id),prompt,"chat",{social_mode:await resolveRinMode(message.from.id),...rinPlayerContext(message.from),long_term_memory:await loadRinMemoryContext(message.from.id,chatId,message.chat.type)},imageDataUrl);
-        await sendBot("🤖 РИН\n\n"+result.text,mainKeyboard);
-        await sendMoodSticker(result.stickerEmoji);
-      } catch(error) {
-        const quotaRefunded=refundPlanUsage(message.from?.id,"chat");
-        console.error("[NEXORA] Photo processing failed:", error?.cause?.code || error?.name || "unknown", String(error?.message || error).slice(0,350));
-        const detail=String(error?.message||"ошибка обработки").slice(0,350);
-        await sendBot("⚠️ Не получилось разобрать фото. "+detail+(quotaRefunded?"\n\n↩️ Попытка возвращена в дневной лимит — списания за неё не осталось.":"\n\nПроверь лимит тарифа и попробуй позже."),mainKeyboard);
-      }
+      await sendBot("Распознавание фотографий отключено. Сейчас РИН работает в текстовом режиме — отправь сообщение или текстовый документ.", mainKeyboard);
       return res.sendStatus(200);
     }
     if (message?.document) {
@@ -1329,27 +1284,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
       return res.sendStatus(200);
     }
     if (message && ["/image","/img"].includes(command)) {
-      const prompt=args.join(" ").trim();
-      if(prompt.length<4) {
-        await sendBot("🎨 Напиши описание изображения после команды.\\nПример: /image маленький лис-фурри в неоновом городе, цифровой арт.");
-        return res.sendStatus(200);
-      }
-      const activePlanRows=await pool.query("SELECT plan_key FROM plan_subscriptions WHERE telegram_user_id=$1 AND expires_at>NOW()",[String(message.from.id)]);
-      const quota=consumePlanUsage(message.from?.id,"chat",activePlanRows.rows[0]?.plan_key||getPlan(message.from?.id));
-      if(!quota.ok){await sendBot(quota.message);return res.sendStatus(200);}
-      try {
-        await sendBot("🎨 Принял. Рисую…");
-        const imageBytes=await generateRinImage(prompt);
-        const form=new FormData();
-        form.append("chat_id",String(chatId));
-        form.append("photo",new Blob([imageBytes],{type:"image/png"}),"rin-image.png");
-        form.append("caption","🎨 Готово. NEXORA Vision Lite создаёт простые геометрические композиции, не фотореализм. Запрос: "+prompt.slice(0,650));
-        const sent=await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendPhoto",{method:"POST",body:form,signal:AbortSignal.timeout(35000)});
-        const sentData=await sent.json();
-        if(!sent.ok||!sentData.ok) throw new Error(String(sentData.description||"Telegram не смог отправить изображение.").slice(0,300));
-      } catch(error) {
-        await sendBot("⚠️ Не получилось создать изображение: "+String(error?.message||"ошибка").slice(0,450));
-      }
+      await sendBot("Генерация изображений отключена. РИН сосредоточен на текстовых ответах.", mainKeyboard);
       return res.sendStatus(200);
     }
     if (message && command === "/ai") {
