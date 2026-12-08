@@ -219,5 +219,5 @@ test("live web search falls back to public DuckDuckGo results without an API key
 test("story mode automatically retrieves roleplay guidance even for short follow-ups", async () => {
   const context = await getNexoraContext("Продолжим сцену", { social_mode: "story" });
   assert.match(context, /ПРОВЕРЕННАЯ БАЗА/);
-  assert.match(context, /роль|персонаж/i);
+  assert.match(context, /ролев|персонаж/i);
 });
