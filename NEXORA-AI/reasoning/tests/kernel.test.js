@@ -187,6 +187,6 @@ test("welcome wallet credit is one-time, ledger-backed, and non-cash", () => {
   assert.match(source, /welcome_bonus:/);
   assert.match(source, /ON CONFLICT\(reference\) DO NOTHING/);
   assert.match(source, /wallet_stars=c\.wallet_stars\+granted\.amount_stars/);
-  assert.match(source, /внутренний баланс доступные режимы, тарифы и товары/);
+  assert.match(source, /внутренним балансом доступные режимы, тарифы и товары/);
   assert.match(source, /не выводятся в деньги/);
 });
