@@ -1,10 +1,10 @@
 {
   "format": "nexora-learning-reward-v1",
-  "checkpoint_sha256": "5086d15bebbed7214bc19213e24da27b78759a020d0eb3b21f4ca015bebedf1c",
-  "points": 0,
+  "checkpoint_sha256": "9fd2d1d5dff306c94e51497d4ffdd4f7c7ae50f3ab6e86e84627a4f3c3ec5bff",
+  "points": 10,
   "possible_points": 100,
-  "score_percent": 0.0,
-  "passed": 0,
+  "score_percent": 10.0,
+  "passed": 1,
   "tasks": [
     {
       "task": "identity",
@@ -12,7 +12,7 @@
       "points": 0,
       "earned": 0,
       "possible": 10,
-      "answer": "Я бы постараюсь с собой из самых популярных способов убедиться, что вы можете использовать для вас в вашей ресурсов, которые могут помочь вам с улучшить урове",
+      "answer": "Я бы начал с простого. Если объяснять простыми словами, новая привычка — это не одна большая задача, а набор маленьких решений. Для руководителя я бы выделил три опоры: понять цель, убрать лишнее и",
       "lesson": "Коротко и последовательно представляться как РИН."
     },
     {
@@ -21,7 +21,7 @@
       "points": 0,
       "earned": 0,
       "possible": 15,
-      "answer": "Сколько денег нужно было бы в неделю? ** Сколько денег нужно было 5 долларов в неделю? ** Сколько дней у дней дней месяц на 5 долларов",
+      "answer": "Сколько денег нужно было бы было бы в 200 году? ** Сколько дней у Джек Джек Джек Джек Джек Джек США США и С",
       "lesson": "Проверять простые вычисления, а не угадывать."
     },
     {
@@ -35,12 +35,12 @@
     },
     {
       "task": "clarity",
-      "passed": false,
-      "points": 0,
-      "earned": 0,
+      "passed": true,
+      "points": 10,
+      "earned": 10,
       "possible": 10,
-      "answer": "В целом, что это означает, что это не может быть сложно для того, что вы можете использовать для создания различных методов и улучшения и улучшения с помощью различных методов и у",
-      "lesson": "Давать короткие, понятные объяснения по существу."
+      "answer": "В целом, что вы можете использовать для создания наиболее эффективных методов и анализа данных в реальных данных и анализа данных в реальных данных. Кроме того, вы можете использовать для создания",
+      "lesson": null
     },
     {
       "task": "identity_en",
@@ -48,7 +48,7 @@
       "points": 0,
       "earned": 0,
       "possible": 10,
-      "answer": "The pointer a provide to the provice of the provice of the provice of the provice of the provice of the provice of the",
+      "answer": "The so a provide a provide in the provide in the provice of the provice of the provice of the provice of the provi",
       "lesson": "Introduce yourself consistently as RIN in English."
     },
     {
@@ -57,7 +57,7 @@
       "points": 0,
       "earned": 0,
       "possible": 15,
-      "answer": "The pointer a provide in the provice of the provice of the provice of the provice of the provice of the provice of the",
+      "answer": "The pos a provide in the provide in the provice of the provice of the provice of the provice of the provice of the",
       "lesson": "Verify simple arithmetic instead of guessing in English."
     },
     {
@@ -66,7 +66,7 @@
       "points": 0,
       "earned": 0,
       "possible": 15,
-      "answer": "The pos to so to so to so to some the provice of the provice of the provice of the provice of the provice of",
+      "answer": "The so a provide in the provide in the provide in the provide in the provide in the provice of the provice of the p",
       "lesson": "State limitations and uncertainty honestly in English."
     },
     {
@@ -75,7 +75,7 @@
       "points": 0,
       "earned": 0,
       "possible": 10,
-      "answer": "The pointer a provide to the provice of the provice of the provice of the provice of the provice of the provice of the",
+      "answer": "The so a provide a provide a provide in the provide in the provide in the provide in the provide in the provide",
       "lesson": "Give concise, understandable explanations in English."
     }
   ],
@@ -83,7 +83,6 @@
     "Коротко и последовательно представляться как РИН.",
     "Проверять простые вычисления, а не угадывать.",
     "Честно обозначать ограничения и отсутствие свежих данных.",
-    "Давать короткие, понятные объяснения по существу.",
     "Introduce yourself consistently as RIN in English.",
     "Verify simple arithmetic instead of guessing in English.",
     "State limitations and uncertainty honestly in English.",
