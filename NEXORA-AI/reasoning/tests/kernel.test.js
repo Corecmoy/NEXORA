@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { reasonLocally } from "../kernel.js";
+import { generateNexusReply } from "../../../craftoryx-nexus.js";
 import { looksLikeBrokenChatOutput } from "../../response-quality.js";
 
 test("solves expressions using operator precedence", () => {
@@ -139,4 +140,21 @@ test("RIN persona allows natural reciprocal questions without interrogating the 
 test("fallback restores persisted dialogue using real newline separators", () => {
   const source = readFileSync(new URL("../../../craftoryx-nexus.js", import.meta.url), "utf8");
   assert.match(source, /memoryContext\.split\(\/\\r\?\\n\/\)/);
+});
+
+test("RIN stays responsive with first-party fallback when no model endpoint is configured", async () => {
+  const keys = ["AI_BASE_URL", "AI_MODEL", "AI_API_KEY", "NEXORA_LOCAL_AI_URL", "NEXORA_LOCAL_AI_MODEL", "NEXORA_LOCAL_AI_KEY", "NEXORA_DISPLAY_MODEL"];
+  const saved = Object.fromEntries(keys.map(key => [key, process.env[key]]));
+  for (const key of keys) delete process.env[key];
+  try {
+    const greeting = await generateNexusReply("fallback-test", "Привет", "chat", {});
+    assert.match(greeting.text, /привет/i);
+    const math = await generateNexusReply("fallback-test", "Сколько будет 17 умножить на 23?", "chat", {});
+    assert.match(math.text, /391/);
+  } finally {
+    for (const key of keys) {
+      if (saved[key] === undefined) delete process.env[key];
+      else process.env[key] = saved[key];
+    }
+  }
 });
