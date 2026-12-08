@@ -963,6 +963,22 @@ app.post("/api/telegram-webhook", async (req, res) => {
         signal: AbortSignal.timeout(10000)
       });
     };
+    const escapeTelegramHtml = (value) => String(value || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+    const sendRinAnswer = async (value, targetChat=chatId) => {
+      const body = String(value || "").replace(/^\\*\\*RIN МОДЕЛЬ -\\*\\*\\s*/i,"").replace(/^\\*\\*[^*]+\\*\\*\\s*/,"");
+      const replyTo = message?.chat?.id === targetChat ? message.message_id : undefined;
+      const html = "<b>🤖 РИН</b>\\n\\n<b>RIN МОДЕЛЬ -</b>\\n<blockquote>" + escapeTelegramHtml(body) + "</blockquote>";
+      return fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+        method:"POST", headers:{"content-type":"application/json"},
+        body:JSON.stringify({chat_id:targetChat,text:html,parse_mode:"HTML",...(replyTo?{reply_parameters:{message_id:replyTo,allow_sending_without_reply:true}}:{}),disable_web_page_preview:true}),
+        signal:AbortSignal.timeout(10000)
+      });
+    };
+    const sendRinTyping = (targetChat=chatId) => fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendChatAction`, {
+      method:"POST",headers:{"content-type":"application/json"},
+      body:JSON.stringify({chat_id:targetChat,action:"typing"}),
+      signal:AbortSignal.timeout(4000)
+    }).catch(()=>{});
     const sendMoodSticker = async (emoji, targetChat=chatId) => {
       // Only use the four sticker packs explicitly approved by the owner.
       // No open-ended public-pack discovery: this keeps the source curated.
@@ -1296,11 +1312,13 @@ app.post("/api/telegram-webhook", async (req, res) => {
       const prompt=args.join(" ").trim();
       if(prompt) {
         const activePlanRows=await pool.query("SELECT plan_key FROM plan_subscriptions WHERE telegram_user_id=$1 AND expires_at>NOW()",[String(message.from.id)]);
-        const quota=await consumePlanUsage(pool,message.from?.id,"chat",activePlanRows.rows[0]?.plan_key||getPlan(message.from?.id));
+        const effectivePlan=activePlanRows.rows[0]?.plan_key||getPlan(message.from?.id);
+        const quota=await consumePlanUsage(pool,message.from?.id,"chat",effectivePlan);
         if(!quota.ok){await sendBot(quota.message);return res.sendStatus(200);}
         try {
-          const result=await generateRinReplyWithMemory(String(chatId)+":"+String(message.from?.id),prompt,"chat",{...rinPlayerContext(message.from),social_mode:await resolveRinMode(message.from.id),long_term_memory:await loadRinMemoryContext(message.from.id,chatId,message.chat.type)});
-          await sendBot("🤖 РИН\n\n"+result.text);
+          void sendRinTyping();
+          const result=await generateRinReplyWithMemory(String(chatId)+":"+String(message.from?.id),prompt,"chat",{...rinPlayerContext(message.from),social_mode:await resolveRinMode(message.from.id),plan_tier:effectivePlan,long_term_memory:await loadRinMemoryContext(message.from.id,chatId,message.chat.type)});
+          await sendRinAnswer(result.text);
           if (!result.buffer) await sendMoodSticker(result.stickerEmoji);
           if(result.buffer){const form=new FormData();form.append("chat_id",String(chatId));form.append("document",new Blob([result.buffer],{type:"application/octet-stream"}),result.filename||"nexora-file.txt");await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendDocument",{method:"POST",body:form,signal:AbortSignal.timeout(30000)});}
         } catch(error){await refundPlanUsage(pool,message.from?.id,"chat");await sendBot("⚠️ РИН не смог выполнить запрос: "+String(error?.message||"ошибка").slice(0,350));}
@@ -1376,7 +1394,8 @@ app.post("/api/telegram-webhook", async (req, res) => {
       if (!quota.ok) { await sendBot(quota.message, mainKeyboard); return res.sendStatus(200); }
       const task = args.join(" ").trim();
       try {
-        const result = await generateRinReplyWithMemory(String(chatId)+":"+String(message.from?.id), task, command === "/file" ? "file" : command === "/code" ? "code" : "chat", {social_mode:await resolveRinMode(message.from.id),...rinPlayerContext(message.from),long_term_memory:await loadRinMemoryContext(message.from.id,chatId,message.chat.type)});
+        void sendRinTyping();
+      const result = await generateRinReplyWithMemory(String(chatId)+":"+String(message.from?.id), task, command === "/file" ? "file" : command === "/code" ? "code" : "chat", {social_mode:await resolveRinMode(message.from.id),plan_tier:effectivePlan,...rinPlayerContext(message.from),long_term_memory:await loadRinMemoryContext(message.from.id,chatId,message.chat.type)});
         if (result.mode === "code") {
           await sendBot("🤖 РИН\n" + result.text + "\n\nФайл: " + result.filename + "\nЯзык: " + result.language + "\nПроверь код перед запуском.");
           const form = new FormData();
@@ -1386,7 +1405,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
           const data = await sent.json();
           if (!sent.ok || !data.ok) throw new Error("Telegram не смог отправить файл.");
         } else {
-          await sendBot("🤖 РИН\n\n" + result.text);
+          await sendRinAnswer(result.text);
           await sendMoodSticker(result.stickerEmoji);
         }
       } catch (error) {
@@ -1424,7 +1443,8 @@ app.post("/api/telegram-webhook", async (req, res) => {
             const data=await sent.json();
             if(!sent.ok||!data.ok) throw new Error("Telegram не смог отправить Add-On.");
           } else {
-            const result = await generateRinReplyWithMemory(String(chatId)+":"+String(message.from?.id), rawText, taskMode, {social_mode:await resolveRinMode(message.from.id),...rinPlayerContext(message.from),long_term_memory:await loadRinMemoryContext(message.from.id,chatId,message.chat.type)});
+            void sendRinTyping();
+            const result = await generateRinReplyWithMemory(String(chatId)+":"+String(message.from?.id), rawText, taskMode, {social_mode:await resolveRinMode(message.from.id),plan_tier:effectivePlan,...rinPlayerContext(message.from),long_term_memory:await loadRinMemoryContext(message.from.id,chatId,message.chat.type)});
             if (result.buffer) {
               await sendBot("🤖 РИН\n" + result.text + "\n\nФайл: " + result.filename + "\nПроверь результат перед использованием.");
               const form = new FormData();
@@ -1434,7 +1454,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
               const data = await sent.json();
               if (!sent.ok || !data.ok) throw new Error("Не удалось отправить созданный файл.");
             } else {
-              await sendBot("🤖 РИН\n\n" + result.text);
+              await sendRinAnswer(result.text);
               await sendMoodSticker(result.stickerEmoji);
             }
           }
