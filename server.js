@@ -1012,11 +1012,11 @@ app.post("/api/telegram-webhook", async (req, res) => {
     });
 
     const PLAN_CATALOG = {
-      STARTER: { title:"STARTER", price:25, chat:25, code:5, addon:2 },
-      BASIC: { title:"BASIC", price:99, chat:60, code:15, addon:5 },
-      PLUS: { title:"PLUS", price:249, chat:150, code:40, addon:15 },
-      PRO: { title:"PRO", price:499, chat:350, code:100, addon:40 },
-      MAX: { title:"MAX", price:999, chat:800, code:250, addon:100 }
+      STARTER: { title:"STARTER", price:25, chat:30, code:5, addon:2 },
+      BASIC: { title:"BASIC", price:99, chat:72, code:15, addon:5 },
+      PLUS: { title:"PLUS", price:249, chat:180, code:40, addon:15 },
+      PRO: { title:"PRO", price:499, chat:420, code:100, addon:40 },
+      MAX: { title:"MAX", price:999, chat:960, code:250, addon:100 }
     };
     const clearLastBotMessage = async (targetChat=chatId) => {
       const previous = botLastMessages.get(String(targetChat));
@@ -1812,7 +1812,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
         }
       }
       if(q.data==="mc_premium") {
-        const lines=["⭐ NEXORA — ПОДПИСКИ НА 30 ДНЕЙ","","STARTER · 25 ⭐ — 25 диалогов / 5 файлов / 2 Add-On в сутки","BASIC · 99 ⭐ — 60 / 15 / 5","PLUS · 249 ⭐ — 150 / 40 / 15","PRO · 499 ⭐ — 350 / 100 / 40","MAX · 999 ⭐ — 800 / 250 / 100","","Выбери тариф. Тариф действует 30 дней без автопродления."];
+        const lines=["⭐ NEXORA — ПОДПИСКИ НА 30 ДНЕЙ","","STARTER · 25 ⭐ — 30 диалогов / 5 файлов / 2 Add-On в сутки","BASIC · 99 ⭐ — 72 / 15 / 5","PLUS · 249 ⭐ — 180 / 40 / 15","PRO · 499 ⭐ — 420 / 100 / 40","MAX · 999 ⭐ — 960 / 250 / 100","","Выбери тариф. Тариф действует 30 дней без автопродления."];
         await sendDirect(q.message.chat.id,lines.join("\n"),{inline_keyboard:Object.values(PLAN_CATALOG).map(p=>[{text:p.title+" · "+p.price+" ⭐",callback_data:"buy_plan_"+p.title}])});
       }
       if(q.data.startsWith("buy_plan_")) {
