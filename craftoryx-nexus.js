@@ -380,7 +380,7 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
     }
   } catch (error) {
     const failure = String(error?.message || error);
-    // Some free text endpoints expose very small context windows (e.g. 512 tokens).
+    // The local Qwen endpoint is configured with a 1024-token context window.
     // The full NEXORA persona + retrieval + memory prompt can exceed that limit.
     // Retry ordinary chat once with a compact, text-only prompt instead of falling
     // straight back to canned local replies. No history or retrieved documents are
@@ -414,10 +414,19 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
         console.warn("[NEXORA] Text model recovered with compact context prompt.");
       } catch (retryError) {
         console.error("[NEXORA] Compact context retry failed:", String(retryError?.message || retryError).slice(0, 220));
-        return generateLocalBasicReply(chatId, clean, mode, rinSettings);
+        const notice = isEnglishMessage
+          ? "This request exceeded the available model context (1024 tokens), even after a compact retry. Please shorten it or send it in separate parts."
+          : "Запрос не поместился в контекст модели (1024 токена), даже после сокращённой повторной попытки. Сократи текст или отправь его несколькими частями.";
+        return { mode: "chat", text: withRinModelLabel(notice), stickerEmoji: "" };
       }
     } else {
       console.error("[NEXORA] Text model request failed:", failure.slice(0, 260));
+      if (requestTimedOut && mode === "chat") {
+        const notice = isEnglishMessage
+          ? "The local model reached its response-time limit before finishing. Please split the task into shorter parts."
+          : "Локальная модель достигла лимита времени и не успела закончить ответ. Раздели задачу на более короткие части.";
+        return { mode: "chat", text: withRinModelLabel(notice), stickerEmoji: "" };
+      }
       return generateLocalBasicReply(chatId, clean, mode, rinSettings);
     }
   }
