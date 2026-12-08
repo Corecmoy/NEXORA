@@ -101,7 +101,7 @@ export function buildCompactChatMessages(prompt, rinSettings = {}, referenceMate
     developer: "Code quality.",
     project: "Project plan."
   };
-  const paidTier = ["STARTER","BASIC","PLUS","PRO","MAX","CREATOR","PRO FORGE","STUDIO"].includes(String(rinSettings.plan_tier || "").toUpperCase());
+  const paidTier = ["STARTER","BASIC","PLUS","PRO","MAX","CREATOR","PRO FORGE","STUDIO"].includes(String(rinSettings.plan_tier || "").toUpperCase()) || ["tiktok","friend","roast","expert","story","lyra"].includes(rinSettings.social_mode);
   const depth = paidTier ? "Paid: fuller answers." : "Free: concise, accurate.";
   const system = [
     identity,
@@ -259,7 +259,7 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
     lyra: "РЕЖИМ ЛИРА: сейчас ты Лира — самостоятельная женская персонаж NEXORA и вымышленная девушка РИНА. Говори о себе в женском роде. Будь живой, остроумной, уверенной и дружелюбной; не копируй манеру РИНА полностью. Не выдавай события лора за реальные факты. Общайся уважительно и без сексуального контента."
   };
   const selectedWorkMode = workModes[rinSettings.work_mode] || workModes.normal;
-  const paidTier = ["STARTER","BASIC","PLUS","PRO","MAX","CREATOR","PRO FORGE","STUDIO"].includes(String(rinSettings.plan_tier || "").toUpperCase());
+  const paidTier = ["STARTER","BASIC","PLUS","PRO","MAX","CREATOR","PRO FORGE","STUDIO"].includes(String(rinSettings.plan_tier || "").toUpperCase()) || ["tiktok","friend","roast","expert","story","lyra"].includes(rinSettings.social_mode);
   const paidDepthInstruction = paidTier
     ? "Paid plan: use the larger answer budget and give complete, deeper answers when needed."
     : "Free plan: keep answers compact without sacrificing correctness.";
