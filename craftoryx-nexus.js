@@ -50,7 +50,7 @@ function getChatCompletionsUrl(base) {
     : normalized + "/v1/chat/completions";
 }
 
-const RIN_CHAT_USER_BUDGET_BYTES = 220;
+const RIN_CHAT_USER_BUDGET_BYTES = Math.max(96, Math.min(220, Number(process.env.NEXORA_RIN_CHAT_MAX_USER_BYTES || 220)));
 const RIN_CHAT_OUTPUT_TOKENS_FREE = 80;
 const RIN_CHAT_OUTPUT_TOKENS_PAID = 112;
 
