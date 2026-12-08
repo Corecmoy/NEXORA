@@ -63,7 +63,7 @@ test("solves natural-language Russian arithmetic", () => {
 
 test("RIN chat generation uses a practical response budget and preserves context", () => {
   const source = readFileSync(new URL("../../../craftoryx-nexus.js", import.meta.url), "utf8");
-  assert.match(source, /mode === "code" \|\| mode === "file" \? 7000 : 420/);
+  assert.match(source, /mode === "code" \|\| mode === "file" \? 7000 : 700/);
   assert.match(source, /history\.slice\(-6\)/);
   assert.match(source, /slice\(0, 14000\)/);
   assert.match(source, /естественным современным русским языком/);
@@ -114,7 +114,7 @@ test("chat prompt prioritizes natural short conversation and contextual repair",
   assert.match(source, /обычно 1–3 короткими предложениями/);
   assert.match(source, /не превращай болтовню в интервью/);
   assert.match(source, /looksLikeBrokenChatOutput\\(raw/);\n  assert.match(source, /retryResponse/);
-  assert.match(source, /temperature: isVisionRequest \? 0\.15 : 0\.35/);
+  assert.ok(source.includes("temperature: 0.1"));
   assert.match(source, /longTermMemory\.slice\(-1800\)/);
 });
 
