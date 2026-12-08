@@ -12,7 +12,7 @@ RUN git clone --depth 1 --branch ${LLAMA_CPP_TAG} https://github.com/ggml-org/ll
        -DGGML_CUDA=OFF \
        -DLLAMA_BUILD_SERVER=ON \
        -DLLAMA_BUILD_TESTS=OFF \
-       -DLLAMA_BUILD_EXAMPLES=OFF \
+       -DLLAMA_BUILD_EXAMPLES=ON \
        -DLLAMA_CURL=OFF \
     && cmake --build /src/llama.cpp/build --target llama-server -j2
 
