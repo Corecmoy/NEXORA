@@ -1,6 +1,14 @@
 import importlib.util
 from pathlib import Path
+import sys
 import unittest
+
+
+# import_oasst1.py loads sibling modules from its own directory. The test imports
+# it by file path, so add that directory explicitly to reproduce normal script use.
+OWN_MODEL_DIR = Path(__file__).resolve().parents[1]
+if str(OWN_MODEL_DIR) not in sys.path:
+    sys.path.insert(0, str(OWN_MODEL_DIR))
 
 
 MODULE_PATH = Path(__file__).resolve().parents[1] / "import_oasst1.py"
