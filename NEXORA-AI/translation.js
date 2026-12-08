@@ -103,7 +103,10 @@ export async function translateText(input, source, target, options = {}) {
         output.push(chunk);
         continue;
       }
-      output.push(await translateChunk(chunk, source, target, options));
+      const leading = chunk.match(/^\\s*/)?.[0] || "";
+      const trailing = chunk.match(/\\s*$/)?.[0] || "";
+      const core = chunk.slice(leading.length, trailing ? -trailing.length : undefined);
+      output.push(core ? leading + await translateChunk(core, source, target, options) + trailing : chunk);
     }
   }
   return output.join("");
