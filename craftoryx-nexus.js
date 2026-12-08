@@ -351,26 +351,20 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
     const requestTimedOut = /timeout|timed out|abort/i.test(failure);
     if (contextTooSmall && mode === "chat" && !requestTimedOut) {
       try {
-        const compactLanguage = isEnglishMessage
-          ? "Reply in natural, grammatical English."
-          : "Отвечай естественным, грамотным русским языком.";
-        const compactSystem = [
-          "You are RIN, the helpful, witty male AI character of NEXORA.",
-          compactLanguage,
-          "Answer the user's actual request directly. Be coherent, accurate, concise, and do not invent facts.",
-          "Keep the NEXORA text-only and safety rules. Do not mention providers or internal errors."
-        ].join(" ");
+        const compactRetryMessages = [
+          { role: "system", content: isEnglishMessage
+            ? "You are RIN. Reply in clear English. Be accurate, concise, safe, and honest."
+            : "Ты РИН. Отвечай ясно по-русски. Будь точным, кратким, безопасным и честным." },
+          { role: "user", content: fitUtf8Text(clean, 96) }
+        ];
         const compactResponse = await fetch(endpoint, {
           method: "POST",
           headers: { "content-type": "application/json", ...(apiKey ? { authorization: "Bearer " + apiKey } : {}) },
           body: JSON.stringify({
             model,
             temperature: 0.2,
-            max_tokens: tierOutputTokens,
-            messages: [
-              { role: "system", content: compactSystem },
-              { role: "user", content: clean.slice(0, 650) }
-            ]
+            max_tokens: 48,
+            messages: compactRetryMessages
           }),
           signal: AbortSignal.timeout(4500)
         });
