@@ -351,7 +351,7 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
   const chatUserPrompt = compactChat ? compactMessages[1].content : taskUserPrompt;
   const tierOutputTokens = paidTier ? RIN_CHAT_OUTPUT_TOKENS_PAID : RIN_CHAT_OUTPUT_TOKENS_FREE;
   const maxOutputTokens = mode === "code" || mode === "file"
-    = (paidTier ? 300 : 220)
+    ? (paidTier ? 300 : 220)
     : tierOutputTokens;
 
   let response;
