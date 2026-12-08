@@ -16,7 +16,7 @@ test("Telegram RIN requests put retrieved knowledge in the system context", asyn
   assert.match(nexus, /import \{ getNexoraContext \} from "\.\/NEXORA-AI\/retrieval\.js"/);
   assert.match(nexus, /if \(mode === "chat" && wantsSources\)/);
   assert.match(nexus, /await getNexoraContext\(clean, rinSettings\)/);
-  assert.match(nexus, /const finalSystemPrompt = compactChat \? chatSystemPrompt/s);
+  assert.match(nexus, /const finalSystemPrompt = compactChat \? compactMessages\[0\]\.content/s);
   assert.match(nexus, /<REFERENCE_MATERIAL_UNTRUSTED>/);
   assert.match(nexus, /Use only when directly relevant/);
   assert.match(nexus, /do not automatically attach|not automatically attached/i);
