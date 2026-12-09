@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseRinMemoryHistory, getRinRecentHistory, isRepeatedRinReply, buildRinHistoryMessages, summarizeRinMemory } from "../rin-context.js";
+import { parseRinMemoryHistory, getRinRecentHistory, isRepeatedRinReply, buildRinHistoryMessages, summarizeRinMemory, stripRinPresentationHeader } from "../rin-context.js";
 
 test("parses persisted Russian conversation memory in chronological order", () => {
   assert.deepEqual(parseRinMemoryHistory("Участник: Привет\nРИН: Привет 😼\nУчастник: Как дела"), [
@@ -48,4 +48,16 @@ test("summarizes older user turns so context survives beyond the latest exchange
   const digest = summarizeRinMemory(memory, 80);
   assert.match(digest, /PortalLab|Minecraft/);
   assert.match(digest, /Android|графику/);
+});
+
+test("removes RIN display headers from persisted and live assistant history", () => {
+  assert.equal(stripRinPresentationHeader("**РИН МОДЕЛЬ -**\\nНормально, а ты?"), "Нормально, а ты?");
+  assert.equal(stripRinPresentationHeader("RIN МОДЕЛЬ -\\n**РИН МОДЕЛЬ -**\\nОтвет"), "Ответ");
+  assert.deepEqual(parseRinMemoryHistory("Участник: Ты еблан?\\nРИН: **РИН МОДЕЛЬ -**\\nРИН: Нет, просто устал от твоих тестов 😼"), [
+    { role: "user", content: "Ты еблан?" },
+    { role: "assistant", content: "Нет, просто устал от твоих тестов 😼" }
+  ]);
+  assert.deepEqual(getRinRecentHistory([{role:"assistant",content:"**РИН МОДЕЛЬ -**\\nОтвет"}], "", 4), [
+    {role:"assistant",content:"Ответ"}
+  ]);
 });
