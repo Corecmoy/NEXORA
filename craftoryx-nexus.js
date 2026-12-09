@@ -454,6 +454,9 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
   let response;
   let body = {};
   try {
+    const streamToTelegram = mode === "chat" &&
+      process.env.NEXORA_FORCE_LOCAL_MODEL === "true" &&
+      typeof rinSettings.onPartialText === "function";
     response = await fetch(endpoint, {
       method: "POST",
       headers: { "content-type": "application/json", ...(apiKey ? { authorization: "Bearer " + apiKey } : {}) },
@@ -462,6 +465,7 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
         mode,
         temperature: mode === "chat" ? 0.25 : 0.2,
         max_tokens: maxOutputTokens,
+        ...(streamToTelegram ? { stream: true } : {}),
         messages: compactChat
           ? compactMessages
           : [
@@ -470,10 +474,39 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
               { role: "user", content: chatUserPrompt }
             ]
       }),
-      // Chat replies have a strict provider deadline; slow providers fall back locally.
       signal: AbortSignal.timeout(process.env.NEXORA_FORCE_LOCAL_MODEL === "true" ? 45000 : 12000)
     });
-    body = await response.json().catch(() => ({}));
+    if (streamToTelegram && response.ok && response.body) {
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let pending = "";
+      let streamedText = "";
+      let finished = false;
+      while (!finished) {
+        const chunk = await reader.read();
+        if (chunk.done) break;
+        pending += decoder.decode(chunk.value, { stream: true });
+        const events = pending.split(/\r?\n/);
+        pending = events.pop() || "";
+        for (const eventLine of events) {
+          const line = eventLine.trim();
+          if (!line.startsWith("data:")) continue;
+          const data = line.slice(5).trim();
+          if (data === "[DONE]") { finished = true; break; }
+          try {
+            const event = JSON.parse(data);
+            const delta = event?.choices?.[0]?.delta?.content;
+            if (typeof delta === "string" && delta) {
+              streamedText += delta;
+              Promise.resolve(rinSettings.onPartialText(streamedText)).catch(() => {});
+            }
+          } catch {}
+        }
+      }
+      body = { choices: [{ message: { content: streamedText } }] };
+    } else {
+      body = await response.json().catch(() => ({}));
+    }
     if (!response.ok) {
       const detail = String(body?.error?.message || body?.message || body?.error || "").slice(0, 220);
       if (response.status === 429) {
