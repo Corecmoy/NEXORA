@@ -26,6 +26,8 @@ export function buildLlamaServerArgs(config) {
     "--ubatch-size", "32",
     "--n-gpu-layers", "0",
     "--reasoning-budget", "0",
+    "--cache-type-k", "q4_0",
+    "--cache-type-v", "q4_0",
     "--no-webui"
   ];
 }
