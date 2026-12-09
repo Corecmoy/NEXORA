@@ -989,8 +989,8 @@ app.post("/api/telegram-webhook", async (req, res) => {
       signal:AbortSignal.timeout(4000)
     }).catch(()=>{});
 
-    // Показываем ETA только если модель отвечает дольше короткой паузы.
-    // После завершения генерации временное сообщение удаляется.
+    // Показываем статус только если ответ не пришёл почти сразу.
+    // Это не cooldown для пользователя; после генерации статус удаляется.
     const runRinWithStatus = async (generate, targetChat=chatId) => {
       let statusMessageId = null;
       let statusPromise = null;
@@ -1009,7 +1009,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
             if (response.ok && data.ok) statusMessageId = data.result?.message_id || null;
           } catch {}
         })();
-      }, 1800);
+      }, Math.max(400, Math.min(1500, Number(process.env.NEXORA_RIN_STATUS_DELAY_MS || 900))));
       try {
         return await generate();
       } finally {
