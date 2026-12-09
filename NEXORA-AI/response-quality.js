@@ -16,9 +16,9 @@ const STOP_WORDS = {
 export function looksLikeGenericRefusal(value) {
   const text = String(value || "").replace(/<[^>]*>/g, " ").trim();
   if (!text || text.length > 700) return false;
-  return /^(?:(?:извините|простите|к сожалению|я сожалею)[,!.… ]{0,35})?(?:но\s+)?(?:я\s+)?(?:не могу|не вправе|не способен)\s+(?:помочь|выполнить|ответить|обсуждать|предоставить|содействовать)(?:\s+вам)?(?:\s+с\s+(?:этим\s+)?(?:запросом|вопросом|тем))?[.!… ]*$/i.test(text) ||
-    /^(?:I(?:'m| am) sorry[,!. ]{0,30})?(?:but\s+)?I\s+(?:can't|cannot|am unable to)\s+(?:help|assist|comply|answer)(?:\s+with\s+(?:that|this)\s+(?:request|question))?[.!… ]*$/i.test(text) ||
-    /^(?:я не могу помочь с этим запросом|I cannot help with this request)[.!… ]*$/i.test(text);
+  return /^(?:(?:извините|простите|к сожалению|я сожалею)[,!.… ]{0,35})?(?:но\s+)?(?:я\s+)?(?:не могу|не вправе|не способен)\s+(?:помочь|выполнить|ответить|обсуждать|предоставить|содействовать)(?:\s+вам)?(?:\s+с\s+(?:этим\s+)?(?:запросом|вопросом|тем))?(?:[.!…]|$)/i.test(text) ||
+    /^(?:I(?:'m| am) sorry[,!. ]{0,30})?(?:but\s+)?I\s+(?:can't|cannot|am unable to)\s+(?:help|assist|comply|answer)(?:\s+with\s+(?:that|this)\s+(?:request|question))?(?:[.!…]|$)/i.test(text) ||
+    /^(?:я не могу помочь с этим запросом|I cannot help with this request)(?:[.!…]|$)/i.test(text);
 }
 
 export function looksLikeBrokenChatOutput(value, language = "ru") {
