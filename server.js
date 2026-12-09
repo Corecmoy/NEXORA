@@ -8,6 +8,7 @@ import { buildBedrockTexturePack, buildMcAddonFromZip } from "./minecraft.js";
 import { generateAiAddon } from "./craftoryx-ai.js";
 import { generateNexusReply, resetNexusSession } from "./craftoryx-nexus.js";
 import { isPrivateTelegramConversation, buildConversationContext, buildConversationEntry } from "./NEXORA-AI/memory/conversation.js";
+import { stripRinPresentationHeader } from "./NEXORA-AI/reasoning/rin-context.js";
 import { getPlan, consumePlanUsage, refundPlanUsage, planSummary } from "./craftoryx-plans.js";
 
 
@@ -927,8 +928,9 @@ app.post("/api/telegram-webhook", async (req, res) => {
       }
       const result = await generateNexusReply(sessionKey,prompt,mode,settings);
       if(privateChat && result?.text) {
-        await pool.query("INSERT INTO rin_chat_memory(telegram_user_id,chat_id,role,content) VALUES($1,$2,'assistant',$3)",
-          [userId,chatId,String(result.text).slice(0,8000)]);
+        const cleanAssistantMemory = stripRinPresentationHeader(result.text);
+        if (cleanAssistantMemory) await pool.query("INSERT INTO rin_chat_memory(telegram_user_id,chat_id,role,content) VALUES($1,$2,'assistant',$3)",
+          [userId,chatId,cleanAssistantMemory.slice(0,8000)]);
       }
       return result;
     };
@@ -974,7 +976,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
     };
     const escapeTelegramHtml = (value) => String(value || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
     const sendRinAnswer = async (value, targetChat=chatId) => {
-      const body = String(value || "").replace(/^\*\*RIN МОДЕЛЬ -\*\*\s*/i,"").replace(/^\*\*[^*]+\*\*\s*/,"");
+      const body = stripRinPresentationHeader(value) || "Я завис на полуслове. Повтори сообщение — отвечу нормально.";
       const replyTo = message?.chat?.id === targetChat ? message.message_id : undefined;
       const html = "<b>🤖 РИН</b>\n\n<b>RIN МОДЕЛЬ -</b>\n<blockquote>" + escapeTelegramHtml(body) + "</blockquote>";
       return fetch("https://api.telegram.org/bot" + BOT_TOKEN + "/sendMessage", {
@@ -993,11 +995,11 @@ app.post("/api/telegram-webhook", async (req, res) => {
       let lastEditAt = 0;
       let lastText = "";
       const render = value => {
-        const body = String(value || "").replace(/^\*\*RIN МОДЕЛЬ -\*\*\s*/i,"").replace(/^\*\*[^*]+\*\*\s*/,"");
+        const body = stripRinPresentationHeader(value);
         return "<b>🤖 РИН</b>\n\n<b>RIN МОДЕЛЬ -</b>\n<blockquote>" + escapeTelegramHtml(body.slice(0,3800)) + "</blockquote>";
       };
       const update = async partial => {
-        const plain = String(partial || "").trim();
+        const plain = stripRinPresentationHeader(partial);
         if (!plain || plain === lastText) return;
         lastText = plain;
         const html = render(plain);
@@ -1024,6 +1026,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
       };
       const finish = async finalText => {
         if (!messageId) return false;
+        if (!stripRinPresentationHeader(finalText)) return false;
         const html = render(finalText);
         const response = await fetch("https://api.telegram.org/bot" + BOT_TOKEN + "/editMessageText", {
           method:"POST",headers:{"content-type":"application/json"},

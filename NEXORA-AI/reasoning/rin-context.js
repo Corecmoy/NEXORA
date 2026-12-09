@@ -1,8 +1,15 @@
+export function stripRinPresentationHeader(value) {
+  return String(value || "")
+    .replace(/^\s*(?:(?:🤖\s*)?(?:\*\*)?(?:РИН|RIN)\s+(?:МОДЕЛЬ|MODEL)\s*-\s*(?:\*\*)?\s*)+/i, "")
+    .trim();
+}
+
 export function parseRinMemoryHistory(memory) {
   return String(memory || "").split(/\r?\n/).map(line => {
     const match = line.match(/^(Участник|РИН):\s*(.*)$/);
     if (!match) return null;
-    return { role: match[1] === "Участник" ? "user" : "assistant", content: match[2] };
+    const role = match[1] === "Участник" ? "user" : "assistant";
+    return { role, content: role === "assistant" ? stripRinPresentationHeader(match[2]) : match[2] };
   }).filter(item => item && item.content.trim()).slice(-300);
 }
 
@@ -13,7 +20,7 @@ export function getRinRecentHistory(history, memory, maxMessages = 6) {
   return source
     .filter(item => item && (item.role === "user" || item.role === "assistant"))
     .slice(-Math.max(0, maxMessages))
-    .map(item => ({ role: item.role, content: String(item.content || "").trim() }))
+    .map(item => ({ role: item.role, content: item.role === "assistant" ? stripRinPresentationHeader(item.content) : String(item.content || "").trim() }))
     .filter(item => item.content);
 }
 

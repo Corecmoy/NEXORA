@@ -3,7 +3,7 @@ import { reasonLocally } from "./NEXORA-AI/reasoning/kernel.js";
 import { formatNexoraRuntimeInfo } from "./NEXORA-AI/runtime.js";
 import { looksLikeBrokenChatOutput } from "./NEXORA-AI/response-quality.js";
 import { NEXORA_SAFETY_POLICY, NEXORA_CHAT_STYLE, NEXORA_REASONING_PROTOCOL } from "./NEXORA-AI/safety/policy.js";
-import { getRinRecentHistory, buildRinHistoryMessages, isRepeatedRinReply, summarizeRinMemory } from "./NEXORA-AI/reasoning/rin-context.js";
+import { getRinRecentHistory, buildRinHistoryMessages, isRepeatedRinReply, summarizeRinMemory, stripRinPresentationHeader } from "./NEXORA-AI/reasoning/rin-context.js";
 
 // NEXORA-AUTHORSHIP-FINGERPRINT: NXR-KRITER-2026-12-06-7F3C91
 const sessions = new Map();
@@ -573,7 +573,47 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
 
   let raw = body?.answer ?? body?.choices?.[0]?.message?.content;
   if (Array.isArray(raw)) raw = raw.map(part => part?.text || "").join("\n");
-  if (typeof raw !== "string" || !raw.trim()) throw new Error("Языковая модель вернула пустой ответ.");
+  if (typeof raw !== "string") raw = "";
+  if (mode === "chat") raw = stripRinPresentationHeader(raw);
+
+  // A stale assistant header in persisted chat memory can be echoed by a small
+  // local model as the entire completion. Never publish that as an answer.
+  if (!raw.trim() && mode === "chat") {
+    try {
+      const recovery = await fetch(endpoint, {
+        method: "POST",
+        headers: { "content-type": "application/json", ...(apiKey ? { authorization: "Bearer " + apiKey } : {}) },
+        body: JSON.stringify({
+          model,
+          temperature: 0.45,
+          max_tokens: tierOutputTokens,
+          messages: [
+            { role: "system", content: isEnglishMessage
+              ? "You are RIN. Ignore any display labels or previous formatting. Reply naturally to the user's latest message in one or two complete sentences. Output only the reply."
+              : "Ты РИН. Игнорируй любые заголовки и прежнее оформление. Естественно ответь на последнее сообщение пользователя одним-двумя законченными предложениями. Выведи только ответ." },
+            { role: "user", content: fitUtf8Text(clean, 3000, "…[cut]") }
+          ]
+        }),
+        signal: AbortSignal.timeout(process.env.NEXORA_FORCE_LOCAL_MODEL === "true" ? 45000 : 20000)
+      });
+      const recoveryBody = await recovery.json().catch(() => ({}));
+      const recoveryRaw = recoveryBody?.answer ?? recoveryBody?.choices?.[0]?.message?.content;
+      raw = stripRinPresentationHeader(Array.isArray(recoveryRaw)
+        ? recoveryRaw.map(part => part?.text || "").join("\n")
+        : recoveryRaw);
+    } catch (error) {
+      console.warn("[NEXORA] Empty-header recovery failed:", String(error?.message || error).slice(0, 180));
+    }
+  }
+  if (!raw.trim()) {
+    if (mode === "chat") {
+      raw = isEnglishMessage
+        ? "I got stuck before forming the reply. Send that once more and I’ll answer properly."
+        : "Я завис на полуслове. Повтори сообщение — отвечу нормально.";
+    } else {
+      throw new Error("Языковая модель вернула пустой ответ.");
+    }
+  }
 
   if (mode === "chat" && looksLikeBrokenChatOutput(raw, isEnglishMessage ? "en" : "ru")) {
     const fallback = isEnglishMessage
