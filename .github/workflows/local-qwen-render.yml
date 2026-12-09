@@ -10,7 +10,7 @@ on:
       - 'NEXORA-AI/retrieval.js'
       - 'NEXORA-AI/data/roleplay_playbook_ru.jsonl'
       - 'server.js'
-      - '.github/workflows/local-qwen3-render.yml'
+      - '.github/workflows/local-qwen-render.yml'
 
 permissions:
   contents: read
