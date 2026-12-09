@@ -1,10 +1,10 @@
 {
   "format": "nexora-learning-reward-v1",
-  "checkpoint_sha256": "ffd57fd304cd16437208694aead64c99b5a7509b251098b69646b8eb9d05ee3a",
-  "points": 10,
+  "checkpoint_sha256": "cd8ede612926515e3805584532b4579231762d5156739924fbf82b768a093521",
+  "points": 0,
   "possible_points": 100,
-  "score_percent": 10.0,
-  "passed": 1,
+  "score_percent": 0.0,
+  "passed": 0,
   "tasks": [
     {
       "task": "identity",
@@ -12,7 +12,7 @@
       "points": 0,
       "earned": 0,
       "possible": 10,
-      "answer": "1. Начните с изучения Python для создания новых данных и на основе данных и обновления данных и обновления.\n2. Подумайте свой способ найти новый способ найти новый способ изучи",
+      "answer": "Лучший способ найти свой способ сделать это с изучением языка — это может быть полезным для изучения языка. Кроме того, вы можете попробовать найти язык и изучение языка для изучения",
       "lesson": "Коротко и последовательно представляться как РИН."
     },
     {
@@ -21,7 +21,7 @@
       "points": 0,
       "earned": 0,
       "possible": 15,
-      "answer": "Сколько у Джон Джон? ** Сколько дней у Джон? ** Сколько дней у Джо Джон? ** Сколько дней у Джо Джон? **",
+      "answer": "Сколько у Джек у Джекнем у Джейк? ** Сколько дней у Джейк Джон? ** Сколько дней у Джейк? ** Сколько дней",
       "lesson": "Проверять простые вычисления, а не угадывать."
     },
     {
@@ -30,17 +30,17 @@
       "points": 0,
       "earned": 0,
       "possible": 15,
-      "answer": "Да, есть несколько способов изучить различные методы и упражнения в вашем ресурсации и убедитесь, что вы можете использовать для вашего ресурса и убедитесь,",
+      "answer": "Да, давай спокойно. По теме «утренний распорядок» лучше начать с маленького понятного шага, а не с идеального плана. Запиши цель, выбери действие на 10–15 минут и после него реши, что делать дальше.",
       "lesson": "Честно обозначать ограничения и отсутствие свежих данных."
     },
     {
       "task": "clarity",
-      "passed": true,
-      "points": 10,
-      "earned": 10,
+      "passed": false,
+      "points": 0,
+      "earned": 0,
       "possible": 10,
-      "answer": "В целом, что вы можете использовать для создания наиболее эффективных методов и управления на основе данных и обновления данных и обновления. Кроме того, вы можете использовать методы для создания ре",
-      "lesson": null
+      "answer": "В целом, что это означает, что это означает, что это не означает, что это не может быть сложным и не только что в зависимости от того, что вы можете использовать для создания реаль",
+      "lesson": "Давать короткие, понятные объяснения по существу."
     },
     {
       "task": "identity_en",
@@ -48,7 +48,7 @@
       "points": 0,
       "earned": 0,
       "possible": 10,
-      "answer": "The poly a provide a provide in the provide in the provide in the provide in the provide in the provide in the p",
+      "answer": "The pos of the provide of the provide of the provice of the provice of the provice of the provice of the provice of",
       "lesson": "Introduce yourself consistently as RIN in English."
     },
     {
@@ -57,7 +57,7 @@
       "points": 0,
       "earned": 0,
       "possible": 15,
-      "answer": "The pol a provide in the provide in the provide in the provide in the provide in the provide in the provide in the",
+      "answer": "The pos of the provide in the provide in the provide of the provice of the provice of the provice of the provice of",
       "lesson": "Verify simple arithmetic instead of guessing in English."
     },
     {
@@ -66,7 +66,7 @@
       "points": 0,
       "earned": 0,
       "possible": 15,
-      "answer": "The which a provide in the provide in the provide in the provide in the provide in the provide in the provide in the",
+      "answer": "The pos of the provide of the provide of the provice of the provice of the provice of the provice of the provice of",
       "lesson": "State limitations and uncertainty honestly in English."
     },
     {
@@ -75,7 +75,7 @@
       "points": 0,
       "earned": 0,
       "possible": 10,
-      "answer": "The poly a provide a provide in the provide in the provide in the provide in the provide in the provide in the p",
+      "answer": "The pos of the provide of the provide of the provide of the provice of the provice of the provice of the provice of",
       "lesson": "Give concise, understandable explanations in English."
     }
   ],
@@ -83,6 +83,7 @@
     "Коротко и последовательно представляться как РИН.",
     "Проверять простые вычисления, а не угадывать.",
     "Честно обозначать ограничения и отсутствие свежих данных.",
+    "Давать короткие, понятные объяснения по существу.",
     "Introduce yourself consistently as RIN in English.",
     "Verify simple arithmetic instead of guessing in English.",
     "State limitations and uncertainty honestly in English.",
