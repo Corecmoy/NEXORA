@@ -498,7 +498,7 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
             const delta = event?.choices?.[0]?.delta?.content;
             if (typeof delta === "string" && delta) {
               streamedText += delta;
-              Promise.resolve(rinSettings.onPartialText(streamedText)).catch(() => {});
+              await rinSettings.onPartialText(streamedText).catch(() => {});
             }
           } catch {}
         }
