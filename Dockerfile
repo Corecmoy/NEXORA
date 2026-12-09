@@ -39,7 +39,7 @@ RUN ldconfig \
     && curl -L --fail --retry 5 --retry-delay 2 \
        "https://huggingface.co/second-state/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/Qwen2.5-0.5B-Instruct-Q4_K_M.gguf?download=true" \
        -o /opt/models/Qwen2.5-0.5B-Instruct-Q4_K_M.gguf \
-    && echo "f4367efbfe662893372a747982d7fdfcf03907780efbc56ce85405fdd69a7236  /opt/models/Qwen2.5-0.5B-Instruct-Q4_K_M.gguf" | sha256sum -c - \
+    && echo "750f8f144f0504208add7897f01c7d2350a7363d8855eab59e137a1041e90394  /opt/models/Qwen2.5-0.5B-Instruct-Q4_K_M.gguf" | sha256sum -c - \
     && ldd /usr/local/bin/llama-server \
     && if ldd /usr/local/bin/llama-server | grep -q "not found"; then echo "Missing llama.cpp runtime dependency" >&2; exit 1; fi
 COPY package*.json ./
