@@ -444,7 +444,7 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
       : (isEnglishMessage ? "No memory was supplied; do not claim to remember personal details from earlier chats." : "Память не передана; не утверждай, что помнишь личные сведения из прошлых разговоров.")
   ].filter(Boolean).join("\n").slice(0, 14000);
   if (mode === "chat" && shouldRetrieveNexoraContext(clean, rinSettings)) {
-    try { nexoraContext = await getNexoraContext(clean, rinSettings);
+    try { nexoraContext = await getNexoraContext(clean, rinSettings); }
     catch (error) { console.warn("[NEXORA] Knowledge/web retrieval skipped:", String(error?.message || error).slice(0,140)); }
   }
   const referenceMaterial = nexoraContext
