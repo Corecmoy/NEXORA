@@ -1,5 +1,4 @@
 const API = "https://api.telegram.org";
-
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const splitMessage = (value, limit = 3900) => {
   const text = String(value || "").trim();
@@ -10,7 +9,7 @@ const splitMessage = (value, limit = 3900) => {
 };
 
 export class TelegramBot {
-  constructor({ token, ownerId = "", onMessage }) {
+  constructor({ token, ownerId, onMessage }) {
     this.token = token;
     this.ownerId = String(ownerId || "");
     this.onMessage = onMessage;
@@ -26,9 +25,7 @@ export class TelegramBot {
       signal: AbortSignal.timeout(timeoutMs)
     });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok || !data.ok) {
-      throw new Error(data.description || `Telegram API HTTP ${response.status}`);
-    }
+    if (!response.ok || !data.ok) throw new Error(data.description || `Telegram API HTTP ${response.status}`);
     return data.result;
   }
 
@@ -41,9 +38,10 @@ export class TelegramBot {
   async handle(update) {
     const message = update.message;
     if (!message?.text || !message.chat?.id || !message.from?.id) return;
+    if (message.chat.type !== "private") return;
     const chatId = message.chat.id;
     const userId = String(message.from.id);
-    if (this.ownerId && userId !== this.ownerId) return;
+    if (!this.ownerId || userId !== this.ownerId) return;
 
     const text = message.text.trim();
     if (text === "/start") {
@@ -62,10 +60,7 @@ export class TelegramBot {
 
     try {
       await this.call("sendChatAction", { chat_id: chatId, action: "typing" });
-      const answer = await this.onMessage({
-        chatId, userId, text,
-        firstName: message.from.first_name || ""
-      });
+      const answer = await this.onMessage({ chatId, userId, text, firstName: message.from.first_name || "" });
       await this.send(chatId, answer);
     } catch (error) {
       console.error("[RIN] message failed:", error?.stack || error);
@@ -77,14 +72,11 @@ export class TelegramBot {
     this.running = true;
     const me = await this.call("getMe");
     console.log(`[Telegram] Connected as @${me.username || me.id}`);
-    console.log("[Telegram] Long polling enabled. If another host uses this bot token, stop it before switching.");
+    console.log("[Telegram] Owner-only private-chat polling enabled.");
+    console.log("[Telegram] Stop the previous webhook/polling host before switching this token.");
     while (this.running) {
       try {
-        const updates = await this.call("getUpdates", {
-          offset: this.offset,
-          timeout: 25,
-          allowed_updates: ["message"]
-        }, 35000);
+        const updates = await this.call("getUpdates", { offset: this.offset, timeout: 25, allowed_updates: ["message"] }, 35000);
         for (const update of updates) {
           this.offset = update.update_id + 1;
           await this.handle(update);
