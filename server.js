@@ -96,6 +96,26 @@ app.use((req, res, next) => {
 });
 app.use(express.json({ limit: "100kb", strict: true }));
 app.get(["/","/index.html"], (_req,res) => res.redirect(302, "https://t.me/craftoryxbot"));
+const runtimeDiagnostics = { webhookUpdates: 0, lastWebhookAt: null, lastWebhookError: null };
+app.get("/healthz", async (_req, res) => {
+  let database = false;
+  let model = { configured: false, reachable: false };
+  try { if (pool) { await pool.query("SELECT 1"); database = true; } } catch {}
+  const base = String(process.env.NEXORA_LOCAL_AI_URL || process.env.AI_BASE_URL || "").replace(/\\/+$/, "");
+  const apiKey = String(process.env.NEXORA_LOCAL_AI_KEY || process.env.AI_API_KEY || "");
+  model.configured = Boolean(base && (process.env.NEXORA_LOCAL_AI_MODEL || process.env.AI_MODEL));
+  if (model.configured) {
+    try {
+      const response = await fetch((/\\/v1$/i.test(base) ? base : base + "/v1") + "/models", {
+        headers: apiKey ? { authorization: "Bearer " + apiKey } : {},
+        signal: AbortSignal.timeout(12000)
+      });
+      model.reachable = response.ok;
+      model.status = response.status;
+    } catch (error) { model.error = String(error?.message || error).slice(0, 100); }
+  }
+  res.status(database ? 200 : 503).json({ ok: database, database, botTokenConfigured: Boolean(BOT_TOKEN), webhookSecretConfigured: Boolean(WEBHOOK_SECRET), webhookUpdates: runtimeDiagnostics.webhookUpdates, lastWebhookAt: runtimeDiagnostics.lastWebhookAt, lastWebhookError: runtimeDiagnostics.lastWebhookError, model });
+});
 app.use(express.static("public", { extensions: ["html"] }));
 
 const rateBuckets = new Map();
@@ -868,6 +888,9 @@ app.post("/api/checkout",requireUser,rateLimit({max:8}),async(req,res)=>{
 });
 
 app.post("/api/telegram-webhook", async (req, res) => {
+  runtimeDiagnostics.webhookUpdates++;
+  runtimeDiagnostics.lastWebhookAt = new Date().toISOString();
+  console.log("[CRAFTORYX] Telegram webhook update received");
   const supplied = req.get("x-telegram-bot-api-secret-token") || "";
   if (!WEBHOOK_SECRET || supplied.length !== WEBHOOK_SECRET.length ||
       !crypto.timingSafeEqual(Buffer.from(supplied), Buffer.from(WEBHOOK_SECRET))) return res.sendStatus(401);
@@ -2159,6 +2182,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
     }
     res.sendStatus(200);
   } catch (error) {
+    runtimeDiagnostics.lastWebhookError = String(error?.message || error).slice(0, 180);
     console.error("[CRAFTORYX] Telegram webhook processing failed:", error?.stack || error);
     res.sendStatus(500);
   }
