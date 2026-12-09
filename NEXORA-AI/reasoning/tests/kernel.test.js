@@ -145,6 +145,22 @@ test("fallback restores persisted dialogue using real newline separators", () =>
   assert.match(source, /memoryContext\.split\(\/\\r\?\\n\/\)/);
 });
 
+test("RIN answers everyday small talk naturally before calling a weak language model", async () => {
+  const keys = ["AI_BASE_URL", "AI_MODEL", "AI_API_KEY", "NEXORA_LOCAL_AI_URL", "NEXORA_LOCAL_AI_MODEL", "NEXORA_LOCAL_AI_KEY"];
+  const saved = Object.fromEntries(keys.map(key => [key, process.env[key]]));
+  for (const key of keys) delete process.env[key];
+  try {
+    const answer = await generateNexusReply("small-talk-test", "Как ты дела? Правильно!", "chat", {});
+    assert.match(answer.text, /Да нормально, живой, на месте/);
+    assert.doesNotMatch(answer.text, /Правильно! Я здесь, чтобы помочь/);
+  } finally {
+    for (const key of keys) {
+      if (saved[key] === undefined) delete process.env[key];
+      else process.env[key] = saved[key];
+    }
+  }
+});
+
 test("RIN stays responsive with first-party fallback when no model endpoint is configured", async () => {
   const keys = ["AI_BASE_URL", "AI_MODEL", "AI_API_KEY", "NEXORA_LOCAL_AI_URL", "NEXORA_LOCAL_AI_MODEL", "NEXORA_LOCAL_AI_KEY", "NEXORA_DISPLAY_MODEL"];
   const saved = Object.fromEntries(keys.map(key => [key, process.env[key]]));
