@@ -1,18 +1,17 @@
-# Bundled local Qwen3 runtime
+# Bundled local Qwen runtime
 
-RIN's local text backend uses **Qwen3-0.6B**, GGUF quantization **Q2_K**.
+RIN's local text backend uses **Qwen2.5-0.5B-Instruct**, GGUF quantization **Q4_K_M**.
 
-- Model source: https://huggingface.co/unsloth/Qwen3-0.6B-GGUF
-- Base/instruct model: Qwen/Qwen3-0.6B
-- Quantized file: `Qwen3-0.6B-Q2_K.gguf`
-- Published file size: approximately 296 MB (0.296 GB)
-- SHA-256 verified by the Docker build: `26d035ea15c4a2853e8d20ffc56a76f6164e17dbb6c9e532c5766700c404519d`
-- License: Apache-2.0 inherited from the Qwen3 model
-- Inference runtime: CPU-only llama.cpp, pinned to release tag `b5214` (the GGUF publisher documents compatibility from this release)
-- Chat template: model-provided Qwen3 template; thinking mode is disabled for concise user-facing bot replies.
+- Model source: https://huggingface.co/second-state/Qwen2.5-0.5B-Instruct-GGUF
+- Quantized file: `Qwen2.5-0.5B-Instruct-Q4_K_M.gguf`
+- File size: 396,883,264 bytes (about 398 MB / 379 MiB)
+- SHA-256 verified by the Docker build: `750f8f144f0504208add7897f01c7d2350a7363d8855eab59e137a1041e90394`
+- License: Apache-2.0 inherited from Qwen2.5
+- Inference runtime: CPU-only llama.cpp, pinned to release tag `b5600`
+- Standard Qwen2.5 Instruct chat template; no remote inference API.
 
 The GGUF file is downloaded during Docker image build, not committed to Git. The model runs inside the existing Render web-service container on loopback port 8081. The Telegram bot calls that local endpoint; the launcher clears remote provider URL, model, and API-key variables for the bot process.
 
-The Q2_K quantization is heavily compressed and trades response quality for a small download. This is a 0.6B-parameter model, not a large frontier assistant. Context remains capped at 5,120 tokens, with one CPU thread and one parallel request slot. The 296 MB file size is not the same as total runtime RAM use; llama.cpp and the context cache need additional memory.
+Q4_K_M is the publisher's balanced-quality quantization, replacing the previous Q2_K file that was heavily compressed. Context remains capped at 5,120 tokens, with one CPU thread and one parallel request slot. The 398 MB file size is not the same as total runtime RAM use; llama.cpp and the context cache need additional memory.
 
-The previous Qwen2.5 configuration remains available in the Git history so the deployment can be rolled back if the new model fails startup or quality checks.
+The previous Qwen2.5 Q2_K and Qwen3 experiments remain available in Git history for rollback and comparison.
