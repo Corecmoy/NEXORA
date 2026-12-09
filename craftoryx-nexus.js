@@ -81,6 +81,31 @@ function getNaturalSmallTalkReply(prompt) {
   return "";
 }
 
+
+function getContextualConversationReply(prompt, history) {
+  const q = String(prompt || "").trim().toLowerCase().replace(/[ё]/g, "е");
+  const recent = Array.isArray(history) ? history.slice(-4) : [];
+  const previousAssistant = [...recent].reverse().find(item => item.role === "assistant");
+  const previousUser = [...recent].reverse().find(item => item.role === "user");
+  const assistantAskedHow = previousAssistant &&
+    /(?:а у тебя как|как у тебя дела|как ты себя чувствуешь|как настроение)/i.test(previousAssistant.content || "");
+
+  if (/^(?:я же сказал|я ведь сказал|я уже сказал|я же ответил).*(?:хорошо|нормально|отлично|прекрасно)/i.test(q)) {
+    return "Да дошло уже 😼 Не буду гонять тебя по кругу.";
+  }
+
+  if (assistantAskedHow && /^(?:(?:у меня|мне)\s+)?(?:тоже\s+)?(?:все\s+)?(?:хорошо|нормально|отлично|прекрасно|супер|замечательно)[.!?,\s😼]*$/.test(q)) {
+    return "Ну и отлично 😼 Рад, что всё нормально. Не буду переспрашивать.";
+  }
+  if (assistantAskedHow && /^(?:(?:у меня|мне)\s+)?(?:не очень|плохо|так себе|паршиво)[.!?,\s]*$/.test(q)) {
+    return "Понял. Не буду отделываться дежурным «всё наладится». Хочешь рассказать, что случилось?";
+  }
+  if (assistantAskedHow && previousUser && /^(?:у меня|мне)\s+/.test(q) && q === String(previousUser.content || "").trim().toLowerCase().replace(/[ё]/g, "е")) {
+    return "Ты это уже говорил, не буду повторяться 😼";
+  }
+  return "";
+}
+
 function getChatCompletionsUrl(base) {
   const normalized = String(base || "").replace(/\/+$/, "");
   return /\/v1$/i.test(normalized)
@@ -185,6 +210,11 @@ function generateLocalBasicReply(chatId, prompt, mode = "chat", rinSettings = {}
     const identityReply = getNexoraIdentityReply(clean);
     if (identityReply) return remember(identityReply);
     const smallTalkReply = getNaturalSmallTalkReply(clean);
+    const contextualReply = getContextualConversationReply(clean, history);
+    if (contextualReply) {
+      sessions.set(String(chatId), [...history, { role: "user", content: clean }, { role: "assistant", content: contextualReply }].slice(-12));
+      return { mode: "chat", text: withRinModelLabel(contextualReply), stickerEmoji: "" };
+    }
     if (smallTalkReply) return remember(smallTalkReply);
     if (/(поговорим о жизни|го поговорим|давай поговорим|хочу поговорить|поболтаем|поговорить по душам)/i.test(clean)) {
       return remember("Давай, я за 🙂 Что у тебя на душе? Можем и просто поболтать обо всём подряд.");
