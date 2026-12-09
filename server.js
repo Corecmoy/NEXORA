@@ -908,10 +908,10 @@ app.post("/api/telegram-webhook", async (req, res) => {
     const loadRinMemoryContext = async (userId, chatId, chatType) => {
       if(chatType!=="private") return "";
       const rows=await pool.query(
-        "SELECT role,content FROM rin_chat_memory WHERE telegram_user_id=$1 AND chat_id=$2 ORDER BY id DESC LIMIT 30",
+        "SELECT role,content FROM rin_chat_memory WHERE telegram_user_id=$1 AND chat_id=$2 ORDER BY id DESC LIMIT 200",
         [String(userId),String(chatId)]
       );
-      return buildConversationContext(rows.rows,6000);
+      return buildConversationContext(rows.rows,30000);
     };
     const generateRinReplyWithMemory = async (sessionKey, prompt, mode, settings = {}) => {
       const [chatId,userId] = String(sessionKey).split(":");
