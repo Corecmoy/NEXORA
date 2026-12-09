@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import pg from "pg";
 import { buildBedrockTexturePack, buildMcAddonFromZip } from "./minecraft.js";
 import { generateAiAddon } from "./craftoryx-ai.js";
-import { generateNexusReply, resetNexusSession } from "./craftoryx-nexus.js";
+import { generateNexusReply, resetNexusSession, getFastChatFallback } from "./craftoryx-nexus.js";
 import { isPrivateTelegramConversation, buildConversationContext, buildConversationEntry } from "./NEXORA-AI/memory/conversation.js";
 import { stripRinPresentationHeader } from "./NEXORA-AI/reasoning/rin-context.js";
 import { getPlan, consumePlanUsage, refundPlanUsage, planSummary } from "./craftoryx-plans.js";
@@ -1035,7 +1035,12 @@ app.post("/api/telegram-webhook", async (req, res) => {
         }).catch(()=>null);
         return Boolean(response?.ok);
       };
-      return { update, finish };
+      const updateIfEmpty = async value => {
+        if (messageId || lastText) return false;
+        await update(value);
+        return Boolean(messageId);
+      };
+      return { update, finish, updateIfEmpty };
     };
 
     // Показываем статус только если ответ не пришёл почти сразу.
@@ -1440,7 +1445,13 @@ app.post("/api/telegram-webhook", async (req, res) => {
         try {
           void sendRinTyping();
           const stream = createRinStreamUpdater(chatId);
-          const result = await generateRinReplyWithMemory(String(chatId)+":"+String(message.from?.id),prompt,"chat",{...rinPlayerContext(message.from),social_mode:await resolveRinMode(message.from.id),plan_tier:effectivePlan,long_term_memory:await loadRinMemoryContext(message.from.id,chatId,message.chat.type),onPartialText:stream.update});
+          const fastTimer = setTimeout(() => { void stream.updateIfEmpty(getFastChatFallback(prompt)); }, 1500);
+          let result;
+          try {
+            result = await generateRinReplyWithMemory(String(chatId)+":"+String(message.from?.id),prompt,"chat",{...rinPlayerContext(message.from),social_mode:await resolveRinMode(message.from.id),plan_tier:effectivePlan,long_term_memory:await loadRinMemoryContext(message.from.id,chatId,message.chat.type),onPartialText:stream.update});
+          } finally {
+            clearTimeout(fastTimer);
+          }
           if (!await stream.finish(result.text)) await sendRinAnswer(result.text);
           if (!result.buffer) await sendMoodSticker(result.stickerEmoji);
           if(result.buffer){const form=new FormData();form.append("chat_id",String(chatId));form.append("document",new Blob([result.buffer],{type:"application/octet-stream"}),result.filename||"nexora-file.txt");await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendDocument",{method:"POST",body:form,signal:AbortSignal.timeout(30000)});}
@@ -1567,7 +1578,14 @@ app.post("/api/telegram-webhook", async (req, res) => {
             if(!sent.ok||!data.ok) throw new Error("Telegram не смог отправить Add-On.");
           } else {
             void sendRinTyping();
-            const result = await runRinWithStatus(async () => generateRinReplyWithMemory(String(chatId)+":"+String(message.from?.id), rawText, taskMode, {social_mode:await resolveRinMode(message.from.id),plan_tier:effectivePlan,...rinPlayerContext(message.from),long_term_memory:await loadRinMemoryContext(message.from.id,chatId,message.chat.type)}));
+            const stream = taskMode === "chat" ? createRinStreamUpdater(chatId) : null;
+            const fastTimer = stream ? setTimeout(() => { void stream.updateIfEmpty(getFastChatFallback(rawText)); }, 1500) : null;
+            let result;
+            try {
+              result = await generateRinReplyWithMemory(String(chatId)+":"+String(message.from?.id), rawText, taskMode, {social_mode:await resolveRinMode(message.from.id),plan_tier:effectivePlan,...rinPlayerContext(message.from),long_term_memory:await loadRinMemoryContext(message.from.id,chatId,message.chat.type),...(stream ? {onPartialText:stream.update} : {})});
+            } finally {
+              if (fastTimer) clearTimeout(fastTimer);
+            }
             if (result.buffer) {
               await sendBot("🤖 РИН\n" + result.text + "\n\nФайл: " + result.filename + "\nПроверь результат перед использованием.");
               const form = new FormData();
@@ -1577,7 +1595,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
               const data = await sent.json();
               if (!sent.ok || !data.ok) throw new Error("Не удалось отправить созданный файл.");
             } else {
-              await sendRinAnswer(result.text);
+              if (!stream || !await stream.finish(result.text)) await sendRinAnswer(result.text);
               await sendMoodSticker(result.stickerEmoji);
             }
           }
