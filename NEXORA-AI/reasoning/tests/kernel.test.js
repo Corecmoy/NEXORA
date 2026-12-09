@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { reasonLocally } from "../kernel.js";
-import { generateNexusReply } from "../../../craftoryx-nexus.js";
+import { generateNexusReply, shouldRetrieveNexoraContext } from "../../../craftoryx-nexus.js";
 import { looksLikeBrokenChatOutput, looksLikeGenericRefusal } from "../../response-quality.js";
 import { shouldSearchWeb, searchWeb, getNexoraContext } from "../../retrieval.js";
 
@@ -75,7 +75,8 @@ test("RIN chat generation stays within a small-context response budget", () => {
   const source = readFileSync(new URL("../../../craftoryx-nexus.js", import.meta.url), "utf8");
   assert.match(source, /const maxOutputTokens = mode === "code" \|\| mode === "file"/);
   assert.match(source, /const chatHistory = history\.slice\(-2\)\.map/);
-  assert.match(source, /RIN_CHAT_OUTPUT_TOKENS_PAID = 160/);
+  assert.match(source, /RIN_CHAT_OUTPUT_TOKENS_PAID = 96/);
+  assert.match(source, /buildRinHistoryMessages\(history, rinSettings\.long_term_memory, 4, 120\)/);
   assert.match(source, /AbortSignal\.timeout\(process\.env\.NEXORA_FORCE_LOCAL_MODEL === "true" \? 45000 : 12000\)/);
   assert.match(source, /slice\(0, 14000\)/);
   assert.match(source, /естественным современным русским языком/);
@@ -206,6 +207,14 @@ test("roleplay knowledge base contains reviewed guidance for player agency and c
     assert.ok(rows.some(item => item.id === id && item.review_status === "reviewed" && item.content));
   }
   assert.ok(rows.find(item => item.id === "rp-003").content.includes("Не описывай мысли"));
+});
+
+test("RIN skips knowledge retrieval for ordinary chat but keeps it for factual questions and roleplay", () => {
+  assert.equal(shouldRetrieveNexoraContext("Привет, как настроение?"), false);
+  assert.equal(shouldRetrieveNexoraContext("Ты сейчас чем занимаешься?"), false);
+  assert.equal(shouldRetrieveNexoraContext("Объясни устройство трансформера"), true);
+  assert.equal(shouldRetrieveNexoraContext("Найди свежую документацию по Node.js"), true);
+  assert.equal(shouldRetrieveNexoraContext("Продолжим сцену", { social_mode: "story" }), true);
 });
 
 test("web research is triggered for explicit lookups and complex factual questions", () => {
