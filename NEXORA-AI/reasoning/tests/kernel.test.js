@@ -254,9 +254,10 @@ test("story mode automatically retrieves roleplay guidance even for short follow
   assert.match(context, /ролев|персонаж/i);
 });
 
-test("RIN explicitly reports the actual context and generation-time limits", () => {
+test("RIN avoids exposing model timeout errors and keeps a fast fallback", () => {
   const source = readFileSync(new URL("../../../craftoryx-nexus.js", import.meta.url), "utf8");
   assert.match(source, /context \(5120 tokens\)/);
-  assert.match(source, /достигла лимита времени и не успела закончить ответ/);
+  assert.doesNotMatch(source, /достигла лимита времени и не успела закончить ответ/);
+  assert.match(source, /getFastChatFallback/);
   assert.match(source, /If \[cut\]/);
 });
