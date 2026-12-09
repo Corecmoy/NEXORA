@@ -7,7 +7,7 @@ export function loadLocalModelConfig(env = process.env) {
     modelName: env.NEXORA_QWEN_MODEL_NAME || "qwen2.5-0.5b-instruct",
     host: "127.0.0.1",
     port: Number.isInteger(port) && port > 0 && port < 65536 ? port : 8081,
-    contextSize: Number.isFinite(contextSize) ? contextSize : 512,
+    contextSize: Number.isFinite(contextSize) ? contextSize : 2048,
     threads: Number.isFinite(threads) ? threads : 1
   };
 }
