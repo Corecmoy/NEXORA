@@ -44,7 +44,7 @@ test("summarizes older user turns so context survives beyond the latest exchange
     "Участник: Сейчас тестирую локальную Qwen",
     "РИН: Контекст принят",
     "Участник: А теперь продолжим"
-  ].join("\\n");
+  ].join("\n");
   const digest = summarizeRinMemory(memory, 80);
   assert.match(digest, /PortalLab|Minecraft/);
   assert.match(digest, /Android|графику/);
