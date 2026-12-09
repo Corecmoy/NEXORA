@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { reasonLocally } from "../kernel.js";
 import { generateNexusReply } from "../../../craftoryx-nexus.js";
-import { looksLikeBrokenChatOutput } from "../../response-quality.js";
+import { looksLikeBrokenChatOutput, looksLikeGenericRefusal } from "../../response-quality.js";
 import { shouldSearchWeb, searchWeb, getNexoraContext } from "../../retrieval.js";
 
 test("solves expressions using operator precedence", () => {
@@ -63,6 +63,14 @@ test("solves natural-language Russian arithmetic", () => {
   assert.match(reasonLocally("Сколько будет 17 плюс 23 минус 5?"), /Ответ: 35/);
 });
 
+test("RIN retries generic refusals while preserving the safety policy", async () => {
+  const source = await readFile(new URL("../../../craftoryx-nexus.js", import.meta.url), "utf8");
+  assert.match(source, /looksLikeGenericRefusal\(answer\)/);
+  assert.match(source, /policy-aware recovery/);
+  assert.match(source, /If the latest request is allowed, answer it directly/);
+  assert.match(source, /preserving model response/);
+});
+
 test("RIN chat generation stays within a small-context response budget", () => {
   const source = readFileSync(new URL("../../../craftoryx-nexus.js", import.meta.url), "utf8");
   assert.match(source, /const maxOutputTokens = mode === "code" \|\| mode === "file"/);
@@ -92,6 +100,14 @@ test("flags severely incoherent Russian output without blocking normal prose", (
   const good = "Я сначала уточню цель, затем предложу понятный план. Каждый шаг будет связан с предыдущим, а в конце я проверю, что ответ действительно решает задачу пользователя.";
   assert.equal(looksLikeBrokenChatOutput(broken, "ru"), true);
   assert.equal(looksLikeBrokenChatOutput(good, "ru"), false);
+});
+
+test("detects generic refusals in Russian and English without classifying specific safety explanations", () => {
+  assert.equal(looksLikeGenericRefusal("Извините, но я не могу помочь с этим запросом."), true);
+  assert.equal(looksLikeGenericRefusal("Извините, но я не могу помочь с этим запросом. Если у вас есть еще вопросы, пожалуйста, задавайте их."), true);
+  assert.equal(looksLikeGenericRefusal("I'm sorry, but I cannot help with this request."), true);
+  assert.equal(looksLikeGenericRefusal("Я не могу помочь с созданием оружия, но могу объяснить правила безопасности."), false);
+  assert.equal(looksLikeGenericRefusal("А, я здесь. Чего хотел?"), false);
 });
 
 test("does not flag coherent English output", () => {
