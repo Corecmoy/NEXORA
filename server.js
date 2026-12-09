@@ -101,12 +101,12 @@ app.get("/healthz", async (_req, res) => {
   let database = false;
   let model = { configured: false, reachable: false };
   try { if (pool) { await pool.query("SELECT 1"); database = true; } } catch {}
-  const base = String(process.env.NEXORA_LOCAL_AI_URL || process.env.AI_BASE_URL || "").replace(/\\/+$/, "");
+  const base = String(process.env.NEXORA_LOCAL_AI_URL || process.env.AI_BASE_URL || "").replace(/\/+$/, "");
   const apiKey = String(process.env.NEXORA_LOCAL_AI_KEY || process.env.AI_API_KEY || "");
   model.configured = Boolean(base && (process.env.NEXORA_LOCAL_AI_MODEL || process.env.AI_MODEL));
   if (model.configured) {
     try {
-      const response = await fetch((/\\/v1$/i.test(base) ? base : base + "/v1") + "/models", {
+      const response = await fetch((/\/v1$/i.test(base) ? base : base + "/v1") + "/models", {
         headers: apiKey ? { authorization: "Bearer " + apiKey } : {},
         signal: AbortSignal.timeout(12000)
       });
