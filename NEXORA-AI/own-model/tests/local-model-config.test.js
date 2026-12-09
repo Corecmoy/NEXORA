@@ -4,8 +4,8 @@ import { loadLocalModelConfig, buildLlamaServerArgs, buildBotEnvironment } from 
 
 test("local Qwen configuration defaults to the bundled GGUF model and loopback endpoint", () => {
   const config = loadLocalModelConfig({});
-  assert.equal(config.modelPath, "/opt/models/Qwen2.5-0.5B-Instruct-Q2_K.gguf");
-  assert.equal(config.modelName, "qwen2.5-0.5b-instruct");
+  assert.equal(config.modelPath, "/opt/models/Qwen3-0.6B-Q2_K.gguf");
+  assert.equal(config.modelName, "qwen3-0.6b");
   assert.equal(config.host, "127.0.0.1");
   assert.equal(config.port, 8081);
   assert.equal(config.contextSize, 5120);
@@ -26,7 +26,7 @@ test("bot environment routes inference to the local Qwen server, not a remote pr
   const config = loadLocalModelConfig({});
   const env = buildBotEnvironment({}, config);
   assert.equal(env.NEXORA_LOCAL_AI_URL, "http://127.0.0.1:8081/v1");
-  assert.equal(env.NEXORA_LOCAL_AI_MODEL, "qwen2.5-0.5b-instruct");
+  assert.equal(env.NEXORA_LOCAL_AI_MODEL, "qwen3-0.6b");
   assert.equal(env.NEXORA_FORCE_LOCAL_MODEL, "true");
   assert.equal(env.AI_BASE_URL, "");
   assert.equal(env.AI_MODEL, "");
