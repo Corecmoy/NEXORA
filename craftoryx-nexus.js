@@ -519,7 +519,7 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
     }
   } catch (error) {
     const failure = String(error?.message || error);
-    // The local Qwen endpoint uses a bounded 2048-token context window.
+    // The local Qwen endpoint uses a bounded 5120-token context window.
     // The full NEXORA persona + retrieval + memory prompt can exceed that limit.
     // Retry ordinary chat once with a compact, text-only prompt instead of falling
     // straight back to canned local replies. No history or retrieved documents are
@@ -555,8 +555,8 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
       } catch (retryError) {
         console.error("[NEXORA] Compact context retry failed:", String(retryError?.message || retryError).slice(0, 220));
         const notice = isEnglishMessage
-          ? "This request exceeded the available model context (2048 tokens), even after a compact retry. Please shorten it or send it in separate parts."
-          : "Запрос не поместился в контекст модели (2048 токенов), даже после сокращённой повторной попытки. Сократи текст или отправь его несколькими частями.";
+          ? "This request exceeded the available model context (5120 tokens), even after a compact retry. Please shorten it or send it in separate parts."
+          : "Запрос не поместился в контекст модели (5120 токенов), даже после сокращённой повторной попытки. Сократи текст или отправь его несколькими частями.";
         return { mode: "chat", text: withRinModelLabel(notice), stickerEmoji: "" };
       }
     } else {
