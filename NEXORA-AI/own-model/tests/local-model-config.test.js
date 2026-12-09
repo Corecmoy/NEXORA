@@ -20,8 +20,8 @@ test("llama.cpp starts CPU-only with expanded bounded context and one parallel s
   assert.ok(args.includes("--n-gpu-layers") && args[args.indexOf("--n-gpu-layers") + 1] === "0");
   assert.ok(args.includes("--ctx-size") && args[args.indexOf("--ctx-size") + 1] === "5120");
   assert.ok(args.includes("--parallel") && args[args.indexOf("--parallel") + 1] === "1");
-  assert.ok(args.includes("--chat-template-kwargs"));
-  assert.equal(args[args.indexOf("--chat-template-kwargs") + 1], JSON.stringify({ enable_thinking: false }));
+  assert.ok(args.includes("--reasoning-budget"));
+  assert.equal(args[args.indexOf("--reasoning-budget") + 1], "0");
 });
 
 test("bot environment routes inference to the local Qwen server, not a remote provider", () => {
