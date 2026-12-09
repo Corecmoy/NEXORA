@@ -1,6 +1,6 @@
 # Build a CPU-only llama.cpp server in a separate stage.
 FROM debian:bookworm-slim AS llama-build
-ARG LLAMA_CPP_TAG=b5214
+ARG LLAMA_CPP_TAG=b5600
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential cmake git ca-certificates libcurl4-openssl-dev \
     && rm -rf /var/lib/apt/lists/*
