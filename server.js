@@ -993,8 +993,8 @@ app.post("/api/telegram-webhook", async (req, res) => {
       let lastEditAt = 0;
       let lastText = "";
       const render = value => {
-        const body = String(value || "").replace(/^\\*\\*RIN МОДЕЛЬ -\\*\\*\\s*/i,"").replace(/^\\*\\*[^*]+\\*\\*\\s*/,"");
-        return "<b>🤖 РИН</b>\\n\\n<b>RIN МОДЕЛЬ -</b>\\n<blockquote>" + escapeTelegramHtml(body.slice(0,3800)) + "</blockquote>";
+        const body = String(value || "").replace(/^\*\*RIN МОДЕЛЬ -\*\*\s*/i,"").replace(/^\*\*[^*]+\*\*\s*/,"");
+        return "<b>🤖 РИН</b>\n\n<b>RIN МОДЕЛЬ -</b>\n<blockquote>" + escapeTelegramHtml(body.slice(0,3800)) + "</blockquote>";
       };
       const update = async partial => {
         const plain = String(partial || "").trim();
