@@ -25,7 +25,7 @@ export function buildLlamaServerArgs(config) {
     "--batch-size", "32",
     "--ubatch-size", "32",
     "--n-gpu-layers", "0",
-    "--chat-template-kwargs", JSON.stringify({ enable_thinking: false }),
+    "--reasoning-budget", "0",
     "--no-webui"
   ];
 }
