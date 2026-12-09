@@ -13,7 +13,7 @@ if [ -z "$API_KEY" ]; then
   exit 1
 fi
 
-exec llama-server \
+exec /app/llama-server \
   -m "$MODEL" \
   --host 0.0.0.0 \
   --port "${PORT:-10000}" \
