@@ -64,7 +64,7 @@ test("solves natural-language Russian arithmetic", () => {
 });
 
 test("RIN retries generic refusals while preserving the safety policy", async () => {
-  const source = await readFile(new URL("../../../craftoryx-nexus.js", import.meta.url), "utf8");
+  const source = readFileSync(new URL("../../../craftoryx-nexus.js", import.meta.url), "utf8");
   assert.match(source, /looksLikeGenericRefusal\(answer\)/);
   assert.match(source, /policy-aware recovery/);
   assert.match(source, /If the latest request is allowed, answer it directly/);
