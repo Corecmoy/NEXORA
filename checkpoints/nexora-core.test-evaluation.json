@@ -20,38 +20,38 @@
   "metrics": {
     "windows": 400,
     "tokens": 65668,
-    "loss": 2.984473987378617,
-    "perplexity": 19.77609702333759,
+    "loss": 2.9844741005455706,
+    "perplexity": 19.77609926133837,
     "target_scope": "assistant_responses"
   },
   "qualitative_samples": [
     {
       "prompt": "Привет! Как тебя зовут?",
-      "completion": "Пусть мне есть несколько лучших вопросов, которые можно использовать несколько способов за у вашего садра и помочь вам почувствуете себя сделать улучшить ваш условия. Я думаю, что не знаю, что ваше понимаете, что с ваши забрасывать свою"
+      "completion": "Привет. И да насколько вам, я очень хорошим предпочтением — это не могу помочь вам определить, почему вы хотите об этом?\n"
     },
     {
       "prompt": "Объясни простыми словами, что такое нейронная сеть.",
-      "completion": "Сведель — это один из самых днейших объемов данных на основе нескольких модели, и алгоритмирования для обучения моделирования заводнения в модели сметных случай, обучения, сложных убедить большое качества, чтобы не менее количество данных, в результате которых"
+      "completion": "Согласно я слотой от на наличие (SC на не может быть принять площадь с ними. С другой стороны, указано могут быть очень много менее в этом деле. Это также распространен за собой комментацией на пр"
     },
     {
       "prompt": "Сколько будет 17 умножить на 23?",
-      "completion": "Не забудьте получить оттенку на 123:10 = <<140-40=10>>1025 лет.\nСколько всего за 67 раз, чем на 6 гравитах, каждый день в неделю 17 + = <<50-10=722>>>26 день"
+      "completion": "Первый на платфортный маркетин-Фингрейм-игры. В настоящее время он получает от каждом в фриландже. У вас не захотите больше всего на 3 городов с дополнительным угольному и надежность для "
     },
     {
       "prompt": "Напиши короткое дружелюбное приветствие.",
-      "completion": "Понимаю. Идеи для «уникальные вещи — это не одна большая задача, а набор маленьких решений. Для начинающего специалиста я бы выделил три опоры: понять цель, убрать лишнее и регулярно проверять прогресс. Начни с вопроса: «что должно стать легче через неделю?» Ответ на него подскажет "
+      "completion": "Я бы начал с простого. Идеи для «самодисциплина»: 1) сформулируй цель одним предложением; 2) выпиши 3 препятствия; 3) выбери самый маленький шаг на сегодня; 4) заранее реши, когда вернёшься к задаче; 5) вечером отметь, что получилось. Главное — не идеальность, а движение.\n"
     },
     {
       "prompt": "Hello! What is your name?",
-      "completion": "Aitss be of Software Moper ([link removed]\n"
+      "completion": "Webp of Software the and phisk to the Math bothing on you dopen ssa elell hast dows on whold am and wld to lon the pen ss\nshal foodring"
     },
     {
       "prompt": "Explain a neural network in simple English.",
-      "completion": "MyI. Stped to then alcors and this not. Aper eimbot of or the bot fack paine a the a our you sera be whop!\nfoo to wss the dlide. Sou"
+      "completion": "Это на самом деле в Бэссе Эридии, был который в 197 году. Он был похожий в Интернете.\n"
     },
     {
       "prompt": "What is 17 times 23?",
-      "completion": "PoneBURL_AInt Des simizes and Cones it picaces (the siapp wws). The pers. Apendire with evo per you we you dal best with "
+      "completion": "Ahit stalls the Bacopp.word words and the downon son of rececace the phon you to fromic of the fisto to listaither be stoder to and fast your the"
     }
   ],
   "warning": "Perplexity is a language-modeling metric, not proof of conversational quality or safety."
