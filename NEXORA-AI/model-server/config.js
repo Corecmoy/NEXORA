@@ -28,6 +28,7 @@ export function buildLlamaServerArgs(config) {
     "--reasoning-budget", "0",
     "--cache-type-k", "q4_0",
     "--cache-type-v", "q4_0",
+    "--flash-attn", "on",
     "--no-webui"
   ];
 }
