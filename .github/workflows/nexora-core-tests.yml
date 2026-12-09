@@ -134,7 +134,7 @@ jobs:
             -H "content-type: application/json" \
             -d '{"model":"qwen2.5-0.5b-instruct","messages":[{"role":"system","content":"Ты — русскоязычный ассистент. Отвечай только по-русски."},{"role":"user","content":"Привет! Ответь одним коротким предложением."}],"max_tokens":24,"temperature":0.2}' \
             -o /tmp/qwen-response.json
-          python -c "import json; d=json.load(open('/tmp/qwen-response.json')); t=d['choices'][0]['message']['content']; visible=''.join(ch for ch in t if ch.isprintable() and not ch.isspace()); cyrillic=sum('\\u0400' <= ch <= '\\u04ff' for ch in t); assert len(visible)>=3 and cyrillic>=3 and '<think>' not in t.lower(), repr(t); print('Local Qwen inference:', repr(t[:200]))"
+          python -c "import json; d=json.load(open('/tmp/qwen-response.json')); t=d['choices'][0]['message']['content']; visible=''.join(ch for ch in t if ch.isprintable() and not ch.isspace()); cyrillic=sum('\u0400' <= ch <= '\u04ff' for ch in t); assert len(visible)>=3 and cyrillic>=3 and '<think>' not in t.lower(), repr(t); print('Local Qwen inference:', repr(t[:200]))"
           docker exec nexora-free-tier-ci node --input-type=module -e '
             const response = await fetch("http://127.0.0.1:3000/api/health");
             const health = await response.json();
@@ -194,7 +194,7 @@ jobs:
             -H 'content-type: application/json' \
             -d '{"model":"qwen2.5-0.5b-instruct","messages":[{"role":"system","content":"Ты — русскоязычный ассистент. Отвечай только по-русски."},{"role":"user","content":"Привет! Ответь одним коротким предложением."}],"max_tokens":24,"temperature":0.2}' \
             -o /tmp/qwen-response.json
-          python -c "import json; d=json.load(open('/tmp/qwen-response.json')); t=d['choices'][0]['message']['content']; visible=''.join(ch for ch in t if ch.isprintable() and not ch.isspace()); cyrillic=sum('\\u0400' <= ch <= '\\u04ff' for ch in t); assert len(visible)>=3 and cyrillic>=3 and '<think>' not in t.lower(), repr(t); print('Local Qwen inference:', repr(t[:200]))"
+          python -c "import json; d=json.load(open('/tmp/qwen-response.json')); t=d['choices'][0]['message']['content']; visible=''.join(ch for ch in t if ch.isprintable() and not ch.isspace()); cyrillic=sum('\u0400' <= ch <= '\u04ff' for ch in t); assert len(visible)>=3 and cyrillic>=3 and '<think>' not in t.lower(), repr(t); print('Local Qwen inference:', repr(t[:200]))"
           docker exec nexora-local-qwen-test node --input-type=module -e '
             const r = await fetch("http://127.0.0.1:3000/api/health");
             const h = await r.json();
