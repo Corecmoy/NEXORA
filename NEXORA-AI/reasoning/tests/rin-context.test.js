@@ -51,13 +51,13 @@ test("summarizes older user turns so context survives beyond the latest exchange
 });
 
 test("removes RIN display headers from persisted and live assistant history", () => {
-  assert.equal(stripRinPresentationHeader("**РИН МОДЕЛЬ -**\\nНормально, а ты?"), "Нормально, а ты?");
-  assert.equal(stripRinPresentationHeader("RIN МОДЕЛЬ -\\n**РИН МОДЕЛЬ -**\\nОтвет"), "Ответ");
-  assert.deepEqual(parseRinMemoryHistory("Участник: Ты еблан?\\nРИН: **РИН МОДЕЛЬ -**\\nРИН: Нет, просто устал от твоих тестов 😼"), [
+  assert.equal(stripRinPresentationHeader("**РИН МОДЕЛЬ -**\nНормально, а ты?"), "Нормально, а ты?");
+  assert.equal(stripRinPresentationHeader("RIN МОДЕЛЬ -\n**РИН МОДЕЛЬ -**\nОтвет"), "Ответ");
+  assert.deepEqual(parseRinMemoryHistory("Участник: Ты еблан?\nРИН: **РИН МОДЕЛЬ -**\nРИН: Нет, просто устал от твоих тестов 😼"), [
     { role: "user", content: "Ты еблан?" },
     { role: "assistant", content: "Нет, просто устал от твоих тестов 😼" }
   ]);
-  assert.deepEqual(getRinRecentHistory([{role:"assistant",content:"**РИН МОДЕЛЬ -**\\nОтвет"}], "", 4), [
+  assert.deepEqual(getRinRecentHistory([{role:"assistant",content:"**РИН МОДЕЛЬ -**\nОтвет"}], "", 4), [
     {role:"assistant",content:"Ответ"}
   ]);
 });
