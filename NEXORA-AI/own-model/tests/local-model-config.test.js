@@ -4,7 +4,7 @@ import { loadLocalModelConfig, buildLlamaServerArgs, buildBotEnvironment } from 
 
 test("local Qwen3 configuration defaults to the bundled GGUF model and loopback endpoint", () => {
   const config = loadLocalModelConfig({});
-  assert.equal(config.modelPath, "/opt/models/Qwen3-0.5B-Instruct-Q4_K_M.gguf");
+  assert.equal(config.modelPath, "/opt/models/Qwen3-0.6B-Q2_K.gguf");
   assert.equal(config.modelName, "qwen3-0.6b");
   assert.equal(config.host, "127.0.0.1");
   assert.equal(config.port, 8081);
