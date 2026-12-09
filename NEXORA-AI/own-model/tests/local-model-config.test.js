@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { loadLocalModelConfig, buildLlamaServerArgs, buildBotEnvironment } from "../../model-server/config.js";
 
-test("local Qwen configuration defaults to the bundled GGUF model and loopback endpoint", () => {
+test("local Qwen2.5 configuration defaults to the bundled GGUF model and loopback endpoint", () => {
   const config = loadLocalModelConfig({});
   assert.equal(config.modelPath, "/opt/models/Qwen2.5-0.5B-Instruct-Q4_K_M.gguf");
   assert.equal(config.modelName, "qwen2.5-0.5b-instruct");
@@ -25,7 +25,7 @@ test("llama.cpp starts CPU-only with expanded bounded context and one parallel s
   assert.ok(!args.includes("--cache-type-v"));
 });
 
-test("bot environment routes inference to the local Qwen server, not a remote provider", () => {
+test("bot environment routes inference to the local Qwen2.5 server, not a remote provider", () => {
   const config = loadLocalModelConfig({});
   const env = buildBotEnvironment({}, config);
   assert.equal(env.NEXORA_LOCAL_AI_URL, "http://127.0.0.1:8081/v1");
