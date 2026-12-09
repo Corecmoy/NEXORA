@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseRinMemoryHistory, getRinRecentHistory, isRepeatedRinReply, buildRinHistoryMessages } from "../rin-context.js";
+import { parseRinMemoryHistory, getRinRecentHistory, isRepeatedRinReply, buildRinHistoryMessages, summarizeRinMemory } from "../rin-context.js";
 
 test("parses persisted Russian conversation memory in chronological order", () => {
   assert.deepEqual(parseRinMemoryHistory("Участник: Привет\nРИН: Привет 😼\nУчастник: Как дела"), [
@@ -33,4 +33,19 @@ test("builds bounded model messages with correct roles", () => {
   assert.equal(messages.length, 1);
   assert.equal(messages[0].role, "user");
   assert.equal(Array.from(messages[0].content).length, 80);
+});
+
+test("summarizes older user turns so context survives beyond the latest exchange", () => {
+  const memory = [
+    "Участник: Делаю проект Minecraft с названием PortalLab",
+    "РИН: Понял, это твой аддон",
+    "Участник: Хочу лёгкую графику для Android",
+    "РИН: Учту ограничение",
+    "Участник: Сейчас тестирую локальную Qwen",
+    "РИН: Контекст принят",
+    "Участник: А теперь продолжим"
+  ].join("\\n");
+  const digest = summarizeRinMemory(memory, 80);
+  assert.match(digest, /PortalLab|Minecraft/);
+  assert.match(digest, /Android|графику/);
 });
