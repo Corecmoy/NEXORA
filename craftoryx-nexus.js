@@ -666,6 +666,22 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
   let answer = String(result.text || raw).trim().slice(0, 6000);
   if (!answer) throw new Error("Языковая модель вернула пустой ответ.");
 
+  // Tiny local models sometimes emit a generic safety refusal for harmless
+  // conversational prompts. Recover only for clearly benign, short chat turns;
+  // never rewrite a refusal when the user asks for harmful or secret data.
+  if (mode === "chat") {
+    const normalizedPrompt = String(clean || "").trim().toLowerCase().replace(/[ё]/g, "е");
+    const genericRefusal = /^(?:извините|простите|к сожалению)[,!. ]{0,20}(?:но )?(?:я не могу|не могу помочь|не могу выполнить)/i.test(answer) ||
+      /я не могу помочь с этим запросом/i.test(answer);
+    const looksLikeSimpleCall = /^(?:рин|рин[!.? ]+|эй[, ]+рин|ты тут??)$/i.test(normalizedPrompt);
+    const containsRiskRequest = /(уб(ить|ийств)|оружи|взрыв|бомб|яд|взлом|украсть|парол|токен|api.?key|секрет|самоубийств|самоповрежд)/i.test(normalizedPrompt);
+    if (looksLikeSimpleCall) {
+      answer = "А, я здесь. Чего хотел?";
+    } else if (genericRefusal && !containsRiskRequest && normalizedPrompt.length <= 180) {
+      answer = "Не понял, с чего я вдруг отказал. Давай ещё раз — отвечу по делу.";
+    }
+  }
+
   if (mode === "chat" && isRepeatedRinReply(answer, history)) {
     const contextual = getContextualConversationReply(clean, history);
     answer = contextual || (isEnglishMessage
