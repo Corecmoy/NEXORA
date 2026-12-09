@@ -3,8 +3,8 @@ export function loadLocalModelConfig(env = process.env) {
   const contextSize = Math.max(1024, Math.min(5120, Number(env.NEXORA_LLAMA_CONTEXT || 5120)));
   const threads = Math.max(1, Math.min(2, Number(env.NEXORA_LLAMA_THREADS || 1)));
   return {
-    modelPath: env.NEXORA_QWEN_MODEL_PATH || "/opt/models/Qwen2.5-0.5B-Instruct-Q4_K_M.gguf",
-    modelName: env.NEXORA_QWEN_MODEL_NAME || "qwen2.5-0.5b-instruct",
+    modelPath: env.NEXORA_QWEN_MODEL_PATH || "/opt/models/Qwen3-0.6B-Q2_K.gguf",
+    modelName: env.NEXORA_QWEN_MODEL_NAME || "qwen3-0.6b",
     host: "127.0.0.1",
     port: Number.isInteger(port) && port > 0 && port < 65536 ? port : 8081,
     contextSize: Number.isFinite(contextSize) ? contextSize : 5120,
@@ -25,6 +25,10 @@ export function buildLlamaServerArgs(config) {
     "--batch-size", "32",
     "--ubatch-size", "32",
     "--n-gpu-layers", "0",
+    "--reasoning-budget", "0",
+    "--cache-type-k", "q4_0",
+    "--cache-type-v", "q4_0",
+    "--flash-attn", "on",
     "--no-webui"
   ];
 }
