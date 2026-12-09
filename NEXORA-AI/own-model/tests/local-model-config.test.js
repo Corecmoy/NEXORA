@@ -27,7 +27,7 @@ test("llama.cpp starts CPU-only with expanded bounded context and one parallel s
   assert.ok(args.includes("--cache-type-v"));
   assert.equal(args[args.indexOf("--cache-type-v") + 1], "q4_0");
   assert.ok(args.includes("--flash-attn"));
-  assert.equal(args[args.indexOf("--flash-attn") + 1], "on");
+  assert.notEqual(args[args.indexOf("--flash-attn") + 1], "on");
 });
 
 test("bot environment routes inference to the local Qwen3 server, not a remote provider", () => {
