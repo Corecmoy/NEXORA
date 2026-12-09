@@ -223,6 +223,11 @@ test("web research is triggered for explicit lookups and complex factual questio
   assert.equal(shouldSearchWeb("Привет, как настроение?"), false);
 });
 
+test("welcome bonus SQL uses independent typed parameters", () => {
+  const source = readFileSync(new URL("../../../server.js", import.meta.url), "utf8");
+  assert.match(source, /VALUES\(\$1,25,'welcome_bonus','welcome_bonus:' \|\| \$2::text\)/);
+});
+
 test("welcome wallet credit is one-time, ledger-backed, and non-cash", () => {
   const source = readFileSync(new URL("../../../server.js", import.meta.url), "utf8");
   assert.match(source, /welcome_bonus:/);
