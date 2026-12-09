@@ -22,6 +22,10 @@ test("llama.cpp starts CPU-only with expanded bounded context and one parallel s
   assert.ok(args.includes("--parallel") && args[args.indexOf("--parallel") + 1] === "1");
   assert.ok(args.includes("--reasoning-budget"));
   assert.equal(args[args.indexOf("--reasoning-budget") + 1], "0");
+  assert.ok(args.includes("--cache-type-k"));
+  assert.equal(args[args.indexOf("--cache-type-k") + 1], "q4_0");
+  assert.ok(args.includes("--cache-type-v"));
+  assert.equal(args[args.indexOf("--cache-type-v") + 1], "q4_0");
 });
 
 test("bot environment routes inference to the local Qwen server, not a remote provider", () => {
