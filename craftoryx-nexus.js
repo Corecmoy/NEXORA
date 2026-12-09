@@ -66,8 +66,15 @@ function getSecretBoundaryReply(prompt) {
   return "";
 }
 
-function getNaturalSmallTalkReply(prompt) {
+export function getNaturalSmallTalkReply(prompt) {
   const q = String(prompt || "").trim().toLowerCase();
+  // Handle combined greetings before invoking the slow local language model.
+  // Cyrillic-aware phrase matching avoids JavaScript's ASCII-only word-boundary behavior.
+  const asksHow = /как\s+(?:у\s+тебя\s+)?дела/i.test(q);
+  const asksWhatDoing = /(?:что\s+делаешь|чем\s+занимаешься)/i.test(q);
+  if (asksHow && asksWhatDoing) {
+    return "Да нормально, на месте 😼 Сейчас с тобой болтаю. А ты чем занят?";
+  }
   // Match the opening conversational intent, even if a weak model or client appends junk.
   if (/^(?:а\s*)?(?:как дела|как ты дела|как у тебя дела|как ты|как настроение|как сам|как сама)[?!.,\s]*$/.test(q) ||
       /^(?:а\s*)?(?:как ты дела|как у тебя дела)[?!.,\s]+/.test(q)) {
