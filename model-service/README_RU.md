@@ -1,26 +1,19 @@
-# RIN Distributed — Render model service
+# RIN model — Render
 
-Этот каталог предназначен для Render model-сервиса. Dockerfile находится в корне репозитория: `Dockerfile.model`.
+Модель: Qwen3.5-0.8B GGUF, UD-IQ2_XXS, файл 338 MB. Источник: ikangzi/Qwen3.5-0.8B-GGUF, SHA256 закреплён в Dockerfile. Лицензия модели Apache-2.0.
 
-## Render settings
+## Render
 
-Для существующего model-сервиса:
+- Branch: rin-distributed.
 - Runtime: Docker.
-- Dockerfile Path: `./Dockerfile.model`.
-- Branch: `rin-distributed` (переключать только после проверки настроек).
-- Health Check Path: `/health`.
-- Environment: `RIN_MODEL_API_KEY` — тот же секрет, что будет задан на Clumby; не менее 24 символов.
-- Optional: `RIN_CONTEXT_SIZE=4096`, `RIN_THREADS=1`.
+- Dockerfile: ./Dockerfile.model.
+- Region: Frankfurt.
+- Plan: Free (512 MB RAM, 0.1 CPU).
+- Health check: /health.
+- Environment: RIN_MODEL_API_KEY (минимум 24 символа).
 
-Сервис запускает llama.cpp напрямую. Встроенная авторизация `--api-key` защищает API-запросы; отдельный Node-прокси не нужен. Порт берётся из переменной Render `PORT`.
-
-## API
-
-- `GET /health` — публичная проверка готовности (эндпоинт llama.cpp).
-- `POST /v1/chat/completions` — OpenAI-compatible запрос с Bearer auth.
-
-Не публикуй значение `RIN_MODEL_API_KEY` в GitHub или Telegram.
+Веса встраиваются в образ при сборке, поэтому отдельный persistent disk не требуется.
 
 ## Ограничения
 
-Используется Qwen3-0.6B Q2_K (~268 MiB) как тестовая компактная модель. Это компромисс для ограниченных ресурсов, а не модель уровня топовых больших ИИ. На бесплатном Render CPU/RAM и холодный старт могут давать задержки; обещать стабильные 3 секунды нельзя. При нехватке RAM процесс может завершиться с OOM. Не включай обучение в этом сервисе.
+Это наилучший вариант, который можно попробовать на имеющемся бесплатном Render с 512 MB RAM. Это НЕ большая/топовая модель. Qwen3.5-0.8B — модель исследовательского/прототипного масштаба; официальная таблица показывает заметно более низкие результаты, чем Qwen3.5-2B. Qwen3.5-2B Q4 занимает около 1.3 GB только файл весов и не помещается в текущие 512 MB RAM. Render Free также засыпает после 15 минут без входящего трафика и не поддерживает persistent disk. Не обещаем круглосуточную доступность или ответы за 3 секунды.

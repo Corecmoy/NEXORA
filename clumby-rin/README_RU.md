@@ -1,42 +1,32 @@
 # RIN Distributed — Clumby gateway
 
-Это комплект **только для Clumby HOST**. На Clumby запускается лёгкий Node.js Telegram-бот. Языковая модель не скачивается на Clumby и не занимает его диск/RAM — запросы отправляются в защищённый model API на Render.
+На Clumby работает только лёгкий Telegram-бот. Веса и генерация находятся на Render.
 
 ## Загрузка
 
-Загрузи содержимое этой папки в корень приложения Clumby (или укажи эту папку как Root Directory, если хост поддерживает настройку корневого каталога).
+Загрузи содержимое этой папки в корень приложения Clumby.
 
-Файлы:
-- `index.js` — запуск бота.
-- `src/telegram.js` — Telegram long polling, личный чат владельца.
-- `src/rin.js` — защищённый клиент Render model API.
-- `src/memory.js` — история диалогов в JSON.
-- `package.json` — без npm-зависимостей.
-- `.env.example` — перечень переменных.
-- `start.sh` — альтернативная команда запуска.
-
-## Настройки хоста
-
-- Runtime: Node.js 20 или новее.
-- Install command: `npm install` (внешних зависимостей нет; можно пропустить).
+- Runtime: Node.js 20+.
 - Start command: `npm start`.
-- Не запускай `llama-server` на Clumby.
-- Укажи постоянный каталог диска в `DATA_DIR`, если он предоставляется.
+- Install command: `npm install` (внешних зависимостей нет).
+- Постоянный каталог для памяти: `DATA_DIR`, если хост поддерживает диск.
 
-Обязательные переменные:
-- `BOT_TOKEN` — токен Telegram от BotFather.
-- `OWNER_TELEGRAM_ID` — числовой Telegram ID владельца.
-- `RIN_MODEL_URL` — адрес Render model-сервиса, например `https://ИМЯ-СЕРВИСА.onrender.com`.
-- `RIN_MODEL_API_KEY` — общий секрет, который должен совпадать с переменной на Render.
+## Environment
 
-Не отправляй токены и секреты в чат и не сохраняй их в GitHub.
+Создай переменные:
+- `BOT_TOKEN` — токен тестового/рабочего бота из BotFather.
+- `OWNER_TELEGRAM_ID` — твой числовой Telegram ID.
+- `RIN_MODEL_URL=https://rin-qwen35-small.onrender.com` (если Render выдаст другой URL — используй фактический).
+- `RIN_MODEL_API_KEY` — тот же секрет, что задан на Render.
+- `DATA_DIR=./data`.
+- `MODEL_TIMEOUT_MS=120000`.
 
 ## Команды
 
-- `/start` — приветствие.
-- `/status` — проверка доступности модели на Render.
-- `/reset` — очистка памяти диалога.
+- `/start` — запуск.
+- `/status` — проверка модели.
+- `/reset` — очистка памяти.
 
-## Важное переключение
+## Важно
 
-Один Telegram-токен не может одновременно получать обновления через webhook старого Render-бота и long polling на Clumby. Сначала протестируй комплект с отдельным тестовым токеном. При переносе рабочего токена старый webhook/процесс нужно отключить вручную после проверки нового бота.
+Проверяй сначала на отдельном тестовом токене. Один Telegram-токен не может одновременно получать обновления через webhook старого бота и long polling на Clumby. Не отключай старый production webhook до проверки нового бота.

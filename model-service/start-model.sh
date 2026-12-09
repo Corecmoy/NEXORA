@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-MODEL=/models/qwen3-0.6b-q2k.gguf
+MODEL=/models/rin-qwen3.5-0.8b.gguf
 if [ ! -s "$MODEL" ]; then
   echo "[RIN MODEL] GGUF file missing: $MODEL"
   exit 1
@@ -16,12 +16,12 @@ exec llama-server \
   --host 0.0.0.0 \
   --port "${PORT:-10000}" \
   --alias rin-model \
-  --ctx-size "${RIN_CONTEXT_SIZE:-4096}" \
+  --ctx-size "${RIN_CONTEXT_SIZE:-1024}" \
+  --batch-size 64 \
+  --ubatch-size 64 \
   --threads "${RIN_THREADS:-1}" \
   --threads-batch "${RIN_THREADS:-1}" \
   --parallel 1 \
   --cache-type-k q4_0 \
   --cache-type-v q4_0 \
-  --flash-attn on \
-  --reasoning off \
   --api-key "$RIN_MODEL_API_KEY"

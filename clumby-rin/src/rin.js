@@ -45,10 +45,11 @@ export class RinEngine {
       body: JSON.stringify({
         model: "rin-model",
         messages,
-        temperature: 0.72,
+        temperature: 0.8,
         top_p: 0.9,
         max_tokens: 220,
-        stream: false
+        stream: false,
+        chat_template_kwargs: { enable_thinking: false }
       }),
       signal: AbortSignal.timeout(this.timeoutMs)
     });
