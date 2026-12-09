@@ -988,6 +988,52 @@ app.post("/api/telegram-webhook", async (req, res) => {
       body:JSON.stringify({chat_id:targetChat,action:"typing"}),
       signal:AbortSignal.timeout(4000)
     }).catch(()=>{});
+    const createRinStreamUpdater = (targetChat=chatId) => {
+      let messageId = null;
+      let lastEditAt = 0;
+      let lastText = "";
+      const render = value => {
+        const body = String(value || "").replace(/^\\*\\*RIN МОДЕЛЬ -\\*\\*\\s*/i,"").replace(/^\\*\\*[^*]+\\*\\*\\s*/,"");
+        return "<b>🤖 РИН</b>\\n\\n<b>RIN МОДЕЛЬ -</b>\\n<blockquote>" + escapeTelegramHtml(body.slice(0,3800)) + "</blockquote>";
+      };
+      const update = async partial => {
+        const plain = String(partial || "").trim();
+        if (!plain || plain === lastText) return;
+        lastText = plain;
+        const html = render(plain);
+        if (!messageId) {
+          const replyTo = message?.chat?.id === targetChat ? message.message_id : undefined;
+          try {
+            const response = await fetch("https://api.telegram.org/bot" + BOT_TOKEN + "/sendMessage", {
+              method:"POST",headers:{"content-type":"application/json"},
+              body:JSON.stringify({chat_id:targetChat,text:html,parse_mode:"HTML",...(replyTo?{reply_parameters:{message_id:replyTo,allow_sending_without_reply:true}}:{}),disable_web_page_preview:true}),
+              signal:AbortSignal.timeout(8000)
+            });
+            const data = await response.json().catch(()=>({}));
+            if (response.ok && data.ok) { messageId = data.result?.message_id || null; lastEditAt = Date.now(); }
+          } catch {}
+          return;
+        }
+        if (Date.now() - lastEditAt < 900) return;
+        lastEditAt = Date.now();
+        await fetch("https://api.telegram.org/bot" + BOT_TOKEN + "/editMessageText", {
+          method:"POST",headers:{"content-type":"application/json"},
+          body:JSON.stringify({chat_id:targetChat,message_id:messageId,text:html,parse_mode:"HTML",disable_web_page_preview:true}),
+          signal:AbortSignal.timeout(5000)
+        }).catch(()=>{});
+      };
+      const finish = async finalText => {
+        if (!messageId) return false;
+        const html = render(finalText);
+        const response = await fetch("https://api.telegram.org/bot" + BOT_TOKEN + "/editMessageText", {
+          method:"POST",headers:{"content-type":"application/json"},
+          body:JSON.stringify({chat_id:targetChat,message_id:messageId,text:html,parse_mode:"HTML",disable_web_page_preview:true}),
+          signal:AbortSignal.timeout(8000)
+        }).catch(()=>null);
+        return Boolean(response?.ok);
+      };
+      return { update, finish };
+    };
 
     // Показываем статус только если ответ не пришёл почти сразу.
     // Это не cooldown для пользователя; после генерации статус удаляется.
@@ -1390,8 +1436,9 @@ app.post("/api/telegram-webhook", async (req, res) => {
         if(!quota.ok){await sendBot(quota.message);return res.sendStatus(200);}
         try {
           void sendRinTyping();
-          const result = await runRinWithStatus(async () => generateRinReplyWithMemory(String(chatId)+":"+String(message.from?.id),prompt,"chat",{...rinPlayerContext(message.from),social_mode:await resolveRinMode(message.from.id),plan_tier:effectivePlan,long_term_memory:await loadRinMemoryContext(message.from.id,chatId,message.chat.type)}));
-          await sendRinAnswer(result.text);
+          const stream = createRinStreamUpdater(chatId);
+          const result = await generateRinReplyWithMemory(String(chatId)+":"+String(message.from?.id),prompt,"chat",{...rinPlayerContext(message.from),social_mode:await resolveRinMode(message.from.id),plan_tier:effectivePlan,long_term_memory:await loadRinMemoryContext(message.from.id,chatId,message.chat.type),onPartialText:stream.update});
+          if (!await stream.finish(result.text)) await sendRinAnswer(result.text);
           if (!result.buffer) await sendMoodSticker(result.stickerEmoji);
           if(result.buffer){const form=new FormData();form.append("chat_id",String(chatId));form.append("document",new Blob([result.buffer],{type:"application/octet-stream"}),result.filename||"nexora-file.txt");await fetch("https://api.telegram.org/bot"+BOT_TOKEN+"/sendDocument",{method:"POST",body:form,signal:AbortSignal.timeout(30000)});}
         } catch(error){await refundPlanUsage(pool,message.from?.id,"chat");await sendBot("⚠️ РИН не смог выполнить запрос: "+String(error?.message||"ошибка").slice(0,350));}
