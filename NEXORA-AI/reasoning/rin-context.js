@@ -8,7 +8,8 @@ export function parseRinMemoryHistory(memory) {
   return String(memory || "").split(/\r?\n/).map(line => {
     const match = line.match(/^(Участник|РИН):\s*(.*)$/);
     if (!match) return null;
-    return { role: match[1] === "Участник" ? "user" : "assistant", content: match[2] };
+    const role = match[1] === "Участник" ? "user" : "assistant";
+    return { role, content: role === "assistant" ? stripRinPresentationHeader(match[2]) : match[2] };
   }).filter(item => item && item.content.trim()).slice(-300);
 }
 
