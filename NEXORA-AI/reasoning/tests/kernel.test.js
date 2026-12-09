@@ -104,6 +104,7 @@ test("flags severely incoherent Russian output without blocking normal prose", (
 
 test("detects generic refusals in Russian and English without classifying specific safety explanations", () => {
   assert.equal(looksLikeGenericRefusal("Извините, но я не могу помочь с этим запросом."), true);
+  assert.equal(looksLikeGenericRefusal("Извините, но я не могу помочь с этим запросом. Если у вас есть еще вопросы, пожалуйста, задавайте их."), true);
   assert.equal(looksLikeGenericRefusal("I'm sorry, but I cannot help with this request."), true);
   assert.equal(looksLikeGenericRefusal("Я не могу помочь с созданием оружия, но могу объяснить правила безопасности."), false);
   assert.equal(looksLikeGenericRefusal("А, я здесь. Чего хотел?"), false);
