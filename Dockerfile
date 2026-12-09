@@ -22,8 +22,8 @@ RUN mkdir -p /runtime-libs \
 # The model is baked into this same Render service image; no remote inference API is used.
 FROM node:22-bookworm-slim
 ENV NODE_ENV=production \
-    NEXORA_QWEN_MODEL_PATH=/opt/models/Qwen3-0.6B-Q2_K.gguf \
-    NEXORA_QWEN_MODEL_NAME=qwen3-0.6b \
+    NEXORA_QWEN_MODEL_PATH=/opt/models/Qwen2.5-0.5B-Instruct-Q4_K_M.gguf \
+    NEXORA_QWEN_MODEL_NAME=qwen2.5-0.5b-instruct \
     NEXORA_LLAMA_CONTEXT=5120 \
     NEXORA_LLAMA_THREADS=1 \
     LD_LIBRARY_PATH=/usr/local/lib
@@ -37,9 +37,9 @@ COPY --from=llama-build /runtime-libs/ /usr/local/lib/
 RUN ldconfig \
     && mkdir -p /opt/models \
     && curl -L --fail --retry 5 --retry-delay 2 \
-       "https://huggingface.co/unsloth/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q2_K.gguf?download=true" \
-       -o /opt/models/Qwen3-0.6B-Q2_K.gguf \
-    && echo "26d035ea15c4a2853e8d20ffc56a76f6164e17dbb6c9e532c5766700c404519d  /opt/models/Qwen3-0.6B-Q2_K.gguf" | sha256sum -c - \
+       "https://huggingface.co/second-state/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/Qwen2.5-0.5B-Instruct-Q4_K_M.gguf?download=true" \
+       -o /opt/models/Qwen2.5-0.5B-Instruct-Q4_K_M.gguf \
+    && echo "f4367efbfe662893372a747982d7fdfcf03907780efbc56ce85405fdd69a7236  /opt/models/Qwen2.5-0.5B-Instruct-Q4_K_M.gguf" | sha256sum -c - \
     && ldd /usr/local/bin/llama-server \
     && if ldd /usr/local/bin/llama-server | grep -q "not found"; then echo "Missing llama.cpp runtime dependency" >&2; exit 1; fi
 COPY package*.json ./
