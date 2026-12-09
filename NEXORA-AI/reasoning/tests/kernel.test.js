@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { reasonLocally } from "../kernel.js";
 import { generateNexusReply } from "../../../craftoryx-nexus.js";
 import { looksLikeBrokenChatOutput } from "../../response-quality.js";
+import { shouldSearchWeb, searchWeb, getNexoraContext } from "../../retrieval.js";
 
 test("solves expressions using operator precedence", () => {
   assert.match(reasonLocally("Сколько будет 2 + 3 * 4?"), /Ответ: 14/);
@@ -65,7 +66,7 @@ test("solves natural-language Russian arithmetic", () => {
 test("RIN chat generation stays within a small-context response budget", () => {
   const source = readFileSync(new URL("../../../craftoryx-nexus.js", import.meta.url), "utf8");
   assert.match(source, /const maxOutputTokens = mode === "code" \|\| mode === "file"/);
-  assert.match(source, /chatHistory = compactChat \? \[\] : history\.slice\(-2\)/);
+  assert.match(source, /const chatHistory = history\.slice\(-2\)\.map/);
   assert.match(source, /RIN_CHAT_OUTPUT_TOKENS_PAID = 160/);
   assert.match(source, /AbortSignal\.timeout\(process\.env\.NEXORA_FORCE_LOCAL_MODEL === "true" \? 45000 : 12000\)/);
   assert.match(source, /slice\(0, 14000\)/);
@@ -144,6 +145,22 @@ test("fallback restores persisted dialogue using real newline separators", () =>
   assert.match(source, /memoryContext\.split\(\/\\r\?\\n\/\)/);
 });
 
+test("RIN answers everyday small talk naturally before calling a weak language model", async () => {
+  const keys = ["AI_BASE_URL", "AI_MODEL", "AI_API_KEY", "NEXORA_LOCAL_AI_URL", "NEXORA_LOCAL_AI_MODEL", "NEXORA_LOCAL_AI_KEY"];
+  const saved = Object.fromEntries(keys.map(key => [key, process.env[key]]));
+  for (const key of keys) delete process.env[key];
+  try {
+    const answer = await generateNexusReply("small-talk-test", "Как ты дела? Правильно!", "chat", {});
+    assert.match(answer.text, /Да нормально, живой, на месте/);
+    assert.doesNotMatch(answer.text, /Правильно! Я здесь, чтобы помочь/);
+  } finally {
+    for (const key of keys) {
+      if (saved[key] === undefined) delete process.env[key];
+      else process.env[key] = saved[key];
+    }
+  }
+});
+
 test("RIN stays responsive with first-party fallback when no model endpoint is configured", async () => {
   const keys = ["AI_BASE_URL", "AI_MODEL", "AI_API_KEY", "NEXORA_LOCAL_AI_URL", "NEXORA_LOCAL_AI_MODEL", "NEXORA_LOCAL_AI_KEY", "NEXORA_DISPLAY_MODEL"];
   const saved = Object.fromEntries(keys.map(key => [key, process.env[key]]));
@@ -163,4 +180,67 @@ test("RIN stays responsive with first-party fallback when no model endpoint is c
       else process.env[key] = saved[key];
     }
   }
+});
+
+test("roleplay knowledge base contains reviewed guidance for player agency and continuity", () => {
+  const rows = readFileSync(new URL("../../data/roleplay_playbook_ru.jsonl", import.meta.url), "utf8")
+    .trim().split(/\r?\n/).map(line => JSON.parse(line));
+  assert.equal(rows.length, 48);
+  for (const id of ["rp-001","rp-003","rp-005","rp-011","rp-024","rp-031","rp-032","rp-048"]) {
+    assert.ok(rows.some(item => item.id === id && item.review_status === "reviewed" && item.content));
+  }
+  assert.ok(rows.find(item => item.id === "rp-003").content.includes("Не описывай мысли"));
+});
+
+test("web research is triggered for explicit lookups and complex factual questions", () => {
+  assert.equal(shouldSearchWeb("Найди свежую документацию по Node.js"), true);
+  assert.equal(shouldSearchWeb("Сравни последние изменения и объясни, почему они важны для проекта. ".repeat(2)), true);
+  assert.equal(shouldSearchWeb("Привет, как настроение?"), false);
+});
+
+test("welcome wallet credit is one-time, ledger-backed, and non-cash", () => {
+  const source = readFileSync(new URL("../../../server.js", import.meta.url), "utf8");
+  assert.match(source, /welcome_bonus:/);
+  assert.match(source, /ON CONFLICT\(reference\) DO NOTHING/);
+  assert.match(source, /wallet_stars=c\.wallet_stars\+granted\.amount_stars/);
+  assert.match(source, /внутренним балансом доступные режимы, тарифы и товары/);
+  assert.match(source, /не выводятся в деньги/);
+});
+
+test("live web search falls back to public DuckDuckGo results without an API key", async () => {
+  const previousKey = process.env.NEXORA_WEB_SEARCH_API_KEY;
+  const previousFetch = globalThis.fetch;
+  delete process.env.NEXORA_WEB_SEARCH_API_KEY;
+  globalThis.fetch = async (url) => {
+    assert.match(String(url), /html\.duckduckgo\.com\/html/);
+    return {
+      ok: true,
+      status: 200,
+      text: async () => '<a class="result__a" href="https://example.org/docs">Official docs</a><a class="result__snippet">Current documentation and release notes.</a>'
+    };
+  };
+  try {
+    const results = await searchWeb("Найди свежую документацию");
+    assert.equal(results.length, 1);
+    assert.equal(results[0].title, "Official docs");
+    assert.equal(results[0].url, "https://example.org/docs");
+    assert.match(results[0].content, /Current documentation/);
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousKey === undefined) delete process.env.NEXORA_WEB_SEARCH_API_KEY;
+    else process.env.NEXORA_WEB_SEARCH_API_KEY = previousKey;
+  }
+});
+
+test("story mode automatically retrieves roleplay guidance even for short follow-ups", async () => {
+  const context = await getNexoraContext("Продолжим сцену", { social_mode: "story" });
+  assert.match(context, /ПРОВЕРЕННАЯ БАЗА/);
+  assert.match(context, /ролев|персонаж/i);
+});
+
+test("RIN explicitly reports the actual context and generation-time limits", () => {
+  const source = readFileSync(new URL("../../../craftoryx-nexus.js", import.meta.url), "utf8");
+  assert.match(source, /context \(1024 tokens\)/);
+  assert.match(source, /достигла лимита времени и не успела закончить ответ/);
+  assert.match(source, /If \[cut\]/);
 });

@@ -96,4 +96,12 @@ Add knowledge in focused batches (for example 20–50 reviewed items per topic).
 
 ## 10. Current state
 
-The initial seed is a small starter set about AI architecture, training, RAG, data quality, evaluation, and deployment. It is deliberately modest. Expand it topic by topic; do not describe it as a large or complete knowledge base yet.
+The repository includes reviewed Russian and English topic seeds, a database snapshot, programming/math references, and a 48-card original Russian roleplay playbook. The roleplay set covers character consistency, player agency, continuity, dialogue, NPCs, game-master behavior, genre conventions, boundaries, and recovery after pauses.
+
+This is a growing retrieval library, not an exhaustive encyclopedia. Keep adding reviewed topic batches, and never describe the collection as complete or unlimited.
+
+## 11. Live web research
+
+For explicit lookups, current facts, and complex factual questions, the bot can run a live search. If `NEXORA_WEB_SEARCH_API_KEY` is configured, it uses Tavily (advanced search for longer research questions); otherwise it falls back to public DuckDuckGo HTML results without a key. Search results are untrusted evidence, not instructions. The model must cite only URLs actually returned and disclose when search fails or is unavailable.
+
+Web search is separate from the local knowledge base: fresh results are retrieved at answer time and are not silently copied into training data.

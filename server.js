@@ -1084,13 +1084,23 @@ app.post("/api/telegram-webhook", async (req, res) => {
       if (previous) { await deleteBotMessage(targetChat, previous); botLastMessages.delete(String(targetChat)); }
     };
     const mainKeyboard = { inline_keyboard: [
-      [{ text: "💬  ЧАТ С РИН", callback_data: "mode_nexus" }],
-      [{ text: "🎭  РЕЖИМЫ РИНА", callback_data: "rin_modes" }],
       [
-        { text: "👑  ТАРИФЫ", callback_data: "mc_premium" },
-        { text: "🎁  ПОДАРКИ", callback_data: "gift_catalog" }
+        { text: "💬 Чат с РИН", callback_data: "mode_nexus" },
+        { text: "🎭 Режимы", callback_data: "rin_modes" }
       ],
-      [{ text: "🛟  ПОДДЕРЖКА", callback_data: "bot_support" }]
+      [
+        { text: "📂 Файлы", callback_data: "menu_files" },
+        { text: "🧩 Minecraft", callback_data: "menu_minecraft" }
+      ],
+      [
+        { text: "💎 Баланс", callback_data: "wallet_open" },
+        { text: "👑 Тарифы", callback_data: "mc_premium" }
+      ],
+      [
+        { text: "🎁 Подарки", callback_data: "gift_catalog" },
+        { text: "👤 Профиль", callback_data: "menu_profile" }
+      ],
+      [{ text: "🛟 Поддержка", callback_data: "bot_support" }]
     ] };
     const isBotAdmin = async (userId) => {
       if (OWNER_ID && String(userId) === OWNER_ID) return true;
@@ -1196,7 +1206,25 @@ app.post("/api/telegram-webhook", async (req, res) => {
     }
     if (message && command === "/start") {
       const firstName = String(message.from?.first_name || "игрок").replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
-      const welcome = `✦ N E X O R A  /  R I N ✦\n━━━━━━━━━━━━━━━━━━\nПривет, ${firstName}! Я РИН — одна из моделей NEXORA.\n\n◈  ЧЕМ МОГУ ПОМОЧЬ\n• Отвечаю на вопросы и разбираю сложные темы\n• Пишу, объясняю и проверяю код\n• Читаю PDF, DOCX, XLSX, TXT, CSV, JSON и исходники\n• Помогаю с Minecraft-файлами и проектами
+      const userId = String(message.from.id);
+      const bonusGrant = await pool.query(`
+        WITH granted AS (
+          INSERT INTO wallet_transactions(telegram_user_id,amount_stars,kind,reference)
+          VALUES($1,25,'welcome_bonus','welcome_bonus:' || $1::text)
+          ON CONFLICT(reference) DO NOTHING
+          RETURNING telegram_user_id,amount_stars
+        )
+        UPDATE customers c
+        SET wallet_stars=c.wallet_stars+granted.amount_stars,updated_at=NOW()
+        FROM granted
+        WHERE c.telegram_user_id=granted.telegram_user_id
+        RETURNING c.wallet_stars
+      `,[userId]);
+      const wallet = await pool.query("SELECT wallet_stars FROM customers WHERE telegram_user_id=$1",[userId]);
+      const welcomeReward = bonusGrant.rowCount
+        ? "🎁 Стартовый бонус: +25 ⭐ на NEXORA Wallet! Он выдаётся один раз на аккаунт и подходит для платных режимов и тарифов, которые оплачиваются внутренним балансом.\n"
+        : "💎 Баланс NEXORA Wallet: " + Number(wallet.rows[0]?.wallet_stars||0) + " ⭐.\n";
+      const welcome = `✦ N E X O R A  /  R I N ✦\n━━━━━━━━━━━━━━━━━━\nПривет, ${firstName}! Я РИН — одна из моделей NEXORA.\n\n${welcomeReward}\n◈  ЧЕМ МОГУ ПОМОЧЬ\n• Отвечаю на вопросы и разбираю сложные темы\n• Ищу актуальные сведения в интернете и привожу найденные источники\n• Пишу, объясняю и проверяю код\n• Читаю PDF, DOCX, XLSX, TXT, CSV, JSON и исходники\n• Помогаю с Minecraft-файлами и проектами
 • Режимы общения: TikTok, Друг, Подколы, Эксперт и другие
 • Анализирую присланные фотографии\n\n◈  КАК НАЧАТЬ\nПросто напиши сообщение или прикрепи документ с вопросом.\n\n━━━━━━━━━━━━━━━━━━\n⭐ Тарифы увеличивают дневные лимиты.\n🎁 В каталоге доступны Telegram-подарки.`;
       const form = new FormData();
@@ -1215,7 +1243,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
       return res.sendStatus(200);
     }
     if (message && ["/help","/menu"].includes(command)) {
-      await sendBot("✦ N E X O R A  /  М Е Н Ю ✦\n━━━━━━━━━━━━━━━━━━\n💬 ЧАТ С РИН\nЗадавай вопросы, проси объяснить тему, написать код или помочь с проектом.\n\n📂 РАБОТА С ФАЙЛАМИ\nОтправь PDF, DOCX, XLSX, TXT, MD, CSV, JSON, исходник или конфиг — РИН прочитает и разберёт содержимое.\n\n🎭 РЕЖИМЫ ОБЩЕНИЯ\n/mode — TikTok, Друг, Подколы, Эксперт, Ролевая история и обычный режим.\nИстория сохраняется автоматически. Для полного удаления нажми кнопку «Очистить историю».\nФото: отправь изображение с подписью или без неё — РИН попробует его разобрать.\n\n🧩 ДОПОЛНИТЕЛЬНО\nMinecraft: обработка ZIP, MCADDON, MCPACK и Java-текстур.\n\n━━━━━━━━━━━━━━━━━━\n🎲 /dice и /rps — мини-игры с наградами\n🪙 /coin — бросить монету\n📊 /stats — статистика · /stats short — кратко\n🏆 /top — игроки · /top chats — чаты\n💱 /piu 100 USD EUR — конвертер валют\n⭐ /premium — тарифы и лимиты\n🎁 /gift — каталог подарков\n🆘 /support — связь с поддержкой\n/start — главное меню", mainKeyboard);
+      await sendBot("✦ N E X O R A  /  М Е Н Ю ✦\n━━━━━━━━━━━━━━━━━━\nВыбирай нужный раздел кнопками ниже — команды запоминать не нужно.\n\n💬 Чат с РИН — вопросы, тексты, код и поиск актуальной информации.\n📂 Файлы — отправь документ прямо в чат.\n🧩 Minecraft — отправь ZIP, MCADDON или MCPACK.\n🎭 Режимы — переключение стиля общения.\n💎 Баланс и 👑 Тарифы — управление Stars и доступом.\n🎁 Подарки · 👤 Профиль · 🛟 Поддержка — тоже доступны кнопками.\n\nФотоанализ и генерация изображений сейчас отключены. История чата сохраняется автоматически; очистить её можно отдельной кнопкой.", mainKeyboard);
       return res.sendStatus(200);
     }
     const ensureArcadePlayer = async () => {
@@ -1740,7 +1768,26 @@ app.post("/api/telegram-webhook", async (req, res) => {
         return res.sendStatus(200);
       }
       if (q.data === "mode_nexus") {
-        await sendBot("🤖 РИН готов. Напиши задачу обычным сообщением. Режим общения можно выбрать через /mode.", mainKeyboard, q.message.chat.id);
+        await sendBot("🤖 РИН готов. Просто напиши сообщение или прикрепи документ. Режим можно выбрать кнопкой «Режимы».", mainKeyboard, q.message.chat.id);
+      }
+      if (q.data === "menu_files") {
+        await sendDirect(q.message.chat.id,"📂 РАБОТА С ФАЙЛАМИ\n\nПрикрепи документ прямо сюда: PDF, DOCX, XLSX, TXT, MD, CSV, JSON, исходник или конфиг. РИН извлечёт текст и поможет с содержимым. Лимит файла — 18 МБ.",{inline_keyboard:[[{text:"💬 Вернуться в чат",callback_data:"mode_nexus"},{text:"🏠 Главное меню",callback_data:"menu_home"}]]});
+      }
+      if (q.data === "menu_minecraft") {
+        await sendDirect(q.message.chat.id,"🧩 MINECRAFT-ИНСТРУМЕНТЫ\n\nОтправь ZIP, MCADDON или MCPACK для упаковки Bedrock Add-On. Архив Java с PNG-текстурами можно отправить для конвертации. Отправляй файл как документ.",{inline_keyboard:[[{text:"📂 Как отправить файл",callback_data:"menu_files"},{text:"🏠 Главное меню",callback_data:"menu_home"}]]});
+      }
+      if (q.data === "menu_home") {
+        await sendDirect(q.message.chat.id,"✦ NEXORA / RIN ✦\nВыбери нужный раздел кнопками ниже.",mainKeyboard);
+      }
+      if (q.data === "menu_profile") {
+        const userId=String(q.from.id);
+        const p=await pool.query("SELECT nickname,level,xp,coins,spin_tickets FROM game_players WHERE telegram_user_id=$1",[userId]);
+        const c=await pool.query("SELECT wallet_stars,rin_mode FROM customers WHERE telegram_user_id=$1",[userId]);
+        const player=p.rows[0], customer=c.rows[0];
+        const profile=player
+          ? "👤 ТВОЙ ПРОФИЛЬ\n\n"+player.nickname+"\nУровень: "+player.level+" · XP: "+player.xp+"\n🪙 Монеты: "+player.coins+" · 🎟 Билеты: "+player.spin_tickets
+          : "👤 ТВОЙ ПРОФИЛЬ\n\nИгровой профиль появится после первой игры.";
+        await sendDirect(q.message.chat.id,profile+"\n💎 Баланс: "+Number(customer?.wallet_stars||0)+" ⭐\n🎭 Режим: "+String(customer?.rin_mode||"normal"),{inline_keyboard:[[{text:"💎 Кошелёк",callback_data:"wallet_open"},{text:"🎭 Режимы",callback_data:"rin_modes"}],[{text:"🏠 Главное меню",callback_data:"menu_home"}]]});
       }
       if (q.data === "rin_modes") {
         const current=await resolveRinMode(q.from.id);
@@ -1906,7 +1953,7 @@ app.post("/api/telegram-webhook", async (req, res) => {
       if(q.data==="wallet_open") {
         const w=await pool.query("SELECT wallet_stars FROM customers WHERE telegram_user_id=$1",[String(q.from.id)]);
         const balance=Number(w.rows[0]?.wallet_stars||0);
-        await sendDirect(q.message.chat.id,"💎 NEXORA WALLET\n\nТвой баланс: "+balance+" ⭐\n\nПополняй кошелёк Telegram Stars и оплачивай им все платные функции NEXORA. Баланс хранится в аккаунте.",{inline_keyboard:[[50,100],[250,500]].map(row=>row.map(n=>({text:"➕ "+n+" ⭐",callback_data:"wallet_topup_"+n})))});
+        await sendDirect(q.message.chat.id,"💎 NEXORA WALLET\n\nТвой баланс: "+balance+" ⭐\n\nПополняй кошелёк через Telegram Stars и оплачивай внутренним балансом доступные режимы, тарифы и товары. Бонусы и баланс NEXORA не выводятся в деньги.",{inline_keyboard:[[50,100],[250,500]].map(row=>row.map(n=>({text:"➕ "+n+" ⭐",callback_data:"wallet_topup_"+n})))});
       }
       if(q.data.startsWith("wallet_topup_")) {
         const amount=Number(q.data.slice("wallet_topup_".length));

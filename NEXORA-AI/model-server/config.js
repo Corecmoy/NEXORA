@@ -1,6 +1,6 @@
 export function loadLocalModelConfig(env = process.env) {
   const port = Number(env.NEXORA_LLAMA_PORT || 8081);
-  const contextSize = Math.max(512, Math.min(1024, Number(env.NEXORA_LLAMA_CONTEXT || 512)));
+  const contextSize = Math.max(512, Math.min(1024, Number(env.NEXORA_LLAMA_CONTEXT || 1024)));
   const threads = Math.max(1, Math.min(2, Number(env.NEXORA_LLAMA_THREADS || 1)));
   return {
     modelPath: env.NEXORA_QWEN_MODEL_PATH || "/opt/models/Qwen2.5-0.5B-Instruct-Q2_K.gguf",
