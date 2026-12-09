@@ -65,6 +65,22 @@ function getSecretBoundaryReply(prompt) {
   return "";
 }
 
+function getNaturalSmallTalkReply(prompt) {
+  const q = String(prompt || "").trim().toLowerCase();
+  // Match the opening conversational intent, even if a weak model or client appends junk.
+  if (/^(?:а\s*)?(?:как дела|как ты дела|как у тебя дела|как ты|как настроение|как сам|как сама)[?!.,\s]*$/.test(q) ||
+      /^(?:а\s*)?(?:как ты дела|как у тебя дела)[?!.,\s]+/.test(q)) {
+    return "Да нормально, живой, на месте 😼 А у тебя как?";
+  }
+  if (/^(?:чем занимаешься|что делаешь)[?!.,\s]*$/.test(q)) {
+    return "Да вот, с тобой болтаю. А ты чем занят?";
+  }
+  if (/^(?:мне скучно|скучно)[.!?\s]*$/.test(q)) {
+    return "Тогда надо срочно спасать ситуацию 😼 Хочешь поболтаем или устроим какую-нибудь мини-игру?";
+  }
+  return "";
+}
+
 function getChatCompletionsUrl(base) {
   const normalized = String(base || "").replace(/\/+$/, "");
   return /\/v1$/i.test(normalized)
@@ -168,6 +184,8 @@ function generateLocalBasicReply(chatId, prompt, mode = "chat", rinSettings = {}
     if (secretReply) return remember(secretReply);
     const identityReply = getNexoraIdentityReply(clean);
     if (identityReply) return remember(identityReply);
+    const smallTalkReply = getNaturalSmallTalkReply(clean);
+    if (smallTalkReply) return remember(smallTalkReply);
     if (/(поговорим о жизни|го поговорим|давай поговорим|хочу поговорить|поболтаем|поговорить по душам)/i.test(clean)) {
       return remember("Давай, я за 🙂 Что у тебя на душе? Можем и просто поболтать обо всём подряд.");
     }
@@ -273,6 +291,11 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
     if (identityReply) {
       sessions.set(String(chatId), [...history, { role: "user", content: clean }, { role: "assistant", content: identityReply }].slice(-12));
       return { mode: "chat", text: withRinModelLabel(identityReply), stickerEmoji: "" };
+    }
+    const smallTalkReply = getNaturalSmallTalkReply(clean);
+    if (smallTalkReply) {
+      sessions.set(String(chatId), [...history, { role: "user", content: clean }, { role: "assistant", content: smallTalkReply }].slice(-12));
+      return { mode: "chat", text: withRinModelLabel(smallTalkReply), stickerEmoji: "" };
     }
     if (/(поговорим о жизни|го поговорим|давай поговорим|хочу поговорить|поболтаем|поговорить по душам)/i.test(clean)) {
       const casual = "Давай, я за 🙂 Что у тебя на душе? Можем и просто поболтать обо всём подряд.";
