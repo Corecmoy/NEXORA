@@ -82,6 +82,10 @@ export function getFastChatFallback(prompt) {
 
 export function getNaturalSmallTalkReply(prompt) {
   const q = String(prompt || "").trim().toLowerCase();
+  if (/(?:тестирую|проверяю).{0,35}(?:твою\\s+)?(?:работоспособность|работу|ответ)/i.test(q) ||
+      /(?:проверка связи|тест связи|ты работаешь|ты на связи)/i.test(q)) {
+    return "На связи 😼 Проверка прошла: сообщение получил и обработал. Давай теперь проверим меня задачей посложнее.";
+  }
   // Handle combined greetings before invoking the slow local language model.
   // Cyrillic-aware phrase matching avoids JavaScript's ASCII-only word-boundary behavior.
   const asksHow = /как\s+(?:у\s+тебя\s+)?дела/i.test(q);
