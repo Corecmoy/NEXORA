@@ -30,3 +30,9 @@ test("unknown prompts still receive a non-technical fast acknowledgement", () =>
   assert.match(answer, /запрос получил/i);
   assert.doesNotMatch(answer, /лимит времени|локальная модель достигла/i);
 });
+
+test("workability check is answered locally without waiting for Qwen", () => {
+  const answer = getNaturalSmallTalkReply("Тестирую твою работоспособность");
+  assert.match(answer, /проверка прошла/i);
+  assert.match(answer, /задачей посложнее/i);
+});
