@@ -12,9 +12,9 @@ Clumby не хранит веса и не запускает модель. GitHu
 2. В Settings проверь Docker runtime и укажи Dockerfile Path `./Dockerfile.model`.
 3. После проверки выбери branch `rin-distributed`.
 4. В Environment добавь `RIN_MODEL_API_KEY` — случайную строку минимум из 24 символов. Скопируй её безопасно, не отправляй в чат.
-5. Health Check Path: `/healthz`.
+5. Health Check Path: `/health`.
 6. Сохрани изменения и запусти deploy.
-7. Дождись статуса Live и проверь `https://ТВОЙ-MODEL.onrender.com/healthz`. Должен вернуться JSON с `"ok":true`.
+7. Дождись статуса Live и проверь `https://ТВОЙ-MODEL.onrender.com/health`. Должен вернуться статус `ok`.
 
 Не меняй существующий основной Telegram-бот-сервис `nexora` на этот Dockerfile.
 
@@ -34,7 +34,7 @@ Clumby не хранит веса и не запускает модель. GitHu
 
 - Один и тот же секрет `RIN_MODEL_API_KEY` задаётся отдельно в Environment Render и Clumby.
 - Секреты не коммитятся в GitHub и не передаются модели.
-- Render proxy не предоставляет публичный доступ к llama-server без авторизации.
+- Встроенная авторизация llama.cpp закрывает inference API; health-check остаётся публичным.
 - Этот комплект пока даёт защищённый inference API. Он **не** предоставляет RIN самостоятельный доступ к GitHub/Render для изменения кода или деплоя. Такие действия требуют отдельного ограниченного tool-gateway и подтверждения владельца.
 
 ## Реальные ограничения

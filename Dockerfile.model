@@ -1,4 +1,4 @@
-# RIN model service: pinned compact GGUF + private inference proxy.
+# RIN model service: pinned compact GGUF, llama.cpp native API-key auth.
 FROM alpine:3.20 AS model
 RUN apk add --no-cache ca-certificates wget coreutils
 RUN mkdir -p /model && wget -q \
@@ -8,7 +8,6 @@ RUN echo "26d035ea15c4a2853e8d20ffc56a76f6164e17dbb6c9e532c5766700c404519d  /mod
 
 FROM ghcr.io/ggml-org/llama.cpp:server
 COPY --from=model /model/model.gguf /models/qwen3-0.6b-q2k.gguf
-COPY model-service/proxy.mjs /app/proxy.mjs
 COPY model-service/start-model.sh /app/start-model.sh
 RUN chmod +x /app/start-model.sh
 EXPOSE 10000

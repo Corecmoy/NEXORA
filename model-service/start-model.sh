@@ -3,18 +3,18 @@ set -eu
 
 MODEL=/models/qwen3-0.6b-q2k.gguf
 if [ ! -s "$MODEL" ]; then
-  echo "[model] GGUF file missing: $MODEL"
+  echo "[RIN MODEL] GGUF file missing: $MODEL"
   exit 1
 fi
 if [ -z "${RIN_MODEL_API_KEY:-}" ] || [ "${#RIN_MODEL_API_KEY}" -lt 24 ]; then
-  echo "[model] Set RIN_MODEL_API_KEY (at least 24 characters) in Render Environment."
+  echo "[RIN MODEL] Set RIN_MODEL_API_KEY (at least 24 characters) in Render Environment."
   exit 1
 fi
 
-llama-server \
+exec llama-server \
   -m "$MODEL" \
-  --host 127.0.0.1 \
-  --port 10001 \
+  --host 0.0.0.0 \
+  --port "${PORT:-10000}" \
   --alias rin-model \
   --ctx-size "${RIN_CONTEXT_SIZE:-4096}" \
   --threads "${RIN_THREADS:-1}" \
@@ -23,12 +23,5 @@ llama-server \
   --cache-type-k q4_0 \
   --cache-type-v q4_0 \
   --flash-attn on \
-  --reasoning off &
-MODEL_PID=$!
-
-cleanup() {
-  kill "$MODEL_PID" 2>/dev/null || true
-}
-trap cleanup EXIT INT TERM
-
-exec node /app/proxy.mjs
+  --reasoning off \
+  --api-key "$RIN_MODEL_API_KEY"

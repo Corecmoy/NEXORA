@@ -7,7 +7,8 @@ const SYSTEM = `Ты РИН — русскоязычный ИИ-персонаж
 NEXORA — название проекта; РИН — персонаж и помощник проекта.`;
 
 function chatUrl(value) {
-  const base = String(value).trim().replace(/\\/+$/, "");
+  let base = String(value).trim();
+  while (base.endsWith("/")) base = base.slice(0, -1);
   return base.endsWith("/v1") ? base + "/chat/completions" : base + "/v1/chat/completions";
 }
 
@@ -19,12 +20,10 @@ export class RinEngine {
   }
 
   async health() {
-    const base = this.url.replace(/\\/v1\\/chat\\/completions$/, "");
+    const suffix = "/v1/chat/completions";
+    const base = this.url.endsWith(suffix) ? this.url.slice(0, -suffix.length) : this.url;
     try {
-      const response = await fetch(base + "/healthz", {
-        headers: { authorization: `Bearer ${this.apiKey}` },
-        signal: AbortSignal.timeout(8000)
-      });
+      const response = await fetch(base + "/health", { signal: AbortSignal.timeout(8000) });
       return response.ok;
     } catch {
       return false;
@@ -35,7 +34,7 @@ export class RinEngine {
     const messages = [
       { role: "system", content: SYSTEM },
       ...(Array.isArray(history) ? history.slice(-8) : []),
-      { role: "user", content: (firstName ? `Собеседник: ${firstName}\\n` : "") + String(text).slice(0, 1800) }
+      { role: "user", content: (firstName ? `Собеседник: ${firstName}\n` : "") + String(text).slice(0, 1800) }
     ];
     const response = await fetch(this.url, {
       method: "POST",

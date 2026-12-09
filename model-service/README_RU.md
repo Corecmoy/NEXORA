@@ -8,15 +8,15 @@
 - Runtime: Docker.
 - Dockerfile Path: `./Dockerfile.model`.
 - Branch: `rin-distributed` (переключать только после проверки настроек).
-- Health Check Path: `/healthz`.
+- Health Check Path: `/health`.
 - Environment: `RIN_MODEL_API_KEY` — тот же секрет, что будет задан на Clumby; не менее 24 символов.
 - Optional: `RIN_CONTEXT_SIZE=4096`, `RIN_THREADS=1`.
 
-Сервис слушает внешний Render PORT через защищённый Node proxy. Сам llama-server слушает только localhost:10001 и не доступен напрямую из интернета.
+Сервис запускает llama.cpp напрямую. Встроенная авторизация `--api-key` защищает API-запросы; отдельный Node-прокси не нужен. Порт берётся из переменной Render `PORT`.
 
 ## API
 
-- `GET /healthz` — проверка готовности модели.
+- `GET /health` — публичная проверка готовности (эндпоинт llama.cpp).
 - `POST /v1/chat/completions` — OpenAI-compatible запрос с Bearer auth.
 
 Не публикуй значение `RIN_MODEL_API_KEY` в GitHub или Telegram.
