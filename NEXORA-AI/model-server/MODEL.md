@@ -1,15 +1,18 @@
-# Bundled local Qwen runtime
+# Bundled local Qwen3 runtime
 
-RIN's local text backend uses **Qwen2.5-0.5B-Instruct**, GGUF quantization **Q2_K**.
+RIN's local text backend uses **Qwen3-0.6B**, GGUF quantization **Q2_K**.
 
-- Model source: https://huggingface.co/tensorblock/Qwen2.5-0.5B-Instruct-GGUF
-- Base/instruct model: Qwen/Qwen2.5-0.5B-Instruct
-- Quantized file: `Qwen2.5-0.5B-Instruct-Q2_K.gguf`
-- Published file size: 339 MB (0.339 GB)
-- SHA-256 verified by the Docker build: `8a817b744a4e38b35b45d79963a418090df3c6509aee8527bc3522aebc8b3bba`
-- License declared by the model repository: Apache-2.0
-- Inference runtime: CPU-only llama.cpp, pinned to release tag `b4510`
+- Model source: https://huggingface.co/unsloth/Qwen3-0.6B-GGUF
+- Base/instruct model: Qwen/Qwen3-0.6B
+- Quantized file: `Qwen3-0.6B-Q2_K.gguf`
+- Published file size: approximately 296 MB (0.296 GB)
+- SHA-256 verified by the Docker build: `26d035ea15c4a2853e8d20ffc56a76f6164e17dbb6c9e532c5766700c404519d`
+- License: Apache-2.0 inherited from the Qwen3 model
+- Inference runtime: CPU-only llama.cpp, pinned to release tag `b5214` (the GGUF publisher documents compatibility from this release)
+- Chat template: model-provided Qwen3 template; thinking mode is disabled for concise user-facing bot replies.
 
 The GGUF file is downloaded during Docker image build, not committed to Git. The model runs inside the existing Render web-service container on loopback port 8081. The Telegram bot calls that local endpoint; the launcher clears remote provider URL, model, and API-key variables for the bot process.
 
-The Q2_K quantization is chosen for the existing 512 MiB service constraint and has a significant quality trade-off. This small model is not equivalent to a large frontier assistant. Context is capped at 512 tokens, with one CPU thread and one parallel request slot.
+The Q2_K quantization is heavily compressed and trades response quality for a small download. This is a 0.6B-parameter model, not a large frontier assistant. Context remains capped at 5,120 tokens, with one CPU thread and one parallel request slot. The 296 MB file size is not the same as total runtime RAM use; llama.cpp and the context cache need additional memory.
+
+The previous Qwen2.5 configuration remains available in the Git history so the deployment can be rolled back if the new model fails startup or quality checks.
