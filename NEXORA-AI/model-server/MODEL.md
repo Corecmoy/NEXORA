@@ -5,7 +5,7 @@ RIN's local text backend uses **Qwen2.5-0.5B-Instruct**, GGUF quantization **Q4_
 - Model source: https://huggingface.co/second-state/Qwen2.5-0.5B-Instruct-GGUF
 - Quantized file: `Qwen2.5-0.5B-Instruct-Q4_K_M.gguf`
 - File size: 396,883,264 bytes (about 398 MB / 379 MiB)
-- SHA-256 verified by the Docker build: `f4367efbfe662893372a747982d7fdfcf03907780efbc56ce85405fdd69a7236`
+- SHA-256 verified by the Docker build: `750f8f144f0504208add7897f01c7d2350a7363d8855eab59e137a1041e90394`
 - License: Apache-2.0 inherited from Qwen2.5
 - Inference runtime: CPU-only llama.cpp, pinned to release tag `b5600`
 - Standard Qwen2.5 Instruct chat template; no remote inference API.
