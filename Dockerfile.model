@@ -12,4 +12,4 @@ COPY --from=model /model/model.gguf /models/qwen3-0.6b-q2k.gguf
 EXPOSE 10000
 # Keep one CPU worker and one slot; quantized KV cache and Flash Attention
 # reduce memory use while preserving the requested ~5K conversation context.
-CMD ["-m", "/models/qwen3-0.6b-q2k.gguf", "--host", "0.0.0.0", "--port", "10000", "--alias", "qwen3-0.6b", "--ctx-size", "5120", "--threads", "1", "--threads-batch", "1", "--parallel", "1", "--cache-type-k", "q4_0", "--cache-type-v", "q4_0", "--flash-attn", "--reasoning", "off", "--reasoning-budget", "0"]
+CMD ["-m", "/models/qwen3-0.6b-q2k.gguf", "--host", "0.0.0.0", "--port", "10000", "--alias", "qwen3-0.6b", "--ctx-size", "5120", "--threads", "1", "--threads-batch", "1", "--parallel", "1", "--cache-type-k", "q4_0", "--cache-type-v", "q4_0", "--flash-attn", "on", "--reasoning", "off", "--reasoning-budget", "0"]
