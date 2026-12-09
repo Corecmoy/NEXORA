@@ -1,6 +1,6 @@
 export function stripRinPresentationHeader(value) {
   return String(value || "")
-    .replace(/^\\s*(?:(?:🤖\\s*)?(?:\\*\\*)?(?:РИН|RIN)\\s+(?:МОДЕЛЬ|MODEL)\\s*-\\s*(?:\\*\\*)?\\s*)+/i, "")
+    .replace(/^\s*(?:(?:🤖\s*)?(?:\*\*)?(?:РИН|RIN)\s+(?:МОДЕЛЬ|MODEL)\s*-\s*(?:\*\*)?\s*)+/i, "")
     .trim();
 }
 
