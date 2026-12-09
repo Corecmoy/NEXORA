@@ -2,10 +2,10 @@ import { TelegramBot } from "./src/telegram.js";
 import { RinEngine } from "./src/rin.js";
 import { FileMemory } from "./src/memory.js";
 
-const required = ["BOT_TOKEN"];
+const required = ["BOT_TOKEN", "OWNER_TELEGRAM_ID"];
 for (const key of required) {
   if (!process.env[key]) {
-    console.error(`Missing environment variable: ${key}`);
+    console.error(`Missing required environment variable: ${key}`);
     process.exit(1);
   }
 }
@@ -18,8 +18,8 @@ const rin = new RinEngine({
 });
 const bot = new TelegramBot({
   token: process.env.BOT_TOKEN,
-  ownerId: process.env.OWNER_TELEGRAM_ID || "",
-  onMessage: async ({ chatId, userId, text, firstName }) => {
+  ownerId: process.env.OWNER_TELEGRAM_ID,
+  onMessage: async ({ userId, text, firstName }) => {
     const history = await memory.get(userId);
     const answer = await rin.reply({ text, history, firstName });
     await memory.append(userId, text, answer);
@@ -27,7 +27,7 @@ const bot = new TelegramBot({
   }
 });
 
-console.log("[RIN] Starting lightweight Telegram polling bot.");
+console.log("[RIN] Starting owner-only lightweight Telegram polling bot.");
 console.log("[RIN] Model:", process.env.LLAMA_MODEL_PATH || "./models/MNN-Pocket-0.3B-RU-Chat-Q4_K_M.gguf");
 console.log("[RIN] RAM limit is not inferred; check host metrics during the first model load.");
 await bot.start();
