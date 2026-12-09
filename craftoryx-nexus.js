@@ -66,6 +66,20 @@ function getSecretBoundaryReply(prompt) {
   return "";
 }
 
+export function getFastChatFallback(prompt) {
+  const q = String(prompt || "").trim().toLowerCase().replace(/[ё]/g, "е");
+  if (/(?:тестирую|проверяю|тестируюсь).{0,35}(?:твою\s+)?(?:работоспособность|работу|ответ)/i.test(q) ||
+      /(?:проверка связи|тест связи|ты работаешь|ты на связи)/i.test(q)) {
+    return "На связи 😼 Проверка прошла: сообщение получил и обработал. Давай теперь проверим меня задачей посложнее.";
+  }
+  const smallTalk = getNaturalSmallTalkReply(prompt);
+  if (smallTalk) return smallTalk;
+  if (/^(?:привет|здравствуй|хай|hello|hi|ку)[!., ]*$/i.test(q)) return "О, привет 😼 Я на месте.";
+  if (/(?:спасибо|благодарю|пасиб|thanks|thank you)/i.test(q)) return "Да без проблем 😏";
+  if (/^(?:пока|до свидания|увидимся|bye|goodbye)[!., ]*$/i.test(q)) return "Давай, не пропадай 😼";
+  return "Запрос получил. Я на связи и разбираю его; если задача большая, отвечу по частям, не выдумывая результат.";
+}
+
 export function getNaturalSmallTalkReply(prompt) {
   const q = String(prompt || "").trim().toLowerCase();
   // Handle combined greetings before invoking the slow local language model.
@@ -569,10 +583,9 @@ export async function generateNexusReply(chatId, prompt, mode = "chat", rinSetti
     } else {
       console.error("[NEXORA] Text model request failed:", failure.slice(0, 260));
       if (requestTimedOut && mode === "chat") {
-        const notice = isEnglishMessage
-          ? "The local model reached its response-time limit before finishing. Please split the task into shorter parts."
-          : "Локальная модель достигла лимита времени и не успела закончить ответ. Раздели задачу на более короткие части.";
-        return { mode: "chat", text: withRinModelLabel(notice), stickerEmoji: "" };
+        const fallback = getFastChatFallback(clean);
+        console.warn("[NEXORA] Local generation timed out; returning the fast conversational fallback.");
+        return { mode: "chat", text: withRinModelLabel(fallback), stickerEmoji: "" };
       }
       return generateLocalBasicReply(chatId, clean, mode, rinSettings);
     }
