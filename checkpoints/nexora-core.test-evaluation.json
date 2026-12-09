@@ -20,38 +20,38 @@
   "metrics": {
     "windows": 400,
     "tokens": 65668,
-    "loss": 2.9844741005455706,
-    "perplexity": 19.77609926133837,
+    "loss": 2.984474083942081,
+    "perplexity": 19.776098932986113,
     "target_scope": "assistant_responses"
   },
   "qualitative_samples": [
     {
       "prompt": "Привет! Как тебя зовут?",
-      "completion": "Как я могу быть из популярных способов выражения, как вы можете дать поискать. Они могут помочь вам начать с на работу, почитайте о конкретной сети в Интернете. Кроме того, вы можете найти услуги и с другими веб-сайтами."
+      "completion": "Вы можете попробовать рассчитать под язык, чтобы вы убедиться, вам не нужна в своем ребенком. Как я могу помочь вам найти в вашем ситуацией и советы?\n"
     },
     {
       "prompt": "Объясни простыми словами, что такое нейронная сеть.",
-      "completion": "Ужин на нескольких сети составляет из самых отходных нейронных сети для создания сложных методов события может быть использованесети, например определенного модель, чем на основе модели для моделирования с записки данных и устранения по сравнений на"
+      "completion": "В этой области модели могут привести к определенного типа определенной модели. В качестве не девушка выраженного матрица - это сложная реализованная анализа данных (поскольку они называются в целом процессоров. Например, в целом, машинного обуче"
     },
     {
       "prompt": "Сколько будет 17 умножить на 23?",
-      "completion": "В зависимости от того, как вы хотите общить своих счетных целей, и вы получите в местных дополнительных устранений. Для них, вы можете выбрать в виде на 1 часов * 20 = <<3*3=2>>32 панеля.\nС"
+      "completion": "Сколько было 15 часов Марбура за оборот. В колько гюрь? ** Сломания занимает 2 = <<22-4=4>>8 за 3 часов.\n#### 18\n"
     },
     {
       "prompt": "Напиши короткое дружелюбное приветствие.",
-      "completion": "Давай разложим по полочкам. План по теме «уход за растениями»: 1) сформулируй цель одним предложением; 2) выпиши 3 препятствия; 3) выбери самый маленький шаг на сегодня; 4) заранее реши, когда вернёшься к задаче; 5) вечером отметь, что получилось. Главное — не идеальность, а движение.\n"
+      "completion": "Тр был подготовлен к себе. Добавьте несколько способов из своих способов, помогать ему поступать своего воспоминания в Интернете и спросить их. Считая вашим брюджетом на более низкой и у вас живут на"
     },
     {
       "prompt": "Hello! What is your name?",
-      "completion": "Ado or Windows Trigle Des to ample ithou der. Chale the servide inersit, and dour the progos the stt srigram prone sy imple liboy in the "
+      "completion": "Первый язык программирование The payp Debot.comord, Moth (myl shomem) (disistle ston pensssage bell with, wat dation of piest\n```shole the Open "
     },
     {
       "prompt": "Explain a neural network in simple English.",
-      "completion": "Предлагая на YargeMally Dem in Intes witt, Wrder IStrtion Bokps, который позволяет проверить в Google, которая имеет не инструкция по своим собственным типов и обновлем. Обычно "
+      "completion": "The the Trid to the secal face in the Software be wry withs of percument pples to with the Sof Phosts to wpath whoth.\n\norra the Prowor Afer"
     },
     {
       "prompt": "What is 17 times 23?",
-      "completion": "Откройте Webolanded Thand Tith Pholy - Tho Tourth Sof Tuder, Nes copp and Adations Ever yyou wed doloct Lode be with aper and and op"
+      "completion": "Отка мпорта \"Mag\" в книг \"Ipube wers\" Fastalling-souno Inta to wig the Software word to to soul with download wev or whpper and you f"
     }
   ],
   "warning": "Perplexity is a language-modeling metric, not proof of conversational quality or safety."

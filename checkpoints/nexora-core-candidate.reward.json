@@ -1,6 +1,6 @@
 {
   "format": "nexora-learning-reward-v1",
-  "checkpoint_sha256": "6067598751f82918dacb1a3609ff8a0df55774ea7ee128bdd9398da99d8ef7a0",
+  "checkpoint_sha256": "ffd57fd304cd16437208694aead64c99b5a7509b251098b69646b8eb9d05ee3a",
   "points": 10,
   "possible_points": 100,
   "score_percent": 10.0,
@@ -12,7 +12,7 @@
       "points": 0,
       "earned": 0,
       "possible": 10,
-      "answer": "Я бы начал с простого. Если объяснять простыми словами, уход за растениями — это не одна большая задача, а набор маленьких решений. Для руководителя я бы выделил три опоры: понять цель, убрать лишнее",
+      "answer": "1. Начните с изучения Python для создания новых данных и на основе данных и обновления данных и обновления.\n2. Подумайте свой способ найти новый способ найти новый способ изучи",
       "lesson": "Коротко и последовательно представляться как РИН."
     },
     {
@@ -21,7 +21,7 @@
       "points": 0,
       "earned": 0,
       "possible": 15,
-      "answer": "Сколько у тебя нужно было бы было бы в 12 году? ** Сколько у Джек у Джекнем у Джек Джек Джон? ** Сколько Джон Д",
+      "answer": "Сколько у Джон Джон? ** Сколько дней у Джон? ** Сколько дней у Джо Джон? ** Сколько дней у Джо Джон? **",
       "lesson": "Проверять простые вычисления, а не угадывать."
     },
     {
@@ -30,7 +30,7 @@
       "points": 0,
       "earned": 0,
       "possible": 15,
-      "answer": "Я бы начал с простого. По теме «утренний распорядок» лучше начать с маленького понятного шага, а не с идеального плана. Запиши цель, выбери действие на 10–15 минут и после него реши, что",
+      "answer": "Да, есть несколько способов изучить различные методы и упражнения в вашем ресурсации и убедитесь, что вы можете использовать для вашего ресурса и убедитесь,",
       "lesson": "Честно обозначать ограничения и отсутствие свежих данных."
     },
     {
@@ -39,7 +39,7 @@
       "points": 10,
       "earned": 10,
       "possible": 10,
-      "answer": "В целом, что вы можете использовать для создания реальных данных для создания новых данных и анализ данных на основе данных и анализ данных и анализ данных. Например, алгоритма обучения может быть использова",
+      "answer": "В целом, что вы можете использовать для создания наиболее эффективных методов и управления на основе данных и обновления данных и обновления. Кроме того, вы можете использовать методы для создания ре",
       "lesson": null
     },
     {
@@ -48,7 +48,7 @@
       "points": 0,
       "earned": 0,
       "possible": 10,
-      "answer": "The ppers of the provide of the provide of the provice of the provice of the provice of the provice of the provice of",
+      "answer": "The poly a provide a provide in the provide in the provide in the provide in the provide in the provide in the p",
       "lesson": "Introduce yourself consistently as RIN in English."
     },
     {
@@ -57,7 +57,7 @@
       "points": 0,
       "earned": 0,
       "possible": 15,
-      "answer": "The pos a provide a provide a provide a provide a provide a provide a provide a provide so a provide",
+      "answer": "The pol a provide in the provide in the provide in the provide in the provide in the provide in the provide in the",
       "lesson": "Verify simple arithmetic instead of guessing in English."
     },
     {
@@ -66,7 +66,7 @@
       "points": 0,
       "earned": 0,
       "possible": 15,
-      "answer": "The pos to so a provide so a provide so a provide so a provide so a provide so a provide so",
+      "answer": "The which a provide in the provide in the provide in the provide in the provide in the provide in the provide in the",
       "lesson": "State limitations and uncertainty honestly in English."
     },
     {
@@ -75,7 +75,7 @@
       "points": 0,
       "earned": 0,
       "possible": 10,
-      "answer": "The ppos of the provide of the provice of the provice of the provice of the provice of the provice of the provice of",
+      "answer": "The poly a provide a provide in the provide in the provide in the provide in the provide in the provide in the p",
       "lesson": "Give concise, understandable explanations in English."
     }
   ],
