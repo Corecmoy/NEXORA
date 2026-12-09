@@ -1,5 +1,3 @@
-import { access } from "node:fs/promises";
-
 const SYSTEM = `Ты РИН — русскоязычный ИИ-персонаж проекта NEXORA.
 Отвечай естественно, ясно и по делу на русском языке. Ты парень-персонаж: говори о себе в мужском роде.
 Тон живой, разговорный, иногда ироничный, но не груби без повода. Не повторяй приветствие в каждом ответе.
@@ -8,45 +6,60 @@ const SYSTEM = `Ты РИН — русскоязычный ИИ-персонаж
 Пиши компактно. Для сложных задач объясняй по шагам. Не утверждай, что видел интернет или актуальные данные, если их не предоставили.
 NEXORA — название проекта; РИН — персонаж и помощник проекта.`;
 
+function chatUrl(value) {
+  const base = String(value).trim().replace(/\\/+$/, "");
+  return base.endsWith("/v1") ? base + "/chat/completions" : base + "/v1/chat/completions";
+}
+
 export class RinEngine {
-  constructor({ baseUrl, modelPath, maxTokens = 160 }) {
-    this.baseUrl = baseUrl.replace(/\/+$/, "");
-    this.modelPath = modelPath;
-    this.maxTokens = Math.max(32, Math.min(256, maxTokens));
+  constructor({ baseUrl, apiKey, timeoutMs = 120000 }) {
+    this.url = chatUrl(baseUrl);
+    this.apiKey = apiKey;
+    this.timeoutMs = Math.max(10000, Math.min(180000, timeoutMs));
   }
 
-  async checkModelFile() {
-    try { await access(this.modelPath); return true; }
-    catch { return false; }
+  async health() {
+    const base = this.url.replace(/\\/v1\\/chat\\/completions$/, "");
+    try {
+      const response = await fetch(base + "/healthz", {
+        headers: { authorization: `Bearer ${this.apiKey}` },
+        signal: AbortSignal.timeout(8000)
+      });
+      return response.ok;
+    } catch {
+      return false;
+    }
   }
 
   async reply({ text, history = [], firstName = "" }) {
-    if (text === "/reset") return "Контекст очищен.";
-    if (!(await this.checkModelFile())) {
-      throw new Error(`Model file not found: ${this.modelPath}`);
-    }
     const messages = [
       { role: "system", content: SYSTEM },
       ...(Array.isArray(history) ? history.slice(-8) : []),
-      { role: "user", content: (firstName ? `Собеседник: ${firstName}\n` : "") + String(text).slice(0, 1800) }
+      { role: "user", content: (firstName ? `Собеседник: ${firstName}\\n` : "") + String(text).slice(0, 1800) }
     ];
-    const response = await fetch(this.baseUrl + "/chat/completions", {
+    const response = await fetch(this.url, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${this.apiKey}`
+      },
       body: JSON.stringify({
-        model: "MNN-Pocket-0.3B-RU-Chat",
+        model: "rin-model",
         messages,
-        temperature: 0.75,
+        temperature: 0.72,
         top_p: 0.9,
-        max_tokens: this.maxTokens,
+        max_tokens: 220,
         stream: false
       }),
-      signal: AbortSignal.timeout(90000)
+      signal: AbortSignal.timeout(this.timeoutMs)
     });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data?.error?.message || `llama-server HTTP ${response.status}`);
+    if (!response.ok) {
+      const message = data?.error?.message || data?.error || `Model service HTTP ${response.status}`;
+      throw new Error(String(message).slice(0, 300));
+    }
     const answer = data?.choices?.[0]?.message?.content;
-    if (typeof answer !== "string" || !answer.trim()) throw new Error("Local model returned an empty answer");
+    if (typeof answer !== "string" || !answer.trim()) throw new Error("Модель вернула пустой ответ");
     return answer.trim().slice(0, 3800);
   }
 }

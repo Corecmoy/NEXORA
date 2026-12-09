@@ -9,10 +9,11 @@ const splitMessage = (value, limit = 3900) => {
 };
 
 export class TelegramBot {
-  constructor({ token, ownerId, onMessage }) {
+  constructor({ token, ownerId, onMessage, onStatus }) {
     this.token = token;
     this.ownerId = String(ownerId || "");
     this.onMessage = onMessage;
+    this.onStatus = onStatus;
     this.offset = 0;
     this.running = false;
   }
@@ -45,16 +46,12 @@ export class TelegramBot {
 
     const text = message.text.trim();
     if (text === "/start") {
-      await this.send(chatId, "Я РИН. Локальная русскоязычная модель подключена через этот хост. Напиши мне сообщение.");
-      return;
-    }
-    if (text === "/reset") {
-      await this.onMessage({ chatId, userId, text: "/reset", firstName: message.from.first_name || "" });
-      await this.send(chatId, "Контекст очищен.");
+      await this.send(chatId, "Я РИН. Telegram-бот работает на Clumby, языковая модель подключена с Render. Напиши сообщение.");
       return;
     }
     if (text === "/status") {
-      await this.send(chatId, "Бот работает. Модель отвечает локально на хосте; если она не загрузилась, проверь RAM и журнал запуска.");
+      const healthy = await this.onStatus?.();
+      await this.send(chatId, healthy ? "Бот работает. Модель на Render отвечает на health-check." : "Бот запущен, но модель на Render пока недоступна. Возможно, сервис просыпается или завершился с ошибкой.");
       return;
     }
 
@@ -64,7 +61,7 @@ export class TelegramBot {
       await this.send(chatId, answer);
     } catch (error) {
       console.error("[RIN] message failed:", error?.stack || error);
-      await this.send(chatId, "Не смог получить ответ от локальной модели. Проверь, запущен ли llama-server и хватает ли хосту RAM.");
+      await this.send(chatId, "Не удалось получить ответ от модели на Render. Проверь статус model-сервиса и его журналы.");
     }
   }
 
@@ -73,7 +70,7 @@ export class TelegramBot {
     const me = await this.call("getMe");
     console.log(`[Telegram] Connected as @${me.username || me.id}`);
     console.log("[Telegram] Owner-only private-chat polling enabled.");
-    console.log("[Telegram] Stop the previous webhook/polling host before switching this token.");
+    console.log("[Telegram] Before switching the production token, stop the old webhook/polling process.");
     while (this.running) {
       try {
         const updates = await this.call("getUpdates", { offset: this.offset, timeout: 25, allowed_updates: ["message"] }, 35000);

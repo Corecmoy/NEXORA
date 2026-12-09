@@ -1,0 +1,15 @@
+# RIN model service: pinned compact GGUF + private inference proxy.
+FROM alpine:3.20 AS model
+RUN apk add --no-cache ca-certificates wget coreutils
+RUN mkdir -p /model && wget -q \
+  "https://huggingface.co/unsloth/Qwen3-0.6B-GGUF/resolve/50968a4468ef4233ed78cd7c3de230dd1d61a56b/Qwen3-0.6B-Q2_K.gguf" \
+  -O /model/model.gguf
+RUN echo "26d035ea15c4a2853e8d20ffc56a76f6164e17dbb6c9e532c5766700c404519d  /model/model.gguf" | sha256sum -c -
+
+FROM ghcr.io/ggml-org/llama.cpp:server
+COPY --from=model /model/model.gguf /models/qwen3-0.6b-q2k.gguf
+COPY model-service/proxy.mjs /app/proxy.mjs
+COPY model-service/start-model.sh /app/start-model.sh
+RUN chmod +x /app/start-model.sh
+EXPOSE 10000
+ENTRYPOINT ["/bin/sh", "/app/start-model.sh"]
