@@ -8,8 +8,8 @@ RIN's local text backend uses **Qwen3-0.6B**, GGUF quantization **Q2_K**.
 - Published file size: approximately 296 MB (0.296 GB)
 - SHA-256 verified by the Docker build: `26d035ea15c4a2853e8d20ffc56a76f6164e17dbb6c9e532c5766700c404519d`
 - License: Apache-2.0 inherited from the Qwen3 model
-- Inference runtime: CPU-only llama.cpp, pinned to release tag `b5214` (the GGUF publisher documents compatibility from this release)
-- Chat template: model-provided Qwen3 template; reasoning is disabled with llama.cpp's `--reasoning-budget 0` option, which is supported by the pinned server build.
+- Inference runtime: CPU-only llama.cpp, pinned to release tag `b5600` (newer than the GGUF publisher's documented minimum `b5214`)
+- Chat template: model-provided Qwen3 template; reasoning is disabled with llama.cpp's `--reasoning-budget 0` option, which is supported by the pinned server build (`b5600`, which includes the Qwen3 reasoning-budget support).
 
 The GGUF file is downloaded during Docker image build, not committed to Git. The model runs inside the existing Render web-service container on loopback port 8081. The Telegram bot calls that local endpoint; the launcher clears remote provider URL, model, and API-key variables for the bot process.
 
