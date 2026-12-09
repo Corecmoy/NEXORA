@@ -1,15 +1,15 @@
-# Isolated test model service for NEXORA/RIN.
-# The GGUF is downloaded during image build so cold starts do not fetch it again.
+# Isolated local inference service for NEXORA/RIN.
+# Pin the model revision and verify the full GGUF before the image is accepted.
 FROM alpine:3.20 AS model
-RUN apk add --no-cache ca-certificates wget
+RUN apk add --no-cache ca-certificates wget coreutils
 RUN mkdir -p /model && wget -q --show-progress \
-  "https://huggingface.co/tensorblock/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/Qwen2.5-0.5B-Instruct-Q2_K.gguf?download=true" \
+  "https://huggingface.co/unsloth/Qwen3-0.6B-GGUF/resolve/50968a4468ef4233ed78cd7c3de230dd1d61a56b/Qwen3-0.6B-Q2_K.gguf" \
   -O /model/model.gguf
-RUN test -s /model/model.gguf
+RUN echo "26d035ea15c4a2853e8d20ffc56a76f6164e17dbb6c9e532c5766700c404519d  /model/model.gguf" | sha256sum -c -
 
 FROM ghcr.io/ggml-org/llama.cpp:server
-COPY --from=model /model/model.gguf /models/qwen2.5-0.5b-q2k.gguf
+COPY --from=model /model/model.gguf /models/qwen3-0.6b-q2k.gguf
 EXPOSE 10000
-# The official image already sets ENTRYPOINT=/app/llama-server.
-# LLAMA_API_KEY is read by llama-server directly from the environment.
-CMD ["-m", "/models/qwen2.5-0.5b-q2k.gguf", "--host", "0.0.0.0", "--port", "10000", "--alias", "qwen2.5-0.5b", "--ctx-size", "512", "--threads", "1", "--threads-batch", "1", "--parallel", "1"]
+# Keep one CPU worker and one slot; quantized KV cache and Flash Attention
+# reduce memory use while preserving the requested ~5K conversation context.
+CMD ["-m", "/models/qwen3-0.6b-q2k.gguf", "--host", "0.0.0.0", "--port", "10000", "--alias", "qwen3-0.6b", "--ctx-size", "5120", "--threads", "1", "--threads-batch", "1", "--parallel", "1", "--cache-type-k", "q4_0", "--cache-type-v", "q4_0", "--flash-attn", "--reasoning", "off", "--reasoning-budget", "0"]
