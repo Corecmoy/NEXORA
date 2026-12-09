@@ -3,7 +3,7 @@ export function parseRinMemoryHistory(memory) {
     const match = line.match(/^(Участник|РИН):\s*(.*)$/);
     if (!match) return null;
     return { role: match[1] === "Участник" ? "user" : "assistant", content: match[2] };
-  }).filter(item => item && item.content.trim()).slice(-30);
+  }).filter(item => item && item.content.trim()).slice(-300);
 }
 
 export function getRinRecentHistory(history, memory, maxMessages = 6) {
@@ -50,5 +50,5 @@ export function summarizeRinMemory(memory, maxChars = 80) {
     seen.add(key);
     unique.push(compact);
   }
-  return Array.from(unique.slice(-6).join(" | ")).slice(-Math.max(0, maxChars)).join("");
+  return Array.from(unique.slice(-12).join(" | ")).slice(-Math.max(0, maxChars)).join("");
 }
