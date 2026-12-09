@@ -8,17 +8,17 @@ test("local Qwen configuration defaults to the bundled GGUF model and loopback e
   assert.equal(config.modelName, "qwen2.5-0.5b-instruct");
   assert.equal(config.host, "127.0.0.1");
   assert.equal(config.port, 8081);
-  assert.equal(config.contextSize, 1024);
+  assert.equal(config.contextSize, 2048);
   assert.equal(config.threads, 1);
 });
 
-test("llama.cpp starts CPU-only with bounded context and one parallel slot", () => {
+test("llama.cpp starts CPU-only with expanded bounded context and one parallel slot", () => {
   const config = loadLocalModelConfig({});
   const args = buildLlamaServerArgs(config);
   assert.deepEqual(args.slice(0, 2), ["--model", config.modelPath]);
   assert.ok(args.includes("--alias") && args[args.indexOf("--alias") + 1] === config.modelName);
   assert.ok(args.includes("--n-gpu-layers") && args[args.indexOf("--n-gpu-layers") + 1] === "0");
-  assert.ok(args.includes("--ctx-size") && args[args.indexOf("--ctx-size") + 1] === "1024");
+  assert.ok(args.includes("--ctx-size") && args[args.indexOf("--ctx-size") + 1] === "2048");
   assert.ok(args.includes("--parallel") && args[args.indexOf("--parallel") + 1] === "1");
 });
 
