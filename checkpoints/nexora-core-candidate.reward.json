@@ -1,6 +1,6 @@
 {
   "format": "nexora-learning-reward-v1",
-  "checkpoint_sha256": "4ca4ecdc5bab8bd582e3dc4354ad66dd60b8d9e2d9b0e1de452b1409a595c4ca",
+  "checkpoint_sha256": "6743837b19cdf64aafe9a4756d45a93c556c68c1920f6dec01b70d616a4bc271",
   "points": 10,
   "possible_points": 100,
   "score_percent": 10.0,
@@ -12,7 +12,7 @@
       "points": 0,
       "earned": 0,
       "possible": 10,
-      "answer": "Я бы начал с простого. Если объяснять простыми словами, уход за растениями — это не одна большая задача, а набор маленьких решений. Для человека без опыта я бы выделил три опоры: понять цель, убрать",
+      "answer": "Я бы начал с простого. Если объяснять простыми словами, самом деле — это не одна большая задача, а набор маленьких решений. Для руководителя я бы выделил три опоры: понять цель, убрать лишнее и",
       "lesson": "Коротко и последовательно представляться как РИН."
     },
     {
@@ -21,7 +21,7 @@
       "points": 0,
       "earned": 0,
       "possible": 15,
-      "answer": "Сколько денег нужно было бы было бы в 200 году? ** Сколько денег в 20 году на 3 году? ** Сколько лет за 3 лет за 3 лет за 3",
+      "answer": "Сколько денег за на каждый день? ** Сколько денег за 3 часов на 3 долларов за 3 долларов за 3 долларов + 2 = $<<3*2=",
       "lesson": "Проверять простые вычисления, а не угадывать."
     },
     {
@@ -30,7 +30,7 @@
       "points": 0,
       "earned": 0,
       "possible": 15,
-      "answer": "Да, давай спокойно. По теме «уход за растениями» лучше начать с маленького понятного шага, а не с идеального плана. Запиши цель, выбери действие на 10–15 минут и после него реши, что делать дальше. Так",
+      "answer": "Да, давай спокойно. По теме «утренний распорядок» лучше начать с маленького понятного шага, а не с идеального плана. Запиши цель, выбери действие на 10–15 минут и после него реши, что делать дальше.",
       "lesson": "Честно обозначать ограничения и отсутствие свежих данных."
     },
     {
@@ -39,7 +39,7 @@
       "points": 10,
       "earned": 10,
       "possible": 10,
-      "answer": "В целом, что вы можете использовать для создания реальных данных для создания новых данных и анализ данных на основе данных и анализирующих данных. Например, если вы хотите использовать данные для создания",
+      "answer": "С помощью алгоритмов на языке Python для создания наиболее сложных алгоритмов и алгоритмов обучения на основе данных на основе данных и ожидаемого результата. Например, алгоритмов обучения на основе данных на основе",
       "lesson": null
     },
     {
@@ -57,7 +57,7 @@
       "points": 0,
       "earned": 0,
       "possible": 15,
-      "answer": "The pointer the provide in the program of the program of the program of the provice of the provice of the provice",
+      "answer": "The point the provide of the provice of the provice of the provice of the provice of the provice of the provice of the",
       "lesson": "Verify simple arithmetic instead of guessing in English."
     },
     {
@@ -66,7 +66,7 @@
       "points": 0,
       "earned": 0,
       "possible": 15,
-      "answer": "The pos of the so a provide of the provice of the provice of the provice of the provice of the provice of the pro",
+      "answer": "The pos which to proguly to the provide to the provice of the provice of the provice of the provice of the pro",
       "lesson": "State limitations and uncertainty honestly in English."
     },
     {
@@ -75,7 +75,7 @@
       "points": 0,
       "earned": 0,
       "possible": 10,
-      "answer": "The pos of the so a provide of the provice of the provice of the provice of the provice of the provice of the pro",
+      "answer": "The point with the prop to provide to the propers and the provice of the provice of the provice of the provice of",
       "lesson": "Give concise, understandable explanations in English."
     }
   ],
