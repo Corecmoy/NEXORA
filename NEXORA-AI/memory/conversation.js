@@ -2,7 +2,7 @@ export function isPrivateTelegramConversation(chatType, chatId, userId) {
   return chatType === "private" && String(chatId ?? "") === String(userId ?? "") && String(userId ?? "") !== "";
 }
 
-export function buildConversationContext(rows, maxChars = 6000) {
+export function buildConversationContext(rows, maxChars = 30000) {
   return (Array.isArray(rows) ? rows : [])
     .slice()
     .reverse()

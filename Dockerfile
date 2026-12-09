@@ -24,7 +24,7 @@ FROM node:22-bookworm-slim
 ENV NODE_ENV=production \
     NEXORA_QWEN_MODEL_PATH=/opt/models/Qwen2.5-0.5B-Instruct-Q2_K.gguf \
     NEXORA_QWEN_MODEL_NAME=qwen2.5-0.5b-instruct \
-    NEXORA_LLAMA_CONTEXT=1024 \
+    NEXORA_LLAMA_CONTEXT=5120 \
     NEXORA_LLAMA_THREADS=1 \
     LD_LIBRARY_PATH=/usr/local/lib
 WORKDIR /app

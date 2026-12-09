@@ -240,7 +240,7 @@ test("story mode automatically retrieves roleplay guidance even for short follow
 
 test("RIN explicitly reports the actual context and generation-time limits", () => {
   const source = readFileSync(new URL("../../../craftoryx-nexus.js", import.meta.url), "utf8");
-  assert.match(source, /context \(1024 tokens\)/);
+  assert.match(source, /context \(5120 tokens\)/);
   assert.match(source, /достигла лимита времени и не успела закончить ответ/);
   assert.match(source, /If \[cut\]/);
 });
