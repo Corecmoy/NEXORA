@@ -384,14 +384,15 @@ def prop(name, build):
 
 def props():
     def locker():
-        cube("Locker | steel carcass",(0,0,1.0),(0.85,0.58,2.0),DARK_METAL,0.05)
-        cube("Locker | inset door",(0,-0.31,1.0),(0.77,0.055,1.88),IVORY,0.035)
-        for x in (-0.25,0.25):
-            cube("Vent slot",(x,-0.346,1.65),(0.15,0.012,0.025),DARK_METAL,0.008)
-        cube("Handle",(0.29,-0.37,1.0),(0.035,0.04,0.22),GOLD,0.012)
-        for x in (-0.31,0.31):
+        # 1.62 m door width, 0.82 m depth, 2 m height; front faces Blender -Y.
+        cube("Locker | steel carcass",(0,0,1.0),(1.62,0.82,2.0),DARK_METAL,0.05)
+        cube("Locker | inset door",(0,-0.43,1.0),(1.48,0.055,1.88),IVORY,0.035)
+        for x in (-0.52,0.52):
+            cube("Vent slot",(x,-0.466,1.65),(0.30,0.012,0.025),DARK_METAL,0.008)
+        cube("Handle",(0.65,-0.49,1.0),(0.035,0.04,0.22),GOLD,0.012)
+        for x in (-0.72,0.72):
             for z in (0.18,1.82):
-                cyl("Door screw",(x,-0.35,z),0.025,0.015,METAL,(math.pi/2,0,0),vertices=12)
+                cyl("Door screw",(x,-0.47,z),0.025,0.015,METAL,(math.pi/2,0,0),vertices=12)
     def desk():
         cube("Desk top",(0,0,0.88),(2.0,0.95,0.12),WOOD,0.06)
         for x in (-0.82,0.82):
