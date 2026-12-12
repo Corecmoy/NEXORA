@@ -19,6 +19,16 @@ var watch_inspecting := false
     p = p.replace("\t_build_viewmodel()\n", "\t_build_player_body()\n\t_build_viewmodel()\n", 1)
 
     body_func = r'''
+func _body_part(mesh: Mesh, part_position: Vector3, material: Material, render_layer: int) -> MeshInstance3D:
+	var instance := MeshInstance3D.new()
+	instance.mesh = mesh
+	instance.position = part_position
+	instance.material_override = material
+	instance.layers = render_layer
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	add_child(instance)
+	return instance
+
 func _build_player_body() -> void:
 	# Full Blender-authored protagonist is visible in mirrors and reflections.
 	var packed := load("res://models/characters/player.glb") as PackedScene
