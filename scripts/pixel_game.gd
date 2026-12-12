@@ -2460,14 +2460,15 @@ func _draw_map() -> void:
     _pixel_text("ИВАН: " + ROOM_NAMES[room], 29, 169, Color("#c7b99b"))
 
 func _draw_inventory() -> void:
-    draw_rect(Rect2(48,43,224,91),Color("#090f11ee"))
-    draw_rect(Rect2(48,43,224,91),Color("#81745e"),false,1)
+    draw_rect(Rect2(48,43,224,106),Color("#090f11ee"))
+    draw_rect(Rect2(48,43,224,106),Color("#81745e"),false,1)
     _pixel_text("СЛУЖЕБНЫЙ ИНВЕНТАРЬ / TAB", 64, 57, Color("#d0c4aa"))
     _pixel_text("КАНИСТРЫ: %d" % canisters, 64, 75, Color("#c2b79e"))
     _pixel_text("ТОПЛИВО: %d СЕК." % int(fuel), 64, 88, Color("#c2b79e"))
     _pixel_text("ЗАПИСИ И УЛИКИ: %d" % clues, 64, 101, Color("#c2b79e"))
     _pixel_text("ЗАДАЧИ СМЕНЫ: %d / %d" % [tasks_done, task_total], 64, 114, Color("#c2b79e"))
-    _pixel_text("ФОНАРЬ: "+("ЗАРЯЖЕН" if power>10 else "СЛАБЫЙ"),64,127,Color("#c2b79e"))
+    _pixel_text("ФОНАРЬ: " + ("ЕСТЬ" if flashlight_owned else "НЕТ"), 64, 127, Color("#c2b79e"))
+    _pixel_text("ПЛАНШЕТ: " + ("ЕСТЬ" if tablet_owned else "НЕТ"), 64, 140, Color("#c2b79e"))
 
 func _draw_camera_feed() -> void:
     # Every company camera uses the exact same full-room art plate as exploration.
