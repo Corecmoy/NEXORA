@@ -107,17 +107,17 @@ for model in [
     "props/radio.glb", "props/park_bench.glb", "props/terminal.glb",
     "props/wall_vent.glb", "props/flashlight.glb", "props/park_swing.glb",
     "props/poster_frame.glb", "props/industrial_pipe.glb", "props/waste_bin.glb",
+    "props/security_door_leaf.glb", "props/generator.glb", "props/fuel_canister.glb", "props/generator_shed.glb",
 ]:
     model_path = ROOT / "models" / model
     require(model_path.exists() and model_path.stat().st_size > 1000, f"Missing Blender GLB asset: {model}")
-
-# VALIDATION_GATE_MOVED_TO_END
-"""
 require("func _toggle_security_shutter" in game_source and "func _power_failure_open_all" in game_source, "Powered FNAF office shutters or power-failure behavior missing")
 require("generator_fuel_seconds" in game_source and "fuel_canister" in game_source and "generator_control" in game_source, "Fuel canister and petrol generator loop missing")
 require("ГЕНЕРАТОРНАЯ" in game_source and "Vector3(0.0, 3.35, 52.8)" in game_source, "Remote generator CCTV channel missing")
 require("game.night_number < 2" in mascot_source, "Animatronic first-night safety gate missing")
 
+# VALIDATION_GATE_MOVED_TO_END
+"""
 validator.write_text(source, encoding="utf-8")
 print("Updated project validator without rewriting story manifests.")
 print("Dialogue IDs remain unique; day/prologue narrative IDs are mapped only for runtime validation.")
