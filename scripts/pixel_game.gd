@@ -2073,6 +2073,34 @@ func _draw_mascot_animation_overlay(index: int, x: float, y: float) -> void:
         draw_rect(Rect2(x + 7.0, eye_y + 1.0, 2.0, 2.0), Color(0.95, 0.91, 0.79, glint))
     var breath := sin(ambience_clock * (1.25 + float(index) * 0.08) + float(index)) * 0.8
     draw_line(Vector2(x - 8.0, y - 27.0 + breath), Vector2(x + 8.0, y - 27.0 + breath), Color(0.78, 0.72, 0.62, 0.10), 1)
+
+    # Each mascot has a tiny signature motion, visible even in a distant CCTV feed.
+    match index:
+        0:
+            # Bublik's whiskers twitch as he sniffs the air.
+            var sniff := sin(ambience_clock * 8.5) * 1.4
+            draw_line(Vector2(x - 5.0, y - 54.0), Vector2(x - 12.0, y - 56.0 + sniff), Color("#b8a58b", 0.42), 1)
+            draw_line(Vector2(x + 5.0, y - 54.0), Vector2(x + 12.0, y - 56.0 - sniff), Color("#b8a58b", 0.42), 1)
+        1:
+            # Miss Murr's ears make a restrained, asymmetric listening twitch.
+            var ear_twitch := sin(ambience_clock * 2.3 + 0.7) * 1.8
+            draw_line(Vector2(x - 10.0, y - 91.0), Vector2(x - 13.0 - ear_twitch, y - 101.0), Color("#b9aaa0", 0.38), 1)
+            draw_line(Vector2(x + 10.0, y - 91.0), Vector2(x + 13.0 + ear_twitch * 0.35, y - 100.0), Color("#b9aaa0", 0.30), 1)
+        2:
+            # Madam Saldo gives a short feather-fan shiver.
+            var feather := absf(sin(ambience_clock * 4.1)) * 2.0
+            draw_line(Vector2(x - 15.0, y - 39.0), Vector2(x - 20.0 - feather, y - 34.0), Color("#8da88d", 0.38), 1)
+            draw_line(Vector2(x + 15.0, y - 39.0), Vector2(x + 20.0 + feather, y - 34.0), Color("#8da88d", 0.38), 1)
+        3:
+            # Ping exhales a brief cold puff that fades before the next breath.
+            var cold_pulse := pow(maxf(0.0, sin(ambience_clock * 1.1 + 1.0)), 8.0)
+            draw_rect(Rect2(x - 2.0, y - 48.0, 4.0, 1.0), Color("#c4d8d8", cold_pulse * 0.24))
+            draw_rect(Rect2(x + 3.0, y - 50.0, 2.0, 1.0), Color("#c4d8d8", cold_pulse * 0.14))
+        4:
+            # Hopper's head makes a tiny mechanical correction, never a natural sway.
+            if not hopper_was_watched:
+                var servo_tick := sin(ambience_clock * 0.9) * 0.6
+                draw_line(Vector2(x - 4.0, y - 84.0), Vector2(x - 4.0 + servo_tick, y - 81.0), Color("#b59a72", 0.24), 1)
     if index == 4:
         # Occasional light catches exposed spring hardware; Hopper stays unnaturally still when watched.
         var metal_flash := pow(maxf(0.0, sin(ambience_clock * 0.7 + 1.2)), 18.0) * (0.25 if hopper_was_watched else 0.8)
