@@ -825,19 +825,58 @@ func _draw_player() -> void:
 
 func _draw_mascot(index: int, x: float, y: float) -> void:
     var c: Color = MASCOT_COLORS[index]
-    var phase := sin(ambience_clock * (2.1 + index * 0.17) + index) * 1.4
+    var phase := sin(ambience_clock * (1.7 + index * 0.13) + index) * 0.8
     var px := x + phase
     if index == 4:
-        # Hopper is a human wearing the rabbit mascot suit, never an actual rabbit.
-        draw_rect(Rect2(px-8, y-27, 16, 24), Color("#282322"))
-        draw_rect(Rect2(px-9, y-18, 18, 17), c)
-        draw_rect(Rect2(px-7, y-37, 14, 12), Color("#47352e"))
-        draw_rect(Rect2(px-9, y-50, 6, 17), Color("#54413a"))
-        draw_rect(Rect2(px+3, y-50, 6, 17), Color("#54413a"))
-        draw_rect(Rect2(px-4, y-34, 3, 3), Color("#e6d6a5"))
-        draw_rect(Rect2(px+2, y-34, 3, 3), Color("#e6d6a5"))
-        draw_line(Vector2(px-5,y-6), Vector2(px-12,y+1), Color("#282322"), 4)
-        draw_line(Vector2(px+5,y-6), Vector2(px+12,y+1), Color("#282322"), 4)
+        # ARKADY HOPPER: a tall human trapped inside the worn rabbit mascot suit.
+        var fur := Color("#51443e")
+        var fur_light := Color("#75635a")
+        var fur_dark := Color("#292523")
+        var cloth := Color("#302b29")
+        draw_rect(Rect2(px-12, y-38, 24, 35), fur_dark)
+        draw_rect(Rect2(px-15, y-34, 30, 25), cloth)
+        draw_rect(Rect2(px-12, y-32, 24, 20), fur)
+        draw_rect(Rect2(px-17, y-31, 8, 24), fur_dark)
+        draw_rect(Rect2(px+9, y-31, 8, 24), fur_dark)
+        draw_rect(Rect2(px-12, y-5, 9, 8), Color("#17191a"))
+        draw_rect(Rect2(px+4, y-5, 9, 8), Color("#17191a"))
+        draw_rect(Rect2(px-14, y-64, 28, 27), fur_dark)
+        draw_rect(Rect2(px-12, y-63, 24, 23), fur)
+        draw_rect(Rect2(px-10, y-61, 20, 18), fur_light.darkened(0.25))
+        draw_rect(Rect2(px-12, y-83, 8, 22), fur_dark)
+        draw_rect(Rect2(px-10, y-81, 4, 17), fur_light)
+        draw_rect(Rect2(px+4, y-85, 8, 24), fur_dark)
+        draw_rect(Rect2(px+6, y-83, 4, 19), fur_light)
+        draw_rect(Rect2(px-9, y-79, 2, 12), Color("#302322"))
+        draw_rect(Rect2(px+7, y-81, 2, 13), Color("#302322"))
+        draw_rect(Rect2(px-10, y-59, 8, 9), Color("#08090b"))
+        draw_rect(Rect2(px+2, y-59, 8, 9), Color("#08090b"))
+        draw_rect(Rect2(px-7, y-56, 2, 2), Color("#f0eee3"))
+        draw_rect(Rect2(px+5, y-56, 2, 2), Color("#f0eee3"))
+        draw_rect(Rect2(px-7, y-48, 14, 8), fur_light)
+        draw_rect(Rect2(px-2, y-50, 4, 3), Color("#171415"))
+        draw_rect(Rect2(px-7, y-43, 14, 2), Color("#171415"))
+        draw_rect(Rect2(px-6, y-41, 3, 2), Color("#c2b5a2"))
+        draw_rect(Rect2(px+3, y-42, 3, 2), Color("#c2b5a2"))
+        draw_line(Vector2(px-7,y-47), Vector2(px-18,y-50), fur_light, 1)
+        draw_line(Vector2(px-7,y-45), Vector2(px-19,y-44), fur_light, 1)
+        draw_line(Vector2(px+7,y-47), Vector2(px+18,y-50), fur_light, 1)
+        draw_line(Vector2(px+7,y-45), Vector2(px+19,y-44), fur_light, 1)
+        for j in range(9):
+            var fx := px + float((j * 7) % 25) - 12.0
+            draw_rect(Rect2(fx, y-62.0 + float((j*11)%16), 1, 2), fur_dark)
+        draw_colored_polygon(PackedVector2Array([Vector2(px-8,y-35),Vector2(px-2,y-32),Vector2(px-8,y-28)]), Color("#6f2528"))
+        draw_colored_polygon(PackedVector2Array([Vector2(px+8,y-35),Vector2(px+2,y-32),Vector2(px+8,y-28)]), Color("#6f2528"))
+        draw_rect(Rect2(px-2,y-34,4,4), Color("#a44a43"))
+        draw_rect(Rect2(px+5,y-23,9,7), Color("#a99b78"))
+        draw_rect(Rect2(px+6,y-22,7,5), Color("#34302a"))
+        draw_rect(Rect2(px+7,y-21,5,1), Color("#d0c3a4"))
+        draw_rect(Rect2(px-20,y-12,7,10), fur_dark)
+        draw_rect(Rect2(px+13,y-13,8,11), fur_dark)
+        draw_rect(Rect2(px-21,y-10,5,5), fur)
+        draw_rect(Rect2(px+15,y-11,6,6), fur)
+        draw_line(Vector2(px-10,y-28),Vector2(px-12,y-13),Color("#8b7770"),1)
+        draw_line(Vector2(px+10,y-29),Vector2(px+12,y-15),Color("#17191a"),1)
     else:
         draw_rect(Rect2(px-9, y-26, 18, 23), c.darkened(0.2))
         draw_rect(Rect2(px-11, y-37, 22, 17), c)
@@ -856,10 +895,6 @@ func _draw_mascot(index: int, x: float, y: float) -> void:
             draw_rect(Rect2(px-8,y-48,16,10),Color("#242d32"))
             draw_rect(Rect2(px-4,y-35,3,3),Color("#0c1416"))
             draw_rect(Rect2(px+3,y-35,3,3),Color("#0c1416"))
-    if index == 4:
-        draw_rect(Rect2(px-3, y-34, 2, 2), Color("#f0d7a2"))
-        draw_rect(Rect2(px+3, y-34, 2, 2), Color("#f0d7a2"))
-    else:
         draw_rect(Rect2(px-4, y-34, 3, 3), Color("#171a19"))
         draw_rect(Rect2(px+2, y-34, 3, 3), Color("#171a19"))
 
