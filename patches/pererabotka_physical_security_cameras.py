@@ -108,5 +108,18 @@ if insert_at not in game:
     raise SystemExit("Cannot locate safe insertion point for camera builder.")
 game = game.replace(insert_at, function + "\n" + insert_at, 1)
 
+# Extend the monitor with an eleventh physical camera inside the detached generator shed.
+game = game.replace("wrapi(camera_channel + step - 1, 0, 10)", "wrapi(camera_channel + step - 1, 0, 11)")
+old_names = 'var names := ["РЕСЕПШЕН", "ПОСТ ОХРАНЫ", "АРХИВ", "СЕРВЕРНАЯ", "БУХГАЛТЕРИЯ", "КАБИНЕТ ДИРЕКТОРА", "СКЛАД", "КОРИДОР", "ЛИФТ", "КОМНАТА 404"]'
+new_names = 'var names := ["РЕСЕПШЕН", "ПОСТ ОХРАНЫ", "АРХИВ", "СЕРВЕРНАЯ", "БУХГАЛТЕРИЯ", "КАБИНЕТ ДИРЕКТОРА", "СКЛАД", "КОРИДОР", "ЛИФТ", "КОМНАТА 404", "ГЕНЕРАТОРНАЯ"]'
+if old_names not in game:
+    raise SystemExit("Cannot find CCTV channel names")
+game = game.replace(old_names, new_names, 1)
+old_camera = '\t\t[Vector3(0.0, 2.45, -12.5), Vector3(0.0, 1.0, -7.0)]'
+new_camera = old_camera + ',\n\t\t[Vector3(0.0, 3.35, 52.8), Vector3(0.0, 1.0, 58.5)]'
+if old_camera not in game:
+    raise SystemExit("Cannot find final CCTV camera position")
+game = game.replace(old_camera, new_camera, 1)
+
 game_path.write_text(game, encoding="utf-8")
 print("Installed ten physical CCTV mounts and connected each monitor channel to its placed camera.")
