@@ -122,4 +122,4 @@ if old_camera not in game:
 game = game.replace(old_camera, new_camera, 1)
 
 game_path.write_text(game, encoding="utf-8")
-print("Installed ten physical CCTV mounts and connected each monitor channel to its placed camera.")
+print("Installed eleven physical CCTV mounts and connected each monitor channel to its placed camera.")
