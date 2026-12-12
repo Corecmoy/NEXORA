@@ -58,8 +58,8 @@ func _build_restroom() -> void:
 	var warning := _mat(Color("8b3e34"), 0.55, 0.1, Color("35100d"))
 
 	# Enclosed annex with a visible open doorway facing the corridor.
-	_box_mesh(self, Vector3(3.1, 3.0, 0.18), Vector3(10.95, 1.35, 6.05), tile_dark)
-	_box_mesh(self, Vector3(3.1, 3.0, 0.18), Vector3(14.05, 1.35, 6.05), tile_dark)
+	_box_mesh(self, Vector3(3.1, 3.0, 0.18), Vector3(10.05, 1.35, 6.05), tile_dark)
+	_box_mesh(self, Vector3(3.1, 3.0, 0.18), Vector3(14.95, 1.35, 6.05), tile_dark)
 	_box_mesh(self, Vector3(0.18, 3.0, 7.3), Vector3(8.55, 1.35, 9.7), tile_dark)
 	_box_mesh(self, Vector3(0.18, 3.0, 7.3), Vector3(16.45, 1.35, 9.7), tile_dark)
 	_box_mesh(self, Vector3(8.0, 3.0, 0.18), Vector3(12.5, 1.35, 13.35), tile_dark)
