@@ -1599,7 +1599,7 @@ func _draw_park() -> void:
     draw_rect(Rect2(226, 85, 12, 10), Color("#435144"))
     draw_rect(Rect2(132, 112, 58, 12), Color("#27251f"))
     draw_rect(Rect2(137, 108, 48, 4), Color("#79654b"))
-    _pixel_text("HOPPER PARK", 116, 48, Color("#9c9b82"))
+    _pixel_text("PUBLIC PARK", 116, 48, Color("#9c9b82"))
 
 func _draw_props() -> void:
     if room == 2:
@@ -1737,6 +1737,28 @@ func _draw_player() -> void:
     _draw_pixel_box(Rect2(player_x - 8, 115 + breath, 16, 20), Color("#1b2426"))
     _draw_pixel_box(Rect2(player_x - 6, 104 + breath, 12, 12), Color("#9b8067"), Color("#332820"))
 
+func _draw_mascot_animation_overlay(index: int, x: float, y: float) -> void:
+    # Small frame-by-frame details make the static portrait assets feel alive at 320x180.
+    var blink_period := 5.2 + float(index) * 0.43
+    var blink_phase := fposmod(ambience_clock + float(index) * 1.61, blink_period)
+    var blink := blink_phase < 0.14 or (blink_phase > blink_period - 0.08 and blink_phase < blink_period)
+    var eye_y := y - 60.0
+    var eye_color: Color = [Color("#8c6847"), Color("#aaa59a"), Color("#3d9b78"), Color("#c2c6ba"), Color("#716054")][index]
+    if blink:
+        draw_rect(Rect2(x - 11.0, eye_y, 7.0, 2.0), eye_color)
+        draw_rect(Rect2(x + 4.0, eye_y, 7.0, 2.0), eye_color)
+    else:
+        var glint := 0.22 + 0.18 * absf(sin(ambience_clock * 2.4 + float(index)))
+        draw_rect(Rect2(x - 8.0, eye_y + 1.0, 2.0, 2.0), Color(0.95, 0.91, 0.79, glint))
+        draw_rect(Rect2(x + 7.0, eye_y + 1.0, 2.0, 2.0), Color(0.95, 0.91, 0.79, glint))
+    var breath := sin(ambience_clock * (1.25 + float(index) * 0.08) + float(index)) * 0.8
+    draw_line(Vector2(x - 8.0, y - 27.0 + breath), Vector2(x + 8.0, y - 27.0 + breath), Color(0.78, 0.72, 0.62, 0.10), 1)
+    if index == 4:
+        # Occasional light catches exposed spring hardware; Hopper stays unnaturally still when watched.
+        var metal_flash := pow(maxf(0.0, sin(ambience_clock * 0.7 + 1.2)), 18.0) * (0.25 if hopper_was_watched else 0.8)
+        draw_rect(Rect2(x - 14.0, y - 35.0, 3.0, 2.0), Color(0.78, 0.68, 0.51, metal_flash))
+        draw_rect(Rect2(x + 11.0, y - 42.0, 2.0, 3.0), Color(0.78, 0.68, 0.51, metal_flash))
+
 func _draw_mascot(index: int, x: float, y: float) -> void:
     var c: Color = MASCOT_COLORS[index]
     if index < mascot_sprite_textures.size() and mascot_sprite_textures[index] is Texture2D:
@@ -1759,6 +1781,7 @@ func _draw_mascot(index: int, x: float, y: float) -> void:
         draw_set_transform(Vector2(x + sprite_sway, y + sprite_bob), sprite_rotation, Vector2(sprite_facing / stretch, stretch))
         draw_texture_rect(mascot_sprite_textures[index], Rect2(-sprite_width * 0.5, -sprite_height, sprite_width, sprite_height), false)
         draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+        _draw_mascot_animation_overlay(index, x + sprite_sway, y + sprite_bob)
         if index == 4 and threat > 0.35:
             var eye_glow := 0.08 + 0.12 * absf(sin(ambience_clock * 5.0))
             draw_circle(Vector2(x - 7.0, y - 78.0), 2.0, Color(0.82, 0.12, 0.08, eye_glow))
