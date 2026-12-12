@@ -19,6 +19,39 @@ jobs:
       - name: Checkout game source
         uses: actions/checkout@v4
 
+      - name: Install Android build environment and Godot export templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends openjdk-17-jdk wget unzip ca-certificates
+          export JAVA_HOME="$(dirname "$(dirname "$(readlink -f "$(command -v javac)")")")"
+          export ANDROID_HOME="$HOME/android-sdk"
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          mkdir -p "$ANDROID_HOME/cmdline-tools"
+          wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O /tmp/android-tools.zip
+          mkdir -p /tmp/android-tools
+          unzip -q /tmp/android-tools.zip -d /tmp/android-tools
+          mkdir -p "$ANDROID_HOME/cmdline-tools/latest"
+          cp -a /tmp/android-tools/cmdline-tools/. "$ANDROID_HOME/cmdline-tools/latest/"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" --licenses >/dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-35" "build-tools;35.0.0" "cmdline-tools;latest"
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.4.1.stable"
+          wget -q https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz -O /tmp/godot-templates.tpz
+          unzip -q /tmp/godot-templates.tpz -d /tmp/godot-templates
+          cp -a /tmp/godot-templates/templates/. "$HOME/.local/share/godot/export_templates/4.4.1.stable/"
+          mkdir -p "$HOME/.config/godot"
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          EOF
+          echo "JAVA_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "Android SDK, JDK and Godot 4.4.1 templates installed."
+
       - name: Extract and inspect Godot project
         shell: bash
         run: |
@@ -35,10 +68,9 @@ jobs:
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
           echo "Found project: $PROJECT_FILE"
           sed -n '1,180p' "$PROJECT_FILE"
-          echo "Export presets:"
-          find "$PROJECT_DIR" -maxdepth 2 -name export_presets.cfg -print
+          test -f "$PROJECT_DIR/export_presets.cfg" || { echo "ERROR: export_presets.cfg missing"; exit 1; }
           echo "Project files:"
-          find "$PROJECT_DIR" -maxdepth 2 -type f | head -250
+          find "$PROJECT_DIR" -maxdepth 3 -type f | head -250
 
       - name: Repair Android input key codes in extracted project
         shell: bash
@@ -49,11 +81,28 @@ jobs:
             -e 's/"physical_keycode":Escape/"physical_keycode":4194305/g' \
             "$PROJECT_DIR/project.godot"
           echo "Repaired Shift and Escape physical key codes."
-          grep -n 'physical_keycode' "$PROJECT_DIR/project.godot"
 
-      - name: Import project resources
+      - name: Show source around reported GDScript errors
+        if: always()
         shell: bash
-        run: godot --headless --path "$PROJECT_DIR" --editor --quit
+        run: |
+          if [ -n "${PROJECT_DIR:-}" ] && [ -d "$PROJECT_DIR" ]; then
+            echo "===== scripts/game.gd: 405-440 ====="
+            nl -ba "$PROJECT_DIR/scripts/game.gd" | sed -n '405,440p' || true
+            echo "===== scripts/mascot.gd: 100-140 ====="
+            nl -ba "$PROJECT_DIR/scripts/mascot.gd" | sed -n '100,140p' || true
+          fi
+
+      - name: Import project resources and validate scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          LOG=/tmp/godot-import.log
+          godot --headless --path "$PROJECT_DIR" --editor --quit 2>&1 | tee "$LOG"
+          if grep -E "SCRIPT ERROR:|Failed to load script|Parse Error:" "$LOG"; then
+            echo "ERROR: GDScript errors must be fixed before APK export."
+            exit 1
+          fi
 
       - name: Export Android APK
         shell: bash
@@ -66,6 +115,7 @@ jobs:
           fi
           echo "Using export preset: $PRESET"
           godot --headless --path "$PROJECT_DIR" --export-release "$PRESET" "$GITHUB_WORKSPACE/build/PERERABOTKA.apk"
+          test -s "$GITHUB_WORKSPACE/build/PERERABOTKA.apk"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
