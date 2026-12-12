@@ -214,6 +214,13 @@ jobs:
           python3 -m py_compile patches/pererabotka_real_character_overhaul.py
           python3 patches/pererabotka_real_character_overhaul.py "$PROJECT_DIR"
 
+      - name: Repair map collision shell and tune atmospheric lighting
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile patches/pererabotka_map_integrity_atmosphere.py
+          python3 patches/pererabotka_map_integrity_atmosphere.py "$PROJECT_DIR"
+
       - name: Repair Android input key codes in extracted project
         shell: bash
         run: |
