@@ -998,8 +998,29 @@ func _restart_or_next() -> void:
     story_text.size = Vector2(245, 28)
     night_clock = 0.0
     power = 100.0
+    fuel = 0.0
+    generator_on = false
+    left_shutter = false
+    right_shutter = false
+    threat = 0.0
+    flashlight = false
+    camera_mode = false
+    map_open = false
+    inventory_open = false
+    watch_open = false
+    in_locker = false
+    paused = false
     room = 0
     player_x = 160.0
+    player_y = 143.0
+    var route_starts := [1, 2, 4, 5, 1]
+    for i in range(5):
+        enemy_room[i] = route_starts[i]
+        enemy_x[i] = [25.0, 280.0, 145.0, 70.0, 250.0][i]
+        enemy_facing[i] = [1, -1, 1, -1, 1][i]
+        enemy_cooldown[i] = 12.0 + float(i) * 3.0
+    _set_room_ambience()
+    _save_progress()
     _say("СМЕНА %d. ДЕРЖИТЕСЬ." % night, 4.0)
 
 func _say(text: String, duration: float) -> void:
