@@ -154,9 +154,9 @@ jobs:
           setting = "rendering/textures/vram_compression/import_etc2_astc=true"
           if setting not in config:
               if "[rendering]" in config:
-                  config = config.replace("[rendering]", "[rendering]\\n" + setting, 1)
+                  config = config.replace("[rendering]", "[rendering]\n" + setting, 1)
               else:
-                  config += "\\n[rendering]\\n" + setting + "\\n"
+                  config += "\n[rendering]\n" + setting + "\n"
               project_path.write_text(config, encoding="utf-8")
           print("Enabled ETC2/ASTC texture import for headless Android export.")
 
