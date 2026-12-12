@@ -459,6 +459,13 @@ jobs:
           python3 -m py_compile patches/pererabotka_soundscape_expansion.py
           python3 patches/pererabotka_soundscape_expansion.py "$PROJECT_DIR"
 
+      - name: Place physical CCTV cameras and connect monitor channels
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile patches/pererabotka_physical_security_cameras.py
+          python3 patches/pererabotka_physical_security_cameras.py "$PROJECT_DIR"
+
       - name: Rebuild human NPCs and animatronic character models
         shell: bash
         run: |
