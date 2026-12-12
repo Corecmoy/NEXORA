@@ -273,11 +273,13 @@ func _build_ui() -> void:
     var panel := Panel.new()
     panel.position = Vector2(4, 4)
     panel.size = Vector2(312, 40)
+    panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
     panel.add_theme_stylebox_override("panel", _style(Color("#080d10dd"), Color("#657077")))
     ui.add_child(panel)
     status_label = Label.new()
     status_label.position = Vector2(8, 3)
-    status_label.size = Vector2(304, 34)
+    status_label.size = Vector2(260, 34)
+    status_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
     status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     status_label.add_theme_color_override("font_color", Color("#d5d0bd"))
     status_label.add_theme_font_size_override("font_size", 10)
@@ -285,6 +287,7 @@ func _build_ui() -> void:
     message_label = Label.new()
     message_label.position = Vector2(8, 44)
     message_label.size = Vector2(260, 31)
+    message_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
     message_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     message_label.add_theme_color_override("font_color", Color("#e6d9b8"))
     message_label.add_theme_font_size_override("font_size", 11)
@@ -292,6 +295,7 @@ func _build_ui() -> void:
     prompt_label = Label.new()
     prompt_label.position = Vector2(8, 77)
     prompt_label.size = Vector2(304, 16)
+    prompt_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
     prompt_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     prompt_label.add_theme_color_override("font_color", Color("#c2c0b5"))
     prompt_label.add_theme_font_size_override("font_size", 10)
