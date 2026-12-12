@@ -157,7 +157,7 @@ jobs:
           # Remove only the later duplicate _add_sign helper. Keep the
           # original plaque implementation used throughout the office and park.
           import re
-          matches = list(re.finditer(r"(?m)^func _add_sign\\([^\\n]*\\):\\n", game))
+          matches = list(re.finditer(r"(?m)^func _add_sign\([^\n]*\):\n", game))
           if len(matches) > 1:
               duplicate = matches[1]
               next_func = re.search(r"(?m)^func ", game[duplicate.end():])
@@ -165,7 +165,7 @@ jobs:
                   raise SystemExit("Cannot safely locate end of duplicate _add_sign.")
               end = duplicate.end() + next_func.start()
               game = game[:duplicate.start()] + game[end:]
-          if len(list(re.finditer(r"(?m)^func _add_sign\\([^\\n]*\\):", game))) != 1:
+          if len(list(re.finditer(r"(?m)^func _add_sign\([^\n]*\):", game))) != 1:
               raise SystemExit("Duplicate _add_sign repair did not leave exactly one function.")
           game_path.write_text(game, encoding="utf-8")
 
