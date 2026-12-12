@@ -573,9 +573,9 @@ func _draw_character_gallery_art() -> void:
         draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
         _draw_mascot_animation_overlay(4, x, y + servo)
     elif gallery_selected >= 4 and idx < mascot_sprite_textures.size() and mascot_sprite_textures[idx] is Texture2D:
-        var bob := sin(t * [1.4, 1.0, 1.2, 0.8, 0.9][idx]) * [1.2, 0.55, 0.8, 0.4, 0.25][idx]
-        var sway := sin(t * 0.7 + float(idx)) * [1.2, 0.6, 0.8, 0.3, 0.15][idx]
-        var stride := sin(t * [8.5, 6.8, 6.2, 7.7, 4.8][idx])
+        var bob: float = sin(t * [1.4, 1.0, 1.2, 0.8, 0.9][idx]) * [1.2, 0.55, 0.8, 0.4, 0.25][idx]
+        var sway: float = sin(t * 0.7 + float(idx)) * [1.2, 0.6, 0.8, 0.3, 0.15][idx]
+        var stride: float = sin(t * [8.5, 6.8, 6.2, 7.7, 4.8][idx])
         var gait := absf(stride) * 0.8
         if idx == 4:
             bob = sin(t * 0.75) * 0.15
