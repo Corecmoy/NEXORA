@@ -60,7 +60,7 @@ def variant(source: str, direction: str, stem: str) -> str:
           <path d="M {cx-w*.10} {y+h*.49} h {w*.20}" stroke="{mid}" stroke-width="2"/>
         </g>"""
         transform = f'<g transform="translate({cx*.10:.2f} 0) scale(.90 1)">{inner}{overlay}</g>'
-        return f'<svg xmlns="http://www.w3.org/2000/svg" {attrs}>{transform}</svg>'
+        return f'<svg{attrs}>{transform}</svg>'
 
     # Rear-facing view: mask the facial plane using the character's own fur/hair palette,
     # then add the correct ears/crest and garment seams rather than a generic black head.
@@ -82,7 +82,7 @@ def variant(source: str, direction: str, stem: str) -> str:
       <path d="M {cx-w*.10} {seam_y-h*.02} h {w*.20} v {h*.055} h -{w*.20}z" fill="{dark}" stroke="{hair}" stroke-width="1"/>
     """
     overlay = f'<g shape-rendering="crispEdges">{appendage}{rear_head}{rear_details}</g>'
-    return f'<svg xmlns="http://www.w3.org/2000/svg" {attrs}>{inner}{overlay}</svg>'
+    return f'<svg{attrs}>{inner}{overlay}</svg>'
 
 def main():
     roots = [Path(p) for p in sys.argv[1:]] or [Path("art/player_sprites"), Path("art/human_sprites"), Path("art/mascot_sprites")]
