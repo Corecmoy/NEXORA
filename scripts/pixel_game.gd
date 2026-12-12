@@ -951,7 +951,7 @@ func _update_enemies(delta: float) -> void:
         # When a mascot shares the player's room, it advances visibly instead of
         # standing as a static marker. Each character has a different pursuit pace.
         if enemy_room[i] == room and not camera_mode and not in_locker:
-            var pursuit_speed: float = [17.0, 12.0, 10.0, 14.0, 8.0][i] + float(night) * 1.2
+            var pursuit_speed: float = ([17.0, 12.0, 10.0, 14.0, 8.0][i] + float(night) * 1.2) * (1.16 if psyche < 25.0 else 1.0)
             if i == 4 and _hopper_is_observed():
                 pursuit_speed = 0.0
             if absf(player_x - enemy_x[i]) > 1.0:
@@ -1120,7 +1120,7 @@ func _interact() -> void:
         _say("ВЫ ВЫШЛИ ИЗ ШКАФА.", 2.0)
         return
     # Recovery stations: the cafeteria restores stamina; the infirmary steadies Ivan's nerves.
-    if room == 9 and player_x >= 245.0:
+    if room == 9 and player_x >= 225.0 and player_x <= 250.0:
         if meal_used_this_night:
             _say("ПОДНОС ПУСТ. ДО СЛЕДУЮЩЕЙ СМЕНЫ ЗАПАСОВ НЕ БУДЕТ.", 2.5)
         else:
@@ -1525,7 +1525,7 @@ func _say(text: String, duration: float) -> void:
 func _update_labels() -> void:
     if status_label == null:
         return
-    status_label.text = ("CCTV  CAM %02d  %s" % [camera_channel, ROOM_NAMES[_camera_room_for_channel(camera_channel)]]) if camera_mode else "СМЕНА %d/6  ЭНЕРГИЯ %02d%%  %s\nПСИХИКА %s %02d%%   УСТАЛОСТЬ %s %02d%%" % [mini(night, 6), int(power), ROOM_NAMES[room], _meter_text(psyche), int(psyche), _meter_text(100.0 - fatigue), int(fatigue)]
+    status_label.text = ("CCTV CAM %02d  %s\nПСИХИКА %s %02d%%  УСТАЛОСТЬ %s %02d%%" % [camera_channel, ROOM_NAMES[_camera_room_for_channel(camera_channel)], _meter_text(psyche), int(psyche), _meter_text(100.0 - fatigue), int(fatigue)]) if camera_mode else "СМЕНА %d/6  ЭНЕРГИЯ %02d%%  %s\nПСИХИКА %s %02d%%   УСТАЛОСТЬ %s %02d%%" % [mini(night, 6), int(power), ROOM_NAMES[room], _meter_text(psyche), int(psyche), _meter_text(100.0 - fatigue), int(fatigue)]
     status_label.visible = not intro_active
     message_label.visible = not intro_active
     prompt_label.visible = true
@@ -3031,6 +3031,12 @@ func _draw_vignette() -> void:
     draw_rect(Rect2(W-6,0,6,H),Color(0,0,0,0.28))
     if power < 25.0:
         draw_rect(Rect2(0,0,W,H),Color(0.08,0.02,0.01,0.06+0.04*sin(ambience_clock*12.0)))
+    if psyche < 25.0 and started and not camera_mode and not paused:
+        var hallucination_alpha := (25.0 - psyche) / 25.0 * (0.035 + 0.035 * absf(sin(ambience_clock * 8.0)))
+        draw_rect(Rect2(0, 0, W, H), Color("#5d2528", hallucination_alpha))
+        if int(ambience_clock * 3.0) % 7 == 0:
+            var false_shadow_x := fposmod(ambience_clock * 53.0, 280.0) + 20.0
+            draw_rect(Rect2(false_shadow_x, 104, 2, 22), Color("#090d0d", hallucination_alpha * 1.8))
 
 func _pixel_text(text: String, x: int, y: int, color: Color) -> void:
     draw_string(ThemeDB.fallback_font, Vector2(x,y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, color)
