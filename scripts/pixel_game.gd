@@ -68,7 +68,7 @@ var hopper_was_watched := false
 var mascot_sprite_textures: Array = []
 var jumpscare_time := 0.0
 var jumpscare_variant := 0.0
-var enemy_room: Array[int] = [1, 2, 4, 3, 5]
+var enemy_room: Array[int] = [1, 2, 4, 5, 1]
 var enemy_x: Array[float] = [25.0, 280.0, 145.0, 70.0, 250.0]
 var enemy_cooldown: Array[float] = [5.0, 9.0, 13.0, 17.0, 22.0]
 var hide_progress := 0.0
@@ -605,11 +605,15 @@ func _update_enemies(delta: float) -> void:
             elif next_room == room and not in_locker and not camera_mode:
                 _say("%s ГДЕ-ТО РЯДОМ. ПРИСЛУШАЙТЕСЬ." % MASCOTS[i].to_upper(), 2.5)
 
-        # A mascot is dangerous in the room the player is actually exploring,
-        # not only in the office. Keep distance, use hiding spots and watch routes.
+        # When a mascot shares the player's room, it advances visibly instead of
+        # standing as a static marker. Each character has a different pursuit pace.
         if enemy_room[i] == room and not camera_mode and not in_locker:
+            var pursuit_speed := [17.0, 12.0, 10.0, 14.0, 8.0][i] + float(night) * 1.2
+            if i == 4 and _hopper_is_observed():
+                pursuit_speed = 0.0
+            enemy_x[i] = move_toward(enemy_x[i], player_x, pursuit_speed * delta)
             var distance := absf(enemy_x[i] - player_x)
-            var danger_radius := 25.0 if i == 4 else 18.0
+            var danger_radius := 13.0 if i == 4 else 10.0
             if distance < danger_radius:
                 _die(i)
 
@@ -738,9 +742,9 @@ func _finish_night() -> void:
         _say("РАССВЕТ. СМЕНА %d ПЕРЕЖИТА." % completed_night, 5.0)
         room = 0
         _begin_story("day_%d" % completed_night)
+        enemy_room = [1, 2, 4, 5, 1]
         for i in range(5):
-            enemy_room[i] = (i + 1) % 5
-            enemy_cooldown[i] = randf_range(8.0, 18.0)
+            enemy_cooldown[i] = 12.0 + float(i) * 3.0
 
 func _start_hopper_finale() -> void:
     finale_active = true
