@@ -271,7 +271,9 @@ func _start_game() -> void:
     paused = false
     night_clock = 0.0
     menu_panel.visible = false
-    if night == 1 and clues == 0 and tasks_done == 0:
+    if night >= 7:
+        _start_hopper_finale()
+    elif night == 1 and clues == 0 and tasks_done == 0:
         _begin_story("prologue")
     else:
         _begin_story("night_%d" % night)
