@@ -428,6 +428,7 @@ func _start_new_game() -> void:
     flashlight = false
     clues = 0
     evidence_collected = false
+    bathroom_body_found = false
     park_clue_collected = false
     tasks_done = 0
     location_objectives = [false, false, false, false, false, false, false, false, false, false]
