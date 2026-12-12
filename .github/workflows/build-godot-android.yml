@@ -149,6 +149,17 @@ jobs:
           game = game.replace("func _add_room_furniture() -> void:", "func _add_room_furniture() -> void:\n\tvar trim_mat := _mat(Color(0.36, 0.38, 0.38), 0.5, 0.25)", 1)
           game_path.write_text(game, encoding="utf-8")
 
+          project_path = root / "project.godot"
+          config = project_path.read_text(encoding="utf-8")
+          setting = "rendering/textures/vram_compression/import_etc2_astc=true"
+          if setting not in config:
+              if "[rendering]" in config:
+                  config = config.replace("[rendering]", "[rendering]\\n" + setting, 1)
+              else:
+                  config += "\\n[rendering]\\n" + setting + "\\n"
+              project_path.write_text(config, encoding="utf-8")
+          print("Enabled ETC2/ASTC texture import for headless Android export.")
+
           mascot_path = root / "scripts/mascot.gd"
           mascot = mascot_path.read_text(encoding="utf-8")
           branch = mascot.index('\t\t"Miss Murr":')
