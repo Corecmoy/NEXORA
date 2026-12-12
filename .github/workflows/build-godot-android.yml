@@ -538,6 +538,18 @@ jobs:
           path: build/patched-godot-source.tar.gz
           retention-days: 7
 
+      - name: Generate animated Ivan 2D pixel sprite poses
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/generate_ivan_pixel_sprites.py
+          mkdir -p "$PROJECT_DIR/art/player_sprites"
+          python3 tools/generate_ivan_pixel_sprites.py "$PROJECT_DIR/art/player_sprites"
+          for pose in idle walk_a walk_b; do
+            test -s "$PROJECT_DIR/art/player_sprites/ivan_$pose.svg"
+          done
+          echo "Verified Ivan idle and two walking poses."
+
       - name: Generate detailed original backgrounds for all sixteen locations
         shell: bash
         run: |
