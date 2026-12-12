@@ -108,14 +108,6 @@ jobs:
           done
           echo "Generated five original transparent pixel mascot portraits."
 
-      - name: Preserve Blender diagnostics on failure
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: blender-generation-diagnostics
-          path: ${{ runner.temp }}/blender-generation.log
-          if-no-files-found: ignore
-
       - name: Repair known Godot 4 GDScript source errors
         shell: bash
         run: |
