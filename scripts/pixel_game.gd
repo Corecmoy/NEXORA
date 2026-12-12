@@ -56,6 +56,7 @@ var message_time := 0.0
 var threat := 0.0
 var last_death_index := 4
 var finale_active := false
+var ending_kind := ""
 var intro_active := false
 var intro_phase := 0
 var intro_clock := 0.0
@@ -696,9 +697,30 @@ func _start_hopper_finale() -> void:
         {"speaker":"АРКАДИЙ ХОППЕР","text":"Нет... нет, только не сейчас. Держись... держись!"},
         {"speaker":"СИСТЕМА","text":"КРИТИЧЕСКИЙ ОТКАЗ МЕХАНИЗМА. АВАРИЙНАЯ ПРОЦЕДУРА НЕВОЗМОЖНА."},
         {"speaker":"ИВАН","text":"Аркадий?.."},
-        {"speaker":"СИСТЕМА","text":"СОТРУДНИК АРКАДИЙ ХОППЕР НЕ ОБНАРУЖЕН. СМЕНА ЗАВЕРШЕНА."},
-        {"speaker":"НЕИЗВЕСТНЫЙ ТЕРМИНАЛ","text":"НОВЫЙ СОТРУДНИК ОБНАРУЖЕН."}
+        {"speaker":"СИСТЕМА","text":"СОТРУДНИК АРКАДИЙ ХОППЕР НЕ ОБНАРУЖЕН. СМЕНА ЗАВЕРШЕНА."}
     ]
+    if evidence_collected and clues >= 4 and tasks_done >= task_total:
+        ending_kind = "secret"
+        story_lines.append_array([
+            {"speaker":"АСЯ","text":"Иван, посмотри на архивную запись. Ты не новый сотрудник. Ты — цифровая копия человека, которую система снова и снова запускает на эту смену."},
+            {"speaker":"ИВАН","text":"Значит, все эти ночи... я был частью программы?"},
+            {"speaker":"ТЕРМИНАЛ","text":"NPC UNIT 13F. СЦЕНАРИЙ ЗАВЕРШЁН. ПЕРЕЗАПУСТИТЬ?"},
+            {"speaker":"АСЯ","text":"Теперь ты знаешь правду. Не дай им запустить это снова."}
+        ])
+    elif evidence_collected:
+        ending_kind = "standard"
+        story_lines.append_array([
+            {"speaker":"ИВАН","text":"Протокол сохранён. Я больше не позволю компании скрывать то, что здесь произошло."},
+            {"speaker":"СИСТЕМА","text":"АВАРИЙНЫЙ ЛИФТ РАЗБЛОКИРОВАН."},
+            {"speaker":"ИВАН","text":"Пора уходить. Если снаружи ещё остался хоть кто-то."}
+        ])
+    else:
+        ending_kind = "bad"
+        story_lines.append_array([
+            {"speaker":"СИСТЕМА","text":"ПРОТОКОЛ НЕ НАЙДЕН. ДОКАЗАТЕЛЬСТВА НЕ ПОДТВЕРЖДЕНЫ."},
+            {"speaker":"СИСТЕМА","text":"ЭВАКУАЦИЯ ОТМЕНЕНА. СОТРУДНИКУ НАЗНАЕТСЯ СЛЕДУЮЩАЯ СМЕНА."},
+            {"speaker":"ИВАН","text":"Нет... дверь не открывается."}
+        ])
     story_index = 0
     story_active = true
     story_panel.visible = true
@@ -821,7 +843,7 @@ func _draw() -> void:
         _pixel_text("СМЕНА ПРЕРВАНА", 105, 18, Color("#e5c4ad"))
     if won:
         draw_rect(Rect2(0, 0, W, H), Color("#071014e8"))
-        _pixel_text("КОНЕЦ СМЕН. НАЧАЛО ИСТОРИИ.", 67, 83, Color("#d2c4aa"))
+        _pixel_text("КОНЦОВКА: " + ("СЕКРЕТНАЯ" if ending_kind == "secret" else "СТАНДАРТНАЯ" if ending_kind == "standard" else "ПЛОХАЯ"), 78, 83, Color("#d2c4aa"))
 
 func _draw_intro_sequence() -> void:
     var fade := clampf(intro_fade, 0.0, 1.0)
