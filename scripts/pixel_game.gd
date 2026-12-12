@@ -1744,7 +1744,7 @@ func _draw_intro_lobby() -> void:
     draw_rect(Rect2(139,66,42,56),Color("#424943"))
     draw_rect(Rect2(151,69,18,53),Color("#171e1e"))
     # Boris greets Ivan using his finished character sprite.
-    _draw_intro_boris_sprite(120.0, 132.0, 0, 1.0)
+    _draw_intro_boris_sprite(120.0, 132.0, 0, 1.35)
     draw_rect(Rect2(134,93,6,3),Color("#b6a17b"))
     draw_rect(Rect2(179,93,6,3),Color("#b6a17b"))
     draw_rect(Rect2(0,0,W,H),Color(0.01,0.02,0.025,0.15))
@@ -1767,7 +1767,7 @@ func _draw_intro_corridor_tour() -> void:
     # Boris leads the way down the corridor.
     var bx := 145.0 + minf(intro_clock-7.0,6.0)*3.0
     var walk_pose := 1 if int(intro_clock * 5.0) % 2 == 0 else 2
-    _draw_intro_boris_sprite(bx, 132.0, walk_pose, 1.0)
+    _draw_intro_boris_sprite(bx, 132.0, walk_pose, 1.35)
     _pixel_text("СЛУЖЕБНЫЙ КОРИДОР",104,22,Color("#b7aa8c"))
 
 func _draw_intro_office_tour() -> void:
@@ -1790,7 +1790,7 @@ func _draw_intro_office_tour() -> void:
     draw_rect(Rect2(243,81,44,3),Color("#9a8b6c"))
     # Boris points toward the CCTV desk while explaining the night shift.
     var bx := 92.0 + sin(intro_clock*1.1)*2.0
-    _draw_intro_boris_sprite(bx, 132.0, 0, 1.0)
+    _draw_intro_boris_sprite(bx, 132.0, 0, 1.35)
     draw_line(Vector2(bx + 7.0, 105.0), Vector2(130, 78), Color("#a98d72"), 2)
     _pixel_text("ПОСТ ОХРАНЫ / КАМЕРЫ",91,22,Color("#b7aa8c"))
 
