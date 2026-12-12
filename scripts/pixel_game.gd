@@ -5,14 +5,24 @@ extends Node2D
 const W := 320
 const H := 180
 const NIGHT_LENGTH := 360.0
-const ROOM_NAMES := ["ОФИС", "КОРИДОР", "МАСТЕРСКАЯ", "ТУАЛЕТ", "ПАРК", "ГЕНЕРАТОРНАЯ"]
+const ROOM_NAMES := ["ОФИС", "КОРИДОР", "МАСТЕРСКАЯ", "ТУАЛЕТ", "ПАРК", "ГЕНЕРАТОРНАЯ", "РЕСЕПШЕН", "АРХИВ", "ПОСТ ОХРАНЫ", "СТОЛОВАЯ", "РАЗДЕВАЛКА", "МЕДПУНКТ", "ПОГРУЗОЧНАЯ", "СКЛАД", "ТЕХНИЧЕСКИЙ ТОННЕЛЬ", "КРЫША"]
 const ROOM_HINTS := [
     "ПЕРЕЖИВИТЕ СМЕНУ. СЛЕДИТЕ ЗА ПИТАНИЕМ.",
     "НЕ СТОЙТЕ В ТЕМНОТЕ.",
     "ЗДЕСЬ МОЖНО НАЙТИ ЗАПАСЫ.",
     "ЗЕРКАЛО НЕ ВСЕГДА ПОКАЗЫВАЕТ ПРАВДУ.",
     "ПАРК ЗА ПРЕДЕЛАМИ ЗДАНИЯ. НЕ ЗАДЕРЖИВАЙТЕСЬ.",
-    "КАНИСТРА НУЖНА ДЛЯ ГЕНЕРАТОРА."
+    "КАНИСТРА НУЖНА ДЛЯ ГЕНЕРАТОРА.",
+    "ПРИЁМНАЯ. ЗДЕСЬ ДОЛЖНЫ БЫЛИ ВСТРЕЧАТЬ СОТРУДНИКОВ.",
+    "АРХИВ КАДРОВЫХ ДЕЛ. ЧАСТЬ ПАПОК ВСКРЫТА.",
+    "ПОСТ ОХРАНЫ. МОНИТОРЫ НЕ ВСЕГДА ПОКАЗЫВАЮТ ПРАВДУ.",
+    "СТОЛОВАЯ. СМЕНА ПИТАНИЯ ОСТАНОВЛЕНА.",
+    "РАЗДЕВАЛКА ПЕРСОНАЛА. ШКАФЧИКИ НЕ ВСЕ ПУСТЫ.",
+    "МЕДПУНКТ. ЖУРНАЛ ПОСЕЩЕНИЙ ИСЧЕЗ.",
+    "ПОГРУЗОЧНАЯ. ВОРОТА ЗАКЛИНИЛО.",
+    "СКЛАД. ПРОВЕРЬТЕ ЯЩИКИ И СТЕЛЛАЖИ.",
+    "ТЕХНИЧЕСКИЙ ТОННЕЛЬ. НЕ ВЫКЛЮЧАЙТЕ ФОНАРЬ.",
+    "КРЫША. ВЕТЕР ЗАГЛУШАЕТ ШАГИ."
 ]
 const MASCOTS := ["Бублик", "Мисс Мурр", "Мадам Сальдо", "Пинг", "Хоппер"]
 const MASCOT_COLORS := [Color("#b77c43"), Color("#b7b1a2"), Color("#398f83"), Color("#9baeb7"), Color("#5b453d")]
@@ -438,7 +448,7 @@ func _toggle_settings() -> void:
 
 func _camera_room_for_channel(channel: int) -> int:
     # Channels 1-4 cover the HOPPER building; channel 5 covers its remote generator room.
-    return 5 if channel == 5 else clampi(channel - 1, 0, 3)
+    return [0, 1, 2, 3, 5][clampi(channel - 1, 0, 4)]
 
 func _unhandled_input(event: InputEvent) -> void:
     if camera_mode and event is InputEventScreenTouch and event.pressed:
@@ -725,7 +735,7 @@ func _interact() -> void:
                 _say("ГЕНЕРАТОРУ НУЖНА КАНИСТРА.", 2.5)
 
 func _change_room(next_room: int) -> void:
-    room = clampi(next_room, 0, 5)
+    room = clampi(next_room, 0, ROOM_NAMES.size() - 1)
     _set_room_ambience()
     player_x = 160.0
     player_y = 143.0
@@ -1576,24 +1586,25 @@ func _draw_mascot(index: int, x: float, y: float) -> void:
         draw_rect(Rect2(px+2, y-34, 3, 3), Color("#171a19"))
 
 func _draw_map() -> void:
-    draw_rect(Rect2(18,34,284,112),Color("#080e10ee"))
-    draw_rect(Rect2(18,34,284,112),Color("#718079"),false,1)
-    _pixel_text("ПЛАН HOPPER INC. / M — ЗАКРЫТЬ", 34, 48, Color("#c8c0ab"))
-    var rooms := [
-        Rect2(36,68,58,25), Rect2(105,68,58,25), Rect2(174,68,58,25),
-        Rect2(105,105,58,22), Rect2(246,68,42,25), Rect2(246,105,42,22)
+    var map_nodes := [
+        Rect2(24,58,58,22), Rect2(92,58,58,22), Rect2(160,58,58,22), Rect2(228,58,66,22),
+        Rect2(24,91,58,22), Rect2(92,91,58,22), Rect2(160,91,58,22), Rect2(228,91,66,22),
+        Rect2(24,124,58,22), Rect2(92,124,58,22), Rect2(160,124,58,22), Rect2(228,124,66,22),
+        Rect2(24,157,58,18), Rect2(92,157,58,18), Rect2(160,157,58,18), Rect2(228,157,66,18)
     ]
-    for i in range(rooms.size()):
-        var col := Color("#6a766c") if i == room else Color("#303c3a")
-        draw_rect(rooms[i],col)
-        draw_rect(rooms[i],Color("#a1a18c"),false,1)
-        _pixel_text(["ОФИС","КОР.","ЦЕХ","ТУАЛ.","ПАРК","ГЕН."][i],int(rooms[i].position.x+5),int(rooms[i].position.y+15),Color("#e0d7c2"))
-    draw_line(Vector2(94,80),Vector2(105,80),Color("#a3a18d"),2)
-    draw_line(Vector2(163,80),Vector2(174,80),Color("#a3a18d"),2)
-    draw_line(Vector2(134,93),Vector2(134,105),Color("#a3a18d"),2)
-    draw_line(Vector2(232,80),Vector2(246,80),Color("#a3a18d"),2)
-    draw_line(Vector2(203,93),Vector2(203,116),Color("#a3a18d"),2)
-    _pixel_text("ВАША ПОЗИЦИЯ: "+ROOM_NAMES[room], 86, 139, Color("#c7b99b"))
+    draw_rect(Rect2(18,28,284,148),Color("#080e10ee"))
+    draw_rect(Rect2(18,28,284,148),Color("#718079"),false,1)
+    _pixel_text("ПЛАН 13F / ВЫ — МЕТКА ИВАНА", 66, 42, Color("#c8c0ab"))
+    var short_names := ["ОФИС","КОРИДОР","ЦЕХ","ТУАЛЕТ","ПАРК*","ГЕН.","ХОЛЛ","АРХИВ","ОХРАНА","СТОЛОВАЯ","ШКАФЧИКИ","МЕДПУНКТ","ПОГРУЗКА","СКЛАД","ТОННЕЛЬ","КРЫША"]
+    for i in range(map_nodes.size()):
+        var col := Color("#8b4b3e") if i == room else Color("#303c3a")
+        draw_rect(map_nodes[i], col)
+        draw_rect(map_nodes[i], Color("#a1a18c"), false, 1)
+        _pixel_text(short_names[i], int(map_nodes[i].position.x+3), int(map_nodes[i].position.y+14), Color("#e0d7c2"))
+        if i == room:
+            draw_circle(map_nodes[i].position + Vector2(7,7), 3, Color("#f0d7a4"))
+    _pixel_text("* ПАРК — ВНЕ HOPPER INC.", 28, 174, Color("#b8a88b"))
+    _pixel_text("ВАША ПОЗИЦИЯ: "+ROOM_NAMES[room], 28, 168, Color("#c7b99b"))
 
 func _draw_inventory() -> void:
     draw_rect(Rect2(48,43,224,91),Color("#090f11ee"))
