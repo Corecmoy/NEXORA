@@ -12,6 +12,8 @@ checks = {
     "night-three-only reveal": "if night >= 3:\n            _draw_bathroom_body()",
     "body examination interaction": "night >= 3 and player_x >= 112.0 and player_x <= 194.0 and not bathroom_body_found",
     "persistent body discovery": '"bathroom_body_found": bathroom_body_found',
+    "dedicated body sprite asset": "unknown_employee_body",
+    "body sprite rendered": "human_sprite_textures[6]",
     "body discovery restored": 'bathroom_body_found = bool(data.get("bathroom_body_found", false))',
     "additional investigation task": "var task_total := 15",
     "fresh-game reset": "    bathroom_body_found = false\n    park_clue_collected = false",
