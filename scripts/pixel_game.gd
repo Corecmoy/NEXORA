@@ -2370,12 +2370,17 @@ func _draw_camera_feed() -> void:
         _pixel_text("НЕТ ПИТАНИЯ", 119, 88, Color("#d28a78"))
         _pixel_text("ВОССТАНОВИТЕ ГЕНЕРАТОР", 92, 101, Color("#a7aaa0"))
 
-    # Motion detection is a separate hardware overlay, not a night timer.
+    # Motion detection is unavailable when the surveillance circuit has no power.
     var detected_mascots: Array[String] = []
-    for enemy in range(5):
-        if enemy_room[enemy] == view_room and not dead:
-            detected_mascots.append(str(MASCOTS[enemy]).to_upper())
-    if not detected_mascots.is_empty():
+    if power > 0.5:
+        for enemy in range(5):
+            if enemy_room[enemy] == view_room and not dead:
+                detected_mascots.append(str(MASCOTS[enemy]).to_upper())
+    if power <= 0.5:
+        draw_rect(Rect2(211, 20, 98, 13), Color("#21100e", 0.86))
+        draw_circle(Vector2(219, 26), 2.0, Color("#bd6254", 0.78))
+        _pixel_text("OFFLINE", 225, 29, Color("#d28a78"))
+    elif not detected_mascots.is_empty():
         var alert_pulse := 0.55 + 0.45 * absf(sin(ambience_clock * 6.0))
         draw_rect(Rect2(211, 20, 98, 13), Color("#260d0b", 0.78))
         draw_rect(Rect2(211, 20, 98, 13), Color("#a94a3d", 0.42 + alert_pulse * 0.32), false, 1)
