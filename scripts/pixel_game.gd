@@ -1478,6 +1478,75 @@ func _draw_room_foreground() -> void:
             var wind := sin(ambience_clock * 2.0 + i) * 5.0
             draw_line(Vector2(20 + i * 64, 48 + i * 8), Vector2(35 + i * 64 + wind, 48 + i * 8), Color("#9aa9a5", 0.18), 1)
 
+    elif room == 1:
+        # Corridor fluorescents stutter independently; the far door indicator breathes.
+        var corridor_flicker := absf(sin(ambience_clock * 7.3)) * absf(sin(ambience_clock * 1.17))
+        draw_rect(Rect2(15, 31, 40, 2), Color("#c7b58b", 0.08 + corridor_flicker * 0.16))
+        draw_rect(Rect2(267, 31, 38, 2), Color("#c7b58b", 0.06 + (1.0 - corridor_flicker) * 0.12))
+        draw_rect(Rect2(157, 68, 6, 2), Color("#a23c32", 0.18 + 0.22 * absf(sin(ambience_clock * 2.8))))
+    elif room == 5:
+        # Generator rotor and exhaust shimmer; kept to a handful of crisp primitives.
+        var rotor_angle := ambience_clock * 2.2
+        for blade in range(4):
+            var a := rotor_angle + float(blade) * 1.5708
+            var end := Vector2(160.0 + cos(a) * 12.0, 100.0 + sin(a) * 12.0)
+            draw_line(Vector2(160, 100), end, Color("#b18a58", 0.56), 2)
+        draw_circle(Vector2(160, 100), 3.0, Color("#1b2422"))
+        var exhaust := fposmod(ambience_clock * 8.0, 20.0)
+        draw_rect(Rect2(84, 55.0 - exhaust * 0.25, 2, 4), Color("#b8aa8a", 0.10))
+        draw_rect(Rect2(236, 58.0 - exhaust * 0.2, 2, 3), Color("#b8aa8a", 0.08))
+    elif room == 6:
+        # Reception clock hands move slowly above the abandoned desk.
+        var clock_angle := ambience_clock * 0.08
+        draw_line(Vector2(58, 76), Vector2(58 + cos(clock_angle) * 7.0, 76 + sin(clock_angle) * 7.0), Color("#c7b48b", 0.55), 1)
+        draw_line(Vector2(58, 76), Vector2(58 + cos(clock_angle * 12.0) * 4.0, 76 + sin(clock_angle * 12.0) * 4.0), Color("#b45b49", 0.62), 1)
+        draw_circle(Vector2(58, 76), 1.5, Color("#c9b991", 0.75))
+    elif room == 7:
+        # A loose archive sheet shifts in the ventilation draft.
+        var paper_sway := sin(ambience_clock * 1.4) * 2.0
+        draw_line(Vector2(150, 89), Vector2(153 + paper_sway, 99), Color("#c4b99e", 0.48), 2)
+        draw_line(Vector2(153 + paper_sway, 99), Vector2(164 + paper_sway, 98), Color("#c4b99e", 0.35), 1)
+        for mote in range(3):
+            var paper_dust_y := fposmod(ambience_clock * (2.0 + float(mote)) + float(mote * 17), 28.0)
+            draw_rect(Rect2(108 + mote * 47, 64 + paper_dust_y, 1, 1), Color("#d0c4a8", 0.18))
+    elif room == 9:
+        # The dead vending display occasionally tries to come back on.
+        var vending_pulse := pow(maxf(0.0, sin(ambience_clock * 0.9)), 10.0)
+        draw_rect(Rect2(126, 62, 67, 3), Color("#8ab1a0", 0.08 + vending_pulse * 0.25))
+        draw_rect(Rect2(139, 86, 4, 2), Color("#b48b58", 0.18 + vending_pulse * 0.35))
+    elif room == 10:
+        # One locker door gives a barely visible metallic shiver.
+        var locker_rattle := absf(sin(ambience_clock * 19.0)) if sin(ambience_clock * 0.31) > 0.94 else 0.0
+        draw_line(Vector2(278, 58), Vector2(278 + locker_rattle, 115), Color("#b2b9ae", 0.18 + locker_rattle * 0.28), 1)
+        draw_rect(Rect2(281, 84, 2, 3), Color("#c5a36d", 0.25 + locker_rattle * 0.5))
+    elif room == 11:
+        # Medical monitor heartbeat trace, with a quiet pulse in the status lamp.
+        var beat := fposmod(ambience_clock * 1.15, 1.0)
+        var pulse := 0.16 + 0.22 * exp(-pow((beat - 0.18) * 18.0, 2.0))
+        var trace := [Vector2(218, 86), Vector2(228, 86), Vector2(233, 83), Vector2(238, 92), Vector2(243, 70), Vector2(248, 96), Vector2(253, 85), Vector2(270, 85)]
+        for segment in range(trace.size() - 1):
+            draw_line(trace[segment], trace[segment + 1], Color("#9fc1a6", pulse), 1)
+        draw_circle(Vector2(84, 60), 2.0, Color("#b64b3c", pulse + 0.12))
+    elif room == 12:
+        # Loading-bay warning beacon sweeps a narrow red reflection across the floor.
+        var beacon := 0.25 + 0.65 * absf(sin(ambience_clock * 2.7))
+        draw_circle(Vector2(286, 53), 5.0, Color("#b94c3b", beacon * 0.22))
+        draw_rect(Rect2(282, 50, 8, 2), Color("#d56a4c", beacon))
+        draw_rect(Rect2(250 + sin(ambience_clock * 1.8) * 12.0, 132, 22, 1), Color("#a95a43", 0.12))
+    elif room == 13:
+        # Dust falls through a broken warehouse skylight.
+        for dust in range(5):
+            var dust_y := fposmod(ambience_clock * (3.0 + float(dust) * 0.45) + float(dust * 23), 78.0)
+            var dust_x := 45.0 + float(dust * 51) + sin(ambience_clock + dust) * 2.0
+            draw_rect(Rect2(dust_x, 45.0 + dust_y, 1, 1), Color("#d0bd96", 0.22))
+    elif room == 14:
+        # Condensation escapes from a pipe in the service tunnel.
+        var steam_phase := fposmod(ambience_clock * 5.0, 24.0)
+        for puff in range(3):
+            var steam_y := 91.0 - steam_phase - float(puff * 7)
+            var steam_alpha := maxf(0.0, 0.16 - float(puff) * 0.035 - steam_phase * 0.003)
+            draw_rect(Rect2(274.0 + sin(ambience_clock * 1.7 + puff) * 2.0, steam_y, 3, 2), Color("#aab8b0", steam_alpha))
+
 func _draw_room_lighting() -> void:
     # Room-specific practical lighting: every space has its own temperature and failure state.
     var base_tint := Color("#071014")
