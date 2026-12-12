@@ -264,6 +264,12 @@ jobs:
           set -euo pipefail
           python3 patches/pererabotka_dawn_expansion.py "$PROJECT_DIR"
 
+      - name: Upgrade mascot perception and search AI
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 patches/pererabotka_mascot_ai.py "$PROJECT_DIR"
+
       - name: Show source around reported GDScript errors
         if: always()
         shell: bash
