@@ -1215,7 +1215,8 @@ func _draw_intro_phone() -> void:
         draw_rect(Rect2(stain_x, stain_y, 2 + i % 3, 1), Color("#879087", 0.10))
 
     # Rain-dark window and distant apartment blocks.
-    draw_rect(Rect2(17, 26, 105, 78), Color("#080f15"), Color("#080d0e"), 3)
+    draw_rect(Rect2(17, 26, 105, 78), Color("#080f15"))
+    draw_rect(Rect2(17, 26, 105, 78), Color("#080d0e"), false, 3)
     draw_rect(Rect2(22, 31, 95, 68), Color("#172b35"))
     for i in range(7):
         var bx := 24.0 + float(i * 15)
@@ -1231,7 +1232,8 @@ func _draw_intro_phone() -> void:
         draw_line(Vector2(rx, ry), Vector2(rx - 1.0, ry + 5.0), Color("#9cb4b8", 0.28), 1)
 
     # Narrow bookcase and scattered personal objects establish a lived-in room.
-    draw_rect(Rect2(139, 34, 48, 84), Color("#171d1c"), Color("#090e0f"), 2)
+    draw_rect(Rect2(139, 34, 48, 84), Color("#171d1c"))
+    draw_rect(Rect2(139, 34, 48, 84), Color("#090e0f"), false, 2)
     for sy in [56.0, 80.0, 104.0]:
         draw_rect(Rect2(143, sy, 40, 2), Color("#6a5842"))
     for i in range(9):
@@ -1280,7 +1282,8 @@ func _draw_intro_phone() -> void:
     draw_rect(Rect2(155, 115 + breath, 4, 6), Color("#c0ad89", 0.48))
 
     # Desk phone, curled cable and a dim incoming-call indicator.
-    draw_rect(Rect2(196, 128, 38, 12), Color("#111719"), Color("#070b0d"), 2)
+    draw_rect(Rect2(196, 128, 38, 12), Color("#111719"))
+    draw_rect(Rect2(196, 128, 38, 12), Color("#070b0d"), false, 2)
     draw_rect(Rect2(201, 130, 28, 6), Color("#333b39"))
     draw_rect(Rect2(211, 131, 7, 3), Color("#8d7450"))
     draw_circle(Vector2(229, 132), 1.5, Color("#bd5145", 0.75 + 0.2 * absf(sin(intro_clock * 4.0))))
