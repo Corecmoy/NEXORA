@@ -119,6 +119,10 @@ jobs:
           test -s "$PROJECT_DIR/models/props/poster_frame.glb"
           test -s "$PROJECT_DIR/models/props/industrial_pipe.glb"
           test -s "$PROJECT_DIR/models/props/waste_bin.glb"
+          test -s "$PROJECT_DIR/models/props/security_door_leaf.glb"
+          test -s "$PROJECT_DIR/models/props/generator.glb"
+          test -s "$PROJECT_DIR/models/props/fuel_canister.glb"
+          test -s "$PROJECT_DIR/models/props/generator_shed.glb"
           echo "Blender character and prop library exported successfully."
 
       - name: Repair known Godot 4 GDScript source errors
@@ -465,6 +469,13 @@ jobs:
           set -euo pipefail
           python3 -m py_compile patches/pererabotka_physical_security_cameras.py
           python3 patches/pererabotka_physical_security_cameras.py "$PROJECT_DIR"
+
+      - name: Build powered FNAF office shutters and remote petrol generator room
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile patches/pererabotka_powered_office_generator.py
+          python3 patches/pererabotka_powered_office_generator.py "$PROJECT_DIR"
 
       - name: Rebuild human NPCs and animatronic character models
         shell: bash
