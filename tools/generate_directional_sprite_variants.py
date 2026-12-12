@@ -15,7 +15,7 @@ PALETTES = {
 }
 
 def variant(source: str, direction: str, stem: str) -> str:
-    match = re.search(r'<svg\\b([^>]*)>', source)
+    match = re.search(r'<svg([ >][^>]*)>', source)
     if not match:
         raise ValueError(f"Invalid SVG: {stem}")
     attrs = match.group(1)
