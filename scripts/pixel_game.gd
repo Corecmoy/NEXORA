@@ -64,9 +64,8 @@ var touch_camera: TouchScreenButton
 var touch_menu: TouchScreenButton
 
 func _ready() -> void:
-    get_viewport().size = Vector2i(W, H)
-    get_viewport().content_scale_size = Vector2i(W, H)
-    get_viewport().content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
+    get_window().content_scale_size = Vector2i(W, H)
+    get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
     get_viewport().canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
     _build_ui()
     _say("СМЕНА %d. НЕ ДОВЕРЯЙТЕ ТИШИНЕ." % night, 4.0)
