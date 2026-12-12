@@ -60,13 +60,36 @@ def svg(character: str, pose: str) -> str:
         parts += ['<path d="M34 92h7m19 0h7" stroke="#77847b" stroke-width="2"/>']
     return '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="144" viewBox="0 0 96 144"><g shape-rendering="crispEdges">' + ''.join(parts) + '</g></svg>'
 
+def corpse_svg() -> str:
+    """A restrained, non-graphic horizontal body sprite for the restroom discovery."""
+    shapes = [
+      '<ellipse cx="96" cy="82" rx="79" ry="7" fill="#05090a" opacity=".55"/>',
+      '<path d="M22 54l15-12 30 4 15 13-9 13-35 3-19-8z" fill="#262f2c" stroke="#0c1212" stroke-width="4"/>',
+      '<path d="M61 49l28-8 22 8 13 14-13 13-37-4-16-10z" fill="#394740" stroke="#121a18" stroke-width="4"/>',
+      '<path d="M82 49l14-7 12 4 6 8-11 5-15-3z" fill="#5b675c"/>',
+      '<path d="M108 53l16-10 15 4 12 13-7 13-20 1-13-9z" fill="#303a35" stroke="#111817" stroke-width="3"/>',
+      '<path d="M128 54l15-6 13 5 9 10-7 9-17-1-11-8z" fill="#46534b"/>',
+      '<path d="M145 65l15 4 10 8-3 7-19-2-12-8z" fill="#252c29" stroke="#0c1111" stroke-width="3"/>',
+      '<path d="M20 53l-9-8-4 5 7 12 13 4z" fill="#a17f65" stroke="#3b2b24" stroke-width="3"/>',
+      '<path d="M9 49l-3-7 5-5 8 5-1 8z" fill="#a17f65"/>',
+      '<path d="M29 52l12 4-2 5-14-2z M75 57l13 3-2 5-14-2z" fill="#9b9b80" opacity=".72"/>',
+      '<path d="M103 54h9v12h-9z" fill="#b9ad91" stroke="#4a5147" stroke-width="2"/>',
+      '<path d="M105 57h5v2h-5z M105 61h5v2h-5z" fill="#6d7568"/>',
+      '<path d="M4 35l8-5 11 4 4 10-8 9-11-3-5-7z" fill="#b28e73" stroke="#382a23" stroke-width="3"/>',
+      '<path d="M4 36l7-7 10 3 5 7-7-2-5 5-8-1z" fill="#292827"/>',
+      '<path d="M7 43h4v2H7z" fill="#17191a"/>',
+      '<path d="M34 69l-8 7m31-2-7 6m54-13 7 6m23-2 8 7" stroke="#859087" stroke-width="2" opacity=".65"/>',
+    ]
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="192" height="96" viewBox="0 0 192 96"><g shape-rendering="crispEdges">' + ''.join(shapes) + '</g></svg>'
+
 def main():
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("art/human_sprites")
     out.mkdir(parents=True, exist_ok=True)
     for person in ("asya", "boris"):
         for pose in ("idle", "walk_a", "walk_b"):
             (out / f"{person}_{pose}.svg").write_text(svg(person, pose), encoding="utf-8")
-    print("Generated six original human character poses.")
+    (out / "unknown_employee_body.svg").write_text(corpse_svg(), encoding="utf-8")
+    print("Generated six human character poses and the restroom discovery body sprite.")
 
 if __name__ == "__main__":
     main()
