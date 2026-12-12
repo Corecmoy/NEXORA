@@ -146,7 +146,7 @@ jobs:
           game = game.replace("var ch := ", "var ch = ")
           game = game.replace("var path := ", "var path = ")
           game = game.replace("var cell := ", "var cell = ")
-          game = game.replace("func _add_room_furniture() -> void:", "func _add_room_furniture() -> void:\n\\tvar trim_mat := _mat(Color(\\\"5d6260\\\"), 0.5, 0.25)", 1)
+          game = game.replace("func _add_room_furniture() -> void:", "func _add_room_furniture() -> void:\n\tvar trim_mat := _mat(Color(0.36, 0.38, 0.38), 0.5, 0.25)", 1)
           game_path.write_text(game, encoding="utf-8")
 
           mascot_path = root / "scripts/mascot.gd"
