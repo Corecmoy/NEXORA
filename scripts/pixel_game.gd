@@ -1414,6 +1414,7 @@ func _draw_room() -> void:
     for x in range(-10, W, 24):
         draw_line(Vector2(x,132), Vector2(x+20,180), floor.lightened(0.08), 1.0)
     _draw_room_details()
+    _draw_surface_wear()
     if room == 0:
         _draw_office()
     if room == 5:
@@ -1430,6 +1431,26 @@ func _draw_room() -> void:
     if not in_locker and not camera_mode:
         _draw_player()
     _draw_vignette()
+
+func _draw_surface_wear() -> void:
+    # Layered grime, worn paint, ceiling fixtures and floor scuffs to break the flat block look.
+    for i in range(18):
+        var sx := float((i * 47 + room * 19) % 310) + 5.0
+        var sy := float(40 + (i * 29 + room * 11) % 84)
+        var width := float(3 + (i * 7) % 13)
+        draw_line(Vector2(sx, sy), Vector2(sx + width, sy + float((i % 3) - 1)), Color(0.025, 0.03, 0.028, 0.22), 1)
+    for x in [42, 160, 278]:
+        draw_rect(Rect2(x-8, 24, 16, 3), Color("#171d1d"))
+        draw_rect(Rect2(x-5, 27, 10, 2), Color("#a18b68", 0.22 + 0.08 * flicker))
+        draw_circle(Vector2(x, 30), 2.0, Color("#c7b184", 0.12 + 0.08 * flicker))
+    for i in range(12):
+        var fx := float((i * 31 + room * 13) % 316)
+        var fy := float(138 + (i * 17) % 38)
+        draw_line(Vector2(fx, fy), Vector2(fx + 4 + (i % 7), fy + 1), Color("#171a18", 0.32), 1)
+    draw_rect(Rect2(0, 128, W, 4), Color("#0c1112", 0.48))
+    if room != 4:
+        draw_rect(Rect2(12, 39, 3, 83), Color("#0b1011", 0.38))
+        draw_rect(Rect2(305, 39, 3, 83), Color("#0b1011", 0.38))
 
 func _draw_room_details() -> void:
     draw_rect(Rect2(10, 34, 300, 3), Color("#59615b"))
@@ -1745,7 +1766,9 @@ func _draw_map() -> void:
         draw_rect(map_nodes[i], Color("#a1a18c"), false, 1)
         _pixel_text(short_names[i], int(map_nodes[i].position.x+3), int(map_nodes[i].position.y+14), Color("#e0d7c2"))
         if i == room:
-            draw_circle(map_nodes[i].position + Vector2(7,7), 3, Color("#f0d7a4"))
+            var marker_x := map_nodes[i].position.x + 5.0 + clampf(player_x / 320.0, 0.0, 1.0) * (map_nodes[i].size.x - 10.0)
+            draw_circle(Vector2(marker_x, map_nodes[i].position.y + 7.0), 3, Color("#f0d7a4"))
+            draw_circle(Vector2(marker_x, map_nodes[i].position.y + 7.0), 5, Color("#f0d7a4", 0.22))
     _pixel_text("* ПАРК — ВНЕ HOPPER INC.", 28, 174, Color("#b8a88b"))
     _pixel_text("ВАША ПОЗИЦИЯ: "+ROOM_NAMES[room], 28, 164, Color("#c7b99b"))
 
