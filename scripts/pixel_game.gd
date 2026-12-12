@@ -1498,41 +1498,31 @@ func _draw_room_details() -> void:
         draw_rect(Rect2(140, 80, 40, 4), Color("#c17c45" if generator_on else "#593c2b"))
 
 func _draw_office() -> void:
-    draw_rect(Rect2(0, 45, 70, 83), Color("#0d1316"))
-    draw_rect(Rect2(250, 45, 70, 83), Color("#0d1316"))
-    draw_rect(Rect2(0, 46, 68, 4), Color("#77786d"))
-    draw_rect(Rect2(252, 46, 68, 4), Color("#77786d"))
+    # Office architecture, desk and CCTV wall are baked into the detailed room plate.
     if left_shutter:
-        draw_rect(Rect2(3, 48, 62, 78), Color("#414746"))
-        for y in range(53, 126, 8):
-            draw_line(Vector2(4,y), Vector2(64,y), Color("#202829"), 2)
+        draw_rect(Rect2(4, 48, 58, 76), Color("#3d4543"), Color("#12191a"), 1)
+        for y in range(53, 121, 7):
+            draw_line(Vector2(5,y), Vector2(61,y), Color("#202829"), 2)
+        draw_rect(Rect2(8, 51, 50, 2), Color("#899087", 0.55))
     if right_shutter:
-        draw_rect(Rect2(255, 48, 62, 78), Color("#414746"))
-        for y in range(53, 126, 8):
-            draw_line(Vector2(256,y), Vector2(316,y), Color("#202829"), 2)
-    draw_rect(Rect2(88, 100, 144, 30), Color("#2b2621"))
-    draw_rect(Rect2(92, 96, 136, 8), Color("#5a4a39"))
-    draw_rect(Rect2(116, 78, 88, 18), Color("#151c1e"))
-    for i in range(5):
-        draw_rect(Rect2(120+i*16, 81, 12, 12), Color("#273b3c"))
-        draw_rect(Rect2(122+i*16, 83, 8, 7), Color("#788078") if i == 0 else Color("#374747"))
-    draw_rect(Rect2(18, 88, 40, 24), Color("#34312a"))
-    draw_rect(Rect2(20, 90, 36, 20), Color("#716047"))
-    draw_rect(Rect2(258, 88, 40, 24), Color("#34312a"))
-    draw_rect(Rect2(260, 90, 36, 20), Color("#716047"))
+        draw_rect(Rect2(258, 48, 58, 76), Color("#3d4543"), Color("#12191a"), 1)
+        for y in range(53, 121, 7):
+            draw_line(Vector2(259,y), Vector2(315,y), Color("#202829"), 2)
+        draw_rect(Rect2(262, 51, 50, 2), Color("#899087", 0.55))
     if left_shutter or right_shutter:
-        _pixel_text("POWER -", 132, 72, Color("#d19b69"))
+        _pixel_text("ЗАСЛОНКИ ЗАКРЫТЫ / РАСХОД ЭНЕРГИИ", 68, 72, Color("#d19b69"))
 
 func _draw_generator() -> void:
-    draw_rect(Rect2(95, 110, 130, 24), Color("#191e1e"))
-    draw_rect(Rect2(105, 104, 110, 10), Color("#50564e"))
-    draw_circle(Vector2(160, 95), 13, Color("#181d1e"))
-    draw_circle(Vector2(160, 95), 8, Color("#98764b") if generator_on else Color("#3c403b"))
-    for x in [115, 205]:
-        draw_rect(Rect2(x, 72, 8, 28), Color("#252a28"))
     if generator_on:
-        draw_circle(Vector2(160, 95), 4, Color("#e3a15e"))
-    _pixel_text("FUEL %03d" % int(fuel), 135, 120, Color("#d4c39f"))
+        var rotor_angle := ambience_clock * 7.0
+        for i in range(4):
+            var angle := rotor_angle + float(i) * PI * 0.5
+            var end := Vector2(160, 99) + Vector2(cos(angle), sin(angle)) * 14.0
+            draw_line(Vector2(160, 99), end, Color("#d89a50"), 3)
+        draw_circle(Vector2(160, 99), 4, Color("#f0c47e"))
+    else:
+        draw_circle(Vector2(160, 99), 5, Color("#353d38"))
+    _pixel_text("ТОПЛИВО %03d СЕК." % int(fuel), 112, 145, Color("#d4c39f"))
 
 func _draw_park() -> void:
     draw_rect(Rect2(0, 100, W, 80), Color("#252c27"))
@@ -1654,16 +1644,33 @@ func _draw_expanded_room(room_id: int) -> void:
 
 func _draw_player() -> void:
     var x := player_x
-    draw_rect(Rect2(x-5, 116, 10, 20), Color("#20272a"))
-    draw_rect(Rect2(x-6, 121, 12, 12), Color("#343b3b"))
-    draw_rect(Rect2(x-5, 105, 10, 12), Color("#8c7965"))
-    draw_rect(Rect2(x-6, 103, 12, 4), Color("#302a26"))
-    draw_rect(Rect2(x-8, 135, 5, 8), Color("#171c1d"))
-    draw_rect(Rect2(x+3, 135, 5, 8), Color("#171c1d"))
+    var moving := Input.is_action_pressed("move_left") or Input.is_action_pressed("move_right")
+    var gait := sin(ambience_clock * (10.0 if moving else 1.8))
+    var breath := sin(ambience_clock * 1.6) * 0.65
+    var leg_swing := gait * (3.0 if moving else 0.35)
+    var arm_swing := -gait * (2.0 if moving else 0.25)
+    draw_rect(Rect2(x-10, 143, 20, 3), Color("#05090a", 0.55))
+    draw_rect(Rect2(x-7+leg_swing, 133, 6, 10), Color("#151b1d"), Color("#080d0e"), 1)
+    draw_rect(Rect2(x+2-leg_swing, 133, 6, 10), Color("#151b1d"), Color("#080d0e"), 1)
+    draw_rect(Rect2(x-8+leg_swing, 141, 8, 3), Color("#252b2b"), Color("#080d0e"), 1)
+    draw_rect(Rect2(x+1-leg_swing, 141, 8, 3), Color("#252b2b"), Color("#080d0e"), 1)
+    draw_rect(Rect2(x-8, 115+breath, 16, 20), Color("#1b2426"), Color("#080d0e"), 1)
+    draw_rect(Rect2(x-6, 117+breath, 12, 15), Color("#3c4846"), Color("#202a29"), 1)
+    draw_colored_polygon(PackedVector2Array([Vector2(x-6,117+breath),Vector2(x,122+breath),Vector2(x+6,117+breath)]), Color("#b6a48a"))
+    draw_line(Vector2(x,122+breath), Vector2(x,132+breath), Color("#12191a"), 1)
+    draw_rect(Rect2(x-10, 119+arm_swing, 4, 13), Color("#252e30"), Color("#0b1112"), 1)
+    draw_rect(Rect2(x+6, 119-arm_swing, 4, 13), Color("#252e30"), Color("#0b1112"), 1)
+    draw_rect(Rect2(x-11, 130+arm_swing, 5, 4), Color("#b19a7b"), Color("#332a24"), 1)
+    draw_rect(Rect2(x+6, 130-arm_swing, 5, 4), Color("#b19a7b"), Color("#332a24"), 1)
+    draw_rect(Rect2(x-6, 104+breath, 12, 12), Color("#9b8067"), Color("#332820"), 1)
+    draw_rect(Rect2(x-7, 102+breath, 14, 5), Color("#282725"), Color("#111719"), 1)
+    draw_rect(Rect2(x-6, 107+breath, 3, 2), Color("#171a19"), "none", 0)
+    draw_rect(Rect2(x+3, 107+breath, 3, 2), Color("#171a19"), "none", 0)
+    draw_line(Vector2(x-4,112+breath), Vector2(x+3,112+breath), Color("#6c5141"), 1)
     if flashlight:
-        var end_x := x + facing * 68.0
-        draw_line(Vector2(x + facing*5, 111), Vector2(end_x, 87), Color(0.92,0.82,0.56,0.16), 19)
-        draw_line(Vector2(x + facing*5, 111), Vector2(end_x, 87), Color(0.95,0.88,0.68,0.28), 2)
+        var hand_x := x + facing * 11.0
+        draw_rect(Rect2(hand_x-2, 126, 5, 5), Color("#b19a7b"), Color("#332a24"), 1)
+        draw_rect(Rect2(hand_x-1, 123, 3, 4), Color("#353e3e"), Color("#0c1112"), 1)
 
 func _draw_mascot(index: int, x: float, y: float) -> void:
     var c: Color = MASCOT_COLORS[index]
