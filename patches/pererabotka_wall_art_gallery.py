@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Mount original HOPPER SVG campaign, safety, park and shift posters in the facility."""
 from pathlib import Path
+import shutil
 import sys
 
 
@@ -18,9 +19,16 @@ def apply(root: Path) -> None:
         "art/posters/employee_park.svg",
         "art/posters/shift_roster.svg",
     ]
-    missing = [p for p in assets if not (root / p).exists()]
+    repository_assets = Path(__file__).resolve().parents[1] / "art" / "posters"
+    project_assets = root / "art" / "posters"
+    project_assets.mkdir(parents=True, exist_ok=True)
+    missing = [Path(p).name for p in assets if not (repository_assets / Path(p).name).is_file()]
     if missing:
-        raise SystemExit("Missing original poster assets: " + ", ".join(missing))
+        raise SystemExit("Missing original poster assets in repository: " + ", ".join(missing))
+    for relative in assets:
+        source_asset = repository_assets / Path(relative).name
+        target_asset = project_assets / Path(relative).name
+        shutil.copy2(source_asset, target_asset)
 
     call = "\t_build_expanded_wings()\n"
     if game.count(call) != 1:
