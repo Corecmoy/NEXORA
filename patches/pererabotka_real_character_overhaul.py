@@ -79,6 +79,7 @@ build = r'''func _build_character() -> void:
 		push_error("Blender model has no AnimationPlayer: " + model_file)
 '''
 replace_function(mascot_path, "func _build_character() -> void:", build, "func _build_art_surface_details(")
+mascot = mascot_path.read_text(encoding="utf-8")
 
 if "BLENDER_GLTF_ANIMATION_DRIVER" not in mascot:
     signature = "func _process(delta: float) -> void:\n"
