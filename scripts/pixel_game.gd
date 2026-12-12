@@ -198,19 +198,19 @@ func _build_ui() -> void:
     status_label.position = Vector2(8, 5)
     status_label.size = Vector2(304, 18)
     status_label.add_theme_color_override("font_color", Color("#d5d0bd"))
-    status_label.add_theme_font_size_override("font_size", 8)
+    status_label.add_theme_font_size_override("font_size", 9)
     panel.add_child(status_label)
     message_label = Label.new()
     message_label.position = Vector2(8, 29)
     message_label.size = Vector2(304, 20)
     message_label.add_theme_color_override("font_color", Color("#e6d9b8"))
-    message_label.add_theme_font_size_override("font_size", 9)
+    message_label.add_theme_font_size_override("font_size", 10)
     ui.add_child(message_label)
     prompt_label = Label.new()
     prompt_label.position = Vector2(8, 159)
     prompt_label.size = Vector2(304, 16)
     prompt_label.add_theme_color_override("font_color", Color("#c2c0b5"))
-    prompt_label.add_theme_font_size_override("font_size", 8)
+    prompt_label.add_theme_font_size_override("font_size", 9)
     ui.add_child(prompt_label)
     _make_touch_button("◀", Vector2(8, 126), "left")
     _make_touch_button("▶", Vector2(42, 126), "right")
@@ -1420,6 +1420,7 @@ func _draw_menu_backdrop() -> void:
 
 func _draw_room() -> void:
     _draw_room_plate(room)
+    _draw_room_foreground()
     if room == 0:
         _draw_office()
     elif room == 5:
@@ -1433,6 +1434,43 @@ func _draw_room() -> void:
         _draw_player()
     _draw_room_lighting()
     _draw_vignette()
+
+func _draw_room_foreground() -> void:
+    # Fine foreground layers add depth without heavy shaders or 3D rendering.
+    var floor_y := 132.0
+    for i in range(7):
+        var drift := fposmod(ambience_clock * (3.0 + float(i % 3)) + float(i * 43), 340.0) - 10.0
+        var mote_y := 56.0 + float((i * 29) % 66) + sin(ambience_clock * 0.8 + i) * 2.0
+        draw_rect(Rect2(drift, mote_y, 1.0, 1.0), Color(0.78, 0.75, 0.64, 0.12 + 0.08 * absf(sin(ambience_clock + i))))
+    # Floor reflections and wear vary by surface, with no expensive blur.
+    if room in [0, 1, 2, 5, 8, 12, 14]:
+        draw_rect(Rect2(18, floor_y + 4, 42, 1), Color("#a5a18a", 0.10))
+        draw_rect(Rect2(204, floor_y + 11, 58, 1), Color("#a5a18a", 0.08))
+        draw_line(Vector2(82, 149), Vector2(91, 147), Color("#121817", 0.65), 1)
+        draw_line(Vector2(244, 164), Vector2(255, 162), Color("#111716", 0.6), 1)
+    if room == 2:
+        for i in range(3):
+            var blink := 0.35 + 0.65 * absf(sin(ambience_clock * 2.1 + i * 1.7))
+            draw_circle(Vector2(112.0 + i * 14.0, 71.0), 1.5, Color(0.82, 0.48, 0.22, blink))
+        draw_rect(Rect2(30, 126, 14, 2), Color("#a38a65", 0.22))
+    elif room == 8:
+        for i in range(5):
+            var glow := 0.45 + 0.55 * absf(sin(ambience_clock * (1.3 + i * 0.15) + i))
+            draw_rect(Rect2(26 + i * 58, 92, 3, 2), Color(0.40, 0.82, 0.64, glow))
+    elif room == 3:
+        var drip := fposmod(ambience_clock * 13.0, 18.0)
+        draw_line(Vector2(247, 110 + drip), Vector2(247, 113 + drip), Color("#a8b8b2", 0.42), 1)
+    elif room == 4:
+        # Outdoor park: wind-blown leaves and firefly-like distant lights.
+        for i in range(4):
+            var leaf_x := fposmod(ambience_clock * (10.0 + i * 2.0) + i * 83.0, 340.0) - 10.0
+            var leaf_y := 84.0 + float(i * 11) + sin(ambience_clock * 1.4 + i) * 5.0
+            draw_rect(Rect2(leaf_x, leaf_y, 3, 1), Color("#78805b", 0.48))
+            draw_circle(Vector2(28.0 + i * 79.0, 74.0 + (i % 2) * 12.0), 1.0, Color(0.75, 0.82, 0.54, 0.18))
+    elif room == 15:
+        for i in range(5):
+            var wind := sin(ambience_clock * 2.0 + i) * 5.0
+            draw_line(Vector2(20 + i * 64, 48 + i * 8), Vector2(35 + i * 64 + wind, 48 + i * 8), Color("#9aa9a5", 0.18), 1)
 
 func _draw_room_lighting() -> void:
     var light_strength := 0.18 + 0.12 * flicker
@@ -1860,6 +1898,10 @@ func _draw_camera_feed() -> void:
     # The park is public land and has no HOPPER CCTV installation.
     var view_room := _camera_room_for_channel(camera_channel)
     _draw_room_plate(view_room)
+    var foreground_room := room
+    room = view_room
+    _draw_room_foreground()
+    room = foreground_room
     var previous_room := room
     room = view_room
     if view_room == 0:
