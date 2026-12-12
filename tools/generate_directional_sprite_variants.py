@@ -51,8 +51,13 @@ def variant(source: str, direction: str, stem: str) -> str:
             feature = f'<path d="M {hx+head_w*.15} {hy+head_h*.45} l {head_w*.55} {head_h*.10} -{head_w*.18} {head_h*.25} -{head_w*.40} 0z" fill="{skin}" stroke="{dark}" stroke-width="2"/>'
             ears = ""
         eye = f'<rect x="{hx-head_w*.05:.2f}" y="{hy+head_h*.35:.2f}" width="{max(3,w*.035):.2f}" height="{max(3,h*.025):.2f}" fill="#080b0c"/><rect x="{hx-head_w*.02:.2f}" y="{hy+head_h*.36:.2f}" width="{max(1,w*.012):.2f}" height="{max(1,h*.012):.2f}" fill="#e6ddc9"/>'
+        # Cover the original two-eye frontal face before drawing the profile. The
+        # body and costume remain from the approved sprite, but no second eye leaks
+        # through from the front pose.
+        profile_mask = f'<path d="M {hx-head_w*.58} {hy+head_h*.12} q {head_w*.58} -{head_h*.18} {head_w*1.16} {head_h*.08} l {head_w*.02} {head_h*.90} -{head_w*1.16} 0z" fill="{skin}" stroke="{dark}" stroke-width="1"/>'
         overlay = f"""
         <g shape-rendering="crispEdges">
+          {profile_mask}
           <path d="M {hx-head_w*.65} {hy+head_h*.10} q {head_w*.7} -{head_h*.55} {head_w*1.25} {head_h*.05} l {head_w*.2} {head_h*.9} -{head_w*.45} {head_h*.55} -{head_w*.8} -{head_h*.12}z" fill="{hair}" stroke="{dark}" stroke-width="2"/>
           {ears}
           <path d="M {hx-head_w*.05} {hy+head_h*.35} q {head_w*.5} -{head_h*.2} {head_w*.78} {head_h*.25} l -{head_w*.1} {head_h*.50} -{head_w*.7} {head_h*.08}z" fill="{skin}" stroke="{dark}" stroke-width="2"/>
