@@ -1,0 +1,153 @@
+#!/usr/bin/env python3
+"""Generate original transparent, pixel-edged mascot portraits using only Python stdlib."""
+from pathlib import Path
+import html
+import sys
+
+OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("art/mascot_sprites")
+OUT.mkdir(parents=True, exist_ok=True)
+
+def svg(name, label, body):
+    # All geometry is aligned to a 2px grid and rendered with crisp edges.
+    content = f'''<svg xmlns="http://www.w3.org/2000/svg" width="128" height="192" viewBox="0 0 128 192" shape-rendering="crispEdges">
+<title>{html.escape(label)}</title>
+<defs>
+ <linearGradient id="metal" x2="0" y2="1"><stop stop-color="#b9ad91"/><stop offset="1" stop-color="#514b40"/></linearGradient>
+ <linearGradient id="fur" x2="0" y2="1"><stop stop-color="#8a7563"/><stop offset="1" stop-color="#39302c"/></linearGradient>
+</defs>
+{body}
+</svg>'''
+    (OUT / f"{name}.svg").write_text(content, encoding="utf-8")
+
+# Bublik — stocky hamster mascot, amber plush, oversized cheeks and tiny vest.
+svg("bublik", "Бублик — worn hamster mascot", """
+<g stroke="#211d1a" stroke-width="3" stroke-linejoin="miter">
+ <path fill="#30251f" d="M25 92h12V78h10V67h34v11h10v14h12v64H25z"/>
+ <path fill="#60432f" d="M30 91h12V79h10V70h30v9h10v12h10v60H30z"/>
+ <path fill="#9b7045" d="M36 94h10V82h10V75h26v7h10v12h8v49H36z"/>
+ <path fill="#4a3327" d="M42 126h44v26H42z"/><path fill="#7e5637" d="M46 129h36v20H46z"/>
+ <path fill="#352a24" d="M35 145h20v12H35zm38 0h20v12H73z"/>
+ <path fill="#a77c51" d="M30 57h18V43h12V34h28v9h12v14h10v31H98v12H30V88H20V68h10z"/>
+ <path fill="#68472f" d="M27 64h12V52h12V42h12v7h22v-7h12v10h12v20h-8v13H36V75H27z"/>
+ <path fill="#d0a16c" d="M40 79h18v13H40zm34 0h18v13H74z"/>
+ <path fill="#231c19" d="M42 66h15v12H42zm31 0h15v12H73z"/>
+ <path fill="#f2e7d2" d="M49 70h5v5h-5zm31 0h5v5h-5z"/>
+ <path fill="#c18a65" d="M48 91h34v17H48z"/><path fill="#e1b58a" d="M53 93h24v10H53z"/>
+ <path fill="#211918" d="M61 91h9v7h-9zm-9 13h27v4H52z"/>
+ <path fill="#efe2c7" d="M54 105h7v7h-7zm18 0h7v7h-7z"/>
+ <path fill="#8f252b" d="M48 119h32v7H48z"/><path fill="#d7b08b" d="M60 116h8v14h-8z"/>
+ <path fill="#c6a56f" d="M27 114h14v8H27zm60 0h14v8H87z"/>
+ <path fill="#302923" d="M29 52h12V39h13V28h10v10H53v14H41v8H29z"/>
+ <path fill="#302923" d="M86 52h12V39H85V28H75v10h12v14h12v8h-13z"/>
+ <path fill="#b9a17c" d="M23 116h7v17h-7zm75 0h7v17h-7z"/>
+</g>
+<g fill="#c9b99b" opacity=".8"><path d="M36 60h4v3h-4zm8-12h3v3h-3zm43 3h4v3h-4zM34 99h3v3h-3zm55 19h3v3h-3z"/></g>
+<g fill="none" stroke="#bca987" stroke-width="2"><path d="M50 84l-8 7m38-7 8 7M43 133h12m18 0h12"/></g>
+""")
+
+# Miss Murr — long-legged cat, cracked porcelain mask, collar and bell.
+svg("miss_murr", "Мисс Мурр — porcelain cat mascot", """
+<g stroke="#242526" stroke-width="3" stroke-linejoin="miter">
+ <path fill="#28282a" d="M35 93h58v58H35z"/><path fill="#696765" d="M40 97h48v49H40z"/>
+ <path fill="#a9a49a" d="M44 104h40v34H44z"/>
+ <path fill="#393638" d="M43 143h18v14H43zm28 0h18v14H71z"/>
+ <path fill="#2c292b" d="M29 58V27h20l12 15 13-15h20v31l-8 20H37z"/>
+ <path fill="#77736f" d="M35 58V34h11l15 18 13-18h14v24l-8 18H42z"/>
+ <path fill="#b9b3a8" d="M43 55h42v22H43z"/>
+ <path fill="#1a1b1d" d="M43 57h14v12H43zm29 0h14v12H72z"/>
+ <path fill="#f1e7d4" d="M48 60h5v5h-5zm29 0h5v5h-5z"/>
+ <path fill="#272124" d="M56 75h17v6H56z"/><path fill="#a34d55" d="M61 80h8v6h-8z"/>
+ <path fill="#c3b9a7" d="M50 87h28v12H50z"/><path fill="#393436" d="M57 89h14v6H57z"/>
+ <path fill="#8c242d" d="M43 96h42v6H43z"/><path fill="#c5a36d" d="M61 95h8v12h-8z"/>
+ <path fill="#b9b2a7" d="M26 104h13v30H26zm63 0h13v30H89z"/>
+ <path fill="#4a4645" d="M24 128h17v8H24zm63 0h17v8H87z"/>
+ <path fill="#c4bda9" d="M31 38h9v13h-9zm57 0h9v13h-9z"/>
+ <path fill="#252426" d="M38 31h8v13h-8zm44 0h8v13h-8z"/>
+ <path fill="#c9bfae" d="M32 113h6v4h-6zm58 0h6v4h-6z"/>
+</g>
+<g fill="none" stroke="#d4c7b1" stroke-width="2"><path d="M48 79l-18 2m18 3-20 8m52-13 18 2m-18 3 20 8"/></g>
+<g fill="#b5a98e"><rect x="61" y="106" width="7" height="5"/><rect x="63" y="111" width="3" height="7"/></g>
+<g stroke="#282527" stroke-width="2"><path d="M46 119l-5 9m40-9 5 9M52 136l-5 8m29-8 5 8"/></g>
+""")
+
+# Madam Saldo — parrot in faded show jacket, hooked beak and feather crest.
+svg("madam_saldo", "Мадам Сальдо — parrot mascot", """
+<g stroke="#1d2523" stroke-width="3" stroke-linejoin="miter">
+ <path fill="#28322b" d="M36 89h56v65H36z"/><path fill="#315e50" d="M41 94h46v53H41z"/>
+ <path fill="#8d3730" d="M45 115h38v28H45z"/><path fill="#d0a66c" d="M59 113h10v32H59z"/>
+ <path fill="#252a25" d="M32 145h22v13H32zm42 0h22v13H74z"/>
+ <path fill="#1d2926" d="M29 62h14V45h14V32h31v13h12v17l-8 28H37z"/>
+ <path fill="#27715d" d="M35 62h12V47h12V38h25v9h12v16l-8 23H43z"/>
+ <path fill="#3c9b78" d="M39 61h14V49h13v34H42z"/><path fill="#22644f" d="M72 48h14v13h8v22H72z"/>
+ <path fill="#b53f31" d="M48 51h34v24H48z"/><path fill="#e0b15e" d="M52 54h27v16H52z"/>
+ <path fill="#20201d" d="M50 58h11v9H50z"/><path fill="#f2e5c7" d="M54 59h4v4h-4z"/>
+ <path fill="#20201d" d="M75 58h11v9H75z"/><path fill="#f2e5c7" d="M78 59h4v4h-4z"/>
+ <path fill="#d9b35d" d="M56 75h28v13H56z"/><path fill="#8f382d" d="M68 76h22v14L68 95z"/>
+ <path fill="#e0ad55" d="M67 82h17l-8 11h-9z"/>
+ <path fill="#d7b36c" d="M41 92h46v7H41z"/>
+ <path fill="#8f302b" d="M45 102h38v8H45z"/><path fill="#d8b26a" d="M62 100h8v13h-8z"/>
+ <path fill="#25715d" d="M25 104h17v32H25z"/><path fill="#26705c" d="M86 104h17v32H86z"/>
+ <path fill="#d6b36f" d="M29 131h13v6H29zm57 0h13v6H86z"/>
+ <path fill="#9a3c31" d="M51 31l-7-17 13 8 3-17 8 17 12-13-3 21z"/>
+ <path fill="#d5ad61" d="M61 72h9v5h-9z"/>
+</g>
+<g fill="none" stroke="#a9c2a0" stroke-width="2"><path d="M42 91l-9 17m53-17 9 17M47 122l-7 9m41-9 7 9"/></g>
+""")
+
+# Ping — heavy penguin with scarf, chipped beak and industrial snow boots.
+svg("ping", "Пинг — penguin mascot", """
+<g stroke="#1c252a" stroke-width="3" stroke-linejoin="miter">
+ <path fill="#161f26" d="M31 84h66v70H31z"/><path fill="#394953" d="M36 89h56v59H36z"/>
+ <path fill="#c6c7bc" d="M45 99h38v43H45z"/>
+ <path fill="#20282d" d="M30 145h25v13H30zm44 0h25v13H74z"/>
+ <path fill="#151d24" d="M29 55h70v37H29z"/><path fill="#3b4a52" d="M35 60h58v27H35z"/>
+ <path fill="#c3c6ba" d="M43 64h42v23H43z"/>
+ <path fill="#11171c" d="M46 67h12v11H46zm26 0h12v11H72z"/>
+ <path fill="#f4ead4" d="M50 70h4v4h-4zm26 0h4v4h-4z"/>
+ <path fill="#d09b45" d="M55 82h19v10H55z"/><path fill="#8d5b2b" d="M61 88h8v8h-8z"/>
+ <path fill="#b7c0bd" d="M43 94h42v9H43z"/>
+ <path fill="#9a3737" d="M37 99h54v10H37z"/><path fill="#d5b16c" d="M61 98h8v15h-8z"/>
+ <path fill="#b9c3bf" d="M27 105h14v27H27zm60 0h14v27H87z"/>
+ <path fill="#d1d1c5" d="M39 118h50v24H39z"/>
+ <path fill="#1b2429" d="M23 108h14v16H23zm68 0h14v16H91z"/>
+ <path fill="#d3a24e" d="M28 132h16v6H28zm56 0h16v6H84z"/>
+ <path fill="#151e25" d="M40 39h48v19H40z"/><path fill="#4a5b63" d="M46 42h36v13H46z"/>
+ <path fill="#d0d0c4" d="M54 45h20v8H54z"/>
+ <path fill="#d29b43" d="M29 58h12v8H29z"/>
+</g>
+<g fill="#89969a"><rect x="43" y="116" width="5" height="4"/><rect x="80" y="116" width="5" height="4"/><rect x="49" y="130" width="5" height="3"/><rect x="74" y="130" width="5" height="3"/></g>
+""")
+
+# Hopper — a human trapped in a decayed rabbit springlock suit, not a rabbit creature.
+svg("hopper", "Хоппер — Аркадий в старом спринглок-костюме", """
+<g stroke="#191717" stroke-width="3" stroke-linejoin="miter">
+ <path fill="#25211f" d="M29 91h70v70H29z"/><path fill="#4a403a" d="M35 96h58v58H35z"/>
+ <path fill="#62554b" d="M41 100h46v47H41z"/>
+ <path fill="#302a27" d="M34 145h23v15H34zm39 0h23v15H73z"/>
+ <path fill="#24201e" d="M25 57h78v39H25z"/><path fill="#4c4039" d="M31 62h66v28H31z"/>
+ <path fill="#716054" d="M38 66h52v19H38z"/>
+ <path fill="#211c1c" d="M37 69h18v16H37zm36 0h18v16H73z"/>
+ <path fill="#07090b" d="M40 71h14v12H40zm36 0h14v12H76z"/>
+ <path fill="#e5dfcf" d="M47 74h4v4h-4zm36 0h4v4h-4z"/>
+ <path fill="#b4a18c" d="M46 87h38v17H46z"/><path fill="#332b29" d="M51 90h28v9H51z"/>
+ <path fill="#151313" d="M60 89h10v6H60z"/><path fill="#b8aa94" d="M53 99h7v5h-7zm21 0h7v5h-7z"/>
+ <path fill="#26201e" d="M27 63V18h21v39H37v12z"/><path fill="#4b4039" d="M33 24h9v33h-9z"/>
+ <path fill="#26201e" d="M80 60V11h22v53H91V60z"/><path fill="#4c4038" d="M86 17h10v39H86z"/>
+ <path fill="#79675a" d="M34 20h8v27h-8zm54-4h8v32h-8z"/>
+ <path fill="#2a2421" d="M25 112h16v25H25zm62 0h16v25H87z"/>
+ <path fill="#9b8b73" d="M28 115h8v17h-8zm64 0h8v17h-8z"/>
+ <path fill="#8d252b" d="M51 119h25v8H51z"/><path fill="#c6a36e" d="M61 116h7v15h-7z"/>
+ <path fill="#b5a58b" d="M80 109h14v14H80z"/><path fill="#292522" d="M83 112h8v8h-8z"/>
+ <path fill="#b5a58b" d="M34 94h7v17h-7zm54 0h7v17h-7z"/>
+ <path fill="#9b927f" d="M35 102h7v5h-7zm51 0h7v5h-7z"/>
+ <path fill="#272322" d="M17 130h15v9H17zm79 0h15v9H96z"/>
+</g>
+<g fill="none" stroke="#b7a58a" stroke-width="2">
+ <path d="M37 106l-5 22m59-22 5 22M45 111l-4 18m46-18 4 18"/>
+ <path d="M34 60l9 8m43-8-8 8M46 93l-7 9m43-9 7 9"/>
+</g>
+<g fill="#d0c2a5"><rect x="30" y="72" width="3" height="3"/><rect x="94" y="72" width="3" height="3"/><rect x="44" y="137" width="4" height="3"/><rect x="80" y="137" width="4" height="3"/></g>
+<g fill="#17191a"><rect x="57" y="135" width="14" height="4"/><rect x="60" y="132" width="8" height="3"/></g>
+""")
+
+print("Generated five original transparent pixel-edged mascot portraits:", ", ".join(p.name for p in sorted(OUT.glob("*.svg"))))
