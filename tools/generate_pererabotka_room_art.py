@@ -110,7 +110,8 @@ def mascot_wall_poster(x,y,kind):
        rect(x,y,43,53,"#b6a987","#171d1b",2),
        rect(x+3,y+3,37,47,"#26302d","#697064",1),
        rect(x+6,y+6,31,20,"#3d4b42","none",0),
-       wall_text(x+6,y+13,"HOPPER",4,"#e6d7b6"),
+       wall_text(x+6,y+13,"МАСКОТЫ",4,"#e6d7b6"),
+       wall_text(x+6,y+19,"HOPPER INC.",2.5,"#b8a987","normal"),
        rect(x+8,y+28,27,19,"#202a27","#0c1212",1)]
     # Distinct graphic silhouettes: hamster, cat, parrot, penguin and springlock rabbit suit.
     if kind%5==0:
