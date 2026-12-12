@@ -76,6 +76,8 @@ var camera_channel := 1
 var tasks_done := 0
 var task_total := 15
 var location_objectives: Array[bool] = [false, false, false, false, false, false, false, false, false, false]
+# Each investigation is a two-part physical task; progress persists between sessions.
+var objective_stage: Array[int] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 # Occasional office-maintenance event: a few mess piles appear at a random point in a shift.
 var cleanup_event_due := -1.0
 var cleanup_event_checked := false
@@ -493,6 +495,7 @@ func _start_new_game() -> void:
     park_clue_collected = false
     tasks_done = 0
     location_objectives = [false, false, false, false, false, false, false, false, false, false]
+    objective_stage = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     _schedule_office_cleanup()
     enemy_room = [1, 2, 4, 3, 5]
     enemy_x = [25.0, 280.0, 145.0, 70.0, 250.0]
@@ -1042,6 +1045,48 @@ func _draw_office_cleanup() -> void:
     if cleanup_deadline < 20.0:
         draw_rect(Rect2(7, 49, 3, 12), Color("#b84b3e", 0.45 + 0.35 * absf(sin(ambience_clock * 5.0))))
 
+func _location_task_step(location_id: int) -> void:
+    var idx := location_id - 6
+    if idx < 0 or idx >= objective_stage.size() or location_objectives[idx]:
+        return
+    var first_actions := [
+        "ТЕРМИНАЛ РЕСЕПШЕНА: ПИТАНИЕ ЕСТЬ, НО ЖУРНАЛ ДОСТУПА ЗАБЛОКИРОВАН.",
+        "АРХИВ: НАЙДЕНА ПАПКА ХОППЕРА. ФОТОГРАФИЯ СНЯТА С КАРТОЧКИ.",
+        "ОХРАНА: ВОССТАНОВЛЕНА ЗАПИСЬ КАМЕРЫ. В КАДРЕ КТО-ТО ОТКРЫВАЕТ ДВЕРЬ ИЗНУТРИ.",
+        "СТОЛОВАЯ: ПОДНОС СДВИНУТ. ПОД НИМ СПРЯТАНА ЗАПИСКА.",
+        "РАЗДЕВАЛКА: ШКАФЧИК С ЧУЖИМ НОМЕРОМ ЗАПЕРТ.",
+        "МЕДПУНКТ: КАРТА ОСМОТРА НЕ СОВПАДАЕТ С ДАТОЙ В ЖУРНАЛЕ.",
+        "ПОГРУЗОЧНАЯ: НАКЛАДНАЯ УКАЗЫВАЕТ НА НЕЗАРЕГИСТРИРОВАННЫЙ ГРУЗ.",
+        "СКЛАД: НАЙДЕНА ДЕТАЛЬ КОСТЮМА С МАРКИРОВКОЙ H-01.",
+        "ТУННЕЛЬ: ЩИТОК ОБЕСТОЧЕН. НУЖНО ПЕРЕКЛЮЧИТЬ АВАРИЙНУЮ ЛИНИЮ.",
+        "КРЫША: РАЦИЯ ПОВРЕЖДЕНА, НО В ПАМЯТИ ОСТАЛСЯ ФРАГМЕНТ."
+    ]
+    var second_actions := [
+        "ЖУРНАЛ СКАЧАН. В СПИСКЕ ПОСЕТИТЕЛЕЙ ЕСТЬ А. ХОППЕР, КОТОРОГО НЕ ПРОПУСКАЛИ.",
+        "ФОТО СОВПАЛО С КАДРОМ ИЗ ОХРАНЫ. КТО-ТО ПОДМЕНИЛ ЛИЧНОЕ ДЕЛО.",
+        "ЗАПИСЬ СОХРАНЕНА: ДВЕРЬ ОТКРЫЛ СОТРУДНИК, КОТОРОГО НЕ БЫЛО В СПИСКАХ.",
+        "ЗАПИСКА ПРОЧИТАНА: «НЕ ВЫХОДИТЕ НА ТРЕТИЙ ЗВОНОК».",
+        "ЗАМОК СЛОМАН. ВНУТРИ — ИМЕННАЯ МЕТКА С ЧУЖИМ НОМЕРОМ.",
+        "ОТЧЁТ СОХРАНЁН. ПАЦИЕНТ БЫЛ ОФИЦИАЛЬНО СПИСАН ДО ДАТЫ ОСМОТРА.",
+        "ГРУЗ ПОДТВЕРЖДЁН: ПРУЖИННЫЕ МЕХАНИЗМЫ ДОСТАВЛЯЛИ В НОЧНУЮ СМЕНУ.",
+        "МАРКИРОВКА СОВПАЛА С ВНУТРЕННИМ НОМЕРОМ КОСТЮМА ХОППЕРА.",
+        "АВАРИЙНАЯ ЛИНИЯ ВКЛЮЧЕНА. В ЖУРНАЛЕ ЕСТЬ ЗАПИСЬ О НЕСАНКЦИОНИРОВАННОМ СПУСКЕ.",
+        "СООБЩЕНИЕ АСИ ВОССТАНОВЛЕНО: «ИВАН, НЕ ВЕРЬ ТОМУ, КТО ВСТРЕТИЛ ТЕБЯ У ВХОДА»."
+    ]
+    if objective_stage[idx] == 0:
+        objective_stage[idx] = 1
+        _play_sound("door_rattle.wav" if location_id in [8, 10, 14] else "pickup.wav")
+        _save_progress()
+        _say(first_actions[idx], 4.0)
+        return
+    objective_stage[idx] = 2
+    location_objectives[idx] = true
+    tasks_done += 1
+    clues += 1
+    _play_sound("pickup.wav")
+    _save_progress()
+    _say(second_actions[idx], 4.5)
+
 func _complete_location_objective(location_id: int) -> void:
     var objective_index := location_id - 6
     if objective_index < 0 or objective_index >= location_objectives.size() or location_objectives[objective_index]:
@@ -1147,10 +1192,18 @@ func _interact() -> void:
     if room == 0 and cleanup_active:
         if _clean_nearest_office_spot():
             return
-    if room >= 6 and room <= 15 and player_x >= 130.0 and player_x <= 190.0:
+    if room >= 6 and room <= 15 and player_x >= 126.0 and player_x <= 194.0:
         var objective_index := room - 6
         if not location_objectives[objective_index]:
-            _complete_location_objective(room)
+            # The first inspection is at the left side of the work surface;
+            # the follow-up action is at the right side, so the player must reposition.
+            if objective_stage[objective_index] == 0 and player_x > 160.0:
+                _say("СНАЧАЛА ОСМОТРИТЕ ОБЪЕКТ СЛЕВА.", 2.0)
+                return
+            if objective_stage[objective_index] == 1 and player_x < 160.0:
+                _say("ТЕПЕРЬ НУЖНО ЗАВЕРШИТЬ ПРОВЕРКУ СПРАВА.", 2.0)
+                return
+            _location_task_step(room)
             return
     match room:
         0:
@@ -1401,6 +1454,7 @@ func _save_progress() -> void:
         "bathroom_body_found": bathroom_body_found,
         "park_clue_collected": park_clue_collected,
         "location_objectives": location_objectives,
+        "objective_stage": objective_stage,
         "cleanup_event_checked": cleanup_event_checked,
         "cleanup_active": cleanup_active,
         "cleanup_deadline": cleanup_deadline,
@@ -1443,6 +1497,10 @@ func _load_progress() -> void:
     location_objectives = []
     for objective_index in range(10):
         location_objectives.append(bool(saved_objectives[objective_index]) if objective_index < saved_objectives.size() else false)
+    var saved_stages: Array = data.get("objective_stage", [])
+    objective_stage = []
+    for stage_index in range(10):
+        objective_stage.append(clampi(int(saved_stages[stage_index]), 0, 2) if stage_index < saved_stages.size() else (2 if location_objectives[stage_index] else 0))
     cleanup_event_checked = bool(data.get("cleanup_event_checked", false))
     cleanup_active = bool(data.get("cleanup_active", false))
     cleanup_deadline = maxf(0.0, float(data.get("cleanup_deadline", 0.0)))
@@ -1473,6 +1531,7 @@ func _restart_or_next() -> void:
         bathroom_body_found = false
         park_clue_collected = false
         location_objectives = [false, false, false, false, false, false, false, false, false, false]
+        objective_stage = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
         flashlight_owned = false
         tablet_owned = false
         flashlight = false
@@ -1553,6 +1612,10 @@ func _update_labels() -> void:
         prompt_label.text = "УБОРКА: НАЖМИТЕ E У МУСОРА  (%d/%d)  %02dС" % [cleanup_spots_total - _cleanup_remaining(), cleanup_spots_total, ceili(cleanup_deadline)]
     elif room == 0:
         prompt_label.text = "A/D — ДВИЖЕНИЕ  E — ДЕЙСТВИЕ  F — ФОНАРЬ  Q/⌚ — ЧАСЫ"
+    elif room >= 6 and room <= 15 and not location_objectives[room - 6]:
+        var task_idx := room - 6
+        var task_names := ["РЕСЕПШЕН: ТЕРМИНАЛ", "АРХИВ: ЛИЧНОЕ ДЕЛО", "ОХРАНА: ЗАПИСЬ КАМЕРЫ", "СТОЛОВАЯ: ЗАПИСКА", "РАЗДЕВАЛКА: ШКАФЧИК", "МЕДПУНКТ: КАРТА ОСМОТРА", "ПОГРУЗОЧНАЯ: НАКЛАДНАЯ", "СКЛАД: ДЕТАЛЬ H-01", "ТУННЕЛЬ: АВАРИЙНЫЙ ЩИТОК", "КРЫША: РАЦИЯ"]
+        prompt_label.text = "%s  /  ЭТАП %d ИЗ 2 — E" % [task_names[task_idx], objective_stage[task_idx] + 1]
     elif room == 9:
         prompt_label.text = "СТОЛОВАЯ: E У СТОЙКИ — ПЕРЕКУСИТЬ / ВОССТАНОВИТЬ СИЛЫ"
     elif room == 11:
@@ -2153,6 +2216,8 @@ func _draw_room() -> void:
         _draw_generator()
     elif room == 2:
         _draw_canister_props()
+    if room >= 6 and room <= 15:
+        _draw_location_task_props()
     for i in range(5):
         if enemy_room[i] == room and not dead and not camera_mode:
             _draw_mascot(i, enemy_x[i], enemy_y[i])
@@ -2160,6 +2225,75 @@ func _draw_room() -> void:
         _draw_player()
     _draw_room_lighting()
     _draw_vignette()
+
+func _draw_location_task_props() -> void:
+    # Hand-authored interactive set pieces mark the actual investigation target in each room.
+    var pulse := 0.5 + 0.5 * sin(ambience_clock * 2.0)
+    var complete := location_objectives[room - 6]
+    var stage := objective_stage[room - 6]
+    var base := Color("#6c806f") if complete else Color("#b18a59") if stage == 1 else Color("#687b79")
+    match room:
+        6: # Reception terminal and access log.
+            draw_rect(Rect2(132, 83, 54, 29), Color("#252e2d"))
+            draw_rect(Rect2(137, 87, 44, 18), Color("#101a1b"))
+            draw_rect(Rect2(140, 90, 38, 2), Color("#6c9b82", 0.65 + pulse * 0.25))
+            draw_rect(Rect2(140, 95, 29, 1), Color("#8e9b86", 0.45))
+            draw_rect(Rect2(145, 109, 28, 3), Color("#4b5048"))
+        7: # Archive file drawer and photograph.
+            draw_rect(Rect2(128, 92, 63, 23), Color("#35352e"))
+            draw_rect(Rect2(132, 96, 55, 5), Color("#74634b"))
+            draw_rect(Rect2(132, 104, 55, 7), Color("#4b5148"))
+            draw_rect(Rect2(151, 94, 12, 8), Color("#c0b69a") if stage > 0 else Color("#807d6e"))
+        8: # CCTV console.
+            draw_rect(Rect2(129, 79, 62, 33), Color("#202928"))
+            for screen_i in range(3):
+                draw_rect(Rect2(133 + screen_i * 18, 83, 15, 12), Color("#0a1718"))
+                draw_line(Vector2(134 + screen_i * 18, 89), Vector2(146 + screen_i * 18, 87 + sin(ambience_clock * 5.0 + screen_i) * 2.0), Color("#6e9a80", 0.5 + pulse * 0.3), 1)
+            draw_rect(Rect2(145, 114, 30, 2), Color("#9b805d"))
+        9: # Cafeteria tray with folded note.
+            draw_rect(Rect2(132, 103, 56, 7), Color("#8a8b7c"))
+            draw_rect(Rect2(140, 98, 18, 5), Color("#b8aa8a"))
+            draw_rect(Rect2(163, 99, 11, 4), Color("#d0c4a4") if stage > 0 else Color("#81765e"))
+        10: # Numbered locker.
+            draw_rect(Rect2(139, 57, 42, 63), Color("#3d4541"))
+            draw_rect(Rect2(143, 61, 34, 55), Color("#252e2c"))
+            draw_rect(Rect2(148, 66, 24, 3), Color("#a18c6c"))
+            draw_rect(Rect2(169, 88, 3, 10), Color("#b4a17c", 0.7 + pulse * 0.2))
+        11: # Infirmary chart and examination lamp.
+            draw_rect(Rect2(134, 72, 48, 34), Color("#d0c9b2"))
+            draw_rect(Rect2(138, 76, 40, 26), Color("#7d887d"))
+            for line_i in range(4):
+                draw_line(Vector2(141, 81 + line_i * 5), Vector2(173 - line_i * 2, 81 + line_i * 5), Color("#303e3b", 0.65), 1)
+            draw_circle(Vector2(181, 68), 4, Color("#d6c18c", 0.22 + pulse * 0.12))
+        12: # Loading manifest clipped to a pallet.
+            draw_rect(Rect2(132, 100, 54, 13), Color("#6e5740"))
+            draw_rect(Rect2(140, 82, 35, 18), Color("#d1c6a9"))
+            draw_rect(Rect2(144, 86, 27, 1), Color("#4a4c42"))
+            draw_rect(Rect2(144, 90, 22, 1), Color("#4a4c42"))
+            draw_rect(Rect2(144, 94, 25, 1), Color("#4a4c42"))
+        13: # Storage rack and exposed spring assembly.
+            draw_rect(Rect2(130, 68, 4, 53), Color("#777363"))
+            draw_rect(Rect2(184, 68, 4, 53), Color("#777363"))
+            draw_rect(Rect2(130, 82, 58, 3), Color("#8b8068"))
+            draw_rect(Rect2(130, 105, 58, 3), Color("#8b8068"))
+            draw_rect(Rect2(151, 87, 18, 13), Color("#4c4a42"))
+            draw_circle(Vector2(160, 93), 5, Color("#9b8a6b"))
+            draw_circle(Vector2(160, 93), 2, Color("#252c29"))
+        14: # Emergency electrical panel.
+            draw_rect(Rect2(137, 61, 46, 61), Color("#3b4039"))
+            draw_rect(Rect2(141, 65, 38, 53), Color("#171e1d"))
+            draw_rect(Rect2(146, 70, 28, 10), Color("#4b5147"))
+            draw_circle(Vector2(151, 91), 3, Color("#b64b3c", 0.45 + pulse * 0.4) if stage == 0 else Color("#76a17b"))
+            draw_line(Vector2(151, 98), Vector2(169, 98), Color("#9a9a7a"), 2)
+        15: # Rooftop radio set.
+            draw_rect(Rect2(143, 88, 35, 25), Color("#303936"))
+            draw_rect(Rect2(147, 92, 27, 14), Color("#10191a"))
+            draw_line(Vector2(168, 91), Vector2(177, 64), Color("#a7a18d"), 1)
+            draw_circle(Vector2(151, 99), 2, Color("#a6a17f", 0.35 + pulse * 0.5))
+    if not complete:
+        draw_circle(Vector2(160, 75), 2.0, Color(base, 0.45 + pulse * 0.35))
+        if stage == 1:
+            draw_rect(Rect2(154, 119, 12, 1), Color("#d5b77e", 0.55 + pulse * 0.3))
 
 func _draw_room_foreground() -> void:
     # Fine foreground layers add depth without heavy shaders or 3D rendering.
