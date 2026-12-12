@@ -1529,7 +1529,7 @@ func _say(text: String, duration: float) -> void:
 func _update_labels() -> void:
     if status_label == null:
         return
-    status_label.text = ("CCTV CAM %02d  %s\nПСИХИКА %s %02d%%  УСТАЛОСТЬ %s %02d%%" % [camera_channel, ROOM_NAMES[_camera_room_for_channel(camera_channel)], _meter_text(psyche), int(psyche), _meter_text(100.0 - fatigue), int(fatigue)]) if camera_mode else "СМЕНА %d/6  ЭНЕРГИЯ %02d%%  %s\nПСИХИКА %s %02d%%   УСТАЛОСТЬ %s %02d%%" % [mini(night, 6), int(power), ROOM_NAMES[room], _meter_text(psyche), int(psyche), _meter_text(100.0 - fatigue), int(fatigue)]
+    status_label.text = ("CCTV CAM %02d  %s\nПСИХИКА %s %02d%%  УСТАЛОСТЬ %s %02d%%" % [camera_channel, ROOM_NAMES[_camera_room_for_channel(camera_channel)], _meter_text(psyche), int(psyche), _meter_text(fatigue), int(fatigue)]) if camera_mode else "СМЕНА %d/6  ЭНЕРГИЯ %02d%%  %s\nПСИХИКА %s %02d%%   УСТАЛОСТЬ %s %02d%%" % [mini(night, 6), int(power), ROOM_NAMES[room], _meter_text(psyche), int(psyche), _meter_text(100.0 - fatigue), int(fatigue)]
     status_label.visible = not intro_active
     message_label.visible = not intro_active
     prompt_label.visible = true
