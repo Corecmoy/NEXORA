@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - "pererabotka_godot_godot_project.zip"
+      - "patches/**"
       - ".github/workflows/build-godot-android.yml"
 
 permissions:
