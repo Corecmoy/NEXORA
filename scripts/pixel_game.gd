@@ -2552,22 +2552,27 @@ func _draw_mascot(index: int, x: float, y: float) -> void:
             sprite_rotation += stride * lerpf(0.008, [0.032, 0.018, 0.024, 0.026, 0.008][index], approach_strength)
         var sprite_width := 58.0 if index != 4 else 64.0
         var sprite_height := 100.0 if index != 4 else 108.0
+        var depth_scale: float = lerpf(0.82, 1.0, inverse_lerp(105.0, 143.0, y))
+        var depth_delta: float = y - player_y
         if index == 4 and hopper_was_watched:
             sprite_bob = 0.0
             sprite_sway = 0.0
             sprite_rotation = 0.0
         # Ground shadow and subtle squash/stretch make the idle cycles readable at phone scale.
-        draw_rect(Rect2(x - sprite_width * 0.22, y - 2.0, sprite_width * 0.44, 3.0), Color("#05090a", 0.48))
+        draw_rect(Rect2(x - sprite_width * depth_scale * 0.22, y - 2.0, sprite_width * depth_scale * 0.44, 3.0), Color("#05090a", 0.48))
         var stretch := 1.0 + absf(sprite_phase) * 0.012
         var sprite_facing := float(enemy_facing[index])
         if enemy_room[index] == room and absf(player_x - x) > 2.0:
             sprite_facing = -1.0 if player_x < x else 1.0
-        draw_set_transform(Vector2(x + sprite_sway, y + sprite_bob), sprite_rotation, Vector2(sprite_facing / stretch, stretch))
+        draw_set_transform(Vector2(x + sprite_sway, y + sprite_bob), sprite_rotation, Vector2(sprite_facing * depth_scale / stretch, stretch * depth_scale))
         var directional_texture = mascot_side_textures[index] if mascot_side_textures.size() > index and mascot_side_textures[index] is Texture2D else mascot_sprite_textures[index]
-        if closing_distance and mascot_front_textures.size() > index and mascot_front_textures[index] is Texture2D:
+        # Floor depth selects front/rear views; horizontal movement selects the side profile.
+        if depth_delta < -3.0 and mascot_front_textures.size() > index and mascot_front_textures[index] is Texture2D:
             directional_texture = mascot_front_textures[index]
-        elif not closing_distance and enemy_facing[index] < 0 and mascot_back_textures.size() > index and mascot_back_textures[index] is Texture2D:
+        elif depth_delta > 3.0 and mascot_back_textures.size() > index and mascot_back_textures[index] is Texture2D:
             directional_texture = mascot_back_textures[index]
+        elif closing_distance and mascot_front_textures.size() > index and mascot_front_textures[index] is Texture2D:
+            directional_texture = mascot_front_textures[index]
         draw_texture_rect(directional_texture, Rect2(-sprite_width * 0.5, -sprite_height, sprite_width, sprite_height), false)
         draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
         _draw_mascot_animation_overlay(index, x + sprite_sway, y + sprite_bob)
