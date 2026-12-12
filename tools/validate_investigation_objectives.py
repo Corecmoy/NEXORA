@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regression checks for the persistent fourteen-objective investigation loop."""
+"""Regression checks for the persistent fifteen-objective investigation loop."""
 from pathlib import Path
 import sys
 
@@ -21,7 +21,7 @@ retry = section("func _restart_or_next()", "func _say(")
 finale = section("func _start_hopper_finale()", "func _die(")
 
 checks = {
-    "fourteen objectives are declared": "var task_total := 14" in source,
+    "fifteen objectives are declared": "var task_total := 15" in source,
     "ten facility evidence slots are initialized": "location_objectives: Array[bool] = [false, false, false, false, false, false, false, false, false, false]" in source,
     "all ten company rooms have unique evidence descriptions": "var discoveries := [" in completion and completion.count('",') >= 9,
     "objective interaction is available in every facility room": "room >= 6 and room <= 15" in interaction and "player_x >= 130.0 and player_x <= 190.0" in interaction,
@@ -31,7 +31,7 @@ checks = {
     "new game clears all evidence": "location_objectives = [false, false, false, false, false, false, false, false, false, false]" in new_game,
     "completed game clears evidence for a new run": "location_objectives = [false, false, false, false, false, false, false, false, false, false]" in retry,
     "park clue counts as a task": "park_clue_collected = true" in interaction and "tasks_done += 1" in interaction,
-    "secret ending requires all fourteen tasks and both key clues": "tasks_done >= task_total" in finale and "evidence_collected and park_clue_collected" in finale,
+    "secret ending requires all fifteen tasks and both key clues": "tasks_done >= task_total" in finale and "evidence_collected and park_clue_collected" in finale,
 }
 for name, passed in checks.items():
     print(("PASS" if passed else "FAIL") + ": " + name)
