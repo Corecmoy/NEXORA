@@ -219,12 +219,12 @@ func _build_cinematic_park() -> void:
 	park_root.add_child(sun)
 	park_camera = Camera3D.new()
 	park_camera.position = Vector3(3.8, 2.35, 5.2)
-	park_camera.look_at(Vector3(0, 1.18, 0), Vector3.UP)
 	park_root.add_child(park_camera)
+	park_camera.look_at(Vector3(0, 1.18, 0), Vector3.UP)
 	shop_camera = Camera3D.new()
 	shop_camera.position = Vector3(-3.4, 2.05, 2.3)
-	shop_camera.look_at(Vector3(-6.2, 1.55, -6.6), Vector3.UP)
 	park_root.add_child(shop_camera)
+	shop_camera.look_at(Vector3(-6.2, 1.55, -6.6), Vector3.UP)
 	park_camera.current = false
 	shop_camera.current = false
 
