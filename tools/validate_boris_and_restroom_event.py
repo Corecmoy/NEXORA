@@ -14,6 +14,7 @@ checks = {
     "persistent body discovery": '"bathroom_body_found": bathroom_body_found',
     "body discovery restored": 'bathroom_body_found = bool(data.get("bathroom_body_found", false))',
     "additional investigation task": "var task_total := 15",
+    "fresh-game reset": "    bathroom_body_found = false\n    park_clue_collected = false",
 }
 missing = [label for label, token in checks.items() if token not in source]
 if missing:
