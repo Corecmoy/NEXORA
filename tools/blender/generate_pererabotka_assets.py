@@ -460,11 +460,12 @@ def props():
         cube("Grip",(0,0.04,-0.07),(0.11,0.26,0.12),RUBBER,0.025)
         cube("Switch",(0,-0.02,0.10),(0.07,0.09,0.025),RED,0.01)
     def swing():
-        cube("Swing top beam",(0,0,2.2),(1.8,0.12,0.12),DARK_METAL,0.025)
-        for x in (-0.72,0.72):
-            cube("Swing support",(x,0,1.15),(0.10,0.12,2.2),METAL,0.025)
-            capsule("Swing chain",(x,0,2.12),(x,0,0.65),0.018,METAL)
-        cube("Swing seat",(0,0,0.58),(0.72,0.28,0.09),WOOD,0.025)
+        # Moving seat-and-chain assembly only; the fixed A-frame remains part of the park set.
+        for x in (-0.38,0.38):
+            capsule("Swing chain",(x,0,0.0),(x,0,-1.42),0.018,METAL)
+        cube("Swing seat",(0,0,-1.48),(0.92,0.42,0.12),WOOD,0.035)
+        for x in (-0.42,0.42):
+            cube("Swing seat bracket",(x,0,-1.28),(0.08,0.12,0.34),GOLD,0.018)
     def poster():
         cube("Poster frame",(0,0,0),(0.86,0.06,1.18),GOLD,0.035)
         cube("Poster print",(0,-0.04,0),(0.76,0.018,1.08),IVORY,0.012)
