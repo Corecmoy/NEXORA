@@ -82,6 +82,7 @@ var jumpscare_time := 0.0
 var jumpscare_variant := 0.0
 var enemy_room: Array[int] = [1, 2, 4, 5, 1]
 var enemy_x: Array[float] = [25.0, 280.0, 145.0, 70.0, 250.0]
+var enemy_facing: Array[int] = [1, -1, 1, -1, 1]
 var enemy_cooldown: Array[float] = [5.0, 9.0, 13.0, 17.0, 22.0]
 var hide_progress := 0.0
 var in_locker := false
@@ -340,6 +341,7 @@ func _start_new_game() -> void:
     tasks_done = 0
     enemy_room = [1, 2, 4, 3, 5]
     enemy_x = [25.0, 280.0, 145.0, 70.0, 250.0]
+    enemy_facing = [1, -1, 1, -1, 1]
     enemy_cooldown = [5.0, 9.0, 13.0, 17.0, 22.0]
     started = false
     _save_progress()
@@ -665,6 +667,8 @@ func _update_enemies(delta: float) -> void:
             var pursuit_speed := [17.0, 12.0, 10.0, 14.0, 8.0][i] + float(night) * 1.2
             if i == 4 and _hopper_is_observed():
                 pursuit_speed = 0.0
+            if absf(player_x - enemy_x[i]) > 1.0:
+                enemy_facing[i] = -1 if player_x < enemy_x[i] else 1
             enemy_x[i] = move_toward(enemy_x[i], player_x, pursuit_speed * delta)
             var distance := absf(enemy_x[i] - player_x)
             var danger_radius := 13.0 if i == 4 else 10.0
@@ -1716,7 +1720,10 @@ func _draw_player() -> void:
         var sprite: Texture2D = player_sprite_textures[frame_index]
         var bob := absf(sin(ambience_clock * 8.0)) * 1.0 if moving else sin(ambience_clock * 1.6) * 0.45
         draw_rect(Rect2(player_x - 12, 143, 24, 3), Color("#05090a", 0.55))
-        draw_texture_rect(sprite, Rect2(player_x - 16, 95 + bob, 32, 48), false)
+        # Mirror the complete sprite so Ivan visibly faces the direction of travel.
+        draw_set_transform(Vector2(player_x, 119.0 + bob), 0.0, Vector2(float(facing), 1.0))
+        draw_texture_rect(sprite, Rect2(-16, -24, 32, 48), false)
+        draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
         if flashlight:
             var hand_x := player_x + facing * 10.0
             draw_rect(Rect2(hand_x - 1, 123, 3, 5), Color("#d0b38b"))
@@ -1746,7 +1753,10 @@ func _draw_mascot(index: int, x: float, y: float) -> void:
         # Ground shadow and subtle squash/stretch make the idle cycles readable at phone scale.
         draw_rect(Rect2(x - sprite_width * 0.22, y - 2.0, sprite_width * 0.44, 3.0), Color("#05090a", 0.48))
         var stretch := 1.0 + absf(sprite_phase) * 0.012
-        draw_set_transform(Vector2(x + sprite_sway, y + sprite_bob), sprite_rotation, Vector2(1.0 / stretch, stretch))
+        var sprite_facing := float(enemy_facing[index])
+        if enemy_room[index] == room and absf(player_x - x) > 2.0:
+            sprite_facing = -1.0 if player_x < x else 1.0
+        draw_set_transform(Vector2(x + sprite_sway, y + sprite_bob), sprite_rotation, Vector2(sprite_facing / stretch, stretch))
         draw_texture_rect(mascot_sprite_textures[index], Rect2(-sprite_width * 0.5, -sprite_height, sprite_width, sprite_height), false)
         draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
         if index == 4 and threat > 0.35:
