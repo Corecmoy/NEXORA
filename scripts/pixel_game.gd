@@ -268,38 +268,41 @@ func _build_ui() -> void:
     add_child(ui)
     var panel := Panel.new()
     panel.position = Vector2(4, 4)
-    panel.size = Vector2(312, 35)
+    panel.size = Vector2(312, 40)
     panel.add_theme_stylebox_override("panel", _style(Color("#080d10dd"), Color("#657077")))
     ui.add_child(panel)
     status_label = Label.new()
-    status_label.position = Vector2(8, 4)
-    status_label.size = Vector2(304, 29)
+    status_label.position = Vector2(8, 3)
+    status_label.size = Vector2(304, 34)
+    status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     status_label.add_theme_color_override("font_color", Color("#d5d0bd"))
-    status_label.add_theme_font_size_override("font_size", 9)
+    status_label.add_theme_font_size_override("font_size", 10)
     panel.add_child(status_label)
     message_label = Label.new()
-    message_label.position = Vector2(8, 40)
-    message_label.size = Vector2(304, 20)
+    message_label.position = Vector2(8, 44)
+    message_label.size = Vector2(304, 31)
+    message_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     message_label.add_theme_color_override("font_color", Color("#e6d9b8"))
-    message_label.add_theme_font_size_override("font_size", 10)
+    message_label.add_theme_font_size_override("font_size", 11)
     ui.add_child(message_label)
     prompt_label = Label.new()
-    prompt_label.position = Vector2(8, 159)
-    prompt_label.size = Vector2(304, 16)
+    prompt_label.position = Vector2(8, 157)
+    prompt_label.size = Vector2(304, 20)
+    prompt_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     prompt_label.add_theme_color_override("font_color", Color("#c2c0b5"))
-    prompt_label.add_theme_font_size_override("font_size", 9)
+    prompt_label.add_theme_font_size_override("font_size", 10)
     ui.add_child(prompt_label)
-    _make_touch_button("◀", Vector2(8, 126), "left")
-    _make_touch_button("▶", Vector2(42, 126), "right")
-    _make_touch_button("▲", Vector2(8, 94), "up")
-    _make_touch_button("▼", Vector2(42, 94), "down")
-    _make_touch_button("E", Vector2(270, 126), "interact")
-    _make_touch_button("⌚", Vector2(168, 126), "watch")
-    _make_touch_button("F", Vector2(270, 94), "flash")
-    _make_touch_button("I", Vector2(202, 94), "inventory")
-    _make_touch_button("M", Vector2(236, 94), "map")
-    _make_touch_button("C", Vector2(236, 126), "camera")
-    _make_touch_button("Ⅱ", Vector2(304, 126), "menu")
+    _make_touch_button("◀", Vector2(8, 132), "left")
+    _make_touch_button("▶", Vector2(48, 132), "right")
+    _make_touch_button("▲", Vector2(28, 94), "up")
+    _make_touch_button("▼", Vector2(28, 152), "down")
+    _make_touch_button("E", Vector2(276, 132), "interact")
+    _make_touch_button("⌚", Vector2(194, 132), "watch")
+    _make_touch_button("F", Vector2(276, 94), "flash")
+    _make_touch_button("I", Vector2(194, 94), "inventory")
+    _make_touch_button("M", Vector2(234, 94), "map")
+    _make_touch_button("C", Vector2(234, 132), "camera")
+    _make_touch_button("Ⅱ", Vector2(278, 48), "menu")
     menu_panel = Panel.new()
     menu_panel.position = Vector2.ZERO
     menu_panel.size = Vector2(W, H)
@@ -322,48 +325,22 @@ func _build_ui() -> void:
     subtitle.add_theme_font_size_override("font_size", 7)
     subtitle.add_theme_color_override("font_color", Color("#d0c5b5"))
     menu_panel.add_child(subtitle)
-    var start := Button.new()
-    start.text = "НОВАЯ ИГРА"
-    start.position = Vector2(17, 70)
-    start.size = Vector2(91, 15)
-    _style_menu_button(start, true)
-    start.pressed.connect(_start_new_game)
-    menu_panel.add_child(start)
-    var resume := Button.new()
-    resume.text = "ПРОДОЛЖИТЬ"
-    resume.position = Vector2(17, 88)
-    resume.size = Vector2(91, 15)
-    _style_menu_button(resume, false)
-    resume.pressed.connect(_start_game)
-    menu_panel.add_child(resume)
-    var gallery_button := Button.new()
-    gallery_button.text = "ПЕРСОНАЖИ"
-    gallery_button.position = Vector2(17, 106)
-    gallery_button.size = Vector2(91, 15)
-    _style_menu_button(gallery_button, false)
-    gallery_button.pressed.connect(_open_character_gallery)
-    menu_panel.add_child(gallery_button)
-    var settings := Button.new()
-    settings.text = "НАСТРОЙКИ"
-    settings.position = Vector2(17, 124)
-    settings.size = Vector2(91, 15)
-    _style_menu_button(settings, false)
-    settings.pressed.connect(_toggle_settings)
-    menu_panel.add_child(settings)
-    var credits := Button.new()
-    credits.text = "АВТОРЫ"
-    credits.position = Vector2(17, 142)
-    credits.size = Vector2(91, 15)
-    _style_menu_button(credits, false)
-    credits.pressed.connect(_show_credits)
-    menu_panel.add_child(credits)
-    var exit := Button.new()
-    exit.text = "ВЫХОД"
-    exit.position = Vector2(17, 160)
-    exit.size = Vector2(91, 15)
-    _style_menu_button(exit, false)
-    exit.pressed.connect(func(): get_tree().quit())
-    menu_panel.add_child(exit)
+    # Large, separated menu controls: no clipped last button and no stacked hitboxes.
+    var menu_specs := [
+        ["НОВАЯ ИГРА", _start_new_game],
+        ["ПРОДОЛЖИТЬ", _start_game],
+        ["ПЕРСОНАЖИ", _open_character_gallery],
+        ["НАСТРОЙКИ", _toggle_settings],
+        ["АВТОРЫ", _show_credits]
+    ]
+    for i in range(menu_specs.size()):
+        var menu_button := Button.new()
+        menu_button.text = menu_specs[i][0]
+        menu_button.position = Vector2(14, 63 + i * 21)
+        menu_button.size = Vector2(132, 18)
+        _style_menu_button(menu_button, i == 0)
+        menu_button.pressed.connect(menu_specs[i][1])
+        menu_panel.add_child(menu_button)
     settings_panel = Panel.new()
     settings_panel.position = Vector2(82, 52)
     settings_panel.size = Vector2(156, 82)
@@ -465,7 +442,9 @@ func _build_ui() -> void:
     story_panel.add_child(story_text)
 
 func _style_menu_button(button: Button, highlighted: bool) -> void:
-    button.add_theme_font_size_override("font_size", 8)
+    button.add_theme_font_size_override("font_size", 10)
+    button.alignment = HORIZONTAL_ALIGNMENT_CENTER
+    button.focus_mode = Control.FOCUS_NONE
     button.add_theme_color_override("font_color", Color("#f0e9df"))
     button.add_theme_color_override("font_hover_color", Color("#ffddd0"))
     button.add_theme_color_override("font_pressed_color", Color("#ffffff"))
@@ -526,8 +505,9 @@ func _make_touch_button(label_text: String, pos: Vector2, action: String) -> voi
     var b := Button.new()
     b.text = label_text
     b.position = pos
-    b.size = Vector2(28, 27)
-    b.add_theme_font_size_override("font_size", 9)
+    b.size = Vector2(36, 32)
+    b.add_theme_font_size_override("font_size", 12)
+    b.focus_mode = Control.FOCUS_NONE
     b.add_theme_color_override("font_color", Color("#e0d9c8"))
     b.add_theme_stylebox_override("normal", _style(Color("#11191dcc"), Color("#768087")))
     b.add_theme_stylebox_override("pressed", _style(Color("#5b3028"), Color("#c58c69")))
@@ -731,6 +711,18 @@ func _camera_room_for_channel(channel: int) -> int:
     return feeds[clampi(channel - 1, 0, feeds.size() - 1)]
 
 func _unhandled_input(event: InputEvent) -> void:
+    if map_open and event is InputEventScreenTouch and event.pressed:
+        var picked_room := _map_room_at(event.position)
+        if picked_room >= 0:
+            _travel_from_map(picked_room)
+            get_viewport().set_input_as_handled()
+            return
+    if map_open and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+        var picked_room := _map_room_at(event.position)
+        if picked_room >= 0:
+            _travel_from_map(picked_room)
+            get_viewport().set_input_as_handled()
+            return
     if camera_mode and event is InputEventScreenTouch and event.pressed:
         camera_channel = clampi(camera_channel + (1 if event.position.x >= get_viewport_rect().size.x * 0.5 else -1), 1, 15)
         _play_sound("camera.wav")
@@ -2990,7 +2982,7 @@ func _draw_map() -> void:
     draw_rect(Rect2(19, 29, 282, 142), Color("#59635e"), false, 1)
     draw_rect(Rect2(24, 34, 272, 13), Color("#202b2b"))
     draw_rect(Rect2(24, 34, 272, 13), Color("#394642"), false, 1)
-    _pixel_text("HOPPER INC. / ПЛАН 13F", 33, 44, Color("#c8c0ab"))
+    _pixel_text("ПЛАН ЗДАНИЯ / КАСАНИЕ СОСЕДНЕГО ПОМЕЩЕНИЯ", 33, 44, Color("#e0d4bc"))
     draw_circle(Vector2(287, 40), 2, Color("#8da28a"))
     # Fifteen rooms physically belonging to the company.
     var room_ids := [0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
@@ -3027,7 +3019,45 @@ func _draw_map() -> void:
     _pixel_text("ПАРК / ВНЕ", 220, 160, Color("#d3d9bd"))
     if room == 4:
         draw_circle(Vector2(215.0 + clampf(player_x / 320.0, 0.0, 1.0) * 72.0, 157.0), 2.5, Color("#f4d7a1"))
-    _pixel_text("ИВАН: " + ROOM_NAMES[room], 29, 169, Color("#c7b99b"))
+    _pixel_text("ИВАН: " + ROOM_NAMES[room] + "  •  ВЫБЕРИТЕ СОСЕДНЮЮ КОМНАТУ", 29, 169, Color("#e1d5bd"))
+
+func _map_room_at(point: Vector2) -> int:
+    var room_ids := [0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    var x_positions := [27.0, 119.0, 211.0]
+    var y_positions := [51.0, 70.0, 89.0, 108.0, 127.0]
+    for i in range(room_ids.size()):
+        var node := Rect2(x_positions[i % 3], y_positions[int(i / 3)], 82.0, 16.0)
+        if node.has_point(point):
+            return room_ids[i]
+    if Rect2(211, 149, 82, 16).has_point(point):
+        return 4
+    return -1
+
+func _room_neighbors(room_id: int) -> Array[int]:
+    var links := {
+        0: [1], 1: [0, 6, 7, 3, 9, 4, 2],
+        2: [1, 5], 3: [1, 11], 4: [1],
+        5: [2, 14], 6: [1, 7, 8, 9], 7: [6, 10, 12],
+        8: [6, 9, 13], 9: [6, 10, 11], 10: [7, 9, 11, 12],
+        11: [3, 9, 10, 13], 12: [7, 10, 13, 14],
+        13: [8, 11, 12, 14], 14: [5, 12, 13, 15], 15: [14]
+    }
+    var result: Array[int] = []
+    for target in links.get(room_id, []):
+        result.append(int(target))
+    return result
+
+func _travel_from_map(target_room: int) -> void:
+    if target_room == room:
+        map_open = false
+        _say("ТЕКУЩЕЕ МЕСТО: " + ROOM_NAMES[room], 2.0)
+        return
+    if not _room_neighbors(room).has(target_room):
+        _say("НЕТ ПРЯМОГО ПРОХОДА. ИДИТЕ К СОЕДИНЯЮЩЕМУ КОРИДОРУ.", 2.8)
+        return
+    map_open = false
+    _change_room(target_room)
+    _say("ПЕРЕХОД ПО ПЛАНУ: " + ROOM_NAMES[target_room], 2.0)
 
 func _draw_inventory() -> void:
     draw_rect(Rect2(48,43,224,106),Color("#090f11ee"))
