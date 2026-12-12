@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+"""Build the native low-resolution 2D pixel gameplay entry scene."""
 from pathlib import Path
 import sys
 
