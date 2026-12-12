@@ -18,7 +18,12 @@ os.makedirs(os.path.join(OUT, "props"), exist_ok=True)
 def clear_scene():
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.delete(use_global=False)
-    for datablocks in (bpy.data.meshes, bpy.data.curves, bpy.data.armatures, bpy.data.actions):
+    # Actions from the previous exported character must not leak into the next GLB
+    # or receive Blender's .001/.002 suffixes.
+    for action in list(bpy.data.actions):
+        action.use_fake_user = False
+        bpy.data.actions.remove(action)
+    for datablocks in (bpy.data.meshes, bpy.data.curves, bpy.data.armatures):
         for block in list(datablocks):
             if block.users == 0:
                 datablocks.remove(block)
