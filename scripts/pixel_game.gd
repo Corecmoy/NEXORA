@@ -28,6 +28,7 @@ var power := 100.0
 var fuel := 0.0
 var generator_on := false
 var canisters := 0
+var canister_pickups := [false, false]
 var left_shutter := false
 var right_shutter := false
 var flashlight := false
@@ -287,6 +288,7 @@ func _start_new_game() -> void:
     fuel = 0.0
     generator_on = false
     canisters = 0
+    canister_pickups = [false, false]
     clues = 0
     evidence_collected = false
     park_clue_collected = false
@@ -624,11 +626,17 @@ func _interact() -> void:
                 _change_room(1)
             elif player_x > 250.0:
                 _change_room(5)
-            elif canisters < 2:
-                canisters += 1
-                tasks_done += 1
-                _save_progress()
-                _say("НАЙДЕНА КАНИСТРА. (%d/2)" % canisters, 2.5)
+            else:
+                var pickup_index := 0 if player_x < 160.0 else 1
+                if not canister_pickups[pickup_index]:
+                    canister_pickups[pickup_index] = true
+                    canisters = mini(canisters + 1, 2)
+                    tasks_done += 1
+                    _play_sound("pickup.wav")
+                    _save_progress()
+                    _say("НАЙДЕНА КАНИСТРА. (%d/2)" % canisters, 2.5)
+                else:
+                    _say("ЭТА КАНИСТРА УЖЕ ЗАБРАНА. ПРОВЕРЬТЕ ДРУГОЙ СТЕЛЛАЖ.", 2.5)
         3:
             if player_x < 45.0:
                 _change_room(1)
@@ -748,6 +756,7 @@ func _save_progress() -> void:
         "clues": clues,
         "tasks_done": tasks_done,
         "canisters": canisters,
+        "canister_pickups": canister_pickups,
         "evidence_collected": evidence_collected,
         "park_clue_collected": park_clue_collected,
         "power": power
@@ -770,6 +779,8 @@ func _load_progress() -> void:
     clues = maxi(0, int(data.get("clues", 0)))
     tasks_done = maxi(0, int(data.get("tasks_done", 0)))
     canisters = clampi(int(data.get("canisters", 0)), 0, 2)
+    var saved_pickups: Array = data.get("canister_pickups", [false, false])
+    canister_pickups = [bool(saved_pickups[0]) if saved_pickups.size() > 0 else false, bool(saved_pickups[1]) if saved_pickups.size() > 1 else false]
     evidence_collected = bool(data.get("evidence_collected", false))
     park_clue_collected = bool(data.get("park_clue_collected", false))
     power = clampf(float(data.get("power", 100.0)), 0.0, 100.0)
@@ -780,6 +791,7 @@ func _restart_or_next() -> void:
         clues = 0
         tasks_done = 0
         canisters = 0
+        canister_pickups = [false, false]
         evidence_collected = false
         park_clue_collected = false
         _save_progress()
@@ -1280,6 +1292,13 @@ func _draw_props() -> void:
         draw_rect(Rect2(43, 67, 38, 22), Color("#191f20"))
         draw_rect(Rect2(100, 54, 30, 38), Color("#343b38"))
         draw_rect(Rect2(103, 58, 24, 30), Color("#75715e"))
+        for i in range(2):
+            var can_x := 72.0 if i == 0 else 214.0
+            if not canister_pickups[i]:
+                draw_rect(Rect2(can_x - 7.0, 101, 14, 24), Color("#4b5148"))
+                draw_rect(Rect2(can_x - 5.0, 96, 10, 6), Color("#85816b"))
+                draw_rect(Rect2(can_x - 3.0, 108, 6, 8), Color("#a16b3e"))
+                draw_rect(Rect2(can_x - 2.0, 98, 4, 3), Color("#c0b38b"))
     if room == 3:
         draw_rect(Rect2(50, 105, 28, 26), Color("#b5b2a4"))
         draw_rect(Rect2(53, 101, 22, 7), Color("#d5d0bc"))
