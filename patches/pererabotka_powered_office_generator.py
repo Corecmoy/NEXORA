@@ -334,5 +334,14 @@ if marker not in game:
     raise SystemExit("Could not find function insertion point")
 game = game.replace(marker, functions + marker, 1)
 
+mascot_path = root / "scripts/mascot.gd"
+mascot = mascot_path.read_text(encoding="utf-8")
+old_ai_gate = 'if game == null or player == null or game.mode != "night" or not active_nights.has(game.night_number):'
+new_ai_gate = 'if game == null or player == null or game.mode != "night" or game.night_number < 2 or not active_nights.has(game.night_number):'
+if old_ai_gate not in mascot:
+    raise SystemExit("Cannot find animatronic night activation gate")
+mascot = mascot.replace(old_ai_gate, new_ai_gate, 1)
+mascot_path.write_text(mascot, encoding="utf-8")
+
 game_path.write_text(game, encoding="utf-8")
 print("Installed powered FNAF shutters, detached petrol generator shed and night-one safe mode.")
