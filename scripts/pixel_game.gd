@@ -1205,7 +1205,31 @@ func _draw_intro_drive() -> void:
     draw_rect(Rect2(101,108,118,3),Color("#a48a61"))
     draw_rect(Rect2(12,21,296,88),Color("#0b1115",0.72),false,2)
     draw_rect(Rect2(19,28,282,74),Color("#172328",0.25),false,1)
-    draw_circle(Vector2(160,91),2,Color("#e2c18a"))
+    # Road markings stream toward the windshield to sell forward motion.
+    for i in range(5):
+        var lane_phase := fposmod(intro_clock * 34.0 + float(i) * 39.0, 68.0)
+        var lane_y := 118.0 + lane_phase
+        var lane_width := 1.0 + lane_phase * 0.035
+        draw_rect(Rect2(160.0 - lane_width * 0.5, lane_y, lane_width, 3.0 + lane_phase * 0.045), Color("#c2a77a", 0.16 + lane_phase * 0.002))
+    # Passing street lamps create brief moving reflections on the road.
+    for i in range(4):
+        var lamp_phase := fposmod(intro_clock * 23.0 + float(i) * 83.0, 332.0)
+        var side := -1.0 if i % 2 == 0 else 1.0
+        var lamp_x := 160.0 + side * (55.0 + lamp_phase * 0.36)
+        var lamp_y := 105.0 + lamp_phase * 0.19
+        draw_line(Vector2(lamp_x, lamp_y - 22.0 - lamp_phase * 0.12), Vector2(lamp_x, lamp_y), Color("#8f866d", 0.28), 1)
+        draw_circle(Vector2(lamp_x, lamp_y - 22.0 - lamp_phase * 0.12), 2.0, Color("#d6b77f", 0.24))
+        draw_line(Vector2(lamp_x, lamp_y + 2.0), Vector2(160.0 + side * 4.0, 180.0), Color("#b39a70", 0.035), 2)
+    # Dashboard silhouette and windshield edge anchor the camera inside Ivan's car.
+    draw_polygon(PackedVector2Array([Vector2(0, 180), Vector2(0, 165), Vector2(52, 151), Vector2(268, 151), Vector2(320, 165), Vector2(320, 180)]), PackedColorArray([Color("#090e11"), Color("#111719"), Color("#1a2020"), Color("#1a2020"), Color("#111719"), Color("#090e11")]))
+    draw_line(Vector2(0, 164), Vector2(52, 151), Color("#48504a", 0.35), 1)
+    draw_line(Vector2(268, 151), Vector2(320, 164), Color("#48504a", 0.35), 1)
+    var dash_glow := 0.08 + 0.04 * absf(sin(intro_clock * 1.7))
+    draw_rect(Rect2(143, 157, 34, 2), Color("#a47c51", dash_glow))
+    draw_rect(Rect2(154, 162, 12, 1), Color("#8b9b91", dash_glow * 0.7))
+    var passing_glare := pow(maxf(0.0, sin(intro_clock * 0.73)), 10.0)
+    draw_rect(Rect2(0, 20, W, 2), Color("#d2b37d", passing_glare * 0.08))
+    draw_circle(Vector2(160, 91), 2, Color("#e2c18a"))
 
 func _draw_intro_exterior() -> void:
     draw_rect(Rect2(0,0,W,H),Color("#080f14"))
