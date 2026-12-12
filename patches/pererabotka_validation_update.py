@@ -41,6 +41,39 @@ if old_check not in source:
 else:
     source = source.replace(old_check, new_check, 1)
 
+
+# PERERABOTKA_COMPLETE_CONTENT_PACK_VALIDATION
+game = (root / "scripts" / "game.gd").read_text(encoding="utf-8")
+mascot = (root / "scripts" / "mascot.gd").read_text(encoding="utf-8")
+player = (root / "scripts" / "player.gd").read_text(encoding="utf-8")
+for marker in [
+    "HOPPER_FACILITY_DRESSING_V1",
+    "FUNCTIONAL_LOCKERS_V1",
+    "HOPPER_WALL_ART_GALLERY_V1",
+    "HOPPER_PARK_DRESSING_V1",
+    "HOPPER_SOUNDSCAPE_EXPANSION_V1",
+]:
+    require(marker in game, f"Content pack integration missing: {marker}")
+require("CHARACTER_ART_PASS_V1" in mascot, "Mascot surface-art pass is missing")
+require("hidden_in_locker" in player, "Player locker state is missing")
+require("locker_search_clock" in mascot, "Mascot locker-search behavior is missing")
+for asset in [
+    "art/characters/fabric_weave.png",
+    "art/characters/fabric_weave_normal.png",
+    "art/characters/fabric_weave_roughness.png",
+    "art/characters/worn_enamel.png",
+    "art/characters/worn_enamel_normal.png",
+    "art/characters/worn_enamel_roughness.png",
+    "art/posters/hopper_recruitment.svg",
+    "art/posters/safety_404.svg",
+    "art/posters/employee_park.svg",
+    "art/posters/shift_roster.svg",
+    "audio/park_ambience.wav",
+    "audio/locker_inside.wav",
+]:
+    path = root / asset
+    require(path.exists() and path.stat().st_size > 1000, f"Missing generated content asset: {asset}")
+
 validator.write_text(source, encoding="utf-8")
 print("Updated project validator without rewriting story manifests.")
 print("Dialogue IDs remain unique; day/prologue narrative IDs are mapped only for runtime validation.")
