@@ -536,6 +536,11 @@ jobs:
           done
           echo "Verified Ivan idle and two walking poses."
 
+      - name: Generate supporting human sprite poses
+        run: |
+          python3 tools/generate_human_pixel_sprites.py "$PROJECT_DIR/art/human_sprites"
+          python3 tools/validate_human_sprites.py scripts/pixel_game.gd
+
       - name: Generate detailed original backgrounds for all sixteen locations
         shell: bash
         run: |
