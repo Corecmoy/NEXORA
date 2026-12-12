@@ -152,6 +152,8 @@ func _build_security_shutter(side: String, position: Vector3) -> void:
 \tvar panel_shape := BoxShape3D.new()
 \tpanel_shape.size = Vector3(0.18, 2.48, 2.34)
 \tpanel_collision.shape = panel_shape
+\tpanel_collision.position.y = 1.24
+\tpanel_body.position.y = 2.85
 \tpanel_body.add_child(panel_collision)
 \tpanel_root.add_child(panel_body)
 \tvar visual_root := Node3D.new()
@@ -164,12 +166,17 @@ func _build_security_shutter(side: String, position: Vector3) -> void:
 \t\t\tvisual.rotation.y = PI * 0.5
 \t\t\tvisual_root.add_child(visual)
 \telse:
-\t\t_box_mesh(visual_root, Vector3(0.18, 2.42, 2.28), Vector3.ZERO, _mat(Color("77766b"), 0.72, 0.45), false)
+\t\t_box_mesh(visual_root, Vector3(0.18, 2.42, 2.28), Vector3(0, 1.21, 0), _mat(Color("77766b"), 0.72, 0.45), false)\n\t\tvisual_root.position.y = 2.85
+\tvar startup_players := visual_root.find_children("*", "AnimationPlayer", true, false)
+\tif not startup_players.is_empty() and (startup_players[0] as AnimationPlayer).has_animation("door_slide"):
+\t\t(startup_players[0] as AnimationPlayer).play("door_slide")
+\telse:
+\t\tvisual_root.position.y = 2.85
 \tvar indicator := OmniLight3D.new()
 \tindicator.name = "DoorStatusLight"
 \tindicator.position = Vector3(0.35, 2.45, 0)
-\tindicator.light_color = Color("9b3c32")
-\tindicator.light_energy = 0.22
+\tindicator.light_color = Color("5d9878")
+\tindicator.light_energy = 0.5
 \tindicator.omni_range = 1.8
 \tindicator.shadow_enabled = false
 \troot.add_child(indicator)
@@ -245,6 +252,11 @@ func _power_failure_open_all() -> void:
 \t\t\tindicator.light_energy = 0.0
 \tfor side in security_lights.keys():
 \t\tsecurity_lights[side] = {"on": false}
+\t\tif security_shutters.has(side):
+\t\t\tvar root := security_shutters[side]["root"] as Node3D
+\t\t\tvar light := root.get_node_or_null("DoorStatusLight") as OmniLight3D
+\t\t\tif light != null:
+\t\t\t\tlight.light_energy = 0.0
 
 func _build_powered_office_and_generator() -> void:
 \t# Two independently powered FNAF-style shutters protect the security office.
