@@ -307,6 +307,13 @@ jobs:
           set -euo pipefail
           python3 patches/pererabotka_cinematic_polish.py "$PROJECT_DIR"
 
+      - name: Update and run complete project content validation
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 patches/pererabotka_validation_update.py "$PROJECT_DIR"
+          python3 "$PROJECT_DIR/tools/validate_project.py"
+
       - name: Show source around reported GDScript errors
         if: always()
         shell: bash
