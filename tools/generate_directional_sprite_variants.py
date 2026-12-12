@@ -54,7 +54,7 @@ def variant(source: str, direction: str, stem: str) -> str:
         # Cover the original two-eye frontal face before drawing the profile. The
         # body and costume remain from the approved sprite, but no second eye leaks
         # through from the front pose.
-        profile_mask = f'<path d="M {hx-head_w*.58} {hy+head_h*.12} q {head_w*.58} -{head_h*.18} {head_w*1.16} {head_h*.08} l {head_w*.02} {head_h*.90} -{head_w*1.16} 0z" fill="{skin}" stroke="{dark}" stroke-width="1"/>'
+        profile_mask = f'<path id="profile-face-mask" d="M {hx-head_w*.58} {hy+head_h*.12} q {head_w*.58} -{head_h*.18} {head_w*1.16} {head_h*.08} l {head_w*.02} {head_h*.90} -{head_w*1.16} 0z" fill="{skin}" stroke="{dark}" stroke-width="1"/>'
         overlay = f"""
         <g shape-rendering="crispEdges">
           {profile_mask}
@@ -82,7 +82,7 @@ def variant(source: str, direction: str, stem: str) -> str:
     # Hide the complete frontal face before rebuilding the rear silhouette. This is
     # essential for rabbit ears, cat ears and human hair: no eyes, beaks or muzzles
     # should remain visible through a back-facing sprite.
-    rear_mask = f'<path d="M {cx-w*.29} {y+h*.235} q {w*.29} -{h*.085} {w*.58} 0 l {w*.035} {h*.19} -{w*.07} {h*.105} -{w*.51} 0 -{w*.07} -{h*.105}z" fill="{mid}" stroke="{dark}" stroke-width="2"/>'
+    rear_mask = f'<path id="rear-face-mask" d="M {cx-w*.29} {y+h*.235} q {w*.29} -{h*.085} {w*.58} 0 l {w*.035} {h*.19} -{w*.07} {h*.105} -{w*.51} 0 -{w*.07} -{h*.105}z" fill="{mid}" stroke="{dark}" stroke-width="2"/>'
     rear_head = f'<path d="M {hx-head_w*.5} {hy} q {head_w*.5} -{head_h*.55} {head_w} 0 l {head_w*.12} {head_h*.7} -{head_w*.2} {head_h*.42} -{head_w*.85} 0 -{head_w*.2} -{head_h*.42}z" fill="{mid}" stroke="{dark}" stroke-width="2"/>'
     seam_y = y + h*.53
     rear_details = f"""
