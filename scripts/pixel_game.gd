@@ -53,6 +53,11 @@ var started := false
 var menu_panel: Panel
 var settings_panel: Panel
 var story_panel: Panel
+var gallery_panel: Panel
+var gallery_name_label: Label
+var gallery_description_label: Label
+var gallery_open := false
+var gallery_selected := 0
 var story_speaker: Label
 var story_text: Label
 var story_lines: Array = []
@@ -251,35 +256,42 @@ func _build_ui() -> void:
     menu_panel.add_child(subtitle)
     var start := Button.new()
     start.text = "НОВАЯ ИГРА"
-    start.position = Vector2(17, 76)
-    start.size = Vector2(91, 16)
+    start.position = Vector2(17, 70)
+    start.size = Vector2(91, 15)
     _style_menu_button(start, true)
     start.pressed.connect(_start_new_game)
     menu_panel.add_child(start)
     var resume := Button.new()
     resume.text = "ПРОДОЛЖИТЬ"
-    resume.position = Vector2(17, 96)
+    resume.position = Vector2(17, 88)
     resume.size = Vector2(91, 15)
     _style_menu_button(resume, false)
     resume.pressed.connect(_start_game)
     menu_panel.add_child(resume)
+    var gallery_button := Button.new()
+    gallery_button.text = "ПЕРСОНАЖИ"
+    gallery_button.position = Vector2(17, 106)
+    gallery_button.size = Vector2(91, 15)
+    _style_menu_button(gallery_button, false)
+    gallery_button.pressed.connect(_open_character_gallery)
+    menu_panel.add_child(gallery_button)
     var settings := Button.new()
     settings.text = "НАСТРОЙКИ"
-    settings.position = Vector2(17, 115)
+    settings.position = Vector2(17, 124)
     settings.size = Vector2(91, 15)
     _style_menu_button(settings, false)
     settings.pressed.connect(_toggle_settings)
     menu_panel.add_child(settings)
     var credits := Button.new()
     credits.text = "АВТОРЫ"
-    credits.position = Vector2(17, 134)
+    credits.position = Vector2(17, 142)
     credits.size = Vector2(91, 15)
     _style_menu_button(credits, false)
     credits.pressed.connect(_show_credits)
     menu_panel.add_child(credits)
     var exit := Button.new()
     exit.text = "ВЫХОД"
-    exit.position = Vector2(17, 153)
+    exit.position = Vector2(17, 160)
     exit.size = Vector2(91, 15)
     _style_menu_button(exit, false)
     exit.pressed.connect(func(): get_tree().quit())
@@ -304,6 +316,66 @@ func _build_ui() -> void:
     close_settings.add_theme_font_size_override("font_size", 7)
     close_settings.pressed.connect(func(): settings_panel.visible = false)
     settings_panel.add_child(close_settings)
+    gallery_panel = Panel.new()
+    gallery_panel.position = Vector2(12, 10)
+    gallery_panel.size = Vector2(296, 160)
+    gallery_panel.visible = false
+    gallery_panel.add_theme_stylebox_override("panel", _style(Color("#080d10f5"), Color("#9a8569")))
+    ui.add_child(gallery_panel)
+    var gallery_title := Label.new()
+    gallery_title.text = "АРХИВ ПЕРСОНАЖЕЙ"
+    gallery_title.position = Vector2(9, 4)
+    gallery_title.size = Vector2(180, 13)
+    gallery_title.add_theme_font_size_override("font_size", 10)
+    gallery_title.add_theme_color_override("font_color", Color("#e0d3bd"))
+    gallery_panel.add_child(gallery_title)
+    var gallery_subtitle := Label.new()
+    gallery_subtitle.text = "ДОСЬЕ / НАБЛЮДЕНИЕ"
+    gallery_subtitle.position = Vector2(190, 6)
+    gallery_subtitle.size = Vector2(95, 10)
+    gallery_subtitle.add_theme_font_size_override("font_size", 6)
+    gallery_subtitle.add_theme_color_override("font_color", Color("#8c9a91"))
+    gallery_panel.add_child(gallery_subtitle)
+    for i in range(8):
+        var character_button := Button.new()
+        character_button.text = ["ИВАН", "АСЯ", "БОРИС", "Б. ХОППЕР", "БУЛЬБИК", "МИСС МУРР", "МАДАМ САЛЬДО", "ПИНГ"][i]
+        character_button.position = Vector2(7, 22 + i * 14)
+        character_button.size = Vector2(83, 12)
+        character_button.add_theme_font_size_override("font_size", 7)
+        character_button.add_theme_color_override("font_color", Color("#d0c7b5"))
+        character_button.add_theme_stylebox_override("normal", _style(Color("#11191b"), Color("#46514e")))
+        character_button.add_theme_stylebox_override("hover", _style(Color("#29312f"), Color("#b09a76")))
+        character_button.pressed.connect(_select_gallery_character.bind(i))
+        gallery_panel.add_child(character_button)
+    gallery_name_label = Label.new()
+    gallery_name_label.position = Vector2(98, 23)
+    gallery_name_label.size = Vector2(185, 15)
+    gallery_name_label.add_theme_font_size_override("font_size", 10)
+    gallery_name_label.add_theme_color_override("font_color", Color("#e2c99e"))
+    gallery_panel.add_child(gallery_name_label)
+    gallery_description_label = Label.new()
+    gallery_description_label.position = Vector2(98, 39)
+    gallery_description_label.size = Vector2(188, 78)
+    gallery_description_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    gallery_description_label.add_theme_font_size_override("font_size", 8)
+    gallery_description_label.add_theme_color_override("font_color", Color("#c2c0b5"))
+    gallery_panel.add_child(gallery_description_label)
+    var gallery_motion := Label.new()
+    gallery_motion.text = "АНИМАЦИЯ: ОЖИДАНИЕ / МИКРОДВИЖЕНИЯ"
+    gallery_motion.position = Vector2(98, 122)
+    gallery_motion.size = Vector2(185, 11)
+    gallery_motion.add_theme_font_size_override("font_size", 6)
+    gallery_motion.add_theme_color_override("font_color", Color("#8b9b91"))
+    gallery_panel.add_child(gallery_motion)
+    var gallery_back := Button.new()
+    gallery_back.text = "НАЗАД"
+    gallery_back.position = Vector2(220, 140)
+    gallery_back.size = Vector2(65, 14)
+    gallery_back.add_theme_font_size_override("font_size", 7)
+    gallery_back.pressed.connect(_close_character_gallery)
+    gallery_panel.add_child(gallery_back)
+    _select_gallery_character(0)
+
     story_panel = Panel.new()
     story_panel.position = Vector2(30, 101)
     story_panel.size = Vector2(260, 48)
@@ -403,6 +475,69 @@ func _make_touch_button(label_text: String, pos: Vector2, action: String) -> voi
         b.pressed.connect(func(): watch_open = not watch_open)
     elif action == "menu":
         b.pressed.connect(func(): paused = not paused)
+
+func _open_character_gallery() -> void:
+    gallery_open = true
+    menu_panel.visible = false
+    gallery_panel.visible = true
+    _select_gallery_character(gallery_selected)
+
+func _close_character_gallery() -> void:
+    gallery_open = false
+    gallery_panel.visible = false
+    menu_panel.visible = true
+
+func _select_gallery_character(index: int) -> void:
+    gallery_selected = clampi(index, 0, 7)
+    var names := ["ИВАН — НОВЫЙ СОТРУДНИК", "АСЯ — СОТРУДНИЦА КОМПАНИИ", "БОРИС — СОПРОВОЖДАЮЩИЙ", "АРКАДИЙ ХОППЕР — ВЛАДЕЛЕЦ", "БУЛЬБИК — МАСКОТ-ХОМЯК", "МИСС МУРР — МАСКОТ-КОШКА", "МАДАМ САЛЬДО — МАСКОТ-ПОПУГАЙ", "ПИНГ — МАСКОТ-ПИНГВИН"]
+    var descriptions := [
+        "Игрок. Иван устраивается на ночную смену и постепенно раскрывает, что скрывает 13-й этаж. В движении чередует шаги; в покое едва заметно дышит. Часы проверяет только на запястье.",
+        "Ася связана с внутренней жизнью компании и оставляет важные следы в истории. Её образ раскрывается через разговоры и найденные материалы. В сценах — спокойная живая поза и небольшие движения головы.",
+        "Борис встречает Ивана в здании и проводит первоначальное знакомство. За его приветливостью скрывается знание о правилах ночной смены. В диалогах использует сдержанные жесты и повороты корпуса.",
+        "Аркадий Хоппер — человек внутри старого пружинного костюма кролика. Главный антагонист: потёртая серая оболочка, длинные уши, тёмные глазницы и видимые детали механизма. Его движения резкие и механические; в конце костюм губит самого владельца.",
+        "Бублик — хомяк-маскот. Передвигается короткими быстрыми рывками, принюхивается и подёргивает усами. Его маршрут проходит через коридор, приёмную, столовую и архив.",
+        "Мисс Мурр — кошка-маскот. Двигается тихо, прислушивается и слегка подёргивает ушами. Появляется в мастерской, раздевалке и служебных помещениях.",
+        "Мадам Сальдо — попугай-маскот. Перья подрагивают, голова поворачивается короткими рывками. Использует верхние и наружные служебные маршруты.",
+        "Пинг — пингвин-маскот. Дышит холодным паром и движется тяжеловато. Может вмешиваться в работу генератора, поэтому его появление особенно опасно."
+    ]
+    gallery_name_label.text = names[gallery_selected]
+    gallery_description_label.text = descriptions[gallery_selected]
+    queue_redraw()
+
+func _draw_character_gallery_art() -> void:
+    var t := ambience_clock
+    var x := 191.0
+    var y := 119.0
+    var idx := gallery_selected - 4
+    if gallery_selected >= 4 and idx < mascot_sprite_textures.size() and mascot_sprite_textures[idx] is Texture2D:
+        var bob := sin(t * [1.4, 1.0, 1.2, 0.8, 0.9][idx]) * [1.2, 0.55, 0.8, 0.4, 0.25][idx]
+        var sway := sin(t * 0.7 + float(idx)) * [1.2, 0.6, 0.8, 0.3, 0.15][idx]
+        var stride := sin(t * [8.5, 6.8, 6.2, 7.7, 4.8][idx])
+        var gait := absf(stride) * 0.8
+        if idx == 4:
+            bob = sin(t * 0.75) * 0.15
+            sway = sin(t * 0.38) * 0.12
+        draw_set_transform(Vector2(x + sway, y + bob - gait), sin(t * 0.8 + float(idx)) * 0.018, Vector2(1.0 + gait * 0.004, 1.0 - gait * 0.004))
+        draw_texture_rect(mascot_sprite_textures[idx], Rect2(-31, -100, 62, 100), false)
+        draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+        _draw_mascot_animation_overlay(idx, x + sway, y + bob - gait)
+    elif gallery_selected == 0 and player_sprite_textures.size() > 0 and player_sprite_textures[0] is Texture2D:
+        var bob := sin(t * 1.6) * 0.45
+        draw_set_transform(Vector2(x, y + bob), sin(t * 1.1) * 0.008, Vector2.ONE)
+        draw_texture_rect(player_sprite_textures[0], Rect2(-26, -76, 52, 76), false)
+        draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+        var blink := pow(maxf(0.0, sin(t * 0.65 + 1.2)), 18.0)
+        draw_rect(Rect2(x - 4, y - 59, 2, 1), Color("#e4d3b8", blink * 0.55))
+    else:
+        # Human story characters use a deliberately restrained dossier silhouette until their dedicated art is ready.
+        var pulse := sin(t * 1.4 + float(gallery_selected)) * 0.7
+        draw_rect(Rect2(x - 20, y - 48 + pulse, 40, 46), Color("#252c2d"))
+        draw_rect(Rect2(x - 15, y - 69 + pulse, 30, 25), Color("#5d5145"))
+        draw_rect(Rect2(x - 10, y - 62 + pulse, 3, 3), Color("#d8c6a6"))
+        draw_rect(Rect2(x + 7, y - 62 + pulse, 3, 3), Color("#d8c6a6"))
+        draw_line(Vector2(x - 8, y - 50 + pulse), Vector2(x + 8, y - 50 + pulse), Color("#1b1715"), 2)
+        draw_rect(Rect2(x - 25, y - 2, 50, 2), Color("#090d0e", 0.65))
+    draw_rect(Rect2(101, 19, 185, 140), Color("#0c1315", 0.16), false, 1)
 
 func _start_game() -> void:
     started = true
@@ -1153,6 +1288,8 @@ func _update_labels() -> void:
 func _draw() -> void:
     if not started:
         _draw_menu_backdrop()
+        if gallery_open:
+            _draw_character_gallery_art()
         return
     if finale_active:
         _draw_finale_scene()
