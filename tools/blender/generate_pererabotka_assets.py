@@ -227,7 +227,27 @@ def animate_rig(rig, prefix):
             action.use_fake_user = True
     bpy.context.scene.frame_set(1)
 
+def join_rig_meshes():
+    rigs = [obj for obj in bpy.context.scene.objects if obj.type == "ARMATURE"]
+    for rig in rigs:
+        for bone in rig.data.bones:
+            candidates = [
+                obj for obj in bpy.context.scene.objects
+                if obj.type == "MESH" and obj.parent == rig
+                and any(group.name == bone.name for group in obj.vertex_groups)
+            ]
+            if len(candidates) < 2:
+                continue
+            bpy.ops.object.select_all(action="DESELECT")
+            for obj in candidates:
+                obj.select_set(True)
+            bpy.context.view_layer.objects.active = candidates[0]
+            bpy.ops.object.join()
+            bpy.context.view_layer.objects.active.name = "Skinned_" + bone.name.replace(".", "_")
+    bpy.ops.object.select_all(action="DESELECT")
+
 def export_selected(path):
+    join_rig_meshes()
     bpy.ops.object.select_all(action="SELECT")
     bpy.context.view_layer.objects.active = bpy.context.selected_objects[0]
     bpy.ops.export_scene.gltf(
