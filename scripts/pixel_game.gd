@@ -56,6 +56,8 @@ var message_time := 0.0
 var threat := 0.0
 var last_death_index := 4
 var finale_active := false
+var jumpscare_time := 0.0
+var jumpscare_variant := 0.0
 var enemy_room: Array[int] = [1, 2, 4, 3, 5]
 var enemy_x: Array[float] = [25.0, 280.0, 145.0, 70.0, 250.0]
 var enemy_cooldown: Array[float] = [5.0, 9.0, 13.0, 17.0, 22.0]
@@ -152,6 +154,7 @@ func _build_ui() -> void:
     _make_touch_button("▶", Vector2(42, 126), "right")
     _make_touch_button("E", Vector2(270, 126), "interact")
     _make_touch_button("F", Vector2(270, 94), "flash")
+    _make_touch_button("I", Vector2(202, 94), "inventory")
     _make_touch_button("M", Vector2(236, 94), "map")
     _make_touch_button("C", Vector2(236, 126), "camera")
     _make_touch_button("Ⅱ", Vector2(304, 126), "menu")
@@ -263,6 +266,8 @@ func _make_touch_button(label_text: String, pos: Vector2, action: String) -> voi
         b.pressed.connect(func(): camera_mode = not camera_mode)
     elif action == "map":
         b.pressed.connect(func(): map_open = not map_open)
+    elif action == "inventory":
+        b.pressed.connect(func(): inventory_open = not inventory_open)
     elif action == "menu":
         b.pressed.connect(func(): paused = not paused)
 
@@ -368,6 +373,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
     ambience_clock += delta
     flicker = 0.92 + 0.08 * sin(ambience_clock * 3.1)
+    if jumpscare_time > 0.0:
+        jumpscare_time = maxf(0.0, jumpscare_time - delta)
     if message_time > 0.0:
         message_time -= delta
         if message_time <= 0.0:
@@ -576,6 +583,8 @@ func _start_hopper_finale() -> void:
 func _die(index: int) -> void:
     last_death_index = clampi(index, 0, 4)
     dead = true
+    jumpscare_time = 1.15
+    jumpscare_variant = randf()
     _play_sound("sting.wav")
     _say("%s НАШЁЛ ВАС." % MASCOTS[index], 999.0)
 
@@ -984,19 +993,30 @@ func _draw_camera_feed() -> void:
     for i in range(5):
         var x := 12.0 + float(i % 3) * 102.0
         var y := 55.0 + float(i / 3) * 53.0
-        draw_rect(Rect2(x,y,94,44),Color("#172322"),false,1)
-        _pixel_text("CAM %02d" % (i+1),int(x+4),int(y+9),Color("#9da99c"))
-        if enemy_room[i] == i:
-            _draw_mascot(i,x+65,y+42)
+        var selected := camera_channel - 1 == i
+        draw_rect(Rect2(x,y,94,44),Color("#263532") if selected else Color("#172322"))
+        draw_rect(Rect2(x,y,94,44),Color("#c1a17b") if selected else Color("#53635b"),false,1)
         draw_rect(Rect2(x+5,y+15,84,25),Color("#222e2b"))
-        if enemy_room[i] == camera_channel - 1:
-            _draw_mascot(i,x+65,y+42)
+        _pixel_text("CAM %02d" % (i+1),int(x+4),int(y+9),Color("#d4c8ad") if selected else Color("#9da99c"))
+        for enemy in range(5):
+            if enemy_room[enemy] == i:
+                _draw_mascot(enemy,x+48+float(enemy%2)*18.0,y+42)
     _pixel_text("КАМЕРА %d / 5   1-5 — КАНАЛ   C — ВЫЙТИ" % camera_channel, 82, 163, Color("#a7b2a7"))
 
 func _draw_jumpscare() -> void:
     var i := last_death_index
-    _draw_mascot(i, 160 + sin(ambience_clock*28.0)*9.0, 148)
-    draw_rect(Rect2(0,0,W,H),Color(0.5,0.02,0.01,0.12))
+    var progress := 1.0 - jumpscare_time / 1.15
+    var scale_factor := 1.0 + progress * 1.65
+    var shake := (sin(ambience_clock * 83.0) + sin(ambience_clock * 47.0)) * (2.0 + progress * 5.0)
+    draw_rect(Rect2(0,0,W,H),Color("#08090a"))
+    draw_set_transform(Vector2(160.0 + shake, 90.0 + sin(ambience_clock*61.0)*3.0), 0.0, Vector2(scale_factor, scale_factor))
+    _draw_mascot(i, 0.0, 58.0)
+    draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+    if jumpscare_time > 0.0:
+        var flash_alpha := 0.12 + 0.16 * absf(sin(ambience_clock * 49.0))
+        draw_rect(Rect2(0,0,W,H),Color(0.65,0.04,0.02,flash_alpha))
+        if int(ambience_clock * 24.0) % 3 == 0:
+            draw_rect(Rect2(0,randf_range(20.0,145.0),W,randf_range(2.0,7.0)),Color(0.8,0.82,0.76,0.16))
 
 func _draw_vignette() -> void:
     var darkness := 0.20 + (1.0 - power / 100.0) * 0.18
