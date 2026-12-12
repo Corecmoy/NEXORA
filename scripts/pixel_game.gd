@@ -229,7 +229,10 @@ func _unhandled_input(event: InputEvent) -> void:
             camera_channel = event.keycode - KEY_0
             get_viewport().set_input_as_handled()
             return
-    if event.is_action_pressed("ui_cancel") and started:
+    if event.is_action_pressed("interact") and started and (dead or won):
+        _restart_or_next()
+        get_viewport().set_input_as_handled()
+    elif event.is_action_pressed("ui_cancel") and started:
         paused = not paused
         get_viewport().set_input_as_handled()
     elif event.is_action_pressed("interact") and paused and started:
