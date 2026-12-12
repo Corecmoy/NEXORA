@@ -229,6 +229,14 @@ def build(index, name):
         a += [rect(136,67,48,59,"#202a2b","#101719",2),rect(142,73,36,48,"#46534d","#111819",1)]
         a += [line(160,73,160,34,"#a29a7d",2),line(147,47,173,47,"#a29a7d",2)]
         a += [circle(160,34,3,"#b6a17b"),line(0,128,320,128,"#7e7b6a",2)]
+    # Flatten nested helper output (shelves, desks, monitors) before SVG serialization.
+    def flatten(items):
+        for item in items:
+            if isinstance(item, (list, tuple)):
+                yield from flatten(item)
+            else:
+                yield item
+    a = list(flatten(a))
     # Foreground depth: dark floor edge and selective bounce light.
     a += [rect(0,128,320,3,"#111718","none",0, 'opacity=".7"'),
           rect(0,174,320,6,"#080c0d","none",0, 'opacity=".5"')]
