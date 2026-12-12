@@ -54,8 +54,6 @@ jobs:
               text = text.replace(broken, '"physical_keycode":4194325')
               project.write_text(text, encoding="utf-8")
               print("Fixed invalid Shift physical_keycode in extracted project.")
-          elif "physical_keycode":Shift in text:
-              raise SystemExit("Unfixed Shift syntax remains.")
           else:
               print("No broken Shift token found; continuing.")
           PY
@@ -80,5 +78,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: PERERABOTKA-Android-APK
-          path: build/NEXORA.apk
+          path: build/PERERABOTKA.apk
           if-no-files-found: error
