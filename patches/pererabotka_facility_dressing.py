@@ -87,13 +87,13 @@ func _build_facility_dressing() -> void:
 \t\t_box_mesh(self, Vector3(0.025, 0.055, 0.018), clock_pos + Vector3(sin(angle) * 0.29, cos(angle) * 0.29, 0.07), dark_plastic, false)
 
 \t# Cork noticeboard and layered employee notices in the central office.
-\t_box_mesh(self, Vector3(2.4, 1.42, 0.12), Vector3(-5.4, 1.95, 8.72), warm_plastic, false)
-\t_box_mesh(self, Vector3(2.24, 1.26, 0.035), Vector3(-5.4, 1.95, 8.64), paper_edge, false)
+\t_box_mesh(self, Vector3(2.4, 1.42, 0.12), Vector3(-5.4, 1.95, 4.85), warm_plastic, false)
+\t_box_mesh(self, Vector3(2.24, 1.26, 0.035), Vector3(-5.4, 1.95, 4.77), paper_edge, false)
 \tfor i in range(4):
-\t\t_box_mesh(self, Vector3(0.42, 0.62, 0.025), Vector3(-6.20 + i * 0.54, 1.95, 8.60), paper if i % 2 == 0 else ceramic, false)
-\t\t_box_mesh(self, Vector3(0.28, 0.025, 0.018), Vector3(-6.20 + i * 0.54, 2.12, 8.575), red, false)
-\t\t_cylinder(self, 0.035, 0.035, Vector3(-6.20 + i * 0.54, 2.30, 8.57), brass)
-\t_box_mesh(self, Vector3(0.025, 0.95, 0.02), Vector3(-5.4, 1.95, 8.57), red, false)
+\t\t_box_mesh(self, Vector3(0.42, 0.62, 0.025), Vector3(-6.20 + i * 0.54, 1.95, 4.73), paper if i % 2 == 0 else ceramic, false)
+\t\t_box_mesh(self, Vector3(0.28, 0.025, 0.018), Vector3(-6.20 + i * 0.54, 2.12, 4.705), red, false)
+\t\t_cylinder(self, 0.035, 0.035, Vector3(-6.20 + i * 0.54, 2.30, 4.70), brass)
+\t_box_mesh(self, Vector3(0.025, 0.95, 0.02), Vector3(-5.4, 1.95, 4.70), red, false)
 
 \t# Workshop pegboard, hanging tools, cable reels and a locked emergency cabinet.
 \t_box_mesh(self, Vector3(3.0, 1.65, 0.10), Vector3(-24.2, 1.95, 8.30), warm_plastic, false)
@@ -112,7 +112,7 @@ func _build_facility_dressing() -> void:
 \tfor plant_pos in [Vector3(-14.6, 0.0, -10.0), Vector3(14.6, 0.0, 9.5), Vector3(-20.0, 0.0, -10.5)]:
 \t\t_cylinder(self, 0.22, 0.34, plant_pos + Vector3(0, 0.17, 0), red)
 \t\tfor i in range(5):
-\t\t\tvar leaf := _box_mesh(self, Vector3(0.09, 0.58, 0.12), plant_pos + Vector3(0, 0.62, 0), _mat(Color("4c5a45")), false)
+\t\t\tvar leaf := _box_mesh(self, Vector3(0.09, 0.58, 0.12), plant_pos + Vector3(0, 0.62, 0), leaf_mat, false)
 \t\t\tleaf.rotation.z = float(i - 2) * 0.28
 \t\t\tleaf.rotation.y = float(i) * 0.75
 \tfor bin_pos in [Vector3(-15.5, 0.0, 3.8), Vector3(15.8, 0.0, -3.8), Vector3(-22.0, 0.0, 3.0)]:
