@@ -79,6 +79,10 @@ def variant(source: str, direction: str, stem: str) -> str:
         appendage = f'<path d="M {hx-head_w*.35} {hy} l -{head_w*.10} -{h*.09} {head_w*.35} {h*.04} {head_w*.2} -{h*.07} {head_w*.18} {h*.12}z" fill="#9a3c31" stroke="{dark}" stroke-width="2"/>'
     else:
         appendage = ""
+    # Hide the complete frontal face before rebuilding the rear silhouette. This is
+    # essential for rabbit ears, cat ears and human hair: no eyes, beaks or muzzles
+    # should remain visible through a back-facing sprite.
+    rear_mask = f'<path d="M {cx-w*.29} {y+h*.235} q {w*.29} -{h*.085} {w*.58} 0 l {w*.035} {h*.19} -{w*.07} {h*.105} -{w*.51} 0 -{w*.07} -{h*.105}z" fill="{mid}" stroke="{dark}" stroke-width="2"/>'
     rear_head = f'<path d="M {hx-head_w*.5} {hy} q {head_w*.5} -{head_h*.55} {head_w} 0 l {head_w*.12} {head_h*.7} -{head_w*.2} {head_h*.42} -{head_w*.85} 0 -{head_w*.2} -{head_h*.42}z" fill="{mid}" stroke="{dark}" stroke-width="2"/>'
     seam_y = y + h*.53
     rear_details = f"""
@@ -86,7 +90,7 @@ def variant(source: str, direction: str, stem: str) -> str:
       <path d="M {cx-w*.16} {seam_y+h*.06} h {w*.32} M {cx-w*.17} {seam_y+h*.20} h {w*.34}" stroke="{hair}" stroke-width="1" opacity=".85"/>
       <path d="M {cx-w*.10} {seam_y-h*.02} h {w*.20} v {h*.055} h -{w*.20}z" fill="{dark}" stroke="{hair}" stroke-width="1"/>
     """
-    overlay = f'<g shape-rendering="crispEdges">{appendage}{rear_head}{rear_details}</g>'
+    overlay = f'<g shape-rendering="crispEdges">{rear_mask}{appendage}{rear_head}{rear_details}</g>'
     return f'<svg{attrs}>{inner}{overlay}</svg>'
 
 def main():
