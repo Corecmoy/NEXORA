@@ -742,8 +742,9 @@ func _finish_night() -> void:
         _say("РАССВЕТ. СМЕНА %d ПЕРЕЖИТА." % completed_night, 5.0)
         room = 0
         _begin_story("day_%d" % completed_night)
-        enemy_room = [1, 2, 4, 5, 1]
+        var route_starts := [1, 2, 4, 5, 1]
         for i in range(5):
+            enemy_room[i] = route_starts[i]
             enemy_cooldown[i] = 12.0 + float(i) * 3.0
 
 func _start_hopper_finale() -> void:
