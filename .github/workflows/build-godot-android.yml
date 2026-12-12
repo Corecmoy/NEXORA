@@ -554,6 +554,13 @@ jobs:
           done
           echo "Generated front, rear and side variants for all character sprites."
 
+      - name: Validate four-way character movement and directional sprites
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/validate_directional_character_movement.py
+          python3 tools/validate_directional_character_movement.py scripts/pixel_game.gd
+
       - name: Generate detailed original backgrounds for all sixteen locations
         shell: bash
         run: |
