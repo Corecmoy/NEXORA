@@ -16,3 +16,79 @@ for name, svg in maps.items():
     (art / (name + ".svg")).write_text(svg, encoding="utf-8")
 
 print("Generated five additional aged surface maps.")
+
+
+# PBR_DETAIL_PASS: subtle tangent-space normal and roughness maps for every finish.
+surface_names = ["plaster", "concrete", "steel", "paint", "fabric", "wood", "porcelain",
+                 "rust", "stained_tile", "peeling_paint", "grease", "scratched_metal"]
+for index, name in enumerate(surface_names):
+    # The normal map uses a neutral tangent-space normal with fine directional relief.
+    normal_svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">
+    <rect width="512" height="512" fill="#8080ff"/>
+    <g fill="none" stroke="#8580f4" stroke-width="{2 + index % 3}" opacity=".72">
+      <path d="M0 {42 + index * 7} Q120 {30 + index * 7} 240 {45 + index * 7} T512 {38 + index * 7}"/>
+      <path d="M{35 + index * 9} 0 L{29 + index * 9} 512"/>
+      <path d="M0 {260 + index * 3} L512 {252 + index * 3}"/>
+    </g>
+    <g fill="#7b86f5" opacity=".55">
+      <circle cx="{72 + index * 13}" cy="118" r="{3 + index % 4}"/>
+      <circle cx="360" cy="{330 + index * 5}" r="{4 + index % 3}"/>
+      <circle cx="220" cy="440" r="3"/>
+    </g></svg>'''
+    rough_value = 150 if name in ("porcelain", "stained_tile") else 205 if name in ("fabric", "plaster", "peeling_paint") else 225
+    rough_svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">
+    <rect width="512" height="512" fill="rgb({rough_value},{rough_value},{rough_value})"/>
+    <g fill="#777777" opacity=".22">
+      <circle cx="58" cy="74" r="12"/><circle cx="220" cy="188" r="8"/>
+      <circle cx="402" cy="310" r="15"/><circle cx="130" cy="420" r="10"/>
+    </g>
+    <g stroke="#eeeeee" opacity=".18" stroke-width="3">
+      <path d="M0 128 H512 M0 384 H512"/>
+    </g></svg>'''
+    (art / f"{name}_normal.svg").write_text(normal_svg, encoding="utf-8")
+    (art / f"{name}_roughness.svg").write_text(rough_svg, encoding="utf-8")
+
+game_path = root / "scripts" / "game.gd"
+game = game_path.read_text(encoding="utf-8")
+game_anchor = "\tif emission != Color.BLACK:"
+game_pbr = """\t# PBR_NORMAL_MAPS: pair each finish with subtle relief and roughness detail.
+\tvar surface_key = "grease"
+\tif metallic >= 0.62:
+\t\tsurface_key = "scratched_metal"
+\telif rough <= 0.28:
+\t\tsurface_key = "stained_tile"
+\telif rough >= 0.9 and color.r < 0.72 and color.g < 0.72:
+\t\tsurface_key = "rust"
+\telif rough >= 0.78:
+\t\tsurface_key = "peeling_paint"
+\tm.normal_enabled = true
+\tm.normal_texture = load("res://art/materials/" + surface_key + "_normal.svg")
+\tm.roughness_texture = load("res://art/materials/" + surface_key + "_roughness.svg")
+\tm.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+"""
+if "PBR_NORMAL_MAPS" not in game:
+    if game.count(game_anchor) != 1:
+        raise SystemExit("Game material factory anchor is ambiguous; no PBR assignment applied.")
+    game = game.replace(game_anchor, game_pbr + game_anchor, 1)
+    game_path.write_text(game, encoding="utf-8")
+
+mascot_path = root / "scripts" / "mascot.gd"
+mascot = mascot_path.read_text(encoding="utf-8")
+mascot_pbr = """\t# PBR_NORMAL_MAPS: cloth, painted shell and metal use distinct relief.
+\tvar surface_key = "paint"
+\tif metallic >= 0.45:
+\t\tsurface_key = "steel"
+\telif rough >= 0.58:
+\t\tsurface_key = "fabric"
+\tm.normal_enabled = true
+\tm.normal_texture = load("res://art/materials/" + surface_key + "_normal.svg")
+\tm.roughness_texture = load("res://art/materials/" + surface_key + "_roughness.svg")
+\tm.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+"""
+if "PBR_NORMAL_MAPS" not in mascot:
+    if mascot.count(game_anchor) != 1:
+        raise SystemExit("Mascot material factory anchor is ambiguous; no PBR assignment applied.")
+    mascot = mascot.replace(game_anchor, mascot_pbr + game_anchor, 1)
+    mascot_path.write_text(mascot, encoding="utf-8")
+
+print("Generated paired normal/roughness maps and assigned them to environment and mascot materials.")
