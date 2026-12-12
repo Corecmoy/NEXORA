@@ -70,6 +70,7 @@ if not re.search(r"(?m)^var blender_animation_player\s*:", mascot):
             raise SystemExit("Cannot find GDScript class header for Blender animation field")
         insert_at = extends_line.end()
     mascot = mascot[:insert_at] + "\n\nvar blender_animation_player: AnimationPlayer" + mascot[insert_at:]
+    mascot_path.write_text(mascot, encoding="utf-8")
 
 build = r'''func _build_character() -> void:
 	root_visual = Node3D.new()
