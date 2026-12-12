@@ -437,6 +437,10 @@ func _toggle_settings() -> void:
     settings_panel.visible = not settings_panel.visible
 
 func _unhandled_input(event: InputEvent) -> void:
+    if camera_mode and event is InputEventScreenTouch and event.pressed:
+        camera_channel = clampi(camera_channel + (1 if event.position.x >= get_viewport_rect().size.x * 0.5 else -1), 1, 6)
+        get_viewport().set_input_as_handled()
+        return
     if event is InputEventKey and event.pressed and not event.echo:
         if event.keycode == KEY_M and started:
             map_open = not map_open
@@ -450,8 +454,8 @@ func _unhandled_input(event: InputEvent) -> void:
             camera_mode = not camera_mode
             get_viewport().set_input_as_handled()
             return
-        if event.keycode >= KEY_1 and event.keycode <= KEY_5 and camera_mode:
-            camera_channel = event.keycode - KEY_0
+        if event.keycode >= KEY_1 and event.keycode <= KEY_6 and camera_mode:
+            camera_channel = clampi(event.keycode - KEY_0, 1, 6)
             get_viewport().set_input_as_handled()
             return
     if intro_active and (event.is_action_pressed("interact") or event.is_action_pressed("ui_accept")):
@@ -1598,22 +1602,70 @@ func _draw_inventory() -> void:
     _pixel_text("ФОНАРЬ: "+("ЗАРЯЖЕН" if power>10 else "СЛАБЫЙ"),64,127,Color("#c2b79e"))
 
 func _draw_camera_feed() -> void:
-    draw_rect(Rect2(0, 0, W, H), Color("#071012"))
+    # Each CCTV channel renders its entire room at the same wide camera angle.
+    # The player is intentionally omitted: CCTV is a room-security view, not a player close-up.
+    var view_room := clampi(camera_channel - 1, 0, 5)
+    var wall := Color("#252b2c")
+    var floor := Color("#393a35")
+    match view_room:
+        0:
+            wall = Color("#20272a")
+            floor = Color("#353a37")
+        1:
+            wall = Color("#1c2326")
+            floor = Color("#303432")
+        2:
+            wall = Color("#292725")
+            floor = Color("#3d3830")
+        3:
+            wall = Color("#27302f")
+            floor = Color("#353c38")
+        4:
+            wall = Color("#202b2a")
+            floor = Color("#38382e")
+        5:
+            wall = Color("#202426")
+            floor = Color("#34322c")
+    draw_rect(Rect2(0, 0, W, H), wall)
+    for y in range(28, 133, 16):
+        draw_line(Vector2(0, y), Vector2(W, y), wall.lightened(0.045), 1.0)
+    for x in range(0, W, 32):
+        draw_line(Vector2(x, 28), Vector2(x, 132), wall.darkened(0.12), 1.0)
+    draw_rect(Rect2(0, 132, W, 48), floor)
+    for x in range(-10, W, 24):
+        draw_line(Vector2(x, 132), Vector2(x + 20, 180), floor.lightened(0.08), 1.0)
+
+    var previous_room := room
+    room = view_room
+    _draw_room_details()
+    if view_room == 0:
+        _draw_office()
+    elif view_room == 5:
+        _draw_generator()
+    elif view_room == 4:
+        _draw_park()
+    else:
+        _draw_props()
+    room = previous_room
+
+    # Full-room camera positions: all visible mascots retain their real room coordinates.
+    for enemy in range(5):
+        if enemy_room[enemy] == view_room and not dead:
+            _draw_mascot(enemy, enemy_x[enemy], 125.0)
+
+    # CCTV optics: fixed wide lens, scanlines, timestamp, camera ID and subtle interference.
+    draw_rect(Rect2(0, 0, W, 17), Color("#030809", 0.78))
+    draw_rect(Rect2(0, H - 19, W, 19), Color("#030809", 0.82))
     for y in range(0, H, 3):
-        draw_line(Vector2(0,y),Vector2(W,y),Color(0.7,0.8,0.72,0.07),1)
-    _pixel_text("HOPPER INC. / CCTV", 10, 43, Color("#8da79b"))
-    for i in range(5):
-        var x := 12.0 + float(i % 3) * 102.0
-        var y := 55.0 + float(i / 3) * 53.0
-        var selected := camera_channel - 1 == i
-        draw_rect(Rect2(x,y,94,44),Color("#263532") if selected else Color("#172322"))
-        draw_rect(Rect2(x,y,94,44),Color("#c1a17b") if selected else Color("#53635b"),false,1)
-        draw_rect(Rect2(x+5,y+15,84,25),Color("#222e2b"))
-        _pixel_text("CAM %02d" % (i+1),int(x+4),int(y+9),Color("#d4c8ad") if selected else Color("#9da99c"))
-        for enemy in range(5):
-            if enemy_room[enemy] == i:
-                _draw_mascot(enemy,x+48+float(enemy%2)*18.0,y+42)
-    _pixel_text("КАМЕРА %d / 5   1-5 — КАНАЛ   C — ВЫЙТИ" % camera_channel, 82, 163, Color("#a7b2a7"))
+        draw_line(Vector2(0, y), Vector2(W, y), Color(0.72, 0.82, 0.75, 0.055), 1)
+    var flicker_alpha := 0.025 + absf(sin(ambience_clock * 17.0)) * 0.025
+    draw_rect(Rect2(0, 17, W, H - 36), Color(0.70, 0.82, 0.74, flicker_alpha))
+    if int(ambience_clock * 2.0) % 11 == 0:
+        var noise_y := float(int(ambience_clock * 37.0) % 150) + 17.0
+        draw_rect(Rect2(0, noise_y, W, 1), Color(0.78, 0.88, 0.8, 0.12))
+    _pixel_text("HOPPER INC. / CCTV     CAM %02d" % camera_channel, 8, 12, Color("#b6c4b5"))
+    _pixel_text(ROOM_NAMES[view_room] + "  |  WIDE SECURITY VIEW", 8, 174, Color("#b6c4b5"))
+    _pixel_text("‹ ЛЕВО / ПРАВО ›  •  1–6 / C", 194, 174, Color("#91a295"))
 
 func _draw_jumpscare() -> void:
     var i := last_death_index
