@@ -1,5 +1,6 @@
 from pathlib import Path
 import os
+import re
 
 root = Path(os.environ["PROJECT_DIR"])
 
@@ -57,9 +58,19 @@ replace_function(game_path, "func _add_day_npc(", npc, "func _set_day_npcs_activ
 
 mascot_path = root / "scripts/mascot.gd"
 mascot = mascot_path.read_text(encoding="utf-8")
-if "var blender_animation_player: AnimationPlayer" not in mascot:
-    first_func = mascot.index("func ")
-    mascot = mascot[:first_func] + "var blender_animation_player: AnimationPlayer\n\n" + mascot[first_func:]
+# Declare the AnimationPlayer reference at class scope. The previous substring
+# guard could be satisfied by a comment and silently skip the actual declaration.
+if not re.search(r"(?m)^var blender_animation_player\\s*:", mascot):
+    class_line = re.search(r"(?m)^class_name\\s+[^\\n]+", mascot)
+    if class_line:
+        insert_at = class_line.end()
+    else:
+        extends_line = re.search(r"(?m)^extends\\s+[^\\n]+", mascot)
+        if not extends_line:
+            raise SystemExit("Cannot find GDScript class header for Blender animation field")
+        insert_at = extends_line.end()
+    mascot = mascot[:insert_at] + "\\n\\nvar blender_animation_player: AnimationPlayer" + mascot[insert_at:]
+
 build = r'''func _build_character() -> void:
 	root_visual = Node3D.new()
 	add_child(root_visual)
@@ -104,7 +115,7 @@ if "BLENDER_GLTF_ANIMATION_DRIVER" not in mascot:
 					clip = candidate
 					break
 		if clip != "":
-			var authored_animation := blender_animation_player.get_animation(clip)
+			var authored_animation: Animation = blender_animation_player.get_animation(clip)
 			if wanted != "jumpscare":
 				authored_animation.loop_mode = Animation.LOOP_LINEAR
 			if blender_animation_player.current_animation != clip:
