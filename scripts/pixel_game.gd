@@ -2344,6 +2344,22 @@ func _draw_camera_feed() -> void:
         draw_rect(Rect2(12, tear_y, 54, 1), Color("#d0dfcf", 0.16))
         draw_rect(Rect2(247, tear_y + 1.0, 61, 1), Color("#d0dfcf", 0.10))
 
+    # Motion detection is a separate hardware overlay, not a night timer.
+    var detected_mascots: Array[String] = []
+    for enemy in range(5):
+        if enemy_room[enemy] == view_room and not dead:
+            detected_mascots.append(str(MASCOTS[enemy]).to_upper())
+    if not detected_mascots.is_empty():
+        var alert_pulse := 0.55 + 0.45 * absf(sin(ambience_clock * 6.0))
+        draw_rect(Rect2(211, 20, 98, 13), Color("#260d0b", 0.78))
+        draw_rect(Rect2(211, 20, 98, 13), Color("#a94a3d", 0.42 + alert_pulse * 0.32), false, 1)
+        draw_circle(Vector2(219, 26), 2.0, Color("#ef6653", alert_pulse))
+        _pixel_text("ДВИЖЕНИЕ", 225, 29, Color("#f0b2a1", alert_pulse))
+    else:
+        draw_rect(Rect2(211, 20, 98, 13), Color("#0c1714", 0.66))
+        draw_circle(Vector2(219, 26), 2.0, Color("#6c9a7c", 0.72))
+        _pixel_text("ТИХО", 225, 29, Color("#9ab6a0", 0.72))
+
     # Lens brackets and recording indicator make the camera feel like physical hardware.
     var rec_blink := 0.55 + 0.45 * absf(sin(ambience_clock * 3.8))
     draw_circle(Vector2(294, 9), 2.0, Color("#d34b3f", rec_blink))
