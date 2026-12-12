@@ -1780,9 +1780,12 @@ func _draw_mascot(index: int, x: float, y: float) -> void:
 
 func _draw_map() -> void:
     # Tablet casing and screen.
-    draw_rect(Rect2(14, 24, 292, 152), Color("#080b0c"), Color("#a18e6b"), 2)
-    draw_rect(Rect2(19, 29, 282, 142), Color("#10191b"), Color("#59635e"), 1)
-    draw_rect(Rect2(24, 34, 272, 13), Color("#202b2b"), Color("#394642"), 1)
+    draw_rect(Rect2(14, 24, 292, 152), Color("#080b0c"))
+    draw_rect(Rect2(14, 24, 292, 152), Color("#a18e6b"), false, 2)
+    draw_rect(Rect2(19, 29, 282, 142), Color("#10191b"))
+    draw_rect(Rect2(19, 29, 282, 142), Color("#59635e"), false, 1)
+    draw_rect(Rect2(24, 34, 272, 13), Color("#202b2b"))
+    draw_rect(Rect2(24, 34, 272, 13), Color("#394642"), false, 1)
     _pixel_text("HOPPER INC. / ПЛАН 13F", 33, 44, Color("#c8c0ab"))
     draw_circle(Vector2(287, 40), 2, Color("#8da28a"))
     # Fifteen rooms physically belonging to the company.
@@ -1792,7 +1795,8 @@ func _draw_map() -> void:
     var node_h := 16.0
     var x_positions := [27.0, 119.0, 211.0]
     var y_positions := [51.0, 70.0, 89.0, 108.0, 127.0]
-    draw_rect(Rect2(23, 48, 274, 98), Color("#182322"), Color("#53635b"), 1, false)
+    draw_rect(Rect2(23, 48, 274, 98), Color("#182322"))
+    draw_rect(Rect2(23, 48, 274, 98), Color("#53635b"), false, 1)
     # Subtle links imply the navigable internal corridor network.
     for row in range(4):
         for col in range(3):
@@ -1806,14 +1810,16 @@ func _draw_map() -> void:
         var row := int(i / 3)
         var node := Rect2(x_positions[col], y_positions[row], node_w, node_h)
         var is_current := room_ids[i] == room
-        draw_rect(node, Color("#783e34") if is_current else Color("#303d39"), Color("#a18d6a") if is_current else Color("#65736a"), 1)
+        draw_rect(node, Color("#783e34") if is_current else Color("#303d39"))
+        draw_rect(node, Color("#a18d6a") if is_current else Color("#65736a"), false, 1)
         draw_rect(Rect2(node.position.x + 2, node.position.y + 2, 3, node_h - 4), Color("#d0b181") if is_current else Color("#708278"))
         _pixel_text(labels[i], int(node.position.x + 8), int(node.position.y + 12), Color("#eee3cd") if is_current else Color("#c6c4b4"))
         if is_current:
             var marker_x := node.position.x + 5.0 + clampf(player_x / 320.0, 0.0, 1.0) * (node.size.x - 10.0)
             draw_circle(Vector2(marker_x, node.position.y + 8.0), 2.5, Color("#f4d7a1"))
     # Public park is a separate outdoor destination, deliberately outside the company boundary.
-    draw_rect(Rect2(211, 149, 82, 16), Color("#1d3028") if room != 4 else Color("#783e34"), Color("#77907b"), 1)
+    draw_rect(Rect2(211, 149, 82, 16), Color("#1d3028") if room != 4 else Color("#783e34"))
+    draw_rect(Rect2(211, 149, 82, 16), Color("#77907b"), false, 1)
     _pixel_text("ПАРК / ВНЕ", 220, 160, Color("#d3d9bd"))
     if room == 4:
         draw_circle(Vector2(215.0 + clampf(player_x / 320.0, 0.0, 1.0) * 72.0, 157.0), 2.5, Color("#f4d7a1"))
