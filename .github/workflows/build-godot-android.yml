@@ -347,6 +347,56 @@ jobs:
           python3 -m py_compile patches/pererabotka_architecture_finish.py
           python3 patches/pererabotka_architecture_finish.py "$PROJECT_DIR"
 
+      - name: Diagnose duplicate dialogue IDs and archive patched project
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "===== VALIDATOR SOURCE: DUPLICATE DIALOGUE LOGIC ====="
+          grep -n -B 14 -A 24 -i "Duplicate dialogue IDs" "$PROJECT_DIR/tools/validate_project.py" || true
+          echo "===== DIALOGUE ID OCCURRENCES BY FILE ====="
+          python3 - <<'PY'
+          from pathlib import Path
+          from collections import defaultdict
+          import re, os, json
+          root = Path(os.environ["PROJECT_DIR"])
+          pattern = re.compile(r'''["'](?:id|dialogue_id)["']\s*:\s*["']([^"']+)["']''')
+          found = defaultdict(list)
+          for p in root.rglob("*"):
+              if not p.is_file() or p.suffix.lower() not in {".gd",".json",".csv",".txt",".md",".cfg",".tres",".tscn",".py"}:
+                  continue
+              try: lines = p.read_text(encoding="utf-8").splitlines()
+              except (UnicodeDecodeError, OSError): continue
+              local = defaultdict(list)
+              for n, line in enumerate(lines, 1):
+                  for m in pattern.finditer(line):
+                      value = m.group(1)
+                      if re.fullmatch(r"(?:park|n[1-6])_\d{3}", value):
+                          local[value].append(n)
+                          found[value].append((str(p.relative_to(root)), n, line.strip()[:220]))
+              repeated = {k:v for k,v in local.items() if len(v)>1}
+              if repeated:
+                  print("REPEATED IN FILE", p.relative_to(root), dict(repeated))
+          for key, entries in sorted(found.items()):
+              if len(entries)>1:
+                  print("GLOBAL", key, entries)
+          print("===== STORY JSON SHAPE =====")
+          story = root / "data/story.json"
+          if story.exists():
+              try:
+                  obj=json.loads(story.read_text(encoding="utf-8"))
+                  print("top-level:", type(obj).__name__, "keys:", list(obj)[:30] if isinstance(obj,dict) else "array")
+              except Exception as e: print("story JSON parse:",repr(e))
+          PY
+          echo "===== VALIDATOR SOURCE FILE ====="
+          sed -n '1,280p' "$PROJECT_DIR/tools/validate_project.py"
+          mkdir -p build
+          tar -czf build/patched-godot-source.tar.gz -C "$PROJECT_DIR" .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pererabotka-patched-godot-source
+          path: build/patched-godot-source.tar.gz
+          retention-days: 7
+
       - name: Update and run complete project content validation
         shell: bash
         run: |
