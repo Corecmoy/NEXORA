@@ -69,6 +69,7 @@ for asset in [
     "art/posters/safety_404.svg",
     "art/posters/employee_park.svg",
     "art/posters/shift_roster.svg",
+    "art/posters/employee_of_month.svg",
     "audio/park_ambience.wav",
     "audio/locker_inside.wav",
 ]:
