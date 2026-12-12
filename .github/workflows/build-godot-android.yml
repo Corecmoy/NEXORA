@@ -566,6 +566,13 @@ jobs:
           python3 -m py_compile tools/validate_wristwatch_only.py
           python3 tools/validate_wristwatch_only.py scripts/pixel_game.gd
 
+      - name: Verify generator fuel and sabotage shutdown behavior
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/validate_generator_fuel.py
+          python3 tools/validate_generator_fuel.py scripts/pixel_game.gd
+
       - name: Repair resource lifetime before final validation
         shell: bash
         run: |
