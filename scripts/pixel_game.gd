@@ -62,7 +62,8 @@ var evidence_collected := false
 var park_clue_collected := false
 var camera_channel := 1
 var tasks_done := 0
-var task_total := 3
+var task_total := 14
+var location_objectives: Array[bool] = [false, false, false, false, false, false, false, false, false, false]
 var interact_text := ""
 var message := ""
 var message_time := 0.0
@@ -342,6 +343,7 @@ func _start_new_game() -> void:
     evidence_collected = false
     park_clue_collected = false
     tasks_done = 0
+    location_objectives = [false, false, false, false, false, false, false, false, false, false]
     enemy_room = [1, 2, 4, 3, 5]
     enemy_x = [25.0, 280.0, 145.0, 70.0, 250.0]
     enemy_facing = [1, -1, 1, -1, 1]
@@ -705,6 +707,29 @@ func _update_enemies(delta: float) -> void:
             if distance < danger_radius:
                 _die(i)
 
+func _complete_location_objective(location_id: int) -> void:
+    var objective_index := location_id - 6
+    if objective_index < 0 or objective_index >= location_objectives.size() or location_objectives[objective_index]:
+        return
+    var discoveries := [
+        "НАЙДЕН ЖУРНАЛ РЕСЕПШЕНА: ПОСЕТИТЕЛЬ А. ХОППЕР ПРОШЁЛ БЕЗ РЕГИСТРАЦИИ.",
+        "В АРХИВЕ НАЙДЕНА КАРТОЧКА СОТРУДНИКА С ЗАМАЗАННОЙ ФОТОГРАФИЕЙ.",
+        "НА ПОСТУ ОХРАНЫ СОХРАНЁН ФРАГМЕНТ ЗАПИСИ: КТО-ТО ОТКРЫВАЛ ДВЕРИ ИЗНУТРИ.",
+        "В СТОЛОВОЙ НАЙДЕНА ЗАПИСКА: «НЕ ВЫХОДИТЕ НА ТРЕТИЙ ЗВОНОК».",
+        "В ШКАФЧИКЕ НАЙДЕНА ИМЕННАЯ МЕТКА С ЧУЖИМ НОМЕРОМ СОТРУДНИКА.",
+        "В МЕДПУНКТЕ НАЙДЕНА КАРТА ОСМОТРА С НЕСОВПАДАЮЩЕЙ ДАТОЙ.",
+        "В ПОГРУЗОЧНОЙ НАЙДЕНА НАКЛАДНАЯ НА ДОСТАВКУ ПРУЖИННЫХ МЕХАНИЗМОВ.",
+        "НА СКЛАДЕ НАЙДЕНА ПОВРЕЖДЁННАЯ ДЕТАЛЬ КОСТЮМА С МАРКИРОВКОЙ H-01.",
+        "В ТУННЕЛЕ НАЙДЕНА ЗАПИСЬ ТЕХНИКА О НЕСАНКЦИОНИРОВАННОМ СПУСКЕ.",
+        "НА КРЫШЕ НАЙДЕНА СЛОМАННАЯ РАЦИЯ С ПОСЛЕДНИМ СООБЩЕНИЕМ АСИ."
+    ]
+    location_objectives[objective_index] = true
+    tasks_done += 1
+    clues += 1
+    _play_sound("pickup.wav")
+    _save_progress()
+    _say(discoveries[objective_index], 4.0)
+
 func _interact() -> void:
     if intro_active:
         _advance_intro()
@@ -725,6 +750,13 @@ func _interact() -> void:
         in_locker = false
         _say("ВЫ ВЫШЛИ ИЗ ШКАФА.", 2.0)
         return
+    # Each major company room contains one persistent piece of evidence.
+    # The central interaction point is reserved for inspection; exits remain at the sides.
+    if room >= 6 and room <= 15 and player_x >= 130.0 and player_x <= 190.0:
+        var objective_index := room - 6
+        if not location_objectives[objective_index]:
+            _complete_location_objective(room)
+            return
     match room:
         0:
             if player_x < 66.0:
@@ -791,6 +823,7 @@ func _interact() -> void:
             elif not park_clue_collected:
                 park_clue_collected = true
                 clues += 1
+                tasks_done += 1
                 _save_progress()
                 _play_sound("pickup.wav")
                 _say("НАЙДЕНА УЛИКА: СЛЕДЫ В ПЕСКЕ ВЕДУТ К ЗАКРЫТОМУ ВХОДУ.", 3.0)
@@ -952,6 +985,7 @@ func _save_progress() -> void:
         "canister_pickups": canister_pickups,
         "evidence_collected": evidence_collected,
         "park_clue_collected": park_clue_collected,
+        "location_objectives": location_objectives,
         "power": power
     }
     var file := FileAccess.open("user://pererabotka_save.json", FileAccess.WRITE)
@@ -976,6 +1010,10 @@ func _load_progress() -> void:
     canister_pickups = [bool(saved_pickups[0]) if saved_pickups.size() > 0 else false, bool(saved_pickups[1]) if saved_pickups.size() > 1 else false]
     evidence_collected = bool(data.get("evidence_collected", false))
     park_clue_collected = bool(data.get("park_clue_collected", false))
+    var saved_objectives: Array = data.get("location_objectives", [])
+    location_objectives = []
+    for objective_index in range(10):
+        location_objectives.append(bool(saved_objectives[objective_index]) if objective_index < saved_objectives.size() else false)
     power = clampf(float(data.get("power", 100.0)), 0.0, 100.0)
 
 func _restart_or_next() -> void:
@@ -987,6 +1025,7 @@ func _restart_or_next() -> void:
         canister_pickups = [false, false]
         evidence_collected = false
         park_clue_collected = false
+        location_objectives = [false, false, false, false, false, false, false, false, false, false]
         _save_progress()
     dead = false
     won = false
