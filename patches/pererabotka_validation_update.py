@@ -113,6 +113,11 @@ for model in [
 
 # VALIDATION_GATE_MOVED_TO_END
 """
+require("func _toggle_security_shutter" in game_source and "func _power_failure_open_all" in game_source, "Powered FNAF office shutters or power-failure behavior missing")
+require("generator_fuel_seconds" in game_source and "fuel_canister" in game_source and "generator_control" in game_source, "Fuel canister and petrol generator loop missing")
+require("ГЕНЕРАТОРНАЯ" in game_source and "Vector3(0.0, 3.35, 52.8)" in game_source, "Remote generator CCTV channel missing")
+require("game.night_number < 2" in mascot_source, "Animatronic first-night safety gate missing")
+
 validator.write_text(source, encoding="utf-8")
 print("Updated project validator without rewriting story manifests.")
 print("Dialogue IDs remain unique; day/prologue narrative IDs are mapped only for runtime validation.")
