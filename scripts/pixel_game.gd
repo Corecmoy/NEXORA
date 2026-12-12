@@ -289,9 +289,10 @@ func _start_new_game() -> void:
 func _show_credits() -> void:
     story_active = true
     story_panel.visible = true
-    story_speaker.text = "HOPPER INC. / АВТОРЫ"
-    story_text.text = "ПЕРЕРАБОТКА\nИгра и история: команда проекта.\nСпасибо, что вышли на смену."
-    story_index = -1
+    story_chapter = "credits"
+    story_lines = [{"speaker": "HOPPER INC. / АВТОРЫ", "text": "ПЕРЕРАБОТКА\nИгра и история: команда проекта.\nСпасибо, что вышли на смену."}]
+    story_index = 0
+    _advance_story()
 
 func _style(bg: Color, border: Color) -> StyleBoxFlat:
     var s := StyleBoxFlat.new()
@@ -396,7 +397,10 @@ func _advance_story() -> void:
     if story_index >= story_lines.size():
         story_active = false
         story_panel.visible = false
-        if story_chapter == "prologue":
+        if story_chapter == "credits":
+            story_active = false
+            story_panel.visible = false
+        elif story_chapter == "prologue":
             _begin_story("night_1")
         elif story_chapter.begins_with("day_"):
             _begin_story("night_%d" % night)
