@@ -54,6 +54,8 @@ var interact_text := ""
 var message := ""
 var message_time := 0.0
 var threat := 0.0
+var last_death_index := 4
+var finale_active := false
 var enemy_room: Array[int] = [1, 2, 4, 3, 5]
 var enemy_x: Array[float] = [25.0, 280.0, 145.0, 70.0, 250.0]
 var enemy_cooldown: Array[float] = [5.0, 9.0, 13.0, 17.0, 22.0]
@@ -312,6 +314,12 @@ func _advance_story() -> void:
             _begin_story("night_%d" % night)
         elif story_chapter.begins_with("night_"):
             _say("СМЕНА %d НАЧАЛАСЬ. ПРОВЕРЯЙТЕ КАМЕРЫ." % night, 4.0)
+        elif story_chapter == "hopper_finale":
+            finale_active = false
+            won = true
+            night = 7
+            _say("АРКАДИЙ ХОППЕР: СМЕНА ЗАВЕРШЕНА.", 999.0)
+            _save_progress()
         return
     var line: Dictionary = story_lines[story_index]
     story_speaker.text = str(line.get("speaker", ""))
@@ -429,6 +437,9 @@ func _update_enemies(delta: float) -> void:
                 _die(i)
 
 func _interact() -> void:
+    if story_active:
+        _advance_story()
+        return
     if dead or won:
         _restart_or_next()
         return
@@ -530,8 +541,8 @@ func _finish_night() -> void:
     fuel = 0.0
     _save_progress()
     if night > 6:
-        won = true
-        _say("СМЕНЫ ЗАВЕРШЕНЫ. НО ГОРОД НЕ СПИТ.", 999.0)
+        night = 7
+        _start_hopper_finale()
     else:
         _say("РАССВЕТ. СМЕНА %d ПЕРЕЖИТА." % completed_night, 5.0)
         room = 0
@@ -540,7 +551,28 @@ func _finish_night() -> void:
             enemy_room[i] = (i + 1) % 5
             enemy_cooldown[i] = randf_range(8.0, 18.0)
 
+func _start_hopper_finale() -> void:
+    finale_active = true
+    story_chapter = "hopper_finale"
+    story_lines = [
+        {"speaker":"АРКАДИЙ ХОППЕР","text":"Шесть ночей. И ты всё ещё думаешь, что выбрался из моей компании?"},
+        {"speaker":"ИВАН","text":"Сними костюм, Аркадий. Он разваливается."},
+        {"speaker":"АРКАДИЙ ХОППЕР","text":"Ты ничего не понимаешь. Он всегда меня защищал."},
+        {"speaker":"СИСТЕМА","text":"ВНИМАНИЕ: НАРУШЕНА ФИКСАЦИЯ SPRINGLOCK. НЕМЕДЛЕННО ПОКИНЬТЕ КОСТЮМ."},
+        {"speaker":"АРКАДИЙ ХОППЕР","text":"Нет... нет, только не сейчас. Держись... держись!"},
+        {"speaker":"СИСТЕМА","text":"КРИТИЧЕСКИЙ ОТКАЗ МЕХАНИЗМА. АВАРИЙНАЯ ПРОЦЕДУРА НЕВОЗМОЖНА."},
+        {"speaker":"ИВАН","text":"Аркадий?.."},
+        {"speaker":"СИСТЕМА","text":"СОТРУДНИК АРКАДИЙ ХОППЕР НЕ ОБНАРУЖЕН. СМЕНА ЗАВЕРШЕНА."},
+        {"speaker":"НЕИЗВЕСТНЫЙ ТЕРМИНАЛ","text":"НОВЫЙ СОТРУДНИК ОБНАРУЖЕН."}
+    ]
+    story_index = 0
+    story_active = true
+    story_panel.visible = true
+    _advance_story()
+    _play_sound("alarm.wav")
+
 func _die(index: int) -> void:
+    last_death_index = clampi(index, 0, 4)
     dead = true
     _play_sound("sting.wav")
     _say("%s НАШЁЛ ВАС." % MASCOTS[index], 999.0)
@@ -568,7 +600,7 @@ func _load_progress() -> void:
     if parser.parse(file.get_as_text()) != OK or not (parser.data is Dictionary):
         return
     var data: Dictionary = parser.data
-    night = clampi(int(data.get("night", 1)), 1, 6)
+    night = clampi(int(data.get("night", 1)), 1, 7)
     clues = maxi(0, int(data.get("clues", 0)))
     tasks_done = maxi(0, int(data.get("tasks_done", 0)))
     canisters = clampi(int(data.get("canisters", 0)), 0, 2)
@@ -578,6 +610,11 @@ func _load_progress() -> void:
 func _restart_or_next() -> void:
     if won:
         night = 1
+        clues = 0
+        tasks_done = 0
+        canisters = 0
+        evidence_collected = false
+        _save_progress()
     dead = false
     won = false
     night_clock = 0.0
@@ -871,7 +908,16 @@ func _draw_mascot(index: int, x: float, y: float) -> void:
         draw_rect(Rect2(px+5,y-23,9,7), Color("#a99b78"))
         draw_rect(Rect2(px+6,y-22,7,5), Color("#34302a"))
         draw_rect(Rect2(px+7,y-21,5,1), Color("#d0c3a4"))
+        # Exposed springlock housings, retaining pins and worn access seams.
         draw_rect(Rect2(px-20,y-12,7,10), fur_dark)
+        draw_rect(Rect2(px-13,y-29,3,7), Color("#9b927d"))
+        draw_rect(Rect2(px+10,y-29,3,7), Color("#9b927d"))
+        draw_rect(Rect2(px-14,y-25,2,3), Color("#242a29"))
+        draw_rect(Rect2(px+12,y-25,2,3), Color("#242a29"))
+        draw_line(Vector2(px-12,y-30),Vector2(px-9,y-22),Color("#a69b83"),1)
+        draw_line(Vector2(px+12,y-30),Vector2(px+9,y-22),Color("#a69b83"),1)
+        draw_rect(Rect2(px-3,y-17,6,3), Color("#8d826b"))
+        draw_rect(Rect2(px-1,y-17,2,3), Color("#252522"))
         draw_rect(Rect2(px+13,y-13,8,11), fur_dark)
         draw_rect(Rect2(px-21,y-10,5,5), fur)
         draw_rect(Rect2(px+15,y-11,6,6), fur)
@@ -941,10 +987,12 @@ func _draw_camera_feed() -> void:
         if enemy_room[i] == i:
             _draw_mascot(i,x+65,y+42)
         draw_rect(Rect2(x+5,y+15,84,25),Color("#222e2b"))
+        if enemy_room[i] == camera_channel - 1:
+            _draw_mascot(i,x+65,y+42)
     _pixel_text("КАМЕРА %d / 5   1-5 — КАНАЛ   C — ВЫЙТИ" % camera_channel, 82, 163, Color("#a7b2a7"))
 
 func _draw_jumpscare() -> void:
-    var i := clampi(0, 4, 4)
+    var i := last_death_index
     _draw_mascot(i, 160 + sin(ambience_clock*28.0)*9.0, 148)
     draw_rect(Rect2(0,0,W,H),Color(0.5,0.02,0.01,0.12))
 
