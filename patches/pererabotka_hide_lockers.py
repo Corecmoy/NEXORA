@@ -36,7 +36,7 @@ def apply(root):
     helper = '''
 func _add_hide_locker(z: float, index: int, steel: Material, blue: Material, brass: Material) -> void:
 \t# FUNCTIONAL_LOCKERS_V1: full-height steel staff locker with ray interaction.
-\tvar locker := StaticBody3D.new()
+\tvar locker: Variant = StaticBody3D.new()
 \tlocker.set_script(InteractableScript)
 \tlocker.action_id = "locker_hide"
 \tlocker.prompt = "ШКАФ ДЛЯ УКРЫТИЯ %02d" % (index + 1)
