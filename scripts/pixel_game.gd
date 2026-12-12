@@ -348,20 +348,20 @@ func _build_ui() -> void:
     menu_panel.add_child(exit)
     settings_panel = Panel.new()
     settings_panel.position = Vector2(82, 52)
-    settings_panel.size = Vector2(156, 76)
+    settings_panel.size = Vector2(156, 82)
     settings_panel.visible = false
     settings_panel.add_theme_stylebox_override("panel", _style(Color("#090e11f2"), Color("#9a8569")))
     ui.add_child(settings_panel)
     var settings_text := Label.new()
-    settings_text.text = "УПРАВЛЕНИЕ\nA/D ИЛИ ◀ ▶ — ДВИЖЕНИЕ\nE — ДЕЙСТВИЕ / ДВЕРИ\nF — ФОНАРЬ   C — КАМЕРЫ"
+    settings_text.text = "УПРАВЛЕНИЕ\nA/D ИЛИ ◀ ▶ — ВЛЕВО/ВПРАВО\nW/S ИЛИ ↑/↓ — В ГЛУБИНУ\nE — ДЕЙСТВИЕ / ДВЕРИ\nF — ФОНАРЬ   C — КАМЕРЫ\nНА ЭКРАНЕ: ▲ ▼ — ГЛУБИНА"
     settings_text.position = Vector2(8, 8)
-    settings_text.size = Vector2(140, 50)
+    settings_text.size = Vector2(140, 58)
     settings_text.add_theme_font_size_override("font_size", 8)
     settings_text.add_theme_color_override("font_color", Color("#c7c0ad"))
     settings_panel.add_child(settings_text)
     var close_settings := Button.new()
     close_settings.text = "НАЗАД"
-    close_settings.position = Vector2(51, 56)
+    close_settings.position = Vector2(51, 63)
     close_settings.size = Vector2(54, 15)
     close_settings.add_theme_font_size_override("font_size", 7)
     close_settings.pressed.connect(func(): settings_panel.visible = false)
