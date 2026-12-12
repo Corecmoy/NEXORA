@@ -83,83 +83,83 @@ jobs:
 
           game_path = root / "scripts/game.gd"
           game = game_path.read_text(encoding="utf-8")
-          start = game.index("\\tmatch action_id:")
-          end = game.index("\\tadd_child(body)", start)
-          replacement = """\\tif action_id == "camera_console" or action_id == "task_archive":
-          \\t\\tfor i in range(3 if action_id == "camera_console" else 1):
-          \\t\\t\\tvar offset_x = (float(i) - 1.0) * 0.27 if action_id == "camera_console" else 0.0
-          \\t\\t\\t_box_mesh(body, Vector3(0.25, 0.42, 0.075), Vector3(offset_x, 0.55, -0.30), screen_mat, false)
-          \\t\\t\\t_box_mesh(body, Vector3(0.04, 0.16, 0.04), Vector3(offset_x, 0.27, -0.28), dark_metal, false)
-          \\t\\t_box_mesh(body, Vector3(0.55, 0.04, 0.24), Vector3(0, -0.48, -0.23), dark_metal, false)
-          \\telif action_id == "task_fuse":
-          \\t\\tfor i in range(3):
-          \\t\\t\\tvar lever = _cylinder(body, 0.045, 0.38, Vector3(-0.22 + i * 0.22, 0.35, -0.38), dark_metal)
-          \\t\\t\\tlever.rotation.x = 0.22 + i * 0.12
-          \\t\\t\\t_cylinder(body, 0.075, 0.08, Vector3(-0.22 + i * 0.22, 0.16, -0.38), indicator_mat)
-          \\telif action_id == "task_server":
-          \\t\\tfor i in range(5):
-          \\t\\t\\t_box_mesh(body, Vector3(0.62, 0.035, 0.035), Vector3(0, -0.42 + i * 0.17, -0.34), dark_metal, false)
-          \\t\\t\\tvar led = MeshInstance3D.new()
-          \\t\\t\\tvar led_mesh = SphereMesh.new()
-          \\t\\t\\tled_mesh.radius = 0.035
-          \\t\\t\\tled.mesh = led_mesh
-          \\t\\t\\tled.position = Vector3(-0.28, -0.42 + i * 0.17, -0.39)
-          \\t\\t\\tled.material_override = screen_mat if i % 2 == 0 else indicator_mat
-          \\t\\t\\tbody.add_child(led)
-          \\telif action_id == "task_pa":
-          \\t\\t_box_mesh(body, Vector3(0.58, 0.48, 0.08), Vector3(0, 0.08, -0.35), dark_metal, false)
-          \\t\\tfor i in range(5):
-          \\t\\t\\t_box_mesh(body, Vector3(0.46, 0.025, 0.02), Vector3(0, -0.12 + i * 0.08, -0.40), screen_mat, false)
-          \\telif action_id == "task_vent":
-          \\t\\tvar fan = _cylinder(body, 0.27, 0.07, Vector3(0, 0.05, -0.37), dark_metal)
-          \\t\\tfan.rotation.x = PI * 0.5
-          \\t\\tfor i in range(4):
-          \\t\\t\\tvar blade = _box_mesh(body, Vector3(0.055, 0.36, 0.025), Vector3(0, 0.05, -0.42), indicator_mat, false)
-          \\t\\t\\tblade.rotation.z = float(i) * PI * 0.5
-          \\telif action_id == "task_elevator":
-          \\t\\tvar button = MeshInstance3D.new()
-          \\t\\tvar button_mesh = CylinderMesh.new()
-          \\t\\tbutton_mesh.top_radius = 0.15
-          \\t\\tbutton_mesh.bottom_radius = 0.15
-          \\t\\tbutton_mesh.height = 0.09
-          \\t\\tbutton.mesh = button_mesh
-          \\t\\tbutton.position = Vector3(0, 0.18, -0.40)
-          \\t\\tbutton.rotation.x = PI * 0.5
-          \\t\\tbutton.material_override = _mat(Color("a43f35"), 0.25, 0.1, Color("8f211b"))
-          \\t\\tbody.add_child(button)
-          \\telif action_id == "clue_ledger" or action_id == "clue_memo":
-          \\t\\t_box_mesh(body, Vector3(0.58, 0.08, 0.42), Vector3(0, 0.02, -0.25), _mat(Color("c4b99e")), false)
-          \\t\\tfor i in range(4):
-          \\t\\t\\t_box_mesh(body, Vector3(0.42, 0.012, 0.012), Vector3(0, -0.02 + i * 0.025, -0.47), dark_metal, false)
-          \\telif action_id == "clue_tape":
-          \\t\\t_box_mesh(body, Vector3(0.5, 0.12, 0.34), Vector3(0, 0.05, -0.25), dark_metal, false)
-          \\t\\tfor side in [-1.0, 1.0]:
-          \\t\\t\\t_cylinder(body, 0.07, 0.035, Vector3(side * 0.12, 0.12, -0.31), indicator_mat)
-          \\telif action_id == "clue_badge":
-          \\t\\t_box_mesh(body, Vector3(0.42, 0.06, 0.28), Vector3(0, 0.04, -0.25), _mat(Color("d1c6a9")), false)
-          \\telif action_id == "hidden_room" or action_id == "lift":
-          \\t\\t_box_mesh(body, Vector3(0.11, 1.25, 0.10), Vector3(-0.43, 0, -0.35), dark_metal, false)
-          \\t\\t_box_mesh(body, Vector3(0.11, 1.25, 0.10), Vector3(0.43, 0, -0.35), dark_metal, false)
-          \\t\\t_box_mesh(body, Vector3(0.92, 0.10, 0.10), Vector3(0, 0.62, -0.35), dark_metal, false)
+          start = game.index("\tmatch action_id:")
+          end = game.index("\tadd_child(body)", start)
+          replacement = """\tif action_id == "camera_console" or action_id == "task_archive":
+          \t\tfor i in range(3 if action_id == "camera_console" else 1):
+          \t\t\tvar offset_x = (float(i) - 1.0) * 0.27 if action_id == "camera_console" else 0.0
+          \t\t\t_box_mesh(body, Vector3(0.25, 0.42, 0.075), Vector3(offset_x, 0.55, -0.30), screen_mat, false)
+          \t\t\t_box_mesh(body, Vector3(0.04, 0.16, 0.04), Vector3(offset_x, 0.27, -0.28), dark_metal, false)
+          \t\t_box_mesh(body, Vector3(0.55, 0.04, 0.24), Vector3(0, -0.48, -0.23), dark_metal, false)
+          \telif action_id == "task_fuse":
+          \t\tfor i in range(3):
+          \t\t\tvar lever = _cylinder(body, 0.045, 0.38, Vector3(-0.22 + i * 0.22, 0.35, -0.38), dark_metal)
+          \t\t\tlever.rotation.x = 0.22 + i * 0.12
+          \t\t\t_cylinder(body, 0.075, 0.08, Vector3(-0.22 + i * 0.22, 0.16, -0.38), indicator_mat)
+          \telif action_id == "task_server":
+          \t\tfor i in range(5):
+          \t\t\t_box_mesh(body, Vector3(0.62, 0.035, 0.035), Vector3(0, -0.42 + i * 0.17, -0.34), dark_metal, false)
+          \t\t\tvar led = MeshInstance3D.new()
+          \t\t\tvar led_mesh = SphereMesh.new()
+          \t\t\tled_mesh.radius = 0.035
+          \t\t\tled.mesh = led_mesh
+          \t\t\tled.position = Vector3(-0.28, -0.42 + i * 0.17, -0.39)
+          \t\t\tled.material_override = screen_mat if i % 2 == 0 else indicator_mat
+          \t\t\tbody.add_child(led)
+          \telif action_id == "task_pa":
+          \t\t_box_mesh(body, Vector3(0.58, 0.48, 0.08), Vector3(0, 0.08, -0.35), dark_metal, false)
+          \t\tfor i in range(5):
+          \t\t\t_box_mesh(body, Vector3(0.46, 0.025, 0.02), Vector3(0, -0.12 + i * 0.08, -0.40), screen_mat, false)
+          \telif action_id == "task_vent":
+          \t\tvar fan = _cylinder(body, 0.27, 0.07, Vector3(0, 0.05, -0.37), dark_metal)
+          \t\tfan.rotation.x = PI * 0.5
+          \t\tfor i in range(4):
+          \t\t\tvar blade = _box_mesh(body, Vector3(0.055, 0.36, 0.025), Vector3(0, 0.05, -0.42), indicator_mat, false)
+          \t\t\tblade.rotation.z = float(i) * PI * 0.5
+          \telif action_id == "task_elevator":
+          \t\tvar button = MeshInstance3D.new()
+          \t\tvar button_mesh = CylinderMesh.new()
+          \t\tbutton_mesh.top_radius = 0.15
+          \t\tbutton_mesh.bottom_radius = 0.15
+          \t\tbutton_mesh.height = 0.09
+          \t\tbutton.mesh = button_mesh
+          \t\tbutton.position = Vector3(0, 0.18, -0.40)
+          \t\tbutton.rotation.x = PI * 0.5
+          \t\tbutton.material_override = _mat(Color("a43f35"), 0.25, 0.1, Color("8f211b"))
+          \t\tbody.add_child(button)
+          \telif action_id == "clue_ledger" or action_id == "clue_memo":
+          \t\t_box_mesh(body, Vector3(0.58, 0.08, 0.42), Vector3(0, 0.02, -0.25), _mat(Color("c4b99e")), false)
+          \t\tfor i in range(4):
+          \t\t\t_box_mesh(body, Vector3(0.42, 0.012, 0.012), Vector3(0, -0.02 + i * 0.025, -0.47), dark_metal, false)
+          \telif action_id == "clue_tape":
+          \t\t_box_mesh(body, Vector3(0.5, 0.12, 0.34), Vector3(0, 0.05, -0.25), dark_metal, false)
+          \t\tfor side in [-1.0, 1.0]:
+          \t\t\t_cylinder(body, 0.07, 0.035, Vector3(side * 0.12, 0.12, -0.31), indicator_mat)
+          \telif action_id == "clue_badge":
+          \t\t_box_mesh(body, Vector3(0.42, 0.06, 0.28), Vector3(0, 0.04, -0.25), _mat(Color("d1c6a9")), false)
+          \telif action_id == "hidden_room" or action_id == "lift":
+          \t\t_box_mesh(body, Vector3(0.11, 1.25, 0.10), Vector3(-0.43, 0, -0.35), dark_metal, false)
+          \t\t_box_mesh(body, Vector3(0.11, 1.25, 0.10), Vector3(0.43, 0, -0.35), dark_metal, false)
+          \t\t_box_mesh(body, Vector3(0.92, 0.10, 0.10), Vector3(0, 0.62, -0.35), dark_metal, false)
           """
           game = game[:start] + replacement + game[end:]
           game_path.write_text(game, encoding="utf-8")
 
           mascot_path = root / "scripts/mascot.gd"
           mascot = mascot_path.read_text(encoding="utf-8")
-          branch = mascot.index('\\t\\t"Miss Murr":')
-          start = mascot.index('\\t\\t\\tfor side in [-1.0, 1.0]:', branch)
-          end = mascot.index('\\n\\t\\t"Madam Saldo":', start)
-          cat_branch = """\\t\\t"Miss Murr":
-          \\t\\t\\tfor side in [-1.0, 1.0]:
-          \\t\\t\\t\\t_part(root_visual, SphereMesh.new(), Vector3(side * 0.39, 2.56, -0.01), dark_mat, Vector3(0.9, 1.0, 0.55))
-          \\t\\t\\t\\tvar whisker := BoxMesh.new()
-          \\t\\t\\t\\twhisker.size = Vector3(0.42, 0.025, 0.025)
-          \\t\\t\\t\\t_part(root_visual, whisker, Vector3(side * 0.39, 1.76, -0.52), eye_mat, Vector3(1, 1, 1))"""
+          branch = mascot.index('\t\t"Miss Murr":')
+          start = mascot.index('\t\t\tfor side in [-1.0, 1.0]:', branch)
+          end = mascot.index('\n\t\t"Madam Saldo":', start)
+          cat_branch = """\t\t"Miss Murr":
+          \t\t\tfor side in [-1.0, 1.0]:
+          \t\t\t\t_part(root_visual, SphereMesh.new(), Vector3(side * 0.39, 2.56, -0.01), dark_mat, Vector3(0.9, 1.0, 0.55))
+          \t\t\t\tvar whisker := BoxMesh.new()
+          \t\t\t\twhisker.size = Vector3(0.42, 0.025, 0.025)
+          \t\t\t\t_part(root_visual, whisker, Vector3(side * 0.39, 1.76, -0.52), eye_mat, Vector3(1, 1, 1))"""
           mascot = mascot[:branch] + cat_branch + mascot[end:]
-          start = mascot.index('\\t\\t\\tvar beak :=', mascot.index('"Madam Saldo":'))
-          end = mascot.index('\\t\\t\\tvar brooch :=', start)
-          beak = '\\t\\t\\t_part(root_visual, SphereMesh.new(), Vector3(0, 1.82, -0.58), _mat(Color("b87942"), 0.55), Vector3(0.4, 0.3, 0.5))\\n'
+          start = mascot.index('\t\t\tvar beak :=', mascot.index('"Madam Saldo":'))
+          end = mascot.index('\t\t\tvar brooch :=', start)
+          beak = '\t\t\t_part(root_visual, SphereMesh.new(), Vector3(0, 1.82, -0.58), _mat(Color("b87942"), 0.55), Vector3(0.4, 0.3, 0.5))\n'
           mascot = mascot[:start] + beak + mascot[end:]
           if "ConeMesh" in mascot:
               raise SystemExit("Unsupported ConeMesh reference remains.")
