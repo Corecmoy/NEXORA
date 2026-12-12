@@ -32,9 +32,9 @@ if sign_match:
 \tplaque_root.position = {pos_arg}
 \tplaque_root.position.y = maxf(plaque_root.position.y, 1.85)
 \tvar target := Vector3(0.0, plaque_root.position.y, 0.0)
+\tadd_child(plaque_root)
 \tif Vector2(plaque_root.position.x, plaque_root.position.z).length() > 0.1:
 \t\tplaque_root.look_at(target, Vector3.UP)
-\tadd_child(plaque_root)
 \tvar board := MeshInstance3D.new()
 \tvar board_mesh := BoxMesh.new()
 \tboard_mesh.size = Vector3(1.72, 0.48, 0.085)
@@ -98,8 +98,8 @@ else:
     sign_body = '''func _add_sign(label_text: String, sign_position: Vector3) -> void:
 \tvar plaque_root := Node3D.new()
 \tplaque_root.position = sign_position
-\tplaque_root.look_at(Vector3(0, sign_position.y, 0), Vector3.UP)
 \tadd_child(plaque_root)
+\tplaque_root.look_at(Vector3(0, sign_position.y, 0), Vector3.UP)
 \tvar board := MeshInstance3D.new()
 \tvar board_mesh := BoxMesh.new()
 \tboard_mesh.size = Vector3(1.72, 0.48, 0.085)
