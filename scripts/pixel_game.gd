@@ -64,6 +64,9 @@ var map_open := false
 var ambience_clock := 0.0
 var flicker := 0.0
 var font: Font
+var ambience_player: AudioStreamPlayer
+var sfx_player: AudioStreamPlayer
+var audio_cache: Dictionary = {}
 var ui: CanvasLayer
 var status_label: Label
 var message_label: Label
@@ -80,9 +83,42 @@ func _ready() -> void:
     get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
     get_viewport().canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
     _build_ui()
+    _setup_audio()
     _load_progress()
     _say("СМЕНА %d. НЕ ДОВЕРЯЙТЕ ТИШИНЕ." % night, 4.0)
     set_process(true)
+
+func _setup_audio() -> void:
+    ambience_player = AudioStreamPlayer.new()
+    ambience_player.volume_db = -13.0
+    add_child(ambience_player)
+    sfx_player = AudioStreamPlayer.new()
+    sfx_player.volume_db = -5.0
+    add_child(sfx_player)
+    _set_room_ambience()
+
+func _set_room_ambience() -> void:
+    if ambience_player == null:
+        return
+    var path := "res://audio/park_ambience.wav" if room == 4 else "res://audio/room404_hum.wav" if room == 5 else "res://audio/hum.wav"
+    if not audio_cache.has(path):
+        var stream = load(path)
+        if stream is AudioStreamWAV:
+            stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+        audio_cache[path] = stream
+    ambience_player.stream = audio_cache[path]
+    if ambience_player.stream != null:
+        ambience_player.play()
+
+func _play_sound(file_name: String) -> void:
+    if sfx_player == null:
+        return
+    var path := "res://audio/" + file_name
+    if not audio_cache.has(path):
+        audio_cache[path] = load(path)
+    sfx_player.stream = audio_cache[path]
+    if sfx_player.stream != null:
+        sfx_player.play()
 
 func _build_ui() -> void:
     ui = CanvasLayer.new()
@@ -410,12 +446,15 @@ func _interact() -> void:
         0:
             if player_x < 66.0:
                 left_shutter = not left_shutter
+                _play_sound("door_rattle.wav")
                 _say("ЛЕВАЯ ДВЕРЬ: " + ("ЗАКРЫТА" if left_shutter else "ОТКРЫТА"), 2.0)
             elif player_x > 250.0:
                 right_shutter = not right_shutter
+                _play_sound("door_rattle.wav")
                 _say("ПРАВАЯ ДВЕРЬ: " + ("ЗАКРЫТА" if right_shutter else "ОТКРЫТА"), 2.0)
             elif player_x > 125.0 and player_x < 194.0:
                 camera_mode = true
+                _play_sound("camera.wav")
             elif player_x >= 90.0 and player_x < 116.0:
                 _change_room(1)
             else:
@@ -466,12 +505,14 @@ func _interact() -> void:
                 canisters -= 1
                 fuel += 150.0
                 generator_on = true
+                _play_sound("power.wav")
                 _say("ГЕНЕРАТОР ЗАПУЩЕН. ТОПЛИВО: 150 СЕК.", 3.0)
             else:
                 _say("ГЕНЕРАТОРУ НУЖНА КАНИСТРА.", 2.5)
 
 func _change_room(next_room: int) -> void:
     room = clampi(next_room, 0, 5)
+    _set_room_ambience()
     player_x = 160.0
     player_y = 143.0
     flashlight = false
@@ -501,6 +542,7 @@ func _finish_night() -> void:
 
 func _die(index: int) -> void:
     dead = true
+    _play_sound("sting.wav")
     _say("%s НАШЁЛ ВАС." % MASCOTS[index], 999.0)
 
 func _save_progress() -> void:
