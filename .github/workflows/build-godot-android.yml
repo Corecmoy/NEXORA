@@ -44,7 +44,7 @@ jobs:
         run: |
           set -euo pipefail
           apt-get update
-          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends openjdk-17-jdk python3 python3-numpy python3-pil wget unzip ca-certificates blender
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends openjdk-17-jdk python3 python3-numpy python3-pil wget unzip ca-certificates
           export JAVA_HOME="$(dirname "$(dirname "$(readlink -f "$(command -v javac)")")")"
           export ANDROID_HOME="$HOME/android-sdk"
           export ANDROID_SDK_ROOT="$ANDROID_HOME"
@@ -95,72 +95,6 @@ jobs:
           test -f "$PROJECT_DIR/export_presets.cfg" || { echo "ERROR: export_presets.cfg missing"; exit 1; }
           echo "Project files:"
           find "$PROJECT_DIR" -maxdepth 3 -type f | head -250
-
-      - name: Generate original character and environment models in Blender
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 -m py_compile tools/blender/generate_pererabotka_assets.py
-          blender --version | head -2
-          export PYTHONPATH="/usr/lib/python3/dist-packages:${PYTHONPATH:-}"
-          set +e
-          blender --background --factory-startup --python tools/blender/generate_pererabotka_assets.py -- --output "$PROJECT_DIR/models" 2>&1 | tee "$RUNNER_TEMP/blender-generation.log"
-          blender_status=${PIPESTATUS[0]}
-          set -e
-          if [ "$blender_status" -ne 0 ]; then
-            echo "Blender exited with status $blender_status"
-            tail -250 "$RUNNER_TEMP/blender-generation.log"
-            exit "$blender_status"
-          fi
-          test -s "$PROJECT_DIR/models/characters/player.glb"
-          test -s "$PROJECT_DIR/models/characters/boris.glb"
-          python3 -m py_compile tools/blender/generate_pererabotka_remaining_props.py
-          blender --background --factory-startup --python tools/blender/generate_pererabotka_remaining_props.py -- --output "$PROJECT_DIR/models/props"
-          test -s "$PROJECT_DIR/models/props/staff_locker.glb"
-          test -s "$PROJECT_DIR/models/props/security_desk.glb"
-          test -s "$PROJECT_DIR/models/props/office_chair.glb"
-          test -s "$PROJECT_DIR/models/props/petrol_canister.glb"
-          test -s "$PROJECT_DIR/models/props/petrol_generator.glb"
-          test -s "$PROJECT_DIR/models/props/security_crt_monitor.glb"
-          test -s "$PROJECT_DIR/models/props/cctv_camera.glb"
-          test -s "$PROJECT_DIR/models/props/filing_cabinet.glb"
-          test -s "$PROJECT_DIR/models/props/wall_vent.glb"
-          test -s "$PROJECT_DIR/models/props/industrial_pipe_cluster.glb"
-          test -s "$PROJECT_DIR/models/props/reinforced_office_door.glb"
-          test -s "$PROJECT_DIR/models/props/park_bench.glb"
-          test -s "$PROJECT_DIR/models/props/park_swing.glb"
-          test -s "$PROJECT_DIR/models/props/staff_poster_frame.glb"
-          test -s "$PROJECT_DIR/models/props/maintenance_workbench.glb"
-          test -s "$PROJECT_DIR/models/props/toilet.glb"
-          test -s "$PROJECT_DIR/models/props/sink.glb"
-          test -s "$PROJECT_DIR/models/props/mirror.glb"
-          test -s "$PROJECT_DIR/models/props/fire_extinguisher.glb"
-          test -s "$PROJECT_DIR/models/characters/asya.glb"
-          test -s "$PROJECT_DIR/models/characters/bublik.glb"
-          test -s "$PROJECT_DIR/models/characters/miss_murr.glb"
-          test -s "$PROJECT_DIR/models/characters/madam_saldo.glb"
-          test -s "$PROJECT_DIR/models/characters/ping.glb"
-          test -s "$PROJECT_DIR/models/characters/hopper.glb"
-          test -s "$PROJECT_DIR/models/props/locker.glb"
-          test -s "$PROJECT_DIR/models/props/desk.glb"
-          test -s "$PROJECT_DIR/models/props/monitor.glb"
-          test -s "$PROJECT_DIR/models/props/security_camera.glb"
-          test -s "$PROJECT_DIR/models/props/office_door.glb"
-          test -s "$PROJECT_DIR/models/props/office_chair.glb"
-          test -s "$PROJECT_DIR/models/props/radio.glb"
-          test -s "$PROJECT_DIR/models/props/park_bench.glb"
-          test -s "$PROJECT_DIR/models/props/terminal.glb"
-          test -s "$PROJECT_DIR/models/props/wall_vent.glb"
-          test -s "$PROJECT_DIR/models/props/flashlight.glb"
-          test -s "$PROJECT_DIR/models/props/park_swing.glb"
-          test -s "$PROJECT_DIR/models/props/poster_frame.glb"
-          test -s "$PROJECT_DIR/models/props/industrial_pipe.glb"
-          test -s "$PROJECT_DIR/models/props/waste_bin.glb"
-          test -s "$PROJECT_DIR/models/props/security_door_leaf.glb"
-          test -s "$PROJECT_DIR/models/props/generator.glb"
-          test -s "$PROJECT_DIR/models/props/fuel_canister.glb"
-          test -s "$PROJECT_DIR/models/props/generator_shed.glb"
-          echo "Blender character and prop library exported successfully."
 
       - name: Generate original detailed pixel mascot portraits
         shell: bash
