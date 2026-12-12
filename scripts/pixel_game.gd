@@ -149,6 +149,7 @@ var touch_flash: TouchScreenButton
 var touch_camera: TouchScreenButton
 var touch_menu: TouchScreenButton
 var touch_controls: Array[Button] = []
+var touch_interact_button: Button
 
 func _ready() -> void:
     get_window().content_scale_size = Vector2i(W, H)
@@ -519,7 +520,10 @@ func _make_touch_button(label_text: String, pos: Vector2, action: String) -> voi
     b.add_theme_stylebox_override("pressed", _style(Color("#5b3028"), Color("#c58c69")))
     ui.add_child(b)
     touch_controls.append(b)
-    if action == "left":
+    if action == "interact":
+        touch_interact_button = b
+        b.pressed.connect(_interact)
+    elif action == "left":
         b.button_down.connect(func(): touch_left_held = true)
         b.button_up.connect(func(): touch_left_held = false)
         b.mouse_exited.connect(func(): touch_left_held = false)
@@ -533,8 +537,6 @@ func _make_touch_button(label_text: String, pos: Vector2, action: String) -> voi
     elif action == "down":
         b.button_down.connect(func(): depth_down_held = true)
         b.button_up.connect(func(): depth_down_held = false)
-    elif action == "interact":
-        b.pressed.connect(_interact)
     elif action == "flash":
         b.pressed.connect(func(): _toggle_flashlight())
     elif action == "camera":
@@ -807,7 +809,9 @@ func _process(delta: float) -> void:
             else:
                 _play_sound("door_rattle.wav")
     for touch_button in touch_controls:
-        touch_button.visible = started and not intro_active and not story_active and not map_open and not gallery_open and not (dead or won)
+        var is_interact := touch_button == touch_interact_button
+        var modal_needs_interact := intro_active or story_active or paused or dead or won
+        touch_button.visible = started and not map_open and not gallery_open and ((is_interact and modal_needs_interact) or (not modal_needs_interact and not intro_active and not story_active and not dead and not won))
     if jumpscare_time > 0.0:
         jumpscare_time = maxf(0.0, jumpscare_time - delta)
     if finale_active:
