@@ -70,6 +70,9 @@ def finish(obj, name, material, bevel=0.0, smooth=True):
             mod.width = bevel
             mod.segments = 3
             mod.limit_method = "ANGLE"
+            # Blender 3.0 requires Auto Smooth for Weighted Normal to evaluate.
+            if hasattr(obj.data, "use_auto_smooth"):
+                obj.data.use_auto_smooth = True
             mod2 = obj.modifiers.new("Weighted corner normals", "WEIGHTED_NORMAL")
     return obj
 
@@ -277,6 +280,21 @@ def export_selected(path):
         options["export_animation_mode"] = "ACTIONS"
     if "export_apply" in available:
         options["export_apply"] = True
+    if "export_animation_mode" not in available and "export_nla_strips" in available:
+        # Blender 3.0's bundled exporter predates ACTIONS mode. Convert each
+        # authored action into its own NLA strip so all four clips survive GLB.
+        for rig in rigs:
+            if rig.animation_data is None:
+                continue
+            rig.animation_data.action = None
+            for action_name in ("idle", "walk", "chase", "jumpscare"):
+                action = bpy.data.actions.get(action_name)
+                if action is None:
+                    continue
+                track = rig.animation_data.nla_tracks.new()
+                track.name = action_name
+                track.strips.new(action_name, int(action.frame_range[0]), action)
+        options["export_nla_strips"] = True
     bpy.ops.export_scene.gltf(**options)
     bpy.ops.object.select_all(action="DESELECT")
 
