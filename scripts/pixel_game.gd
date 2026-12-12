@@ -1800,60 +1800,28 @@ func _draw_inventory() -> void:
     _pixel_text("ФОНАРЬ: "+("ЗАРЯЖЕН" if power>10 else "СЛАБЫЙ"),64,127,Color("#c2b79e"))
 
 func _draw_camera_feed() -> void:
-    # CCTV covers five HOPPER Inc. interior rooms only; the public park is off-site.
-    # The player is intentionally omitted: CCTV is a room-security view, not a player close-up.
+    # Every company camera uses the exact same full-room art plate as exploration.
+    # The park is public land and has no HOPPER CCTV installation.
     var view_room := _camera_room_for_channel(camera_channel)
-    var wall := Color("#252b2c")
-    var floor := Color("#393a35")
-    match view_room:
-        0:
-            wall = Color("#20272a")
-            floor = Color("#353a37")
-        1:
-            wall = Color("#1c2326")
-            floor = Color("#303432")
-        2:
-            wall = Color("#292725")
-            floor = Color("#3d3830")
-        3:
-            wall = Color("#27302f")
-            floor = Color("#353c38")
-        4:
-            wall = Color("#202b2a")
-            floor = Color("#38382e")
-        5:
-            wall = Color("#202426")
-            floor = Color("#34322c")
-    draw_rect(Rect2(0, 0, W, H), wall)
-    for y in range(28, 133, 16):
-        draw_line(Vector2(0, y), Vector2(W, y), wall.lightened(0.045), 1.0)
-    for x in range(0, W, 32):
-        draw_line(Vector2(x, 28), Vector2(x, 132), wall.darkened(0.12), 1.0)
-    draw_rect(Rect2(0, 132, W, 48), floor)
-    for x in range(-10, W, 24):
-        draw_line(Vector2(x, 132), Vector2(x + 20, 180), floor.lightened(0.08), 1.0)
-
+    _draw_room_plate(view_room)
     var previous_room := room
     room = view_room
-    _draw_room_details()
     if view_room == 0:
         _draw_office()
     elif view_room == 5:
         _draw_generator()
-    elif view_room == 4:
-        _draw_park()
-    else:
-        _draw_props()
+    elif view_room == 2:
+        _draw_canister_props()
     room = previous_room
 
-    # Full-room camera positions: all visible mascots retain their real room coordinates.
+    # Every visible mascot is drawn at its current position in the surveyed room.
     for enemy in range(5):
         if enemy_room[enemy] == view_room and not dead:
             _draw_mascot(enemy, enemy_x[enemy], 125.0)
 
-    # CCTV optics: fixed wide lens, scanlines, timestamp, camera ID and subtle interference.
-    draw_rect(Rect2(0, 0, W, 17), Color("#030809", 0.78))
-    draw_rect(Rect2(0, H - 19, W, 19), Color("#030809", 0.82))
+    # Fixed-lens CCTV treatment: low-light monochrome, scanlines and mild signal noise.
+    draw_rect(Rect2(0, 0, W, 17), Color("#030809", 0.82))
+    draw_rect(Rect2(0, H - 19, W, 19), Color("#030809", 0.86))
     for y in range(0, H, 3):
         draw_line(Vector2(0, y), Vector2(W, y), Color(0.72, 0.82, 0.75, 0.055), 1)
     var flicker_alpha := 0.025 + absf(sin(ambience_clock * 17.0)) * 0.025
@@ -1861,8 +1829,8 @@ func _draw_camera_feed() -> void:
     if int(ambience_clock * 2.0) % 11 == 0:
         var noise_y := float(int(ambience_clock * 37.0) % 150) + 17.0
         draw_rect(Rect2(0, noise_y, W, 1), Color(0.78, 0.88, 0.8, 0.12))
-    _pixel_text("HOPPER INC. / CCTV     CAM %02d" % camera_channel, 8, 12, Color("#b6c4b5"))
-    _pixel_text(ROOM_NAMES[view_room] + "  |  ОБЗОР ВСЕЙ КОМНАТЫ", 8, 174, Color("#b6c4b5"))
+    _pixel_text("HOPPER INC. / CCTV     CAM %02d / 15" % camera_channel, 8, 12, Color("#b6c4b5"))
+    _pixel_text(ROOM_NAMES[view_room] + "  |  ОБЗОР ВСЕЙ ЛОКАЦИИ", 8, 174, Color("#b6c4b5"))
     _pixel_text("‹ ЛЕВО / ПРАВО ›  •  C / ВЫХОД", 194, 174, Color("#91a295"))
 
 func _draw_jumpscare() -> void:
