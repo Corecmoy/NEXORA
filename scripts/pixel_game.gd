@@ -542,37 +542,75 @@ func _hopper_is_observed() -> bool:
     var in_front := (dx >= 0.0 and facing > 0) or (dx <= 0.0 and facing < 0)
     return in_front and absf(dx) < 126.0
 
+func _next_mascot_room(index: int, current: int) -> int:
+    # Each mascot follows a authored route through the building. No random room teleporting.
+    match index:
+        0: # Bublik: corridor <-> left office entrance.
+            return 0 if current == 1 else 1
+        1: # Miss Murr: workshop -> corridor -> restroom detour -> office.
+            if current == 2: return 1
+            if current == 3: return 1
+            if current == 0: return 2
+            return 3 if night >= 2 else 2
+        2: # Madam Saldo: park -> corridor -> restroom -> corridor -> office.
+            if current == 4: return 1
+            if current == 3: return 1
+            if current == 0: return 4
+            return 3 if current == 1 and night >= 3 else 4
+        3: # Ping: generator -> workshop -> corridor -> office, then sabotages the generator.
+            if current == 5: return 2
+            if current == 2: return 1
+            if current == 0: return 5
+            return 0
+        4: # Hopper: deliberate, slow corridor/office appearances from night four.
+            return 0 if current == 1 else 1
+    return current
+
+func _mascot_unlock_night(index: int) -> int:
+    return [1, 2, 3, 4, 4][index]
+
 func _update_enemies(delta: float) -> void:
     for i in range(5):
+        if night < _mascot_unlock_night(i):
+            continue
         if i == 4 and _hopper_is_observed():
             enemy_cooldown[i] = maxf(enemy_cooldown[i], 1.0)
             if not hopper_was_watched:
-                _say("ХОППЕР ЗАМЕР. ОН СЛЕДИТ ЗА ВАШИМ ВЗГЛЯДОМ.", 2.8)
+                _say("ХОППЕР ЗАМЕР. НЕ ОТВОДИТЕ ВЗГЛЯД.", 2.8)
             hopper_was_watched = true
             continue
         if i == 4:
             hopper_was_watched = false
+
         enemy_cooldown[i] -= delta
         if enemy_cooldown[i] <= 0.0:
-            enemy_cooldown[i] = maxf(4.0, 15.0 - night * 1.4) + randf_range(0.0, 5.0)
-            var target_room := 0
-            if i == 4:
-                target_room = 0 if night >= 4 else 1
-            elif i == 0:
-                target_room = 0 if night >= 2 else 1
-            else:
-                target_room = randi_range(0, 4)
-            if target_room == 0 and room == 0:
-                if (i == 0 and left_shutter) or (i == 4 and right_shutter):
-                    _say("ЗА ДВЕРЬЮ КТО-ТО СКРЕБЁТСЯ.", 2.2)
-                elif not in_locker:
-                    _die(i)
-            else:
-                enemy_room[i] = target_room
-                enemy_x[i] = randf_range(24.0, 296.0)
-    if room == 0 and not camera_mode and not in_locker:
-        for i in range(5):
-            if enemy_room[i] == 0 and absf(enemy_x[i] - player_x) < 19.0:
+            var pace := maxf(5.5, 17.0 - float(night) * 1.35)
+            enemy_cooldown[i] = pace + float(i) * 1.7
+            var previous_room := enemy_room[i]
+            var next_room := _next_mascot_room(i, previous_room)
+
+            # A closed office shutter blocks the corresponding entrance.
+            var blocked := next_room == 0 and ((i == 0 and left_shutter) or (i == 4 and right_shutter))
+            if blocked:
+                _say("ЗА ДВЕРЬЮ СЛЫШНО ТЯЖЁЛОЕ ДЫХАНИЕ.", 2.2)
+                enemy_cooldown[i] = 4.0
+                continue
+
+            enemy_room[i] = next_room
+            enemy_x[i] = 35.0 if next_room == 0 else 285.0 if next_room == 5 else 160.0
+
+            if i == 3 and next_room == 5 and generator_on:
+                fuel = maxf(0.0, fuel - 18.0)
+                _say("ПИНГ ДОБРАЛСЯ ДО ГЕНЕРАТОРНОЙ. ТОПЛИВО УБЫВАЕТ.", 3.0)
+            elif next_room == room and not in_locker and not camera_mode:
+                _say("%s ГДЕ-ТО РЯДОМ. ПРИСЛУШАЙТЕСЬ." % MASCOTS[i].to_upper(), 2.5)
+
+        # A mascot is dangerous in the room the player is actually exploring,
+        # not only in the office. Keep distance, use hiding spots and watch routes.
+        if enemy_room[i] == room and not camera_mode and not in_locker:
+            var distance := absf(enemy_x[i] - player_x)
+            var danger_radius := 25.0 if i == 4 else 18.0
+            if distance < danger_radius:
                 _die(i)
 
 func _interact() -> void:
