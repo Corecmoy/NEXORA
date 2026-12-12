@@ -58,7 +58,7 @@ func _build_facility_dressing() -> void:
 
 \t# Four workstations: separate CRTs, mechanical key rows, desk lamps and abandoned mugs.
 \tfor desk_pos in [Vector3(-12, 0, -3), Vector3(-8, 0, -3), Vector3(-12, 0, 3), Vector3(-8, 0, 3)]:
-\t\tvar monitor_pos := desk_pos + Vector3(0.0, 1.35, -0.30)
+\t\tvar monitor_pos: Vector3 = desk_pos + Vector3(0.0, 1.35, -0.30)
 \t\t_box_mesh(self, Vector3(0.92, 0.68, 0.16), monitor_pos, dark_plastic, false)
 \t\t_box_mesh(self, Vector3(0.78, 0.52, 0.025), monitor_pos + Vector3(0, 0, -0.095), screen, false)
 \t\t_box_mesh(self, Vector3(0.20, 0.12, 0.18), monitor_pos + Vector3(0, -0.40, 0.0), dark_plastic, false)
