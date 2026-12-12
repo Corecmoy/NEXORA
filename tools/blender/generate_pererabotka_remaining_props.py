@@ -206,6 +206,9 @@ def workbench():
     for x in (-.52,-.17,.18,.53):
         cyl("Tool shaft",(x,-.15,1.08),.018,.35,metal,(math.pi/2,0,0))
 assets += [("staff_locker",locker),("security_desk",desk),("office_chair",office_chair),("petrol_canister",fuel_can),("petrol_generator",generator),("security_crt_monitor",crt_monitor),("cctv_camera",cctv_camera),("filing_cabinet",filing_cabinet),("wall_vent",wall_vent),("industrial_pipe_cluster",wall_pipe),("reinforced_office_door",security_door),("park_bench",bench),("park_swing",park_swing),("staff_poster_frame",wall_poster),("maintenance_workbench",workbench)]
+# Replace the rough prototype GLBs already referenced by Godot with the final
+# weathered production meshes; keep descriptive names as separate source assets.
+assets += [("locker",locker),("desk",desk),("monitor",crt_monitor),("security_camera",cctv_camera),("office_door",security_door),("generator",generator),("fuel_canister",fuel_can),("poster_frame",wall_poster),("industrial_pipe",wall_pipe),("waste_bin",bin)]
 
 for n,fn in assets:export(n,fn)
 print("Generated remaining prop GLBs:",len(assets))
