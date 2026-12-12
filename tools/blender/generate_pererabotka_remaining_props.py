@@ -12,7 +12,24 @@ def mat(n,c,metal=0,rough=.8):
     noise=nodes.new("ShaderNodeTexNoise"); noise.inputs["Scale"].default_value=7.5; noise.inputs["Detail"].default_value=5.0; noise.inputs["Roughness"].default_value=.78
     ramp=nodes.new("ShaderNodeValToRGB"); ramp.color_ramp.elements[0].position=.20; ramp.color_ramp.elements[0].color=(*[v*.48 for v in c],1); ramp.color_ramp.elements[1].position=.82; ramp.color_ramp.elements[1].color=(*[min(1,v*1.16+.025) for v in c],1)
     links.new(noise.outputs["Fac"],ramp.inputs["Fac"]); links.new(ramp.outputs["Color"],p.inputs["Base Color"])
-    bump=nodes.new("ShaderNodeBump"); bump.inputs["Strength"].default_value=.22; bump.inputs["Distance"].default_value=.035; links.new(noise.outputs["Fac"],bump.inputs["Height"]); links.new(bump.outputs["Normal"],p.inputs["Normal"])
+    # Bake a compact, tileable-looking grime/wear map to a real image so GLB
+    # export carries the surface detail into Godot instead of dropping procedural nodes.
+    size=256
+    img=bpy.data.images.new(n.replace(" ","_")+"_Albedo",width=size,height=size,alpha=True)
+    pixels=[]
+    for y in range(size):
+        for x in range(size):
+            u=x/size; v=y/size
+            grain=(math.sin(u*173.0+math.sin(v*41.0)*2.1)*math.cos(v*137.0+u*23.0)+1.0)*.5
+            broad=(math.sin(u*19.0+v*13.0)+math.cos(v*27.0-u*11.0)+2.0)*.25
+            wear=max(0.0,min(1.0,(grain*.38+broad*.62)))
+            factor=.48+wear*.62
+            pixels.extend((min(1,c[0]*factor),min(1,c[1]*factor),min(1,c[2]*factor),1.0))
+    img.pixels=pixels; img.pack()
+    tex=nodes.new("ShaderNodeTexImage"); tex.image=img
+    links.new(tex.outputs["Color"],p.inputs["Base Color"])
+    bump=nodes.new("ShaderNodeBump"); bump.inputs["Strength"].default_value=.24; bump.inputs["Distance"].default_value=.028
+    links.new(tex.outputs["Color"],bump.inputs["Height"]); links.new(bump.outputs["Normal"],p.inputs["Normal"])
     return m
 steel=mat("Worn graphite steel",(.055,.067,.07),.72); metal=mat("Aged steel",(.30,.34,.33),.8); ivory=mat("Dirty porcelain",(.68,.65,.56)); white=mat("Chipped enamel",(.78,.76,.68)); red=mat("Faded warning red",(.40,.075,.05),.1); wood=mat("Old varnished wood",(.19,.115,.065)); glass=mat("Smoked glass",(.025,.09,.10),.3,.2); gold=mat("Tarnished brass",(.42,.29,.12),.7)
 def finish(o,n,m,b=.015):
@@ -107,12 +124,6 @@ def office_chair():
         capsule_a=(math.cos(a)*.34,math.sin(a)*.34,.08)
         cyl("Caster support",capsule_a,.035,.62,steel,(0,math.pi/2,0))
         sphere("Caster",(math.cos(a)*.39,math.sin(a)*.39,.055),(.09,.055,.055),rubber)
-def capsule(a,b,r,m):
-    av=Vector3(a); bv=Vector3(b)
-    d=bv-av; mid=(av+bv)*.5
-    o=sphere("Cable segment",mid,(r,r,d.length*.5+r),m)
-    o.rotation_euler[0]=math.atan2(d.y,d.z)
-    return o
 def fuel_can():
     box("Pressed steel can",(0,0,.42),(.52,.25,.78),red,.055)
     box("Shoulder",(0,0,.83),(.40,.23,.13),red,.035)
