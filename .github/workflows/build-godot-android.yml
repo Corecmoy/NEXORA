@@ -566,6 +566,13 @@ jobs:
           python3 -m py_compile tools/validate_wristwatch_only.py
           python3 tools/validate_wristwatch_only.py scripts/pixel_game.gd
 
+      - name: Verify modal interfaces prevent accidental movement
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/validate_interface_movement.py
+          python3 tools/validate_interface_movement.py scripts/pixel_game.gd
+
       - name: Verify generator fuel and sabotage shutdown behavior
         shell: bash
         run: |
