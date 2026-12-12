@@ -584,6 +584,8 @@ jobs:
             test -s "$PROJECT_DIR/art/room_backgrounds/$room.svg"
           done
           echo "Verified all 16 original room background plates."
+          python3 -m py_compile tools/validate_room_wayfinding_art.py
+          python3 tools/validate_room_wayfinding_art.py
 
       - name: Install native 2D pixel gameplay
         shell: bash
