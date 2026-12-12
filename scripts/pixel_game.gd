@@ -47,6 +47,7 @@ var story_chapter := ""
 var story_active := false
 var clues := 0
 var evidence_collected := false
+var park_clue_collected := false
 var camera_channel := 1
 var tasks_done := 0
 var task_total := 3
@@ -288,6 +289,7 @@ func _start_new_game() -> void:
     canisters = 0
     clues = 0
     evidence_collected = false
+    park_clue_collected = false
     tasks_done = 0
     enemy_room = [1, 2, 4, 3, 5]
     enemy_x = [25.0, 280.0, 145.0, 70.0, 250.0]
@@ -641,9 +643,14 @@ func _interact() -> void:
         4:
             if player_x < 45.0:
                 _change_room(1)
-            else:
+            elif not park_clue_collected:
+                park_clue_collected = true
                 clues += 1
-                _say("В ПЕСКЕ СЛЕДЫ. ОНИ ВЕДУТ К ЗАКРЫТОМУ ВХОДУ.", 3.0)
+                _save_progress()
+                _play_sound("pickup.wav")
+                _say("НАЙДЕНА УЛИКА: СЛЕДЫ В ПЕСКЕ ВЕДУТ К ЗАКРЫТОМУ ВХОДУ.", 3.0)
+            else:
+                _say("СЛЕДЫ УЖЕ ЗАНЕСЕНЫ В ДОСЬЕ. ДАЛЬШЕ ИДТИ ОПАСНО.", 2.5)
         5:
             if player_x < 40.0:
                 _change_room(2)
@@ -699,7 +706,7 @@ func _start_hopper_finale() -> void:
         {"speaker":"ИВАН","text":"Аркадий?.."},
         {"speaker":"СИСТЕМА","text":"СОТРУДНИК АРКАДИЙ ХОППЕР НЕ ОБНАРУЖЕН. СМЕНА ЗАВЕРШЕНА."}
     ]
-    if evidence_collected and clues >= 4 and tasks_done >= task_total:
+    if evidence_collected and park_clue_collected and tasks_done >= task_total:
         ending_kind = "secret"
         story_lines.append_array([
             {"speaker":"АСЯ","text":"Иван, посмотри на архивную запись. Ты не новый сотрудник. Ты — цифровая копия человека, которую система снова и снова запускает на эту смену."},
@@ -742,6 +749,7 @@ func _save_progress() -> void:
         "tasks_done": tasks_done,
         "canisters": canisters,
         "evidence_collected": evidence_collected,
+        "park_clue_collected": park_clue_collected,
         "power": power
     }
     var file := FileAccess.open("user://pererabotka_save.json", FileAccess.WRITE)
@@ -763,6 +771,7 @@ func _load_progress() -> void:
     tasks_done = maxi(0, int(data.get("tasks_done", 0)))
     canisters = clampi(int(data.get("canisters", 0)), 0, 2)
     evidence_collected = bool(data.get("evidence_collected", false))
+    park_clue_collected = bool(data.get("park_clue_collected", false))
     power = clampf(float(data.get("power", 100.0)), 0.0, 100.0)
 
 func _restart_or_next() -> void:
@@ -772,6 +781,7 @@ func _restart_or_next() -> void:
         tasks_done = 0
         canisters = 0
         evidence_collected = false
+        park_clue_collected = false
         _save_progress()
     dead = false
     won = false
