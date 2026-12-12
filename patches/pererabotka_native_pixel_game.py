@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the native low-resolution 2D pixel gameplay entry scene, including title, controls, map, CCTV and six shifts."""
+"""Build the native low-resolution 2D pixel gameplay entry scene, including story, saves, sound, map, CCTV and six shifts."""
 from pathlib import Path
 import sys
 
