@@ -257,6 +257,12 @@ jobs:
           set -euo pipefail
           python3 patches/pererabotka_body_mirror_watch_inventory.py "$PROJECT_DIR"
 
+      - name: Expand HOPPER map and add dawn shift hand-off
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 patches/pererabotka_dawn_expansion.py "$PROJECT_DIR"
+
       - name: Show source around reported GDScript errors
         if: always()
         shell: bash
