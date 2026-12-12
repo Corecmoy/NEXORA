@@ -3,7 +3,7 @@ name: Build PERERABOTKA Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, content/full-game-art-pass, content/pererabotka-final]
+    branches: [main, content/full-game-art-pass, content/pererabotka-final, rework/real-art-world-overhaul]
     paths:
       - '.github/workflows/build-godot-android.yml'
       - 'patches/**'
@@ -206,6 +206,13 @@ jobs:
           mascot_path.write_text(mascot, encoding="utf-8")
           print("Repaired GDScript match block and mascot cone geometry.")
           PY
+
+      - name: Rebuild human NPCs and animatronic character models
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile patches/pererabotka_real_character_overhaul.py
+          python3 patches/pererabotka_real_character_overhaul.py "$PROJECT_DIR"
 
       - name: Repair Android input key codes in extracted project
         shell: bash
