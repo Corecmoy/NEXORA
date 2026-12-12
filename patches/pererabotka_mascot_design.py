@@ -71,14 +71,18 @@ design = r'''
 				scanline.size = Vector3(0.66, 0.012, 0.012)
 				_part(root_visual, scanline, Vector3(0, 1.78 + float(i) * 0.095, -0.56), _mat(Color("65a3a0"), 0.2, 0.0, Color("2c716e")))
 			for side in [-1.0, 1.0]:
-				_cylinder(root_visual, 0.035, 0.18, Vector3(side * 0.53, 1.02, -0.18), dark_mat)
+				var cable := CylinderMesh.new()
+				cable.top_radius = 0.035
+				cable.bottom_radius = 0.035
+				cable.height = 0.18
+				_part(root_visual, cable, Vector3(side * 0.53, 1.02, -0.18), dark_mat)
 			var speaker := BoxMesh.new()
 			speaker.size = Vector3(0.42, 0.18, 0.04)
 			_part(root_visual, speaker, Vector3(0, 0.88, -0.54), dark_mat)
 			for i in range(5):
 				var slot := BoxMesh.new()
 				slot.size = Vector3(0.025, 0.12, 0.018)
-				_part(root_visual, slot, Vector3(-0.15 + float(i) * 0.075, 0.88, -0.57), chrome := _mat(Color("91a5a0"), 0.35, 0.55))
+				_part(root_visual, slot, Vector3(-0.15 + float(i) * 0.075, 0.88, -0.57), _mat(Color("91a5a0"), 0.35, 0.55))
 		"Hopper":
 			var jaw := BoxMesh.new()
 			jaw.size = Vector3(0.62, 0.18, 0.16)
@@ -88,7 +92,11 @@ design = r'''
 				cheek.size = Vector3(0.20, 0.52, 0.20)
 				var cheek_node := _part(root_visual, cheek, Vector3(side * 0.49, 1.88, -0.32), _mat(Color("8f897c"), 0.48, 0.4))
 				cheek_node.rotation.z = side * -0.12
-				_cylinder(root_visual, 0.045, 0.09, Vector3(side * 0.50, 1.91, -0.47), _mat(Color("b34b3f"), 0.24, 0.6))
+				var bolt := CylinderMesh.new()
+				bolt.top_radius = 0.045
+				bolt.bottom_radius = 0.045
+				bolt.height = 0.09
+				_part(root_visual, bolt, Vector3(side * 0.50, 1.91, -0.47), _mat(Color("b34b3f"), 0.24, 0.6))
 			for i in range(4):
 				var jaw_grille := BoxMesh.new()
 				jaw_grille.size = Vector3(0.035, 0.11, 0.025)
@@ -97,7 +105,9 @@ design = r'''
 			serial.size = Vector3(0.48, 0.22, 0.045)
 			_part(root_visual, serial, Vector3(0, 1.16, -0.48), _mat(Color("a69d88"), 0.4, 0.5))
 			for i in range(3):
-				_box_mesh(root_visual, Vector3(0.045, 0.11, 0.018), Vector3(-0.10 + float(i) * 0.10, 1.16, -0.51), _mat(Color("252a2a")), false)
+				var serial_bar := BoxMesh.new()
+				serial_bar.size = Vector3(0.045, 0.11, 0.018)
+				_part(root_visual, serial_bar, Vector3(-0.10 + float(i) * 0.10, 1.16, -0.51), _mat(Color("252a2a")))
 '''
 s = s.replace(marker, design + "\n" + marker, 1)
 p.write_text(s, encoding="utf-8")
