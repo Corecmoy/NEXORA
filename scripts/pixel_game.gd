@@ -1856,6 +1856,21 @@ func _draw_player() -> void:
             var hand_x := player_x + facing * 10.0
             draw_rect(Rect2(hand_x - 1, 123, 3, 5), Color("#d0b38b"))
             draw_line(Vector2(hand_x, 124), Vector2(hand_x + facing * 42.0, 111), Color(0.98, 0.88, 0.66, 0.12), 9)
+        if moving:
+            # Tiny contact scuffs and dust kicks sell the footfall without costly particles.
+            var step_phase := fposmod(ambience_clock * 8.0, 1.0)
+            var foot_side := -1.0 if step_phase < 0.5 else 1.0
+            var foot_x := player_x + foot_side * 4.0
+            var impact := pow(maxf(0.0, sin(step_phase * PI)), 3.0)
+            draw_line(Vector2(foot_x - 4.0, 144.0), Vector2(foot_x + 3.0, 144.0), Color("#c1b397", 0.10 + impact * 0.16), 1)
+            if impact > 0.78:
+                var kick_x := player_x - float(facing) * 7.0
+                draw_rect(Rect2(kick_x, 140.0, 1.0, 1.0), Color("#b7ad94", 0.20))
+                draw_rect(Rect2(kick_x - 3.0, 137.0, 1.0, 1.0), Color("#b7ad94", 0.13))
+        else:
+            # Idle breathing catches a faint highlight on the badge and shoulder seam.
+            var breath_light := 0.035 + 0.025 * absf(sin(ambience_clock * 1.6))
+            draw_rect(Rect2(player_x + float(facing) * 3.0, 104.0 + bob, 1.0, 5.0), Color("#d1c2a2", breath_light))
         return
     # Fallback silhouette if SVG import is unavailable.
     var breath := sin(ambience_clock * 1.6) * 0.65
