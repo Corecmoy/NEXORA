@@ -185,6 +185,8 @@ def animate_rig(rig, prefix):
       "jumpscare": ([(1,0.0),(5,-0.32),(10,0.18),(16,-0.08)], 16),
     }
     for action_name,(keys,end_frame) in specs.items():
+        rig.animation_data_create()
+        rig.animation_data.action = bpy.data.actions.new(name=action_name)
         bpy.ops.object.select_all(action="DESELECT")
         rig.select_set(True)
         bpy.context.view_layer.objects.active = rig
