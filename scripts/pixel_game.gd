@@ -39,6 +39,8 @@ var started := false
 var menu_panel: Panel
 var settings_panel: Panel
 var clues := 0
+var evidence_collected := false
+var camera_channel := 1
 var tasks_done := 0
 var task_total := 3
 var interact_text := ""
@@ -213,6 +215,14 @@ func _unhandled_input(event: InputEvent) -> void:
             inventory_open = not inventory_open
             get_viewport().set_input_as_handled()
             return
+        if event.keycode == KEY_C and started:
+            camera_mode = not camera_mode
+            get_viewport().set_input_as_handled()
+            return
+        if event.keycode >= KEY_1 and event.keycode <= KEY_5 and camera_mode:
+            camera_channel = event.keycode - KEY_0
+            get_viewport().set_input_as_handled()
+            return
     if event.is_action_pressed("ui_cancel") and started:
         paused = not paused
         get_viewport().set_input_as_handled()
@@ -320,6 +330,8 @@ func _interact() -> void:
                 _say("ПРАВАЯ ДВЕРЬ: " + ("ЗАКРЫТА" if right_shutter else "ОТКРЫТА"), 2.0)
             elif player_x > 125.0 and player_x < 194.0:
                 camera_mode = true
+            elif player_x >= 90.0 and player_x < 116.0:
+                _change_room(1)
             else:
                 in_locker = true
                 _say("ВЫ СПРЯТАЛИСЬ. НЕ ШУМИТЕ.", 2.0)
@@ -346,9 +358,13 @@ func _interact() -> void:
         3:
             if player_x < 45.0:
                 _change_room(1)
-            else:
+            elif not evidence_collected:
                 clues += 1
+                tasks_done += 1
+                evidence_collected = true
                 _say("ЗАПИСЬ НА ЗЕРКАЛЕ: «ОН ВСЁ ЕЩЁ ЗДЕСЬ».", 3.0)
+            else:
+                _say("НА ЗЕРКАЛЕ БОЛЬШЕ НИЧЕГО НЕТ.", 2.0)
         4:
             if player_x < 45.0:
                 _change_room(1)
@@ -725,7 +741,7 @@ func _draw_camera_feed() -> void:
         if enemy_room[i] == i:
             _draw_mascot(i,x+65,y+42)
         draw_rect(Rect2(x+5,y+15,84,25),Color("#222e2b"))
-    _pixel_text("C / E — ВЫЙТИ", 116, 163, Color("#a7b2a7"))
+    _pixel_text("КАМЕРА %d / 5   1-5 — КАНАЛ   C — ВЫЙТИ" % camera_channel, 82, 163, Color("#a7b2a7"))
 
 func _draw_jumpscare() -> void:
     var i := clampi(0, 4, 4)
