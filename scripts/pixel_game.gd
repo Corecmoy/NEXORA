@@ -89,6 +89,7 @@ var in_locker := false
 var inventory_open := false
 var map_open := false
 var ambience_clock := 0.0
+var player_move_axis: float = 0.0
 var ambience_event_clock := 0.0
 var ambience_event_room := -1
 var flicker := 0.0
@@ -561,11 +562,12 @@ func _process(delta: float) -> void:
     queue_redraw()
 
 func _tick_game(delta: float) -> void:
-    var axis := Input.get_axis("move_left", "move_right")
+    var axis: float = Input.get_axis("move_left", "move_right")
+    player_move_axis = axis if not camera_mode and not in_locker else 0.0
     if not camera_mode and not in_locker:
-        player_x = clampf(player_x + axis * move_speed * delta, 13.0, 307.0)
-        if absf(axis) > 0.01:
-            facing = 1 if axis > 0.0 else -1
+        player_x = clampf(player_x + player_move_axis * move_speed * delta, 13.0, 307.0)
+        if absf(player_move_axis) > 0.01:
+            facing = 1 if player_move_axis > 0.0 else -1
     if Input.is_action_just_pressed("interact"):
         _interact()
     if Input.is_action_just_pressed("flashlight"):
@@ -1759,7 +1761,7 @@ func _draw_pixel_box(rect: Rect2, fill: Color, outline: Color = Color("#080d0e")
         draw_rect(rect, outline, false, outline_width)
 
 func _draw_player() -> void:
-    var moving := Input.is_action_pressed("move_left") or Input.is_action_pressed("move_right")
+    var moving: bool = absf(player_move_axis) > 0.01
     var frame_index := 0
     if moving:
         frame_index = 1 if int(ambience_clock * 8.0) % 2 == 0 else 2
