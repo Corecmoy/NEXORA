@@ -454,7 +454,7 @@ func _unhandled_input(event: InputEvent) -> void:
             camera_mode = not camera_mode
             get_viewport().set_input_as_handled()
             return
-        if event.keycode >= KEY_1 and event.keycode <= KEY_6 and camera_mode:
+        if event.keycode >= KEY_1 and event.keycode <= KEY_5 and camera_mode:
             camera_channel = clampi(event.keycode - KEY_0, 1, 6)
             get_viewport().set_input_as_handled()
             return
@@ -875,7 +875,7 @@ func _update_labels() -> void:
     var remaining := maxf(0.0, NIGHT_LENGTH - night_clock)
     var hour := int(12.0 + (NIGHT_LENGTH - remaining) / NIGHT_LENGTH * 6.0) % 12
     if hour == 0: hour = 12
-    status_label.text = ("CCTV  CAM %02d  %s" % [camera_channel, ROOM_NAMES[clampi(camera_channel - 1, 0, 5)]]) if camera_mode else "СМЕНА %d/6  %02d:00   ЭНЕРГИЯ %02d%%   %s" % [mini(night, 6), hour, int(power), ROOM_NAMES[room]]
+    status_label.text = ("CCTV  CAM %02d  %s" % [camera_channel, ROOM_NAMES[clampi(camera_channel - 1, 0, 4)]]) if camera_mode else "СМЕНА %d/6  %02d:00   ЭНЕРГИЯ %02d%%   %s" % [mini(night, 6), hour, int(power), ROOM_NAMES[room]]
     status_label.visible = not intro_active
     message_label.visible = not intro_active
     prompt_label.visible = true
@@ -892,7 +892,7 @@ func _update_labels() -> void:
     elif paused:
         prompt_label.text = "ПАУЗА — E: ПРОДОЛЖИТЬ"
     elif camera_mode:
-        prompt_label.text = "КАМЕРЫ 1-6: ТАП ЛЕВО/ПРАВО / C: ВЫЙТИ"
+        prompt_label.text = "КАМЕРЫ 1-5: ТАП ЛЕВО/ПРАВО / C: ВЫЙТИ"
     elif room == 0:
         prompt_label.text = "A/D — ДВИЖЕНИЕ  E — ДВЕРИ / КАМЕРЫ / ШКАФ  F — ФОНАРЬ"
     else:
@@ -1602,9 +1602,9 @@ func _draw_inventory() -> void:
     _pixel_text("ФОНАРЬ: "+("ЗАРЯЖЕН" if power>10 else "СЛАБЫЙ"),64,127,Color("#c2b79e"))
 
 func _draw_camera_feed() -> void:
-    # Each CCTV channel renders its entire room at the same wide camera angle.
+    # CCTV covers five HOPPER Inc. interior rooms only; the public park is off-site.
     # The player is intentionally omitted: CCTV is a room-security view, not a player close-up.
-    var view_room := clampi(camera_channel - 1, 0, 5)
+    var view_room := clampi(camera_channel - 1, 0, 4)
     var wall := Color("#252b2c")
     var floor := Color("#393a35")
     match view_room:
@@ -1665,7 +1665,7 @@ func _draw_camera_feed() -> void:
         draw_rect(Rect2(0, noise_y, W, 1), Color(0.78, 0.88, 0.8, 0.12))
     _pixel_text("HOPPER INC. / CCTV     CAM %02d" % camera_channel, 8, 12, Color("#b6c4b5"))
     _pixel_text(ROOM_NAMES[view_room] + "  |  ОБЗОР ВСЕЙ КОМНАТЫ", 8, 174, Color("#b6c4b5"))
-    _pixel_text("‹ ЛЕВО / ПРАВО ›  •  1–6 / C", 194, 174, Color("#91a295"))
+    _pixel_text("‹ ЛЕВО / ПРАВО ›  •  1–5 / C", 194, 174, Color("#91a295"))
 
 func _draw_jumpscare() -> void:
     var i := last_death_index
