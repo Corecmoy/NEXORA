@@ -143,6 +143,14 @@ jobs:
           \t\t_box_mesh(body, Vector3(0.92, 0.10, 0.10), Vector3(0, 0.62, -0.35), dark_metal, false)
           """
           game = game[:start] + replacement + game[end:]
+          game = game.replace("var ch := ", "var ch = ")
+          game = game.replace("var path := ", "var path = ")
+          game = game.replace("var cell := ", "var cell = ")
+          game = game.replace(
+              "func _add_room_furniture() -> void:\\n\\tvar desk",
+              "func _add_room_furniture() -> void:\\n\\tvar trim_mat := _mat(Color(\\\"5d6260\\\"), 0.5, 0.25)\\n\\tvar desk",
+              1
+          )
           game_path.write_text(game, encoding="utf-8")
 
           mascot_path = root / "scripts/mascot.gd"
