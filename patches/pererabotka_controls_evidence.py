@@ -206,8 +206,8 @@ g = g.replace("Vector2(360, 468), Vector2(340, 54)","Vector2(360, 500), Vector2(
 
 g = g.replace('''		master_volume = float(cfg.get_value("audio", "volume", 0.8))
 ''','''		master_volume = float(cfg.get_value("audio", "volume", 0.8))
-		joystick_style = int(cfg.get_value("controls", "joystick_style", 0))
-		joystick_size = float(cfg.get_value("controls", "joystick_size", 1.0))
+		joystick_style = clampi(int(cfg.get_value("controls", "joystick_style", 0)), 0, 2)
+		joystick_size = clampf(float(cfg.get_value("controls", "joystick_size", 1.0)), 0.70, 1.40)
 ''',1)
 g = g.replace('''	cfg.set_value("audio", "volume", master_volume)
 	cfg.save("user://pererabotka_settings.cfg")
@@ -229,6 +229,12 @@ g = g.replace('''	_build_mobile_controls(hud)
 ''','''	_build_mobile_controls(hud)
 	_build_inventory_ui(hud)
 	_apply_joystick_settings()
+''',1)
+g = g.replace('''		joystick_size = clampf(float(cfg.get_value("controls", "joystick_size", 1.0)), 0.70, 1.40)
+		joystick_style = clampi(joystick_style, 0, 2)
+		_apply_joystick_settings()
+''','''		joystick_style = clampi(joystick_style, 0, 2)
+		joystick_size = clampf(joystick_size, 0.70, 1.40)
 ''',1)
 
 if "var mobile_move_vector := Vector2.ZERO" not in p:
