@@ -81,7 +81,18 @@ if "PERERABOTKA_COMPLETE_CONTENT_PACK_VALIDATION" not in source:
         raise SystemExit("Could not locate validator error gate")
     source = source.replace("if errors:\n", content_validation + "\nif errors:\n", 1)
 
-
+# Move the error gate to the very end so PBR/resource/content checks all affect
+# the final exit code rather than running after a premature success message.
+import re
+gate_pattern = re.compile(r"(?ms)^if errors:\n(?:[ \t].*\n)*?^print\(f'VALIDATION OK.*\)\n?")
+gate_match = gate_pattern.search(source)
+if gate_match:
+    validation_gate = gate_match.group(0)
+    source = source[:gate_match.start()] + source[gate_match.end():]
+    source = source.rstrip() + "\n\n" + validation_gate
+elif "VALIDATION_GATE_MOVED_TO_END" not in source:
+    raise SystemExit("Could not safely move validator error gate to end")
+source += "\n# VALIDATION_GATE_MOVED_TO_END\n"
 
 validator.write_text(source, encoding="utf-8")
 print("Updated project validator without rewriting story manifests.")
