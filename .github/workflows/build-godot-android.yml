@@ -325,6 +325,13 @@ jobs:
           set -euo pipefail
           python3 patches/pererabotka_cinematic_polish.py "$PROJECT_DIR"
 
+      - name: Keep the outdoor park separate from the HOPPER office
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile patches/pererabotka_separate_park_location.py
+          python3 patches/pererabotka_separate_park_location.py "$PROJECT_DIR"
+
       - name: Apply park and gameplay shadow quality scaling
         shell: bash
         run: |
