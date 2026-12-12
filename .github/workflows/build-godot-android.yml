@@ -229,6 +229,13 @@ jobs:
           set -euo pipefail
           python3 patches/pererabotka_story_dialogue.py "$PROJECT_DIR"
 
+
+      - name: Add original first-person hands and flashlight
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 patches/pererabotka_first_person_hands.py "$PROJECT_DIR"
+
       - name: Show source around reported GDScript errors
         if: always()
         shell: bash
