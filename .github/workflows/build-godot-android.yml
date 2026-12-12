@@ -578,6 +578,13 @@ jobs:
           python3 -m py_compile tools/validate_character_gallery.py
           python3 tools/validate_character_gallery.py scripts/pixel_game.gd
 
+      - name: Verify Boris's opening tour sprite and night-three restroom discovery
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/validate_boris_and_restroom_event.py
+          python3 tools/validate_boris_and_restroom_event.py scripts/pixel_game.gd
+
       - name: Verify office starter equipment pickup and access gates
         shell: bash
         run: |
