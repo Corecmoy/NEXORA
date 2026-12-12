@@ -313,6 +313,12 @@ jobs:
           set -euo pipefail
           python3 patches/pererabotka_cinematic_polish.py "$PROJECT_DIR"
 
+      - name: Apply park and gameplay shadow quality scaling
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 patches/pererabotka_park_shadow_quality.py "$PROJECT_DIR"
+
       - name: Update and run complete project content validation
         shell: bash
         run: |
