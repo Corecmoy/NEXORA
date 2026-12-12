@@ -892,7 +892,7 @@ func _update_labels() -> void:
     elif paused:
         prompt_label.text = "ПАУЗА — E: ПРОДОЛЖИТЬ"
     elif camera_mode:
-        prompt_label.text = "КАМЕРЫ: 1-5 / C: ВЫЙТИ"
+        prompt_label.text = "КАМЕРЫ 1-6: ТАП ЛЕВО/ПРАВО / C: ВЫЙТИ"
     elif room == 0:
         prompt_label.text = "A/D — ДВИЖЕНИЕ  E — ДВЕРИ / КАМЕРЫ / ШКАФ  F — ФОНАРЬ"
     else:
