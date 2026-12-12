@@ -361,6 +361,48 @@ jobs:
           python3 -m py_compile patches/pererabotka_architecture_finish.py
           python3 patches/pererabotka_architecture_finish.py "$PROJECT_DIR"
 
+      - name: Apply complete character surface art and PBR maps
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile patches/pererabotka_character_art_pass.py
+          python3 patches/pererabotka_character_art_pass.py "$PROJECT_DIR"
+
+      - name: Dress reception, offices and workshop with original props
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile patches/pererabotka_facility_dressing.py
+          python3 patches/pererabotka_facility_dressing.py "$PROJECT_DIR"
+
+      - name: Add six interactive hideable staff lockers
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile patches/pererabotka_hide_lockers.py
+          python3 patches/pererabotka_hide_lockers.py "$PROJECT_DIR"
+
+      - name: Mount original HOPPER wall poster gallery
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile patches/pererabotka_wall_art_gallery.py
+          python3 patches/pererabotka_wall_art_gallery.py "$PROJECT_DIR"
+
+      - name: Dress the separate outdoor park
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile patches/pererabotka_park_dressing.py
+          python3 patches/pererabotka_park_dressing.py "$PROJECT_DIR"
+
+      - name: Generate and connect park and locker soundscapes
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile patches/pererabotka_soundscape_expansion.py
+          python3 patches/pererabotka_soundscape_expansion.py "$PROJECT_DIR"
+
       - name: Diagnose duplicate dialogue IDs and archive patched project
         shell: bash
         run: |
