@@ -46,6 +46,7 @@ npc = r'''func _add_day_npc(action_id: String, display_name: String, pos: Vector
 					idle_name = candidate
 					break
 		if animation_player.has_animation(idle_name):
+			animation_player.get_animation(idle_name).loop_mode = Animation.LOOP_LINEAR
 			animation_player.play(idle_name)
 	body.set_meta("npc_visual", visual)
 	day_npcs.append(body)
