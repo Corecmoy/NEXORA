@@ -96,8 +96,8 @@ for name, (base, rough_base, kind) in MATERIALS.items():
 for rel in ("scripts/game.gd", "scripts/mascot.gd"):
     path = root / rel
     source = path.read_text(encoding="utf-8")
-    source = source.replace("res://art/materials/", "res://art/materials/")
-    source = source.replace('.svg")', '.png")')
+    for material_name in MATERIALS:
+        source = source.replace(f'res://art/materials/{material_name}.svg")', f'res://art/materials/{material_name}.png")')
     path.write_text(source, encoding="utf-8")
 
 validator = root / "tools" / "validate_project.py"
