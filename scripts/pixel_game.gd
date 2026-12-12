@@ -130,14 +130,14 @@ func _load_mascot_sprites() -> void:
 func _load_player_sprites() -> void:
     player_sprite_textures.clear()
     for sprite_name in ["ivan_idle", "ivan_walk_a", "ivan_walk_b"]:
-        var sprite_path := "res://art/player_sprites/" + sprite_name + ".svg"
+        var sprite_path: String = "res://art/player_sprites/" + sprite_name + ".svg"
         player_sprite_textures.append(load(sprite_path) if ResourceLoader.exists(sprite_path) else null)
 
 func _load_room_backgrounds() -> void:
     room_background_textures.clear()
     var names := ["office", "corridor", "workshop", "restroom", "public_park", "generator_shed", "reception", "archive", "security_room", "cafeteria", "locker_room", "infirmary", "loading_bay", "storage", "service_tunnel", "roof"]
     for room_name in names:
-        var texture_path := "res://art/room_backgrounds/" + room_name + ".svg"
+        var texture_path: String = "res://art/room_backgrounds/" + room_name + ".svg"
         room_background_textures.append(load(texture_path) if ResourceLoader.exists(texture_path) else null)
 
 func _draw_room_plate(room_id: int) -> void:
@@ -664,7 +664,7 @@ func _update_enemies(delta: float) -> void:
         # When a mascot shares the player's room, it advances visibly instead of
         # standing as a static marker. Each character has a different pursuit pace.
         if enemy_room[i] == room and not camera_mode and not in_locker:
-            var pursuit_speed := [17.0, 12.0, 10.0, 14.0, 8.0][i] + float(night) * 1.2
+            var pursuit_speed: float = [17.0, 12.0, 10.0, 14.0, 8.0][i] + float(night) * 1.2
             if i == 4 and _hopper_is_observed():
                 pursuit_speed = 0.0
             if absf(player_x - enemy_x[i]) > 1.0:
@@ -1542,10 +1542,14 @@ func _draw_canister_props() -> void:
     for i in range(2):
         var can_x := 72.0 if i == 0 else 214.0
         if not canister_pickups[i]:
-            draw_rect(Rect2(can_x - 8.0, 101, 16, 24), Color("#252b28"), Color("#0b1011"), 1)
-            draw_rect(Rect2(can_x - 6.0, 104, 12, 18), Color("#a16b3e"), Color("#2a2119"), 1)
-            draw_rect(Rect2(can_x - 3.0, 97, 6, 5), Color("#b9a783"), Color("#252b28"), 1)
-            draw_rect(Rect2(can_x - 4.0, 110, 8, 2), Color("#d0b181"), Color("#493323"), 1)
+            draw_rect(Rect2(can_x - 8.0, 101, 16, 24), Color("#252b28"))
+            draw_rect(Rect2(can_x - 8.0, 101, 16, 24), Color("#0b1011"), false, 1)
+            draw_rect(Rect2(can_x - 6.0, 104, 12, 18), Color("#a16b3e"))
+            draw_rect(Rect2(can_x - 6.0, 104, 12, 18), Color("#2a2119"), false, 1)
+            draw_rect(Rect2(can_x - 3.0, 97, 6, 5), Color("#b9a783"))
+            draw_rect(Rect2(can_x - 3.0, 97, 6, 5), Color("#252b28"), false, 1)
+            draw_rect(Rect2(can_x - 4.0, 110, 8, 2), Color("#d0b181"))
+            draw_rect(Rect2(can_x - 4.0, 110, 8, 2), Color("#493323"), false, 1)
 
 func _draw_surface_wear() -> void:
     # Layered grime, worn paint, ceiling fixtures and floor scuffs to break the flat block look.
@@ -1605,12 +1609,14 @@ func _draw_room_details() -> void:
 func _draw_office() -> void:
     # Office architecture, desk and CCTV wall are baked into the detailed room plate.
     if left_shutter:
-        draw_rect(Rect2(4, 48, 58, 76), Color("#3d4543"), Color("#12191a"), 1)
+        draw_rect(Rect2(4, 48, 58, 76), Color("#3d4543"))
+        draw_rect(Rect2(4, 48, 58, 76), Color("#12191a"), false, 1)
         for y in range(53, 121, 7):
             draw_line(Vector2(5,y), Vector2(61,y), Color("#202829"), 2)
         draw_rect(Rect2(8, 51, 50, 2), Color("#899087", 0.55))
     if right_shutter:
-        draw_rect(Rect2(258, 48, 58, 76), Color("#3d4543"), Color("#12191a"), 1)
+        draw_rect(Rect2(258, 48, 58, 76), Color("#3d4543"))
+        draw_rect(Rect2(258, 48, 58, 76), Color("#12191a"), false, 1)
         for y in range(53, 121, 7):
             draw_line(Vector2(259,y), Vector2(315,y), Color("#202829"), 2)
         draw_rect(Rect2(262, 51, 50, 2), Color("#899087", 0.55))
@@ -1803,10 +1809,10 @@ func _draw_mascot_animation_overlay(index: int, x: float, y: float) -> void:
 func _draw_mascot(index: int, x: float, y: float) -> void:
     var c: Color = MASCOT_COLORS[index]
     if index < mascot_sprite_textures.size() and mascot_sprite_textures[index] is Texture2D:
-        var sprite_phase := sin(ambience_clock * (1.7 + index * 0.13) + index)
-        var sprite_bob := sprite_phase * [1.35, 0.65, 0.8, 0.45, 1.0][index]
-        var sprite_sway := sprite_phase * [1.8, 0.7, 0.9, 0.35, 0.45][index]
-        var sprite_rotation := sprite_phase * [0.035, 0.018, 0.025, 0.012, 0.008][index]
+        var sprite_phase: float = sin(ambience_clock * (1.7 + float(index) * 0.13) + float(index))
+        var sprite_bob: float = sprite_phase * float([1.35, 0.65, 0.8, 0.45, 1.0][index])
+        var sprite_sway: float = sprite_phase * float([1.8, 0.7, 0.9, 0.35, 0.45][index])
+        var sprite_rotation: float = sprite_phase * float([0.035, 0.018, 0.025, 0.012, 0.008][index])
         var sprite_width := 58.0 if index != 4 else 64.0
         var sprite_height := 100.0 if index != 4 else 108.0
         if index == 4 and hopper_was_watched:
@@ -1932,16 +1938,16 @@ func _draw_map() -> void:
     # Subtle links imply the navigable internal corridor network.
     for row in range(4):
         for col in range(3):
-            var px := x_positions[col] + node_w * 0.5
-            var py := y_positions[row] + node_h
-            var nx := x_positions[col] + node_w * 0.5
-            var ny := y_positions[row + 1]
+            var px: float = float(x_positions[col]) + node_w * 0.5
+            var py: float = float(y_positions[row]) + node_h
+            var nx: float = float(x_positions[col]) + node_w * 0.5
+            var ny: float = float(y_positions[row + 1])
             draw_line(Vector2(px, py), Vector2(nx, ny), Color("#65746a", 0.45), 1)
     for i in range(room_ids.size()):
         var col := i % 3
         var row := int(i / 3)
         var node := Rect2(x_positions[col], y_positions[row], node_w, node_h)
-        var is_current := room_ids[i] == room
+        var is_current: bool = room_ids[i] == room
         draw_rect(node, Color("#783e34") if is_current else Color("#303d39"))
         draw_rect(node, Color("#a18d6a") if is_current else Color("#65736a"), false, 1)
         draw_rect(Rect2(node.position.x + 2, node.position.y + 2, 3, node_h - 4), Color("#d0b181") if is_current else Color("#708278"))
