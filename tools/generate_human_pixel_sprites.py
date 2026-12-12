@@ -58,6 +58,34 @@ def svg(character: str, pose: str) -> str:
         parts += ['<path d="M30 112l-4 7m38-7 4 7" stroke="#9ba39a" stroke-width="2"/>']
     else:
         parts += ['<path d="M34 92h7m19 0h7" stroke="#77847b" stroke-width="2"/>']
+    # Fine pixel clusters: cloth folds, stitching, worn edges, face highlights and unique kit.
+    if character == "asya":
+        parts += [
+          '<path d="M29 64l5-4m28 0 5 4M29 72l5 2m31-2-5 2" stroke="#9ba99e" stroke-width="1"/>',
+          '<path d="M31 83h10v2H31zm24 0h10v2H55zM31 88h10v2H31zm24 0h10v2H55z" fill="#788780"/>',
+          '<path d="M33 103l5 2m20-2 5 2M29 107l5 2m29-2 5 2" stroke="#111a1b" stroke-width="2"/>',
+          '<path d="M55 78h12v17H55z" fill="#1b2929" stroke="#111819" stroke-width="1"/>',
+          '<path d="M57 81h8v9h-8z" fill="#b9a783"/><path d="M59 83h4v2h-4m0 3h4v2h-4" fill="#52635c"/>',
+          '<path d="M40 43h5m10 0h5" stroke="#e1cbb0" stroke-width="1"/>',
+          '<path d="M46 48h5m-6 7h8" stroke="#684e43" stroke-width="1"/>',
+          '<path d="M29 124h13m11 0h12" stroke="#69756d" stroke-width="1"/>',
+          '<path d="M26 126h16m8 0h19" stroke="#899087" stroke-width="1"/>',
+          '<path d="M68 74l4 4-2 5-4-3z" fill="#8d3c36"/>',
+        ]
+    else:
+        parts += [
+          '<path d="M23 64l7-4m39 4 7-4M22 73l7 3m42-3 7-3" stroke="#849087" stroke-width="1"/>',
+          '<path d="M26 79h12v2H26zm33 0h12v2H59zM27 84h11v2H27zm32 0h11v2H59z" fill="#758078"/>',
+          '<path d="M26 101l8 3m31-3 8-3M23 105l8 3m37-3 8-3" stroke="#131b18" stroke-width="2"/>',
+          '<path d="M53 78h15v20H53z" fill="#1c2924" stroke="#101815" stroke-width="1"/>',
+          '<path d="M56 82h9v10h-9z" fill="#b7a982"/><path d="M58 84h5v2h-5m0 3h5v2h-5" fill="#56675b"/>',
+          '<path d="M31 41h7m25 0h6" stroke="#d3b99d" stroke-width="1"/>',
+          '<path d="M46 48h7m-9 7h11" stroke="#604a3c" stroke-width="1"/>',
+          '<path d="M26 123h17m9 0h18" stroke="#758078" stroke-width="1"/>',
+          '<path d="M22 126h23m4 0h24" stroke="#8a9286" stroke-width="1"/>',
+          '<path d="M18 88h8v3h-8zm55 0h8v3h-8z" fill="#1b2521"/>',
+          '<path d="M78 77h5v12h-5z" fill="#222b27" stroke="#101614" stroke-width="1"/>',
+        ]
     return '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="144" viewBox="0 0 96 144"><g shape-rendering="crispEdges">' + ''.join(parts) + '</g></svg>'
 
 def corpse_svg() -> str:
