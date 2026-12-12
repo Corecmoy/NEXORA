@@ -92,7 +92,26 @@ if gate_match:
     source = source.rstrip() + "\n\n" + validation_gate
 elif "VALIDATION_GATE_MOVED_TO_END" not in source:
     raise SystemExit("Could not safely move validator error gate to end")
-source += "\n# VALIDATION_GATE_MOVED_TO_END\n"
+source += "\n
+# BLENDER_GLTF_ASSET_VALIDATION
+mascot_source = (ROOT / "scripts" / "mascot.gd").read_text(encoding="utf-8")
+game_source = (ROOT / "scripts" / "game.gd").read_text(encoding="utf-8")
+require("BLENDER_GLTF_ANIMATION_DRIVER" in mascot_source, "Blender animation driver is not connected")
+require("models/characters/" in mascot_source and "models/characters/" in game_source, "Blender character GLBs are not wired into gameplay")
+for model in [
+    "characters/boris.glb", "characters/asya.glb",
+    "characters/bublik.glb", "characters/miss_murr.glb",
+    "characters/madam_saldo.glb", "characters/ping.glb", "characters/hopper.glb",
+    "props/locker.glb", "props/desk.glb", "props/monitor.glb",
+    "props/security_camera.glb", "props/office_door.glb", "props/office_chair.glb",
+    "props/radio.glb", "props/park_bench.glb", "props/terminal.glb",
+    "props/wall_vent.glb", "props/flashlight.glb", "props/park_swing.glb",
+    "props/poster_frame.glb", "props/industrial_pipe.glb", "props/waste_bin.glb",
+]:
+    model_path = ROOT / "models" / model
+    require(model_path.exists() and model_path.stat().st_size > 1000, f"Missing Blender GLB asset: {model}")
+
+# VALIDATION_GATE_MOVED_TO_END\n"
 
 validator.write_text(source, encoding="utf-8")
 print("Updated project validator without rewriting story manifests.")
