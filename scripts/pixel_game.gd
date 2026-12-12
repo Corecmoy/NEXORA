@@ -1477,25 +1477,66 @@ func _draw_room_foreground() -> void:
             draw_line(Vector2(20 + i * 64, 48 + i * 8), Vector2(35 + i * 64 + wind, 48 + i * 8), Color("#9aa9a5", 0.18), 1)
 
 func _draw_room_lighting() -> void:
-    var light_strength := 0.18 + 0.12 * flicker
-    if room == 4:
-        light_strength = 0.08
-    draw_rect(Rect2(0, 0, W, H), Color(0.015, 0.025, 0.03, light_strength))
-    for x in [48, 160, 272]:
-        var glow := 0.05 + 0.035 * absf(sin(ambience_clock * 3.2 + x))
-        draw_circle(Vector2(x, 29), 14, Color(0.78, 0.66, 0.43, glow))
-    if flashlight and not camera_mode:
+    # Room-specific practical lighting: every space has its own temperature and failure state.
+    var base_tint := Color("#071014")
+    var base_alpha := 0.19 + 0.07 * flicker
+    match room:
+        0:
+            base_tint = Color("#071018")
+            base_alpha = 0.14 + 0.05 * flicker
+        2, 5, 12:
+            base_tint = Color("#10100d")
+            base_alpha = 0.23 + 0.10 * flicker
+        4:
+            base_tint = Color("#07130e")
+            base_alpha = 0.42
+        8, 14:
+            base_tint = Color("#100b0b")
+            base_alpha = 0.31 + 0.12 * flicker
+        15:
+            base_tint = Color("#080d17")
+            base_alpha = 0.28 + 0.06 * flicker
+        _:
+            base_tint = Color("#091114")
+            base_alpha = 0.22 + 0.08 * flicker
+    draw_rect(Rect2(0, 0, W, H), Color(base_tint, clampf(base_alpha, 0.0, 0.72)))
+    # Ceiling fixtures cast separate pools instead of identical circles in every room.
+    if room != 4:
+        var fixture_xs: Array = [48, 160, 272]
+        for i in range(fixture_xs.size()):
+            var fx := float(fixture_xs[i])
+            var phase := sin(ambience_clock * (2.1 + float(i) * 0.37) + float(room) * 0.8)
+            var glow := (0.035 + 0.025 * absf(phase)) * (0.45 + flicker * 0.55)
+            var lamp_color := Color("#d4bd8c")
+            if room in [5, 8, 14]:
+                lamp_color = Color("#d18b62")
+            if power < 18.0:
+                lamp_color = Color("#b84d3e")
+                glow *= 0.35
+            draw_circle(Vector2(fx, 30), 10.0, Color(lamp_color, glow))
+            draw_rect(Rect2(fx - 5.0, 25.0, 10.0, 2.0), Color("#b9ad91", 0.10 + glow))
+    else:
+        # Outdoor park light comes from distant lamps and moonlight, never office fixtures.
+        for lx in [34.0, 160.0, 286.0]:
+            var park_glow := 0.025 + 0.018 * absf(sin(ambience_clock * 0.7 + lx))
+            draw_circle(Vector2(lx, 56.0), 17.0, Color("#c6b98a", park_glow))
+    if flashlight and not camera_mode and not in_locker:
         var origin := Vector2(player_x + facing * 7.0, 113.0)
         var tip := Vector2(player_x + facing * 112.0, 72.0)
-        var near_a := origin + Vector2(0, -4)
-        var near_b := origin + Vector2(0, 4)
-        var far_a := tip + Vector2(0, -28)
-        var far_b := tip + Vector2(0, 28)
-        draw_colored_polygon(PackedVector2Array([near_a, far_a, far_b, near_b]), Color(0.94, 0.82, 0.57, 0.09))
-        draw_line(origin, tip, Color(0.97, 0.87, 0.66, 0.22), 2)
+        var near_a := origin + Vector2(0, -3)
+        var near_b := origin + Vector2(0, 3)
+        var far_a := tip + Vector2(0, -25)
+        var far_b := tip + Vector2(0, 25)
+        var beam := PackedVector2Array([near_a, far_a, far_b, near_b])
+        draw_colored_polygon(beam, Color("#f2dba9", 0.075))
+        draw_line(origin, tip, Color("#f6e2b5", 0.18), 1.5)
+        for i in range(4):
+            var mote_x := player_x + facing * float(28 + i * 19)
+            var mote_y := 103.0 - float(i * 5) + sin(ambience_clock * 1.7 + i) * 2.0
+            draw_rect(Rect2(mote_x, mote_y, 1.0, 1.0), Color("#f4dfb2", 0.32))
     if power < 18.0:
-        var pulse := 0.025 + 0.025 * absf(sin(ambience_clock * 13.0))
-        draw_rect(Rect2(0, 0, W, H), Color(0.12, 0.015, 0.01, pulse))
+        var pulse := 0.025 + 0.035 * absf(sin(ambience_clock * 13.0))
+        draw_rect(Rect2(0, 0, W, H), Color("#4b100b", pulse))
 
 func _draw_canister_props() -> void:
     for i in range(2):
