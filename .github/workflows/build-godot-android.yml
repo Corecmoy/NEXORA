@@ -223,7 +223,7 @@ jobs:
           python3 patches/pererabotka_mascot_design.py "$PROJECT_DIR"
 
 
-      - name: Expand original six-night dialogue
+      - name: Expand original six-night dialogue (syntax fixed)
         shell: bash
         run: |
           set -euo pipefail
