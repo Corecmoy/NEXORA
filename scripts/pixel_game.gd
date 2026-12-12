@@ -990,8 +990,6 @@ func _update_labels() -> void:
     if status_label == null:
         return
     var remaining := maxf(0.0, NIGHT_LENGTH - night_clock)
-    var hour := int(12.0 + (NIGHT_LENGTH - remaining) / NIGHT_LENGTH * 6.0) % 12
-    if hour == 0: hour = 12
     status_label.text = ("CCTV  CAM %02d  %s" % [camera_channel, ROOM_NAMES[_camera_room_for_channel(camera_channel)]]) if camera_mode else "СМЕНА %d/6   ЭНЕРГИЯ %02d%%   %s" % [mini(night, 6), int(power), ROOM_NAMES[room]]
     status_label.visible = not intro_active
     message_label.visible = not intro_active
@@ -1064,7 +1062,8 @@ func _draw_wristwatch() -> void:
     # Dark worn strap and metal case.
     draw_polygon(PackedVector2Array([Vector2(130, 111), Vector2(165, 133), Vector2(193, 91), Vector2(162, 68)]), PackedColorArray([Color("#171d1d"), Color("#252b29"), Color("#171d1d"), Color("#111719")]))
     draw_polygon(PackedVector2Array([Vector2(136, 99), Vector2(165, 119), Vector2(187, 87), Vector2(159, 68)]), PackedColorArray([Color("#6b604e"), Color("#85765e"), Color("#5b5143"), Color("#75664f")]))
-    draw_rect(Rect2(148, 77, 34, 29), Color("#090f11"), Color("#b2a17e"), 2)
+    draw_rect(Rect2(148, 77, 34, 29), Color("#090f11"))
+    draw_rect(Rect2(148, 77, 34, 29), Color("#b2a17e"), false, 2.0)
     draw_rect(Rect2(152, 81, 26, 21), Color("#172a2b"))
     draw_rect(Rect2(155, 84, 20, 15), Color("#071315"))
     draw_rect(Rect2(157, 86, 16, 2), Color("#668d7e", 0.55))
