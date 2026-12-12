@@ -1906,9 +1906,18 @@ func _draw_mascot(index: int, x: float, y: float) -> void:
     var c: Color = MASCOT_COLORS[index]
     if index < mascot_sprite_textures.size() and mascot_sprite_textures[index] is Texture2D:
         var sprite_phase: float = sin(ambience_clock * (1.7 + float(index) * 0.13) + float(index))
+        var sharing_room := enemy_room[index] == room
+        var closing_distance := sharing_room and not camera_mode and not in_locker and absf(player_x - x) > 2.0
+        var stride_rate: float = [9.5, 7.2, 6.4, 8.2, 5.2][index]
+        var stride := sin(ambience_clock * stride_rate + float(index) * 1.9)
         var sprite_bob: float = sprite_phase * float([1.35, 0.65, 0.8, 0.45, 1.0][index])
         var sprite_sway: float = sprite_phase * float([1.8, 0.7, 0.9, 0.35, 0.45][index])
         var sprite_rotation: float = sprite_phase * float([0.035, 0.018, 0.025, 0.012, 0.008][index])
+        if closing_distance:
+            # Distinct stride rhythms keep each mascot readable while it closes in.
+            sprite_bob += absf(stride) * [1.8, 1.1, 0.9, 1.4, 0.55][index]
+            sprite_sway += stride * [1.2, 0.45, 0.65, 0.8, 0.2][index]
+            sprite_rotation += stride * [0.025, 0.012, 0.018, 0.02, 0.006][index]
         var sprite_width := 58.0 if index != 4 else 64.0
         var sprite_height := 100.0 if index != 4 else 108.0
         if index == 4 and hopper_was_watched:
@@ -1925,6 +1934,12 @@ func _draw_mascot(index: int, x: float, y: float) -> void:
         draw_texture_rect(mascot_sprite_textures[index], Rect2(-sprite_width * 0.5, -sprite_height, sprite_width, sprite_height), false)
         draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
         _draw_mascot_animation_overlay(index, x + sprite_sway, y + sprite_bob)
+        if closing_distance:
+            # Contact shadows and tiny floor ticks make the approach legible at native scale.
+            var foot_phase := fposmod(ambience_clock * stride_rate + float(index) * 1.9, TAU)
+            var foot_alpha := 0.08 + 0.12 * absf(sin(foot_phase))
+            var foot_offset := 4.0 if sin(foot_phase) >= 0.0 else -4.0
+            draw_line(Vector2(x + foot_offset - 2.0, y - 1.0), Vector2(x + foot_offset + 2.0, y - 1.0), Color("#c2b49a", foot_alpha), 1)
         if index == 4 and threat > 0.35:
             var eye_glow := 0.08 + 0.12 * absf(sin(ambience_clock * 5.0))
             draw_circle(Vector2(x - 7.0, y - 78.0), 2.0, Color(0.82, 0.12, 0.08, eye_glow))
