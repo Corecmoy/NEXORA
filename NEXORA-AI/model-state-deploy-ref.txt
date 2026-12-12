@@ -1,3 +1,0 @@
-branch=model-state
-commit=a42fbedd9658ab44c4ca171b5fa4f224809eefae
-training_run=48277275275

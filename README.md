@@ -1,38 +1,20 @@
-<!-- NEXORA-AUTHORSHIP-FINGERPRINT: NXR-KRITER-2026-12-06-7F3C91 -->
-# NEXORA
+# NEXORA — Godot horror game
 
-**NEXORA** — независимый цифровой проект с Telegram-ботом и ИИ-персонажем RIN.
+This repository is focused on the Godot Android game project.
 
-- **Основатель и владелец проекта:** Критер (публичный псевдоним).
-- **ИИ-персонаж:** RIN — вымышленный мужской ИИ-помощник проекта.
-- **Официальный Telegram-бот:** [@craftoryxbot](https://t.me/craftoryxbot).
+## Project
 
-## О проекте
+- Engine: Godot
+- Main project archive: `pererabotka_godot_godot_project.zip`
+- Android build workflow: `.github/workflows/build-godot-android.yml`
+- Game improvement scripts: `patches/`
 
-NEXORA объединяет ИИ-общение и цифровые инструменты в одном Telegram-проекте. RIN — голос и характер проекта: сдержанный, ироничный и прямолинейный, но прежде всего полезный и компетентный помощник.
+## Development priorities
 
-NEXORA развивается как самостоятельный бренд. Название, персонаж RIN, оригинальные тексты и другие созданные для проекта материалы обозначаются как материалы NEXORA.
+- Preserve the established story and character identities.
+- Keep the office and the outdoor park as separate locations.
+- Hopper is a human character who wears a rabbit suit; he is not an animal mascot.
+- Improve character and mascot models, animation, textures, lighting, sound, atmosphere, controls, settings, and Android performance.
+- Validate the project before creating an APK.
 
-## Авторство и использование
-
-Проект публично представлен под псевдонимом **Критер**. Не публикуйте личные данные владельца и не приписывайте проект другим лицам.
-
-© Критер / NEXORA. Все права на оригинальные материалы проекта сохраняются за правообладателем, если для конкретного файла не указано иное. Публичный просмотр репозитория не означает разрешения на перепродажу, выдачу материалов за свои или создание впечатления официальной связи с NEXORA.
-
-В репозитории могут находиться сторонние библиотеки и компоненты, которые регулируются собственными лицензиями. Этот текст не заменяет их лицензии и не является юридическим подтверждением регистрации товарного знака.
-
-## Безопасность
-
-- Не добавляйте в GitHub токены Telegram, API-ключи, пароли, строки подключения к БД и другие секреты.
-- Секреты должны храниться в защищённых переменных окружения хостинга.
-- Публичный GitHub-репозиторий можно просматривать, клонировать и скачивать. Чтобы не раскрывать исходный код, храните его в приватном репозитории, а публично размещайте только презентационные материалы.
-
-## Условия использования
-
-- [LICENSE — уведомление о правах и ограничениях использования](LICENSE). Оригинальные материалы NEXORA не предоставляются по открытой лицензии; сторонние компоненты регулируются собственными лицензиями.
-
-## Документация
-
-- [Паспорт бренда](BRAND.md)
-- [NEXORA Core — собственная архитектура, обучение и локальный запуск](NEXORA-AI/own-model/README.md)
-- [План обучения и текущий статус собственной модели](NEXORA-AI/training/README.md)
+The Telegram bot, RIN persona, language-model training, and related server infrastructure are not part of this repository's active game scope.
