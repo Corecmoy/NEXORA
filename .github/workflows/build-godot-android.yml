@@ -72,6 +72,35 @@ jobs:
           echo "Project files:"
           find "$PROJECT_DIR" -maxdepth 3 -type f | head -250
 
+      - name: Repair known Godot 4 GDScript source errors
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("$PROJECT_DIR")
+          game = root / "scripts/game.gd"
+          text = game.read_text(encoding="utf-8")
+          bad = "\\n\\t\\t\\t\\tblade.rotation.z = float(i) * PI * 0.5"
+          good = "\\n\\t\\t\\t\\t\\tblade.rotation.z = float(i) * PI * 0.5"
+          if bad in text:
+              text = text.replace(bad, good, 1)
+          game.write_text(text, encoding="utf-8")
+          mascot = root / "scripts/mascot.gd"
+          text = mascot.read_text(encoding="utf-8")
+          text = text.replace("var ear_tip := ConeMesh.new()", "var ear_tip := CylinderMesh.new()")
+          text = text.replace("ear_tip.radius = 0.20", "ear_tip.top_radius = 0.0\\n\\t\\t\\t\\t\\tear_tip.bottom_radius = 0.20")
+          text = text.replace("var beak := ConeMesh.new()", "var beak := CylinderMesh.new()")
+          text = text.replace("beak.radius = 0.14", "beak.top_radius = 0.0\\n\\t\\t\\t\\tbeak.bottom_radius = 0.14")
+          mascot.write_text(text, encoding="utf-8")
+          print("Applied Godot 4 source compatibility fixes.")
+          PY
+          echo "Checking remaining unsupported ConeMesh references:"
+          if grep -R -n "ConeMesh" "$PROJECT_DIR/scripts"; then
+            echo "ERROR: unsupported ConeMesh reference remains."
+            exit 1
+          fi
+
       - name: Repair Android input key codes in extracted project
         shell: bash
         run: |
