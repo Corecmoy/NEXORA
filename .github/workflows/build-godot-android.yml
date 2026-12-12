@@ -424,6 +424,13 @@ jobs:
           python3 -m py_compile patches/pererabotka_hide_lockers.py
           python3 patches/pererabotka_hide_lockers.py "$PROJECT_DIR"
 
+      - name: Replace locker visuals with Blender GLB models
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile patches/pererabotka_blender_locker_integration.py
+          python3 patches/pererabotka_blender_locker_integration.py "$PROJECT_DIR"
+
       - name: Mount original HOPPER wall poster gallery
         shell: bash
         run: |
