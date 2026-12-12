@@ -220,7 +220,7 @@ jobs:
             exit 1
           fi
           echo "Using export preset: $PRESET"
-          godot --headless --path "$PROJECT_DIR" --export-release "$PRESET" "$GITHUB_WORKSPACE/build/PERERABOTKA.apk"
+          godot --headless --path "$PROJECT_DIR" --export-debug "$PRESET" "$GITHUB_WORKSPACE/build/PERERABOTKA.apk"
           test -s "$GITHUB_WORKSPACE/build/PERERABOTKA.apk"
 
       - name: Upload APK
