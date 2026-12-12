@@ -191,6 +191,13 @@ jobs:
           nl -ba "$PROJECT_DIR/scripts/mascot.gd" | sed -n '1,180p'
           echo "===== player.gd lines 1-220 ====="
           nl -ba "$PROJECT_DIR/scripts/player.gd" | sed -n '1,220p'
+          echo "===== ANDROID EXPORT PRESET ====="
+          cat "$PROJECT_DIR/export_presets.cfg"
+          echo "===== ANDROID SDK PACKAGES ====="
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --list_installed | tail -80
+          echo "===== GODOT EDITOR SETTINGS ====="
+          cat "$HOME/.config/godot/editor_settings-4.tres"
+
 
       - name: Import project resources and validate scripts
         shell: bash
