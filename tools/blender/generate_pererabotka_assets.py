@@ -249,7 +249,9 @@ def join_rig_meshes():
 def export_selected(path):
     join_rig_meshes()
     bpy.ops.object.select_all(action="SELECT")
-    bpy.context.view_layer.objects.active = bpy.context.selected_objects[0]
+    selected = bpy.context.selected_objects
+    rigs = [obj for obj in selected if obj.type == "ARMATURE"]
+    bpy.context.view_layer.objects.active = rigs[0] if rigs else selected[0]
     bpy.ops.export_scene.gltf(
         filepath=path, export_format="GLB", use_selection=True,
         export_animations=True, export_skins=True, export_materials="EXPORT",
