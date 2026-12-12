@@ -64,21 +64,15 @@ def apply(root: Path):
       'load("res://art/materials/paint_normal.png")':'load("res://art/characters/worn_enamel_normal.png")',
       'load("res://art/materials/paint_roughness.png")':'load("res://art/characters/worn_enamel_roughness.png")'}
     for old,new in replacements.items(): source=source.replace(old,new)
+    old_surface = 'm.normal_enabled = true\\n\\tm.normal_texture = load("res://art/materials/" + surface_key + "_normal.png")\\n\\tm.roughness_texture = load("res://art/materials/" + surface_key + "_roughness.png")'
+    new_surface = 'm.normal_enabled = true\\n\\tvar art_surface_key = "fabric_weave" if surface_key == "fabric" else ("worn_enamel" if surface_key == "paint" else "steel")\\n\\tvar art_surface_root = "res://art/characters/" if surface_key in ["fabric", "paint"] else "res://art/materials/"\\n\\tm.normal_texture = load(art_surface_root + art_surface_key + "_normal.png")\\n\\tm.roughness_texture = load(art_surface_root + art_surface_key + "_roughness.png")'
+    if old_surface in source:
+        source = source.replace(old_surface, new_surface, 1)
+    else:
+        raise SystemExit("Could not locate mascot PBR material loading block")
     if 'var art_secondary_nodes:' not in source:
         source=source.replace('var ai_step_clock := 0.0','var ai_step_clock := 0.0\nvar art_secondary_nodes: Array[Node3D] = []\nvar art_secondary_phase: Array[float] = []')
-    block='''\nfunc _build_art_surface_details() -> void:\n\t# CHARACTER_ART_PASS_V1: layered seams, fasteners and moving costume details.\n\tvar stitch_mat := _mat(Color("b5a58b"), 0.96)\n\tvar metal_mat := _mat(Color("77766f"), 0.34, 0.78)\n\tfor side in [-1.0, 1.0]:\n\t\tfor i in range(5):\n\t\t\tvar stitch := BoxMesh.new()\n\t\t\tstitch.size = Vector3(0.045, 0.014, 0.014)\n\t\t\tvar stitch_node := _part(root_visual, stitch, Vector3(side * (0.34 if mascot_id == "Hopper" else 0.29), 0.82 + float(i) * 0.12, -0.39), stitch_mat)\n\t\t\tstitch_node.rotation.z = side * -0.08\n\t\tvar rivet := SphereMesh.new()\n\t\trivet.radius = 0.035\n\t\t_part(root_visual, rivet, Vector3(side * 0.40, 1.36, -0.39), metal_mat)\n\tif mascot_id == "Hopper":
-\t\tfor side in [-1.0, 1.0]:
-\t\t\tvar ear_inner := CapsuleMesh.new()
-\t\t\tear_inner.radius = 0.075
-\t\t\tear_inner.height = 0.62
-\t\t\tvar inner_node := _part(root_visual, ear_inner, Vector3(side * 0.30, 2.70, -0.09), _mat(Color("5c4944"), 0.94), Vector3(0.72, 1.0, 0.48))
-\t\t\tinner_node.rotation.z = side * -0.12
-\t\t\tart_secondary_nodes.append(inner_node)
-\t\t\tart_secondary_phase.append(side * 0.8)\n\tif mascot_id == "Ping":\n\t\tfor i in range(3):\n\t\t\tvar dial := CylinderMesh.new()\n\t\t\tdial.top_radius = 0.055\n\t\t\tdial.bottom_radius = 0.055\n\t\t\tdial.height = 0.025\n\t\t\tvar dial_node := _part(root_visual, dial, Vector3(-0.25 + float(i) * 0.25, 0.72, -0.36), metal_mat)\n\t\t\tdial_node.rotation.x = PI * 0.5\n\telif mascot_id == "Madam Saldo":\n\t\tfor i in range(4):\n\t\t\tvar feather_tip := SphereMesh.new()\n\t\t\tfeather_tip.radius = 0.055\n\t\t\tvar tip_node := _part(root_visual, feather_tip, Vector3(-0.18 + float(i) * 0.12, 2.70 + (i % 2) * 0.04, -0.16), stitch_mat)\n\t\t\tart_secondary_nodes.append(tip_node)\n\t\t\tart_secondary_phase.append(float(i) * 1.3)\n\nfunc _process(delta: float) -> void:'''
-    call_anchor = '\t\t_part(root_visual, plate, Vector3(0, 1.28, -0.43), dark_mat)\\n\\nfunc _process(delta: float) -> void:'
-    if call_anchor not in source:
-        raise SystemExit('Could not find end of character construction for art helper call')
-    source = source.replace(call_anchor, '\t\t_part(root_visual, plate, Vector3(0, 1.28, -0.43), dark_mat)\\n\\t_build_art_surface_details()\\n\\nfunc _process(delta: float) -> void:', 1)
+    block='''\n\t_build_art_surface_details()\n\nfunc _build_art_surface_details() -> void:\n\t# CHARACTER_ART_PASS_V1: layered seams, fasteners and moving costume details.\n\tvar stitch_mat := _mat(Color("b5a58b"), 0.96)\n\tvar metal_mat := _mat(Color("77766f"), 0.34, 0.78)\n\tfor side in [-1.0, 1.0]:\n\t\tfor i in range(5):\n\t\t\tvar stitch := BoxMesh.new()\n\t\t\tstitch.size = Vector3(0.045, 0.014, 0.014)\n\t\t\tvar stitch_node := _part(root_visual, stitch, Vector3(side * (0.34 if mascot_id == "Hopper" else 0.29), 0.82 + float(i) * 0.12, -0.39), stitch_mat)\n\t\t\tstitch_node.rotation.z = side * -0.08\n\t\tvar rivet := SphereMesh.new()\n\t\trivet.radius = 0.035\n\t\t_part(root_visual, rivet, Vector3(side * 0.40, 1.36, -0.39), metal_mat)\n\tif mascot_id == "Ping":\n\t\tfor i in range(3):\n\t\t\tvar dial := CylinderMesh.new()\n\t\t\tdial.top_radius = 0.055\n\t\t\tdial.bottom_radius = 0.055\n\t\t\tdial.height = 0.025\n\t\t\tvar dial_node := _part(root_visual, dial, Vector3(-0.25 + float(i) * 0.25, 0.72, -0.36), metal_mat)\n\t\t\tdial_node.rotation.x = PI * 0.5\n\telif mascot_id == "Madam Saldo":\n\t\tfor i in range(4):\n\t\t\tvar feather_tip := SphereMesh.new()\n\t\t\tfeather_tip.radius = 0.055\n\t\t\tvar tip_node := _part(root_visual, feather_tip, Vector3(-0.18 + float(i) * 0.12, 2.70 + (i % 2) * 0.04, -0.16), stitch_mat)\n\t\t\tart_secondary_nodes.append(tip_node)\n\t\t\tart_secondary_phase.append(float(i) * 1.3)\n\nfunc _process(delta: float) -> void:'''
     if '\nfunc _process(delta: float) -> void:' not in source: raise SystemExit('Could not find _process insertion point')
     source=source.replace('\nfunc _process(delta: float) -> void:',block,1)
     target='\t\tif tail_node:\n\t\t\tvar tail_speed := 5.2 if mascot_id == "Miss Murr" else 2.8\n\t\t\ttail_node.rotation.y = sin(anim_clock * tail_speed) * (0.48 if moving else 0.32)'
