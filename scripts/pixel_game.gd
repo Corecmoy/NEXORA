@@ -1643,6 +1643,8 @@ func _update_labels() -> void:
         prompt_label.text = "ИСТОРИЯ ПРОДОЛЖАЕТСЯ... НАЖМИТЕ E"
     elif paused:
         prompt_label.text = "ПАУЗА — E: ПРОДОЛЖИТЬ"
+    elif map_open:
+        prompt_label.text = "ПЛАН ЗДАНИЯ: КАСАНИЕ СОСЕДНЕЙ КОМНАТЫ — ПЕРЕЙТИ; КАСАНИЕ ТЕКУЩЕЙ — ЗАКРЫТЬ"
     elif camera_mode:
         prompt_label.text = "КАМЕРЫ 1-15: ТАП ЛЕВО/ПРАВО / C: ВЫЙТИ"
     elif room == 0 and not (flashlight_owned and tablet_owned):
