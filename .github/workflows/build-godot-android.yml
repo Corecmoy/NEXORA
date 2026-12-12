@@ -289,6 +289,12 @@ jobs:
           set -euo pipefail
           python3 patches/pererabotka_mascot_ai.py "$PROJECT_DIR"
 
+      - name: Apply mobile graphics performance scaling
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 patches/pererabotka_mobile_graphics_quality.py "$PROJECT_DIR"
+
       - name: Add configurable joystick and clear evidence pickup interactions
         shell: bash
         run: |
