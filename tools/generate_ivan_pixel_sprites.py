@@ -37,6 +37,11 @@ def sprite(pose: str) -> str:
       f'<path d="M66 66l7 {15+arm_r} -4 7-9-14 2-8z" fill="#202c30" stroke="#111719" stroke-width="2"/>',
       f'<path d="M22 {84+arm_l}l-3 7 4 5 6-4-1-7z" fill="#987b63" stroke="#332820" stroke-width="2"/>',
       f'<path d="M73 {84+arm_r}l3 7-4 5-6-4 1-7z" fill="#987b63" stroke="#332820" stroke-width="2"/>',
+      # A battered analog wristwatch on Ivan's right wrist, visible on the in-game sprite.
+      f'<path d="M69 {82+arm_r}h7v8h-7z" fill="#171e20" stroke="#080d0e" stroke-width="1"/>',
+      f'<path d="M70 {83+arm_r}h5v5h-5z" fill="#b09b76" stroke="#282b27" stroke-width="1"/>',
+      f'<path d="M71 {84+arm_r}h3v3h-3z" fill="#17282a"/>',
+      f'<path d="M72 {84+arm_r}v2m0-2 1 1" stroke="#d4c7a6" stroke-width="1"/>',
       # Head, hair, ears, eyes and tired expression.
       '<path d="M36 29h25v27H36z" fill="#9b8067" stroke="#342a23" stroke-width="3"/>',
       '<path d="M33 32h31v9H33z" fill="#252626" stroke="#101516" stroke-width="2"/>',
