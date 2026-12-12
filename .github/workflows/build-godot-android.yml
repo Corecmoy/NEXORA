@@ -1,4 +1,4 @@
-name: Build PERERABOTKA Android APK
+name: Build PERERABOTKA 2D Android APK
 
 on:
   workflow_dispatch:
@@ -425,13 +425,6 @@ jobs:
           python3 -m py_compile patches/pererabotka_hide_lockers.py
           python3 patches/pererabotka_hide_lockers.py "$PROJECT_DIR"
 
-      - name: Replace locker visuals with Blender GLB models
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 -m py_compile patches/pererabotka_blender_locker_integration.py
-          python3 patches/pererabotka_blender_locker_integration.py "$PROJECT_DIR"
-
       - name: Mount original HOPPER wall poster gallery
         shell: bash
         run: |
@@ -445,13 +438,6 @@ jobs:
           set -euo pipefail
           python3 -m py_compile patches/pererabotka_park_dressing.py
           python3 patches/pererabotka_park_dressing.py "$PROJECT_DIR"
-
-      - name: Replace park props with Blender-authored GLB models
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 -m py_compile patches/pererabotka_blender_prop_integration.py
-          python3 patches/pererabotka_blender_prop_integration.py "$PROJECT_DIR"
 
       - name: Generate and connect park and locker soundscapes
         shell: bash
