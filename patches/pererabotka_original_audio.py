@@ -52,10 +52,21 @@ def room_hum(t, duration, rng):
     noise = rng.uniform(-0.025, 0.025)
     return slow * (0.19 * math.sin(2 * math.pi * 41 * t) + 0.12 * math.sin(2 * math.pi * 57 * t) + 0.07 * math.sin(2 * math.pi * 83 * t)) + buzz + noise
 
+def pickup(t, duration, rng):
+    # A short, dry metal-and-paper evidence pickup cue.
+    attack = min(1.0, t * 90.0)
+    decay = math.exp(-17.0 * t)
+    click = 0.32 * math.sin(2 * math.pi * 1420.0 * t) * math.exp(-65.0 * t)
+    delayed = max(0.0, t - 0.025)
+    chime = 0.19 * math.sin(2 * math.pi * 880.0 * delayed) * math.exp(-10.0 * delayed)
+    texture = rng.uniform(-0.06, 0.06) * math.exp(-28.0 * t)
+    return attack * (click + chime) + texture * decay
+
 save_wav("restroom_drip", 0.42, drip)
 save_wav("door_rattle", 0.95, rattle)
 save_wav("crt_tone", 0.72, crt)
 save_wav("room404_hum", 6.0, room_hum)
+save_wav("pickup", 0.34, pickup)
 
 p = root / "scripts/game.gd"
 s = p.read_text(encoding="utf-8")

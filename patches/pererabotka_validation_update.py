@@ -7,6 +7,14 @@ if not validator.exists():
     raise SystemExit("Project validator missing.")
 
 source = validator.read_text(encoding="utf-8")
+# The native pixel game is now the Android entry point; retain legacy 3D
+# content checks for preserved source assets, but validate the actual main scene.
+source = source.replace("""require('run/main_scene="res://scenes/main.tscn"' in project, 'Main scene not configured')""",
+                        """require('run/main_scene="res://scenes/pixel_game.tscn"' in project, 'Native pixel main scene not configured')""")
+source = source.replace("scene = (ROOT / 'scenes/main.tscn').read_text(encoding='utf-8')",
+                        "scene = (ROOT / 'scenes/pixel_game.tscn').read_text(encoding='utf-8')")
+source = source.replace("require('res://scripts/game.gd' in scene, 'Main scene script is missing')",
+                        "require('res://scripts/pixel_game.gd' in scene, 'Native pixel main scene script is missing')")
 source = source.replace(", ROOT/'.github/workflows/android-apk.yml'", "")
 
 # Keep the original SVG checks for UI and legacy scene resources. The PBR
@@ -92,8 +100,32 @@ if gate_match:
     source = source.rstrip() + "\n\n" + validation_gate
 elif "VALIDATION_GATE_MOVED_TO_END" not in source:
     raise SystemExit("Could not safely move validator error gate to end")
-source += "\n# VALIDATION_GATE_MOVED_TO_END\n"
+source += "\n\n" + r"""
+# BLENDER_GLTF_ASSET_VALIDATION
+mascot_source = (ROOT / "scripts" / "mascot.gd").read_text(encoding="utf-8")
+game_source = (ROOT / "scripts" / "game.gd").read_text(encoding="utf-8")
+require("BLENDER_GLTF_ANIMATION_DRIVER" in mascot_source, "Blender animation driver is not connected")
+require("models/characters/" in mascot_source and "models/characters/" in game_source, "Blender character GLBs are not wired into gameplay")
+for model in [
+    "characters/boris.glb", "characters/asya.glb",
+    "characters/bublik.glb", "characters/miss_murr.glb",
+    "characters/madam_saldo.glb", "characters/ping.glb", "characters/hopper.glb",
+    "props/locker.glb", "props/desk.glb", "props/monitor.glb",
+    "props/security_camera.glb", "props/office_door.glb", "props/office_chair.glb",
+    "props/radio.glb", "props/park_bench.glb", "props/terminal.glb",
+    "props/wall_vent.glb", "props/flashlight.glb", "props/park_swing.glb",
+    "props/poster_frame.glb", "props/industrial_pipe.glb", "props/waste_bin.glb",
+    "props/security_door_leaf.glb", "props/generator.glb", "props/fuel_canister.glb", "props/generator_shed.glb",
+]:
+    model_path = ROOT / "models" / model
+    require(model_path.exists() and model_path.stat().st_size > 1000, f"Missing Blender GLB asset: {model}")
+require("func _toggle_security_shutter" in game_source and "func _power_failure_open_all" in game_source, "Powered FNAF office shutters or power-failure behavior missing")
+require("generator_fuel_seconds" in game_source and "fuel_canister" in game_source and "generator_control" in game_source, "Fuel canister and petrol generator loop missing")
+require("ГЕНЕРАТОРНАЯ" in game_source and "Vector3(0.0, 3.35, 52.8)" in game_source, "Remote generator CCTV channel missing")
+require("game.night_number < 2" in mascot_source, "Animatronic first-night safety gate missing")
 
+# VALIDATION_GATE_MOVED_TO_END
+"""
 validator.write_text(source, encoding="utf-8")
 print("Updated project validator without rewriting story manifests.")
 print("Dialogue IDs remain unique; day/prologue narrative IDs are mapped only for runtime validation.")

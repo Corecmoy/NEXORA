@@ -1,0 +1,3296 @@
+extends Node2D
+## PERERABOTKA — native 2D pixel-horror mode.
+## All gameplay is drawn at the 320x180 logical resolution and enlarged with nearest filtering.
+
+const W := 320
+const H := 180
+const NIGHT_LENGTH := 360.0
+const ROOM_NAMES := ["ОФИС", "КОРИДОР", "МАСТЕРСКАЯ", "ТУАЛЕТ", "ПАРК", "ГЕНЕРАТОРНАЯ", "РЕСЕПШЕН", "АРХИВ", "ПОСТ ОХРАНЫ", "СТОЛОВАЯ", "РАЗДЕВАЛКА", "МЕДПУНКТ", "ПОГРУЗОЧНАЯ", "СКЛАД", "ТЕХНИЧЕСКИЙ ТОННЕЛЬ", "КРЫША"]
+const ROOM_HINTS := [
+    "ПЕРЕЖИВИТЕ СМЕНУ. СЛЕДИТЕ ЗА ПИТАНИЕМ.",
+    "НЕ СТОЙТЕ В ТЕМНОТЕ.",
+    "ЗДЕСЬ МОЖНО НАЙТИ ЗАПАСЫ.",
+    "ЗЕРКАЛО НЕ ВСЕГДА ПОКАЗЫВАЕТ ПРАВДУ.",
+    "ПАРК ЗА ПРЕДЕЛАМИ ЗДАНИЯ. НЕ ЗАДЕРЖИВАЙТЕСЬ.",
+    "КАНИСТРА НУЖНА ДЛЯ ГЕНЕРАТОРА.",
+    "ПРИЁМНАЯ. ЗДЕСЬ ДОЛЖНЫ БЫЛИ ВСТРЕЧАТЬ СОТРУДНИКОВ.",
+    "АРХИВ КАДРОВЫХ ДЕЛ. ЧАСТЬ ПАПОК ВСКРЫТА.",
+    "ПОСТ ОХРАНЫ. МОНИТОРЫ НЕ ВСЕГДА ПОКАЗЫВАЮТ ПРАВДУ.",
+    "СТОЛОВАЯ. СМЕНА ПИТАНИЯ ОСТАНОВЛЕНА.",
+    "РАЗДЕВАЛКА ПЕРСОНАЛА. ШКАФЧИКИ НЕ ВСЕ ПУСТЫ.",
+    "МЕДПУНКТ. ЖУРНАЛ ПОСЕЩЕНИЙ ИСЧЕЗ.",
+    "ПОГРУЗОЧНАЯ. ВОРОТА ЗАКЛИНИЛО.",
+    "СКЛАД. ПРОВЕРЬТЕ ЯЩИКИ И СТЕЛЛАЖИ.",
+    "ТЕХНИЧЕСКИЙ ТОННЕЛЬ. НЕ ВЫКЛЮЧАЙТЕ ФОНАРЬ.",
+    "КРЫША. ВЕТЕР ЗАГЛУШАЕТ ШАГИ."
+]
+const MASCOTS := ["Бублик", "Мисс Мурр", "Мадам Сальдо", "Пинг", "Хоппер"]
+const MASCOT_COLORS := [Color("#b77c43"), Color("#b7b1a2"), Color("#398f83"), Color("#9baeb7"), Color("#5b453d")]
+
+var room := 0
+var player_x := 160.0
+var player_y := 143.0
+var facing := 1
+var move_speed := 62.0
+var night := 1
+var night_clock := 0.0
+var power := 100.0
+var psyche := 100.0
+var fatigue := 0.0
+var meal_used_this_night := false
+var medicine_used_this_night := false
+var fuel := 0.0
+var generator_on := false
+var canisters := 0
+var canister_pickups := [false, false]
+var left_shutter := false
+var right_shutter := false
+var flashlight := false
+var flashlight_owned := false
+var tablet_owned := false
+var camera_mode := false
+var watch_open := false
+var paused := false
+var dead := false
+var won := false
+var started := false
+var menu_panel: Panel
+var settings_panel: Panel
+var story_panel: Panel
+var gallery_panel: Panel
+var gallery_name_label: Label
+var gallery_description_label: Label
+var gallery_open := false
+var gallery_selected := 0
+var story_speaker: Label
+var story_text: Label
+var story_lines: Array = []
+var story_index := 0
+var story_chapter := ""
+var story_active := false
+var clues := 0
+var evidence_collected := false
+var bathroom_body_found := false
+var park_clue_collected := false
+var camera_channel := 1
+var tasks_done := 0
+var task_total := 15
+var location_objectives: Array[bool] = [false, false, false, false, false, false, false, false, false, false]
+# Each investigation is a two-part physical task; progress persists between sessions.
+var objective_stage: Array[int] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+# Occasional office-maintenance event: a few mess piles appear at a random point in a shift.
+var cleanup_event_due := -1.0
+var cleanup_event_checked := false
+var cleanup_active := false
+var cleanup_deadline := 0.0
+var cleanup_spots: Array[bool] = [false, false, false]
+var cleanup_spot_x := [88.0, 160.0, 232.0]
+var cleanup_spots_total := 0
+var interact_text := ""
+var message := ""
+var message_time := 0.0
+var threat := 0.0
+var last_death_index := 4
+var finale_active := false
+var finale_clock := 0.0
+var ending_kind := ""
+var intro_active := false
+var intro_phase := 0
+var intro_clock := 0.0
+var intro_fade := 0.0
+var hopper_was_watched := false
+var mascot_sprite_textures: Array = []
+var mascot_side_textures: Array = []
+var mascot_front_textures: Array = []
+var mascot_back_textures: Array = []
+var player_sprite_textures: Array = []
+var player_side_textures: Array = []
+var player_back_textures: Array = []
+var player_front_textures: Array = []
+var human_sprite_textures: Array = []
+var human_side_textures: Array = []
+var human_back_textures: Array = []
+var human_front_textures: Array = []
+var room_background_textures: Array = []
+var jumpscare_time := 0.0
+var jumpscare_variant := 0.0
+var enemy_room: Array[int] = [1, 2, 4, 5, 1]
+var enemy_x: Array[float] = [25.0, 280.0, 145.0, 70.0, 250.0]
+var enemy_y: Array[float] = [125.0, 117.0, 133.0, 121.0, 128.0]
+var enemy_facing: Array[int] = [1, -1, 1, -1, 1]
+var enemy_cooldown: Array[float] = [5.0, 9.0, 13.0, 17.0, 22.0]
+var hide_progress := 0.0
+var in_locker := false
+var inventory_open := false
+var map_open := false
+var ambience_clock := 0.0
+var player_move_axis: float = 0.0
+var player_depth_axis: float = 0.0
+var depth_up_held := false
+var depth_down_held := false
+var touch_left_held := false
+var touch_right_held := false
+var depth_facing := 0
+var ambience_event_clock := 0.0
+var ambience_event_room := -1
+var flicker := 0.0
+var font: Font
+var ambience_player: AudioStreamPlayer
+var sfx_player: AudioStreamPlayer
+var audio_cache: Dictionary = {}
+var ui: CanvasLayer
+var status_label: Label
+var message_label: Label
+var prompt_label: Label
+var touch_left: TouchScreenButton
+var touch_right: TouchScreenButton
+var touch_interact: TouchScreenButton
+var touch_flash: TouchScreenButton
+var touch_camera: TouchScreenButton
+var touch_menu: TouchScreenButton
+var touch_controls: Array[Button] = []
+var touch_interact_button: Button
+
+func _ready() -> void:
+    get_window().content_scale_size = Vector2i(W, H)
+    get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
+    get_viewport().canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+    _build_ui()
+    _load_mascot_sprites()
+    _load_player_sprites()
+    _load_human_sprites()
+    _load_room_backgrounds()
+    _setup_audio()
+    randomize()
+    _load_progress()
+    _say("СМЕНА %d. НЕ ДОВЕРЯЙТЕ ТИШИНЕ." % night, 4.0)
+    set_process(true)
+
+func _load_mascot_sprites() -> void:
+    mascot_sprite_textures.clear()
+    mascot_side_textures.clear()
+    mascot_front_textures.clear()
+    mascot_back_textures.clear()
+    var sprite_names := ["bublik", "miss_murr", "madam_saldo", "ping", "hopper"]
+    for sprite_name in sprite_names:
+        var sprite_path: String = "res://art/mascot_sprites/" + sprite_name + ".svg"
+        var side_path: String = "res://art/mascot_sprites/" + sprite_name + "_side.svg"
+        var front_path: String = "res://art/mascot_sprites/" + sprite_name + "_front.svg"
+        var back_path: String = "res://art/mascot_sprites/" + sprite_name + "_back.svg"
+        mascot_sprite_textures.append(load(sprite_path) if ResourceLoader.exists(sprite_path) else null)
+        mascot_side_textures.append(load(side_path) if ResourceLoader.exists(side_path) else null)
+        mascot_front_textures.append(load(front_path) if ResourceLoader.exists(front_path) else null)
+        mascot_back_textures.append(load(back_path) if ResourceLoader.exists(back_path) else null)
+
+func _load_player_sprites() -> void:
+    player_sprite_textures.clear()
+    player_side_textures.clear()
+    player_back_textures.clear()
+    player_front_textures.clear()
+    for sprite_name in ["ivan_idle", "ivan_walk_a", "ivan_walk_b"]:
+        var sprite_path: String = "res://art/player_sprites/" + sprite_name + ".svg"
+        var side_path: String = "res://art/player_sprites/" + sprite_name + "_side.svg"
+        var back_path: String = "res://art/player_sprites/" + sprite_name + "_back.svg"
+        var front_path: String = "res://art/player_sprites/" + sprite_name + "_front.svg"
+        player_sprite_textures.append(load(sprite_path) if ResourceLoader.exists(sprite_path) else null)
+        player_side_textures.append(load(side_path) if ResourceLoader.exists(side_path) else null)
+        player_back_textures.append(load(back_path) if ResourceLoader.exists(back_path) else null)
+        player_front_textures.append(load(front_path) if ResourceLoader.exists(front_path) else null)
+
+func _load_human_sprites() -> void:
+    human_sprite_textures.clear()
+    human_side_textures.clear()
+    human_back_textures.clear()
+    human_front_textures.clear()
+    var sprite_names := ["asya_idle", "asya_walk_a", "asya_walk_b", "boris_idle", "boris_walk_a", "boris_walk_b", "unknown_employee_body"]
+    for sprite_name in sprite_names:
+        var sprite_path: String = "res://art/human_sprites/" + sprite_name + ".svg"
+        var side_path: String = "res://art/human_sprites/" + sprite_name + "_side.svg"
+        var back_path: String = "res://art/human_sprites/" + sprite_name + "_back.svg"
+        var front_path: String = "res://art/human_sprites/" + sprite_name + "_front.svg"
+        human_sprite_textures.append(load(sprite_path) if ResourceLoader.exists(sprite_path) else null)
+        human_side_textures.append(load(side_path) if ResourceLoader.exists(side_path) else null)
+        human_back_textures.append(load(back_path) if ResourceLoader.exists(back_path) else null)
+        human_front_textures.append(load(front_path) if ResourceLoader.exists(front_path) else null)
+
+func _load_room_backgrounds() -> void:
+    room_background_textures.clear()
+    var names := ["office", "corridor", "workshop", "restroom", "public_park", "generator_shed", "reception", "archive", "security_room", "cafeteria", "locker_room", "infirmary", "loading_bay", "storage", "service_tunnel", "roof"]
+    for room_name in names:
+        var texture_path: String = "res://art/room_backgrounds/" + room_name + ".svg"
+        room_background_textures.append(load(texture_path) if ResourceLoader.exists(texture_path) else null)
+
+func _draw_room_plate(room_id: int) -> void:
+    if room_id >= 0 and room_id < room_background_textures.size():
+        var plate = room_background_textures[room_id]
+        if plate is Texture2D:
+            draw_texture_rect(plate, Rect2(0, 0, W, H), false)
+            return
+    draw_rect(Rect2(0, 0, W, H), Color("#252b2c"))
+    draw_rect(Rect2(0, 128, W, 52), Color("#393a35"))
+    for x in range(0, W, 32):
+        draw_line(Vector2(x, 28), Vector2(x, 128), Color("#1c2326"), 1)
+    for y in range(28, 128, 16):
+        draw_line(Vector2(0, y), Vector2(W, y), Color("#303735"), 1)
+
+func _setup_audio() -> void:
+    ambience_player = AudioStreamPlayer.new()
+    ambience_player.volume_db = -13.0
+    add_child(ambience_player)
+    sfx_player = AudioStreamPlayer.new()
+    sfx_player.volume_db = -5.0
+    add_child(sfx_player)
+    _set_room_ambience()
+
+func _set_room_ambience() -> void:
+    if ambience_player == null:
+        return
+    var path := "res://audio/park_ambience.wav" if room == 4 or room == 15 else "res://audio/room404_hum.wav" if room == 5 or room == 14 else "res://audio/hum.wav"
+    if not audio_cache.has(path):
+        var stream = load(path)
+        if stream is AudioStreamWAV:
+            stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+        audio_cache[path] = stream
+    ambience_player.stream = audio_cache[path]
+    ambience_event_clock = 0.0
+    ambience_event_room = room
+    if ambience_player.stream != null:
+        ambience_player.play()
+
+func _play_sound(file_name: String) -> void:
+    if sfx_player == null:
+        return
+    var path := "res://audio/" + file_name
+    if not audio_cache.has(path):
+        audio_cache[path] = load(path)
+    sfx_player.stream = audio_cache[path]
+    if sfx_player.stream != null:
+        sfx_player.play()
+
+func _build_ui() -> void:
+    ui = CanvasLayer.new()
+    add_child(ui)
+    var panel := Panel.new()
+    panel.position = Vector2(4, 4)
+    panel.size = Vector2(312, 40)
+    panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    panel.add_theme_stylebox_override("panel", _style(Color("#080d10dd"), Color("#657077")))
+    ui.add_child(panel)
+    status_label = Label.new()
+    status_label.position = Vector2(8, 3)
+    status_label.size = Vector2(260, 34)
+    status_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    status_label.add_theme_color_override("font_color", Color("#d5d0bd"))
+    status_label.add_theme_font_size_override("font_size", 10)
+    panel.add_child(status_label)
+    message_label = Label.new()
+    message_label.position = Vector2(8, 44)
+    message_label.size = Vector2(260, 31)
+    message_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    message_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    message_label.add_theme_color_override("font_color", Color("#e6d9b8"))
+    message_label.add_theme_font_size_override("font_size", 11)
+    ui.add_child(message_label)
+    prompt_label = Label.new()
+    prompt_label.position = Vector2(8, 77)
+    prompt_label.size = Vector2(304, 16)
+    prompt_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    prompt_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    prompt_label.add_theme_color_override("font_color", Color("#c2c0b5"))
+    prompt_label.add_theme_font_size_override("font_size", 10)
+    ui.add_child(prompt_label)
+    _make_touch_button("◀", Vector2(8, 96), "left")
+    _make_touch_button("▶", Vector2(48, 96), "right")
+    _make_touch_button("▲", Vector2(8, 132), "up")
+    _make_touch_button("▼", Vector2(48, 132), "down")
+    _make_touch_button("E", Vector2(276, 132), "interact")
+    _make_touch_button("⌚", Vector2(194, 132), "watch")
+    _make_touch_button("F", Vector2(276, 96), "flash")
+    _make_touch_button("I", Vector2(194, 96), "inventory")
+    _make_touch_button("M", Vector2(234, 96), "map")
+    _make_touch_button("C", Vector2(234, 132), "camera")
+    _make_touch_button("Ⅱ", Vector2(276, 48), "menu")
+    menu_panel = Panel.new()
+    menu_panel.position = Vector2.ZERO
+    menu_panel.size = Vector2(W, H)
+    var menu_clear := StyleBoxFlat.new()
+    menu_clear.bg_color = Color(0, 0, 0, 0)
+    menu_clear.set_border_width_all(0)
+    menu_panel.add_theme_stylebox_override("panel", menu_clear)
+    ui.add_child(menu_panel)
+    var title := Label.new()
+    title.text = "ПЕРЕРАБОТКА"
+    title.position = Vector2(10, 7)
+    title.size = Vector2(178, 25)
+    title.add_theme_font_size_override("font_size", 22)
+    title.add_theme_color_override("font_color", Color("#e6ddd0"))
+    menu_panel.add_child(title)
+    var subtitle := Label.new()
+    subtitle.text = "ТВОЯ СМЕНА НИКОГДА НЕ ЗАКОНЧИТСЯ..."
+    subtitle.position = Vector2(14, 33)
+    subtitle.size = Vector2(190, 13)
+    subtitle.add_theme_font_size_override("font_size", 7)
+    subtitle.add_theme_color_override("font_color", Color("#d0c5b5"))
+    menu_panel.add_child(subtitle)
+    # Large, separated menu controls: no clipped last button and no stacked hitboxes.
+    var menu_specs := [
+        ["НОВАЯ ИГРА", _start_new_game],
+        ["ПРОДОЛЖИТЬ", _start_game],
+        ["ПЕРСОНАЖИ", _open_character_gallery],
+        ["НАСТРОЙКИ", _toggle_settings],
+        ["АВТОРЫ", _show_credits]
+    ]
+    for i in range(menu_specs.size()):
+        var menu_button := Button.new()
+        menu_button.text = menu_specs[i][0]
+        menu_button.position = Vector2(14, 63 + i * 21)
+        menu_button.size = Vector2(132, 18)
+        _style_menu_button(menu_button, i == 0)
+        menu_button.pressed.connect(menu_specs[i][1])
+        menu_panel.add_child(menu_button)
+    settings_panel = Panel.new()
+    settings_panel.position = Vector2(40, 30)
+    settings_panel.size = Vector2(240, 120)
+    settings_panel.visible = false
+    settings_panel.add_theme_stylebox_override("panel", _style(Color("#090e11f2"), Color("#9a8569")))
+    ui.add_child(settings_panel)
+    var settings_text := Label.new()
+    settings_text.text = "УПРАВЛЕНИЕ\nA/D ИЛИ ◀ ▶ — ВЛЕВО/ВПРАВО\nW/S ИЛИ ↑/↓ — В ГЛУБИНУ\nE — ДЕЙСТВИЕ / ДВЕРИ\nF — ФОНАРЬ   C — КАМЕРЫ\nНА ЭКРАНЕ: ▲ ▼ — ГЛУБИНА"
+    settings_text.position = Vector2(10, 8)
+    settings_text.size = Vector2(220, 82)
+    settings_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    settings_text.add_theme_font_size_override("font_size", 10)
+    settings_text.add_theme_color_override("font_color", Color("#c7c0ad"))
+    settings_panel.add_child(settings_text)
+    var close_settings := Button.new()
+    close_settings.text = "НАЗАД"
+    close_settings.position = Vector2(84, 94)
+    close_settings.size = Vector2(72, 19)
+    close_settings.add_theme_font_size_override("font_size", 10)
+    close_settings.pressed.connect(func(): settings_panel.visible = false)
+    settings_panel.add_child(close_settings)
+    gallery_panel = Panel.new()
+    gallery_panel.position = Vector2(12, 10)
+    gallery_panel.size = Vector2(296, 160)
+    gallery_panel.visible = false
+    gallery_panel.add_theme_stylebox_override("panel", _style(Color("#080d10", 0.34), Color("#9a8569")) )
+    ui.add_child(gallery_panel)
+    var gallery_title := Label.new()
+    gallery_title.text = "АРХИВ ПЕРСОНАЖЕЙ"
+    gallery_title.position = Vector2(9, 4)
+    gallery_title.size = Vector2(180, 13)
+    gallery_title.add_theme_font_size_override("font_size", 12)
+    gallery_title.add_theme_color_override("font_color", Color("#e0d3bd"))
+    gallery_panel.add_child(gallery_title)
+    var gallery_subtitle := Label.new()
+    gallery_subtitle.text = "ДОСЬЕ / НАБЛЮДЕНИЕ"
+    gallery_subtitle.position = Vector2(190, 6)
+    gallery_subtitle.size = Vector2(95, 10)
+    gallery_subtitle.add_theme_font_size_override("font_size", 8)
+    gallery_subtitle.add_theme_color_override("font_color", Color("#8c9a91"))
+    gallery_panel.add_child(gallery_subtitle)
+    for i in range(8):
+        var character_button := Button.new()
+        character_button.text = ["ИВАН", "АСЯ", "БОРИС", "Б. ХОППЕР", "БУЛЬБИК", "МИСС МУРР", "МАДАМ САЛЬДО", "ПИНГ"][i]
+        character_button.position = Vector2(7, 22 + i * 16)
+        character_button.size = Vector2(91, 15)
+        character_button.add_theme_font_size_override("font_size", 9)
+        character_button.focus_mode = Control.FOCUS_NONE
+        character_button.add_theme_color_override("font_color", Color("#d0c7b5"))
+        character_button.add_theme_stylebox_override("normal", _style(Color("#11191b"), Color("#46514e")))
+        character_button.add_theme_stylebox_override("hover", _style(Color("#29312f"), Color("#b09a76")))
+        character_button.pressed.connect(_select_gallery_character.bind(i))
+        gallery_panel.add_child(character_button)
+    gallery_name_label = Label.new()
+    gallery_name_label.position = Vector2(163, 23)
+    gallery_name_label.size = Vector2(123, 25)
+    gallery_name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    gallery_name_label.add_theme_font_size_override("font_size", 10)
+    gallery_name_label.add_theme_color_override("font_color", Color("#e2c99e"))
+    gallery_panel.add_child(gallery_name_label)
+    gallery_description_label = Label.new()
+    gallery_description_label.position = Vector2(163, 52)
+    gallery_description_label.size = Vector2(123, 72)
+    gallery_description_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    gallery_description_label.add_theme_font_size_override("font_size", 9)
+    gallery_description_label.add_theme_color_override("font_color", Color("#c2c0b5"))
+    gallery_panel.add_child(gallery_description_label)
+    var gallery_motion := Label.new()
+    gallery_motion.text = "АНИМАЦИЯ: ОЖИДАНИЕ / МИКРОДВИЖЕНИЯ"
+    gallery_motion.position = Vector2(163, 122)
+    gallery_motion.size = Vector2(123, 11)
+    gallery_motion.add_theme_font_size_override("font_size", 8)
+    gallery_motion.add_theme_color_override("font_color", Color("#8b9b91"))
+    gallery_panel.add_child(gallery_motion)
+    var gallery_back := Button.new()
+    gallery_back.text = "НАЗАД"
+    gallery_back.position = Vector2(216, 139)
+    gallery_back.size = Vector2(69, 17)
+    gallery_back.add_theme_font_size_override("font_size", 9)
+    gallery_back.pressed.connect(_close_character_gallery)
+    gallery_panel.add_child(gallery_back)
+    _select_gallery_character(0)
+
+    story_panel = Panel.new()
+    story_panel.position = Vector2(30, 101)
+    story_panel.size = Vector2(260, 48)
+    story_panel.visible = false
+    story_panel.add_theme_stylebox_override("panel", _style(Color("#080d10ee"), Color("#9b8768")))
+    ui.add_child(story_panel)
+    story_speaker = Label.new()
+    story_speaker.position = Vector2(7, 3)
+    story_speaker.size = Vector2(245, 11)
+    story_speaker.add_theme_font_size_override("font_size", 10)
+    story_speaker.add_theme_color_override("font_color", Color("#d7b98c"))
+    story_panel.add_child(story_speaker)
+    story_text = Label.new()
+    story_text.position = Vector2(7, 15)
+    story_text.size = Vector2(245, 28)
+    story_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    story_text.add_theme_font_size_override("font_size", 9)
+    story_text.add_theme_color_override("font_color", Color("#d1d0c4"))
+    story_panel.add_child(story_text)
+
+func _style_menu_button(button: Button, highlighted: bool) -> void:
+    button.add_theme_font_size_override("font_size", 10)
+    button.alignment = HORIZONTAL_ALIGNMENT_CENTER
+    button.focus_mode = Control.FOCUS_NONE
+    button.add_theme_color_override("font_color", Color("#f0e9df"))
+    button.add_theme_color_override("font_hover_color", Color("#ffddd0"))
+    button.add_theme_color_override("font_pressed_color", Color("#ffffff"))
+    button.add_theme_stylebox_override("normal", _style(Color("#08090ab8"), Color("#8d2826") if highlighted else Color("#4c4540")))
+    button.add_theme_stylebox_override("hover", _style(Color("#32100fcf"), Color("#d64a3f")))
+    button.add_theme_stylebox_override("pressed", _style(Color("#681b18"), Color("#ef7868")))
+
+func _start_new_game() -> void:
+    night = 1
+    night_clock = 0.0
+    _schedule_office_cleanup()
+    power = 100.0
+    psyche = 100.0
+    fatigue = 0.0
+    meal_used_this_night = false
+    medicine_used_this_night = false
+    fuel = 0.0
+    generator_on = false
+    canisters = 0
+    canister_pickups = [false, false]
+    flashlight_owned = false
+    tablet_owned = false
+    flashlight = false
+    clues = 0
+    evidence_collected = false
+    bathroom_body_found = false
+    park_clue_collected = false
+    tasks_done = 0
+    location_objectives = [false, false, false, false, false, false, false, false, false, false]
+    objective_stage = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    _schedule_office_cleanup()
+    enemy_room = [1, 2, 4, 3, 5]
+    enemy_x = [25.0, 280.0, 145.0, 70.0, 250.0]
+    enemy_y = [125.0, 117.0, 133.0, 121.0, 128.0]
+    enemy_facing = [1, -1, 1, -1, 1]
+    enemy_cooldown = [5.0, 9.0, 13.0, 17.0, 22.0]
+    started = false
+    _save_progress()
+    _start_game()
+
+func _show_credits() -> void:
+    story_active = true
+    story_panel.visible = true
+    story_chapter = "credits"
+    story_lines = [{"speaker": "HOPPER INC. / АВТОРЫ", "text": "ПЕРЕРАБОТКА\nИгра и история: команда проекта.\nСпасибо, что вышли на смену."}]
+    story_index = 0
+    _advance_story()
+
+func _style(bg: Color, border: Color) -> StyleBoxFlat:
+    var s := StyleBoxFlat.new()
+    s.bg_color = bg
+    s.border_color = border
+    s.set_border_width_all(1)
+    s.set_corner_radius_all(0)
+    return s
+
+func _make_touch_button(label_text: String, pos: Vector2, action: String) -> void:
+    var b := Button.new()
+    b.text = label_text
+    b.position = pos
+    b.size = Vector2(36, 32)
+    b.add_theme_font_size_override("font_size", 12)
+    b.focus_mode = Control.FOCUS_NONE
+    b.add_theme_color_override("font_color", Color("#e0d9c8"))
+    b.add_theme_stylebox_override("normal", _style(Color("#11191dcc"), Color("#768087")))
+    b.add_theme_stylebox_override("pressed", _style(Color("#5b3028"), Color("#c58c69")))
+    ui.add_child(b)
+    touch_controls.append(b)
+    if action == "interact":
+        touch_interact_button = b
+        b.pressed.connect(_interact)
+    elif action == "left":
+        b.button_down.connect(func(): touch_left_held = true)
+        b.button_up.connect(func(): touch_left_held = false)
+        b.mouse_exited.connect(func(): touch_left_held = false)
+    elif action == "right":
+        b.button_down.connect(func(): touch_right_held = true)
+        b.button_up.connect(func(): touch_right_held = false)
+        b.mouse_exited.connect(func(): touch_right_held = false)
+    elif action == "up":
+        b.button_down.connect(func(): depth_up_held = true)
+        b.button_up.connect(func(): depth_up_held = false)
+    elif action == "down":
+        b.button_down.connect(func(): depth_down_held = true)
+        b.button_up.connect(func(): depth_down_held = false)
+    elif action == "flash":
+        b.pressed.connect(func(): _toggle_flashlight())
+    elif action == "camera":
+        b.pressed.connect(func(): _toggle_tablet_camera())
+    elif action == "map":
+        b.pressed.connect(func(): _toggle_tablet_map())
+    elif action == "inventory":
+        b.pressed.connect(func(): inventory_open = not inventory_open)
+    elif action == "watch":
+        b.pressed.connect(func(): watch_open = not watch_open)
+    elif action == "menu":
+        b.pressed.connect(func(): paused = not paused)
+
+func _open_character_gallery() -> void:
+    gallery_open = true
+    menu_panel.visible = false
+    gallery_panel.visible = true
+    _select_gallery_character(gallery_selected)
+
+func _close_character_gallery() -> void:
+    gallery_open = false
+    gallery_panel.visible = false
+    menu_panel.visible = true
+
+func _select_gallery_character(index: int) -> void:
+    gallery_selected = clampi(index, 0, 7)
+    var names := ["ИВАН — НОВЫЙ СОТРУДНИК", "АСЯ — СОТРУДНИЦА КОМПАНИИ", "БОРИС — СОПРОВОЖДАЮЩИЙ", "АРКАДИЙ ХОППЕР — ВЛАДЕЛЕЦ", "БУЛЬБИК — МАСКОТ-ХОМЯК", "МИСС МУРР — МАСКОТ-КОШКА", "МАДАМ САЛЬДО — МАСКОТ-ПОПУГАЙ", "ПИНГ — МАСКОТ-ПИНГВИН"]
+    var descriptions := [
+        "Игрок. Иван устраивается на ночную смену и постепенно раскрывает, что скрывает 13-й этаж. В движении чередует шаги; в покое едва заметно дышит. Часы проверяет только на запястье.",
+        "Ася связана с внутренней жизнью компании и оставляет важные следы в истории. Её образ раскрывается через разговоры и найденные материалы. В сценах — спокойная живая поза и небольшие движения головы.",
+        "Борис встречает Ивана в здании и проводит первоначальное знакомство. За его приветливостью скрывается знание о правилах ночной смены. В диалогах использует сдержанные жесты и повороты корпуса.",
+        "Аркадий Хоппер — человек внутри старого пружинного костюма кролика. Главный антагонист: потёртая серая оболочка, длинные уши, тёмные глазницы и видимые детали механизма. Его движения резкие и механические; в конце костюм губит самого владельца.",
+        "Бублик — хомяк-маскот. Передвигается короткими быстрыми рывками, принюхивается и подёргивает усами. Его маршрут проходит через коридор, приёмную, столовую и архив.",
+        "Мисс Мурр — кошка-маскот. Двигается тихо, прислушивается и слегка подёргивает ушами. Появляется в мастерской, раздевалке и служебных помещениях.",
+        "Мадам Сальдо — попугай-маскот. Перья подрагивают, голова поворачивается короткими рывками. Использует верхние и наружные служебные маршруты.",
+        "Пинг — пингвин-маскот. Дышит холодным паром и движется тяжеловато. Может вмешиваться в работу генератора, поэтому его появление особенно опасно."
+    ]
+    gallery_name_label.text = names[gallery_selected]
+    gallery_description_label.text = descriptions[gallery_selected]
+    queue_redraw()
+
+func _draw_character_gallery_art() -> void:
+    var t := ambience_clock
+    var x := 132.0
+    var y := 133.0
+    var idx := gallery_selected - 4
+    if gallery_selected == 3 and mascot_sprite_textures.size() > 4 and mascot_sprite_textures[4] is Texture2D:
+        var servo := sin(t * 0.42) * 0.18
+        draw_set_transform(Vector2(x, y + servo), sin(t * 0.31) * 0.004, Vector2.ONE)
+        draw_texture_rect(mascot_sprite_textures[4], Rect2(-34, -108, 68, 108), false)
+        draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+        _draw_mascot_animation_overlay(4, x, y + servo)
+    elif gallery_selected >= 4 and idx < mascot_sprite_textures.size() and mascot_sprite_textures[idx] is Texture2D:
+        var bob: float = sin(t * [1.4, 1.0, 1.2, 0.8, 0.9][idx]) * [1.2, 0.55, 0.8, 0.4, 0.25][idx]
+        var sway: float = sin(t * 0.7 + float(idx)) * [1.2, 0.6, 0.8, 0.3, 0.15][idx]
+        var stride: float = sin(t * [8.5, 6.8, 6.2, 7.7, 4.8][idx])
+        var gait := absf(stride) * 0.8
+        if idx == 4:
+            bob = sin(t * 0.75) * 0.15
+            sway = sin(t * 0.38) * 0.12
+        draw_set_transform(Vector2(x + sway, y + bob - gait), sin(t * 0.8 + float(idx)) * 0.018, Vector2(1.0 + gait * 0.004, 1.0 - gait * 0.004))
+        draw_texture_rect(mascot_sprite_textures[idx], Rect2(-31, -100, 62, 100), false)
+        draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+        _draw_mascot_animation_overlay(idx, x + sway, y + bob - gait)
+    elif gallery_selected == 0 and player_sprite_textures.size() > 0 and player_sprite_textures[0] is Texture2D:
+        var bob := sin(t * 1.6) * 0.45
+        draw_set_transform(Vector2(x, y + bob), sin(t * 1.1) * 0.008, Vector2.ONE)
+        draw_texture_rect(player_sprite_textures[0], Rect2(-26, -76, 52, 76), false)
+        draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+        var blink := pow(maxf(0.0, sin(t * 0.65 + 1.2)), 18.0)
+        draw_rect(Rect2(x - 4, y - 59, 2, 1), Color("#e4d3b8", blink * 0.55))
+    elif (gallery_selected == 1 or gallery_selected == 2) and human_sprite_textures.size() >= 6:
+        var human_offset := 0 if gallery_selected == 1 else 3
+        var pose := 0
+        if fposmod(t * 2.2, 1.0) > 0.5:
+            pose = 1 if int(t * 5.0) % 2 == 0 else 2
+        var human_texture = human_sprite_textures[human_offset + pose]
+        var breath := sin(t * (1.35 if gallery_selected == 1 else 0.9)) * 0.5
+        draw_set_transform(Vector2(x, y + breath), sin(t * 0.8) * 0.006, Vector2.ONE)
+        if human_texture is Texture2D:
+            draw_texture_rect(human_texture, Rect2(-34, -108, 68, 108), false)
+        draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+        draw_rect(Rect2(x - 27, y - 3, 54, 3), Color("#090d0e", 0.65))
+    else:
+        draw_rect(Rect2(x - 20, y - 50, 40, 48), Color("#242d30"))
+        draw_rect(Rect2(x - 14, y - 74, 28, 27), Color("#8b705a"))
+    draw_rect(Rect2(96, 19, 195, 140), Color("#0c1315", 0.16), false, 1)
+    draw_rect(Rect2(99, 24, 58, 112), Color("#101719", 0.55), false, 1)
+
+func _start_game() -> void:
+    started = true
+    paused = false
+    night_clock = 0.0
+    menu_panel.visible = false
+    if night >= 7:
+        _start_hopper_finale()
+    elif night == 1 and clues == 0 and tasks_done == 0:
+        _start_intro_sequence()
+    else:
+        _begin_story("night_%d" % night)
+
+func _start_intro_sequence() -> void:
+    intro_active = true
+    intro_phase = 0
+    intro_clock = 0.0
+    intro_fade = 1.0
+    story_active = false
+    story_panel.visible = false
+    room = 0
+    _play_sound("phone_ring.wav")
+    _set_room_ambience()
+
+func _advance_intro() -> void:
+    intro_phase += 1
+    intro_clock = 0.0
+    intro_fade = 1.0
+    if intro_phase >= 5:
+        intro_active = false
+        room = 0
+        player_x = 160.0
+        night_clock = 0.0
+        _begin_story("night_1")
+
+func _begin_story(chapter_id: String) -> void:
+    var file := FileAccess.open("res://data/story.json", FileAccess.READ)
+    if file == null:
+        story_active = false
+        _say("СМЕНА %d. НЕ ДОВЕРЯЙТЕ ТИШИНЕ." % night, 4.0)
+        return
+    var parser := JSON.new()
+    if parser.parse(file.get_as_text()) != OK:
+        story_active = false
+        _say("СМЕНА %d. НЕ ДОВЕРЯЙТЕ ТИШИНЕ." % night, 4.0)
+        return
+    var data: Dictionary = parser.data
+    var chapters: Array = data.get("chapters", [])
+    var selected: Dictionary = {}
+    for chapter in chapters:
+        if str(chapter.get("id", "")) == chapter_id:
+            selected = chapter
+            break
+    if selected.is_empty():
+        story_active = false
+        return
+    story_chapter = chapter_id
+    story_lines = selected.get("lines", [])
+    story_index = 0
+    story_active = true
+    story_panel.visible = true
+    _advance_story()
+
+func _advance_story() -> void:
+    if story_index >= story_lines.size():
+        story_active = false
+        story_panel.visible = false
+        if story_chapter == "credits":
+            story_active = false
+            story_panel.visible = false
+        elif story_chapter == "prologue":
+            _begin_story("night_1")
+        elif story_chapter.begins_with("day_"):
+            _begin_story("night_%d" % night)
+        elif story_chapter.begins_with("night_"):
+            _say("СМЕНА %d НАЧАЛАСЬ. ПРОВЕРЯЙТЕ КАМЕРЫ." % night, 4.0)
+        elif story_chapter == "hopper_finale":
+            finale_active = false
+            won = true
+            night = 7
+            _say("АРКАДИЙ ХОППЕР: СМЕНА ЗАВЕРШЕНА.", 999.0)
+            _save_progress()
+        return
+    var line: Dictionary = story_lines[story_index]
+    story_speaker.text = str(line.get("speaker", ""))
+    story_text.text = str(line.get("text", ""))
+    story_index += 1
+
+func _toggle_settings() -> void:
+    settings_panel.visible = not settings_panel.visible
+
+func _camera_room_for_channel(channel: int) -> int:
+    # Fifteen fixed CCTV feeds cover company interiors and rooftop; the public park is excluded.
+    var feeds := [0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    return feeds[clampi(channel - 1, 0, feeds.size() - 1)]
+
+func _unhandled_input(event: InputEvent) -> void:
+    var direct_interact := event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_E, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]
+    if map_open and event is InputEventScreenTouch and event.pressed:
+        var picked_room := _map_room_at(event.position)
+        if picked_room >= 0:
+            _travel_from_map(picked_room)
+            get_viewport().set_input_as_handled()
+            return
+    if map_open and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+        var picked_room := _map_room_at(event.position)
+        if picked_room >= 0:
+            _travel_from_map(picked_room)
+            get_viewport().set_input_as_handled()
+            return
+    if camera_mode and event is InputEventScreenTouch and event.pressed:
+        camera_channel = clampi(camera_channel + (1 if event.position.x >= get_viewport_rect().size.x * 0.5 else -1), 1, 15)
+        _play_sound("camera.wav")
+        get_viewport().set_input_as_handled()
+        return
+    if event is InputEventKey and event.pressed and not event.echo:
+        if camera_mode and (event.keycode == KEY_LEFT or event.keycode == KEY_RIGHT or event.keycode == KEY_PAGEUP or event.keycode == KEY_PAGEDOWN):
+            var step := -1 if event.keycode == KEY_LEFT or event.keycode == KEY_PAGEUP else 1
+            camera_channel = clampi(camera_channel + step, 1, 15)
+            _play_sound("camera.wav")
+            get_viewport().set_input_as_handled()
+            return
+        if camera_mode and event.keycode == KEY_0:
+            camera_channel = 10
+            _play_sound("camera.wav")
+            get_viewport().set_input_as_handled()
+            return
+        if event.keycode == KEY_F and started:
+            _toggle_flashlight()
+            get_viewport().set_input_as_handled()
+            return
+        if event.keycode == KEY_M and started:
+            _toggle_tablet_map()
+            get_viewport().set_input_as_handled()
+            return
+        if event.keycode == KEY_TAB and started:
+            inventory_open = not inventory_open
+            get_viewport().set_input_as_handled()
+            return
+        if event.keycode == KEY_C and started:
+            _toggle_tablet_camera()
+            get_viewport().set_input_as_handled()
+            return
+        if event.keycode == KEY_Q and started and not intro_active and not story_active:
+            watch_open = not watch_open
+            get_viewport().set_input_as_handled()
+            return
+        if event.keycode >= KEY_1 and event.keycode <= KEY_9 and camera_mode:
+            camera_channel = clampi(event.keycode - KEY_0, 1, 15)
+            get_viewport().set_input_as_handled()
+            return
+    if intro_active and (direct_interact or event.is_action_pressed("interact") or event.is_action_pressed("ui_accept")):
+        _advance_intro()
+        get_viewport().set_input_as_handled()
+    elif story_active and (direct_interact or event.is_action_pressed("interact") or event.is_action_pressed("ui_accept")):
+        _advance_story()
+        get_viewport().set_input_as_handled()
+    elif (direct_interact or event.is_action_pressed("interact")) and started and (dead or won):
+        _restart_or_next()
+        get_viewport().set_input_as_handled()
+    elif event.is_action_pressed("ui_cancel") and started:
+        paused = not paused
+        get_viewport().set_input_as_handled()
+    elif (direct_interact or event.is_action_pressed("interact")) and paused and started:
+        paused = false
+        get_viewport().set_input_as_handled()
+    elif (direct_interact or event.is_action_pressed("ui_accept")) and not started:
+        _start_game()
+        get_viewport().set_input_as_handled()
+
+func _process(delta: float) -> void:
+    ambience_clock += delta
+    flicker = 0.92 + 0.08 * sin(ambience_clock * 3.1)
+    if started and not paused and not dead and not won and not camera_mode and room in [3, 8, 10, 14]:
+        ambience_event_clock += delta
+        if ambience_event_clock >= 10.0 + float((room * 7) % 6):
+            ambience_event_clock = 0.0
+            if room == 3:
+                _play_sound("restroom_drip.wav")
+            elif room == 8:
+                _play_sound("crt_tone.wav")
+            else:
+                _play_sound("door_rattle.wav")
+    for touch_button in touch_controls:
+        var is_interact := touch_button == touch_interact_button
+        var modal_needs_interact := intro_active or story_active or paused or dead or won
+        touch_button.visible = started and not map_open and not gallery_open and ((is_interact and modal_needs_interact) or (not modal_needs_interact and not intro_active and not story_active and not dead and not won))
+    if jumpscare_time > 0.0:
+        jumpscare_time = maxf(0.0, jumpscare_time - delta)
+    if finale_active:
+        finale_clock += delta
+    if intro_active:
+        intro_clock += delta
+        intro_fade = maxf(0.0, intro_fade - delta * 0.75)
+        var phase_lengths := [9.0, 13.0, 8.0, 22.0, 9.0]
+        if intro_phase < phase_lengths.size() and intro_clock >= phase_lengths[intro_phase]:
+            _advance_intro()
+    if message_time > 0.0:
+        message_time -= delta
+        if message_time <= 0.0:
+            message_label.text = ""
+    if started and not intro_active and not story_active and not paused and not dead and not won and night_clock >= 0.0:
+        _tick_game(delta)
+    _update_labels()
+    queue_redraw()
+
+func _tick_game(delta: float) -> void:
+    var axis: float = (1.0 if touch_right_held else 0.0) - (1.0 if touch_left_held else 0.0)
+    if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+        axis = -1.0
+    elif Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+        axis = 1.0
+    var depth_axis: float = (-1.0 if depth_up_held else 0.0) + (1.0 if depth_down_held else 0.0)
+    if Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_W):
+        depth_axis = -1.0
+    elif Input.is_key_pressed(KEY_DOWN) or Input.is_key_pressed(KEY_S):
+        depth_axis = 1.0
+    # Four-way movement supports real front/back/side sprite orientation.
+    var movement_locked := camera_mode or in_locker or watch_open or map_open or inventory_open
+    player_move_axis = 0.0 if movement_locked else axis
+    player_depth_axis = 0.0 if movement_locked else depth_axis
+    if not movement_locked:
+        var fatigue_speed_factor := 0.68 if fatigue >= 85.0 else 0.82 if fatigue >= 65.0 else 1.0
+        var actual_move_speed := move_speed * fatigue_speed_factor
+        player_x = clampf(player_x + player_move_axis * actual_move_speed * delta, 13.0, 307.0)
+        player_y = clampf(player_y + player_depth_axis * actual_move_speed * 0.62 * delta, 105.0, 143.0)
+        if absf(player_move_axis) > 0.01:
+            facing = 1 if player_move_axis > 0.0 else -1
+            depth_facing = 0
+        elif absf(player_depth_axis) > 0.01:
+            depth_facing = -1 if player_depth_axis < 0.0 else 1
+    if Input.is_action_just_pressed("interact"):
+        _interact()
+    if Input.is_action_just_pressed("flashlight"):
+        _toggle_flashlight()
+    if Input.is_action_just_pressed("ui_cancel"):
+        paused = not paused
+    if Input.is_action_just_pressed("ui_accept"):
+        _toggle_tablet_camera()
+    if room == 0:
+        if left_shutter and right_shutter:
+            power -= delta * 0.18
+        elif left_shutter or right_shutter:
+            power -= delta * 0.11
+    power -= delta * (0.012 + (0.009 if flashlight else 0.0) + (0.008 if camera_mode else 0.0))
+    if generator_on and fuel > 0.0:
+        fuel = maxf(0.0, fuel - delta)
+        power = minf(100.0, power + delta * 0.055)
+        if fuel <= 0.0:
+            generator_on = false
+            _say("ГЕНЕРАТОР ОСТАНОВИЛСЯ.", 3.0)
+    power = clampf(power, 0.0, 100.0)
+    var is_moving := absf(player_move_axis) > 0.01 or absf(player_depth_axis) > 0.01
+    fatigue = clampf(fatigue + delta * (0.075 + (0.045 if is_moving else 0.0)), 0.0, 100.0)
+    var psyche_drain := 0.012
+    if power < 25.0: psyche_drain += 0.045
+    if room == 14: psyche_drain += 0.055
+    if room == 4 and night_clock < 90.0: psyche_drain -= 0.006
+    for enemy_index in range(5):
+        if enemy_room[enemy_index] == room and not in_locker and not camera_mode:
+            var enemy_distance := Vector2(enemy_x[enemy_index] - player_x, (enemy_y[enemy_index] - player_y) * 1.15).length()
+            if enemy_distance < 105.0:
+                psyche_drain += (105.0 - enemy_distance) * 0.0009
+    if in_locker: psyche_drain = maxf(0.0, psyche_drain - 0.018)
+    psyche = clampf(psyche - delta * psyche_drain, 0.0, 100.0)
+    night_clock += delta
+    _tick_office_cleanup(delta)
+    _update_enemies(delta)
+    if power <= 0.0:
+        threat += delta * 0.06
+        if threat > 9.0:
+            _die(4)
+    if night_clock >= NIGHT_LENGTH:
+        _finish_night()
+
+func _hopper_is_observed() -> bool:
+    # CCTV observation is independent of Ivan's current room: watching Hopper
+    # on any powered camera freezes him, even while the player is elsewhere.
+    if camera_mode:
+        return power > 0.5 and _camera_room_for_channel(camera_channel) == enemy_room[4]
+    if enemy_room[4] != room or in_locker:
+        return false
+    var dx := enemy_x[4] - player_x
+    var in_front := (dx >= 0.0 and facing > 0) or (dx <= 0.0 and facing < 0)
+    return in_front and absf(dx) < 126.0
+
+func _next_mascot_room(index: int, current: int) -> int:
+    # Authored patrol loops now cross the expanded floor. The park is off-site and has no CCTV.
+    var routes := [
+        [1, 6, 9, 7, 0],          # Bublik: corridor, reception, cafeteria, archive, office.
+        [2, 13, 10, 3, 1],        # Miss Murr: workshop, storage, lockers, restroom, corridor.
+        [4, 15, 14, 12, 1, 0],    # Madam Saldo: public park, roof access, service routes.
+        [5, 14, 12, 2, 1, 0],     # Ping: generator sabotage route.
+        [1, 7, 8, 6, 0]            # Hopper: archive, security, reception, office.
+    ]
+    var route: Array = routes[clampi(index, 0, routes.size() - 1)]
+    var route_position := route.find(current)
+    if route_position < 0:
+        return int(route[0])
+    return int(route[(route_position + 1) % route.size()])
+
+func _mascot_unlock_night(index: int) -> int:
+    return [1, 2, 3, 4, 4][index]
+
+func _update_enemies(delta: float) -> void:
+    for i in range(5):
+        if night < _mascot_unlock_night(i):
+            continue
+        if i == 4 and _hopper_is_observed():
+            enemy_cooldown[i] = maxf(enemy_cooldown[i], 1.0)
+            if not hopper_was_watched:
+                _say("ХОППЕР ЗАМЕР. НЕ ОТВОДИТЕ ВЗГЛЯД.", 2.8)
+            hopper_was_watched = true
+            continue
+        if i == 4:
+            hopper_was_watched = false
+
+        enemy_cooldown[i] -= delta
+        if enemy_cooldown[i] <= 0.0:
+            var pace := maxf(5.5, 17.0 - float(night) * 1.35)
+            enemy_cooldown[i] = pace + float(i) * 1.7
+            var previous_room := enemy_room[i]
+            var next_room := _next_mascot_room(i, previous_room)
+
+            # A closed office shutter blocks the corresponding entrance.
+            var blocked := next_room == 0 and ((i == 0 and left_shutter) or (i == 4 and right_shutter))
+            if blocked:
+                _say("ЗА ДВЕРЬЮ СЛЫШНО ТЯЖЁЛОЕ ДЫХАНИЕ.", 2.2)
+                enemy_cooldown[i] = 4.0
+                continue
+
+            enemy_room[i] = next_room
+            enemy_x[i] = 35.0 if next_room == 0 else 285.0 if next_room == 5 else 160.0
+            enemy_y[i] = [112.0, 120.0, 130.0, 138.0, 125.0][i]
+
+            if i == 3 and next_room == 5 and generator_on:
+                fuel = maxf(0.0, fuel - 18.0)
+                if fuel <= 0.0:
+                    generator_on = false
+                    _play_sound("power.wav")
+                    _say("ПИНГ ИСПОРТИЛ ГЕНЕРАТОР. ТОПЛИВО ЗАКОНЧИЛОСЬ — СИСТЕМА ОТКЛЮЧЕНА.", 4.0)
+                else:
+                    _say("ПИНГ ДОБРАЛСЯ ДО ГЕНЕРАТОРНОЙ. ТОПЛИВО УБЫВАЕТ.", 3.0)
+            elif next_room == room and not in_locker and not camera_mode:
+                _say("%s ГДЕ-ТО РЯДОМ. ПРИСЛУШАЙТЕСЬ." % MASCOTS[i].to_upper(), 2.5)
+
+        # When a mascot shares the player's room, it advances visibly instead of
+        # standing as a static marker. Each character has a different pursuit pace.
+        if enemy_room[i] == room and not camera_mode and not in_locker:
+            var pursuit_speed: float = ([17.0, 12.0, 10.0, 14.0, 8.0][i] + float(night) * 1.2) * (1.16 if psyche < 25.0 else 1.0)
+            if i == 4 and _hopper_is_observed():
+                pursuit_speed = 0.0
+            if absf(player_x - enemy_x[i]) > 1.0:
+                enemy_facing[i] = -1 if player_x < enemy_x[i] else 1
+            enemy_x[i] = move_toward(enemy_x[i], player_x, pursuit_speed * delta)
+            enemy_y[i] = move_toward(enemy_y[i], player_y, pursuit_speed * 0.52 * delta)
+            var distance := Vector2(enemy_x[i] - player_x, (enemy_y[i] - player_y) * 1.15).length()
+            var danger_radius := 13.0 if i == 4 else 10.0
+            if distance < danger_radius:
+                _die(i)
+
+func _schedule_office_cleanup() -> void:
+    # Not every shift has this chore. When it happens, the timing is unpredictable.
+    cleanup_active = false
+    cleanup_event_checked = false
+    cleanup_deadline = 0.0
+    cleanup_spots = [false, false, false]
+    cleanup_spots_total = 0
+    cleanup_event_due = randf_range(48.0, 118.0) if randf() < 0.72 else -1.0
+
+func _tick_office_cleanup(delta: float) -> void:
+    if not cleanup_event_checked and cleanup_event_due >= 0.0 and night_clock >= cleanup_event_due:
+        cleanup_event_checked = true
+        cleanup_active = true
+        cleanup_spots_total = 2 if randf() < 0.62 else 3
+        cleanup_spots = [false, false, false]
+        cleanup_deadline = 78.0
+        _play_sound("door_rattle.wav")
+        _say("ВНУТРЕННЯЯ СВЯЗЬ: ИВАН, ПРИВЕДИТЕ ОФИС В ПОРЯДОК. УБЕРИТЕ МУСОР С ПОЛА.", 5.0)
+        _save_progress()
+    elif cleanup_active:
+        cleanup_deadline = maxf(0.0, cleanup_deadline - delta)
+        if cleanup_deadline <= 0.0:
+            cleanup_active = false
+            power = maxf(0.0, power - 8.0)
+            _say("ЗАМЕЧАНИЕ ОТ АДМИНИСТРАЦИИ: ОФИС НЕ УБРАН. -8% ПИТАНИЯ.", 4.0)
+            _save_progress()
+
+func _cleanup_remaining() -> int:
+    var remaining := 0
+    for i in range(cleanup_spots_total):
+        if not cleanup_spots[i]:
+            remaining += 1
+    return remaining
+
+func _clean_nearest_office_spot() -> bool:
+    var nearest := -1
+    var nearest_distance := 999.0
+    for i in range(cleanup_spots_total):
+        if cleanup_spots[i]:
+            continue
+        var distance := absf(player_x - cleanup_spot_x[i])
+        if distance < nearest_distance:
+            nearest_distance = distance
+            nearest = i
+    if nearest < 0 or nearest_distance > 25.0:
+        return false
+    cleanup_spots[nearest] = true
+    _play_sound("pickup.wav")
+    if _cleanup_remaining() == 0:
+        cleanup_active = false
+        cleanup_deadline = 0.0
+        tasks_done += 1
+        power = minf(100.0, power + 2.0)
+        _save_progress()
+        _say("ОФИС УБРАН. ЗАДАНИЕ ВЫПОЛНЕНО. +2% ПИТАНИЯ.", 3.5)
+    else:
+        _say("МУСОР УБРАН. ОСТАЛОСЬ МЕСТ: %d." % _cleanup_remaining(), 2.0)
+    return true
+
+func _draw_office_cleanup() -> void:
+    if not cleanup_active:
+        return
+    for i in range(cleanup_spots_total):
+        if cleanup_spots[i]:
+            continue
+        var x: float = float(cleanup_spot_x[i])
+        # Small paper scraps and a crumpled cup are drawn as crisp 2D props.
+        draw_polygon(PackedVector2Array([Vector2(x - 7, 139), Vector2(x - 2, 136), Vector2(x + 5, 138), Vector2(x + 3, 142), Vector2(x - 5, 143)]), PackedColorArray([Color("#c8bea5"), Color("#e0d5bd"), Color("#9c927d"), Color("#b5aa91"), Color("#d0c4aa")]))
+        draw_line(Vector2(x - 4, 139), Vector2(x + 1, 140), Color("#706d62"), 1)
+        draw_rect(Rect2(x + 5, 135, 4, 6), Color("#9a7652"))
+        draw_rect(Rect2(x + 6, 134, 3, 1), Color("#c1a17a"))
+    var urgency := 1.0 - clampf(cleanup_deadline / 78.0, 0.0, 1.0)
+    if cleanup_deadline < 20.0:
+        draw_rect(Rect2(7, 49, 3, 12), Color("#b84b3e", 0.45 + 0.35 * absf(sin(ambience_clock * 5.0))))
+
+func _location_task_step(location_id: int) -> void:
+    var idx := location_id - 6
+    if idx < 0 or idx >= objective_stage.size() or location_objectives[idx]:
+        return
+    var first_actions := [
+        "ТЕРМИНАЛ РЕСЕПШЕНА: ПИТАНИЕ ЕСТЬ, НО ЖУРНАЛ ДОСТУПА ЗАБЛОКИРОВАН.",
+        "АРХИВ: НАЙДЕНА ПАПКА ХОППЕРА. ФОТОГРАФИЯ СНЯТА С КАРТОЧКИ.",
+        "ОХРАНА: ВОССТАНОВЛЕНА ЗАПИСЬ КАМЕРЫ. В КАДРЕ КТО-ТО ОТКРЫВАЕТ ДВЕРЬ ИЗНУТРИ.",
+        "СТОЛОВАЯ: ПОДНОС СДВИНУТ. ПОД НИМ СПРЯТАНА ЗАПИСКА.",
+        "РАЗДЕВАЛКА: ШКАФЧИК С ЧУЖИМ НОМЕРОМ ЗАПЕРТ.",
+        "МЕДПУНКТ: КАРТА ОСМОТРА НЕ СОВПАДАЕТ С ДАТОЙ В ЖУРНАЛЕ.",
+        "ПОГРУЗОЧНАЯ: НАКЛАДНАЯ УКАЗЫВАЕТ НА НЕЗАРЕГИСТРИРОВАННЫЙ ГРУЗ.",
+        "СКЛАД: НАЙДЕНА ДЕТАЛЬ КОСТЮМА С МАРКИРОВКОЙ H-01.",
+        "ТУННЕЛЬ: ЩИТОК ОБЕСТОЧЕН. НУЖНО ПЕРЕКЛЮЧИТЬ АВАРИЙНУЮ ЛИНИЮ.",
+        "КРЫША: РАЦИЯ ПОВРЕЖДЕНА, НО В ПАМЯТИ ОСТАЛСЯ ФРАГМЕНТ."
+    ]
+    var second_actions := [
+        "ЖУРНАЛ СКАЧАН. В СПИСКЕ ПОСЕТИТЕЛЕЙ ЕСТЬ А. ХОППЕР, КОТОРОГО НЕ ПРОПУСКАЛИ.",
+        "ФОТО СОВПАЛО С КАДРОМ ИЗ ОХРАНЫ. КТО-ТО ПОДМЕНИЛ ЛИЧНОЕ ДЕЛО.",
+        "ЗАПИСЬ СОХРАНЕНА: ДВЕРЬ ОТКРЫЛ СОТРУДНИК, КОТОРОГО НЕ БЫЛО В СПИСКАХ.",
+        "ЗАПИСКА ПРОЧИТАНА: «НЕ ВЫХОДИТЕ НА ТРЕТИЙ ЗВОНОК».",
+        "ЗАМОК СЛОМАН. ВНУТРИ — ИМЕННАЯ МЕТКА С ЧУЖИМ НОМЕРОМ.",
+        "ОТЧЁТ СОХРАНЁН. ПАЦИЕНТ БЫЛ ОФИЦИАЛЬНО СПИСАН ДО ДАТЫ ОСМОТРА.",
+        "ГРУЗ ПОДТВЕРЖДЁН: ПРУЖИННЫЕ МЕХАНИЗМЫ ДОСТАВЛЯЛИ В НОЧНУЮ СМЕНУ.",
+        "МАРКИРОВКА СОВПАЛА С ВНУТРЕННИМ НОМЕРОМ КОСТЮМА ХОППЕРА.",
+        "АВАРИЙНАЯ ЛИНИЯ ВКЛЮЧЕНА. В ЖУРНАЛЕ ЕСТЬ ЗАПИСЬ О НЕСАНКЦИОНИРОВАННОМ СПУСКЕ.",
+        "СООБЩЕНИЕ АСИ ВОССТАНОВЛЕНО: «ИВАН, НЕ ВЕРЬ ТОМУ, КТО ВСТРЕТИЛ ТЕБЯ У ВХОДА»."
+    ]
+    if objective_stage[idx] == 0:
+        objective_stage[idx] = 1
+        _play_sound("door_rattle.wav" if location_id in [8, 10, 14] else "pickup.wav")
+        _save_progress()
+        _say(first_actions[idx], 4.0)
+        return
+    objective_stage[idx] = 2
+    location_objectives[idx] = true
+    tasks_done += 1
+    clues += 1
+    _play_sound("pickup.wav")
+    _save_progress()
+    _say(second_actions[idx], 4.5)
+
+func _complete_location_objective(location_id: int) -> void:
+    var objective_index := location_id - 6
+    if objective_index < 0 or objective_index >= location_objectives.size() or location_objectives[objective_index]:
+        return
+    var discoveries := [
+        "НАЙДЕН ЖУРНАЛ РЕСЕПШЕНА: ПОСЕТИТЕЛЬ А. ХОППЕР ПРОШЁЛ БЕЗ РЕГИСТРАЦИИ.",
+        "В АРХИВЕ НАЙДЕНА КАРТОЧКА СОТРУДНИКА С ЗАМАЗАННОЙ ФОТОГРАФИЕЙ.",
+        "НА ПОСТУ ОХРАНЫ СОХРАНЁН ФРАГМЕНТ ЗАПИСИ: КТО-ТО ОТКРЫВАЛ ДВЕРИ ИЗНУТРИ.",
+        "В СТОЛОВОЙ НАЙДЕНА ЗАПИСКА: «НЕ ВЫХОДИТЕ НА ТРЕТИЙ ЗВОНОК».",
+        "В ШКАФЧИКЕ НАЙДЕНА ИМЕННАЯ МЕТКА С ЧУЖИМ НОМЕРОМ СОТРУДНИКА.",
+        "В МЕДПУНКТЕ НАЙДЕНА КАРТА ОСМОТРА С НЕСОВПАДАЮЩЕЙ ДАТОЙ.",
+        "В ПОГРУЗОЧНОЙ НАЙДЕНА НАКЛАДНАЯ НА ДОСТАВКУ ПРУЖИННЫХ МЕХАНИЗМОВ.",
+        "НА СКЛАДЕ НАЙДЕНА ПОВРЕЖДЁННАЯ ДЕТАЛЬ КОСТЮМА С МАРКИРОВКОЙ H-01.",
+        "В ТУННЕЛЕ НАЙДЕНА ЗАПИСЬ ТЕХНИКА О НЕСАНКЦИОНИРОВАННОМ СПУСКЕ.",
+        "НА КРЫШЕ НАЙДЕНА СЛОМАННАЯ РАЦИЯ С ПОСЛЕДНИМ СООБЩЕНИЕМ АСИ."
+    ]
+    location_objectives[objective_index] = true
+    tasks_done += 1
+    clues += 1
+    _play_sound("pickup.wav")
+    _save_progress()
+    _say(discoveries[objective_index], 4.0)
+
+func _collect_office_equipment() -> void:
+    if flashlight_owned and tablet_owned:
+        _say("ШКАФЧИК ИВАНА. СНАРЯЖЕНИЕ УЖЕ ПРИ ВАС.", 2.5)
+        return
+    flashlight_owned = true
+    tablet_owned = true
+    flashlight = false
+    _play_sound("pickup.wav")
+    _save_progress()
+    _say("СНАРЯЖЕНИЕ ПОЛУЧЕНО: ФОНАРИК И СЛУЖЕБНЫЙ ПЛАНШЕТ. F — СВЕТ, M — КАРТА, C — КАМЕРЫ.", 5.0)
+
+func _toggle_flashlight() -> void:
+    if not flashlight_owned:
+        _say("ФОНАРЯ НЕТ. ЗАБЕРИТЕ ЕГО ИЗ СВОЕГО ШКАФЧИКА В ОФИСЕ.", 3.0)
+        return
+    flashlight = not flashlight
+    _play_sound("pickup.wav")
+
+func _toggle_tablet_camera() -> void:
+    if not tablet_owned:
+        _say("НУЖЕН СЛУЖЕБНЫЙ ПЛАНШЕТ ИЗ ШКАФЧИКА В ОФИСЕ.", 3.0)
+        return
+    camera_mode = not camera_mode
+    if camera_mode:
+        map_open = false
+        inventory_open = false
+        _play_sound("camera.wav")
+
+func _toggle_tablet_map() -> void:
+    if not tablet_owned:
+        _say("КАРТА ДОСТУПНА НА ПЛАНШЕТЕ. ЗАБЕРИТЕ ЕГО В ОФИСЕ.", 3.0)
+        return
+    map_open = not map_open
+    if map_open:
+        camera_mode = false
+        inventory_open = false
+        _play_sound("camera.wav")
+
+func _interact() -> void:
+    if intro_active:
+        _advance_intro()
+        return
+    if story_active:
+        _advance_story()
+        return
+    if dead or won:
+        _restart_or_next()
+        return
+    if paused:
+        paused = false
+        return
+    if camera_mode:
+        camera_mode = false
+        return
+    if in_locker:
+        in_locker = false
+        _say("ВЫ ВЫШЛИ ИЗ ШКАФА.", 2.0)
+        return
+    # Recovery stations: the cafeteria restores stamina; the infirmary steadies Ivan's nerves.
+    if room == 9 and player_x >= 225.0 and player_x <= 250.0:
+        if meal_used_this_night:
+            _say("ПОДНОС ПУСТ. ДО СЛЕДУЮЩЕЙ СМЕНЫ ЗАПАСОВ НЕ БУДЕТ.", 2.5)
+        else:
+            meal_used_this_night = true
+            fatigue = maxf(0.0, fatigue - 42.0)
+            _play_sound("pickup.wav")
+            _say("ИВАН ПЕРЕКУСИЛ. УСТАЛОСТЬ -42%.", 3.0)
+        return
+    if room == 11 and player_x >= 200.0 and player_x <= 250.0:
+        if medicine_used_this_night:
+            _say("АПТЕЧКА ПУСТА. ЛЕКАРСТВ БОЛЬШЕ НЕТ.", 2.5)
+        else:
+            medicine_used_this_night = true
+            psyche = minf(100.0, psyche + 38.0)
+            _play_sound("pickup.wav")
+            _say("ИВАН НАШЁЛ УСПОКОИТЕЛЬНОЕ. ПСИХИКА +38%.", 3.0)
+        return
+    # Each major company room contains one persistent piece of evidence.
+    # The central interaction point is reserved for inspection; exits remain at the sides.
+    if room == 0 and cleanup_active:
+        if _clean_nearest_office_spot():
+            return
+    if room >= 6 and room <= 15 and player_x >= 126.0 and player_x <= 194.0:
+        var objective_index := room - 6
+        if not location_objectives[objective_index]:
+            # The first inspection is at the left side of the work surface;
+            # the follow-up action is at the right side, so the player must reposition.
+            if objective_stage[objective_index] == 0 and player_x > 160.0:
+                _say("СНАЧАЛА ОСМОТРИТЕ ОБЪЕКТ СЛЕВА.", 2.0)
+                return
+            if objective_stage[objective_index] == 1 and player_x < 160.0:
+                _say("ТЕПЕРЬ НУЖНО ЗАВЕРШИТЬ ПРОВЕРКУ СПРАВА.", 2.0)
+                return
+            _location_task_step(room)
+            return
+    match room:
+        0:
+            if player_x >= 202.0 and player_x <= 246.0:
+                _collect_office_equipment()
+            elif player_x < 66.0:
+                left_shutter = not left_shutter
+                _play_sound("door_rattle.wav")
+                _say("ЛЕВАЯ ДВЕРЬ: " + ("ЗАКРЫТА" if left_shutter else "ОТКРЫТА"), 2.0)
+            elif player_x > 250.0:
+                right_shutter = not right_shutter
+                _play_sound("door_rattle.wav")
+                _say("ПРАВАЯ ДВЕРЬ: " + ("ЗАКРЫТА" if right_shutter else "ОТКРЫТА"), 2.0)
+            elif player_x > 125.0 and player_x < 194.0:
+                if tablet_owned:
+                    camera_mode = true
+                    _play_sound("camera.wav")
+                else:
+                    _say("СИСТЕМА НАБЛЮДЕНИЯ НЕДОСТУПНА. ЗАБЕРИТЕ ПЛАНШЕТ ИЗ ШКАФЧИКА.", 3.0)
+            elif player_x >= 90.0 and player_x < 116.0:
+                _change_room(1)
+            else:
+                in_locker = true
+                _say("ВЫ СПРЯТАЛИСЬ. НЕ ШУМИТЕ.", 2.0)
+        1:
+            if player_x < 55.0:
+                _change_room(0)
+            elif player_x < 95.0:
+                _change_room(6)
+            elif player_x < 125.0:
+                _change_room(7)
+            elif player_x < 190.0:
+                _change_room(3)
+            elif player_x < 205.0:
+                _change_room(9)
+            elif player_x < 265.0:
+                _change_room(4)
+            else:
+                _change_room(2)
+        2:
+            if player_x < 38.0:
+                _change_room(1)
+            elif player_x > 250.0:
+                _change_room(5)
+            else:
+                var pickup_index := 0 if player_x < 160.0 else 1
+                if not canister_pickups[pickup_index]:
+                    canister_pickups[pickup_index] = true
+                    canisters = mini(canisters + 1, 2)
+                    tasks_done += 1
+                    _play_sound("pickup.wav")
+                    _save_progress()
+                    _say("НАЙДЕНА КАНИСТРА. (%d/2)" % canisters, 2.5)
+                else:
+                    _say("ЭТА КАНИСТРА УЖЕ ЗАБРАНА. ПРОВЕРЬТЕ ДРУГОЙ СТЕЛЛАЖ.", 2.5)
+        3:
+            if player_x < 45.0:
+                _change_room(1)
+            elif player_x > 270.0:
+                _change_room(11)
+            elif night >= 3 and player_x >= 112.0 and player_x <= 194.0 and not bathroom_body_found:
+                bathroom_body_found = true
+                clues += 1
+                tasks_done += 1
+                _save_progress()
+                _play_sound("pickup.wav")
+                _say("НАЙДЕНО ТЕЛО НЕИЗВЕСТНОГО СОТРУДНИКА. ПРОПУСК СОРВАН. НА ОБРАТНОЙ СТОРОНЕ: «БОРИС НЕ ДОЛЖЕН БЫЛ ВОЗВРАЩАТЬСЯ».", 5.0)
+            elif not evidence_collected:
+                clues += 1
+                tasks_done += 1
+                evidence_collected = true
+                _save_progress()
+                _say("ЗАПИСЬ НА ЗЕРКАЛЕ: «ОН ВСЁ ЕЩЁ ЗДЕСЬ».", 3.0)
+            else:
+                _say("НА ЗЕРКАЛЕ БОЛЬШЕ НИЧЕГО НЕТ.", 2.0)
+        4:
+            if player_x < 45.0:
+                _change_room(1)
+            elif not park_clue_collected:
+                park_clue_collected = true
+                clues += 1
+                tasks_done += 1
+                _save_progress()
+                _play_sound("pickup.wav")
+                _say("НАЙДЕНА УЛИКА: СЛЕДЫ В ПЕСКЕ ВЕДУТ К ЗАКРЫТОМУ ВХОДУ.", 3.0)
+            else:
+                _say("СЛЕДЫ УЖЕ ЗАНЕСЕНЫ В ДОСЬЕ. ДАЛЬШЕ ИДТИ ОПАСНО.", 2.5)
+        6:
+            if player_x < 55.0: _change_room(1)
+            elif player_x < 125.0: _change_room(7)
+            elif player_x > 245.0: _change_room(8)
+            else: _change_room(9)
+        7:
+            if player_x < 55.0: _change_room(6)
+            elif player_x > 250.0: _change_room(10)
+            else: _change_room(12)
+        8:
+            if player_x < 55.0: _change_room(6)
+            elif player_x > 250.0: _change_room(9)
+            else: _change_room(13)
+        9:
+            if player_x < 55.0: _change_room(6)
+            elif player_x < 125.0: _change_room(10)
+            elif player_x > 250.0: _change_room(11)
+            else: _say("В СТОЛОВОЙ ОСТАЛИСЬ ХОЛОДНЫЕ ПОДНОСЫ.", 2.0)
+        10:
+            if player_x < 55.0: _change_room(7)
+            elif player_x < 125.0: _change_room(9)
+            elif player_x > 250.0: _change_room(12)
+            else: _change_room(11)
+        11:
+            if player_x < 55.0: _change_room(3)
+            elif player_x < 125.0: _change_room(9)
+            elif player_x < 250.0: _change_room(10)
+            else: _change_room(13)
+        12:
+            if player_x < 55.0: _change_room(7)
+            elif player_x < 125.0: _change_room(10)
+            elif player_x < 250.0: _change_room(13)
+            else: _change_room(14)
+        13:
+            if player_x < 55.0: _change_room(8)
+            elif player_x < 125.0: _change_room(11)
+            elif player_x < 250.0: _change_room(12)
+            else: _change_room(14)
+        14:
+            if player_x < 55.0: _change_room(5)
+            elif player_x < 125.0: _change_room(12)
+            elif player_x < 250.0: _change_room(13)
+            else: _change_room(15)
+        15:
+            if player_x < 55.0 or player_x > 250.0:
+                _change_room(14)
+            else:
+                _say("ВЕТЕР ГУЛЯЕТ МЕЖДУ АНТЕННАМИ. ЛЕСТНИЦА ВЕДЁТ В СЛУЖЕБНЫЙ ТУННЕЛЬ.", 2.0)
+        5:
+            if player_x < 40.0:
+                _change_room(2)
+            elif player_x > 260.0:
+                _change_room(14)
+            elif canisters > 0 and not generator_on:
+                canisters -= 1
+                fuel += 150.0
+                generator_on = true
+                _play_sound("power.wav")
+                _say("ГЕНЕРАТОР ЗАПУЩЕН. ТОПЛИВО: 150 СЕК.", 3.0)
+            else:
+                _say("ГЕНЕРАТОРУ НУЖНА КАНИСТРА.", 2.5)
+
+func _change_room(next_room: int) -> void:
+    room = clampi(next_room, 0, ROOM_NAMES.size() - 1)
+    _set_room_ambience()
+    player_x = 160.0
+    player_y = 143.0
+    depth_facing = 0
+    player_depth_axis = 0.0
+    flashlight = false
+    camera_mode = false
+    _say(ROOM_NAMES[room] + " — " + ROOM_HINTS[room], 3.0)
+
+func _finish_night() -> void:
+    night_clock = 0.0
+    var completed_night := night
+    night += 1
+    power = 100.0
+    psyche = minf(100.0, psyche + 22.0)
+    fatigue = maxf(0.0, fatigue - 28.0)
+    meal_used_this_night = false
+    medicine_used_this_night = false
+    left_shutter = false
+    right_shutter = false
+    generator_on = false
+    fuel = 0.0
+    _save_progress()
+    if night > 6:
+        night = 7
+        _start_hopper_finale()
+    else:
+        _say("РАССВЕТ. СМЕНА %d ПЕРЕЖИТА." % completed_night, 5.0)
+        room = 0
+        _begin_story("day_%d" % completed_night)
+        var route_starts := [1, 2, 4, 5, 1]
+        _schedule_office_cleanup()
+        for i in range(5):
+            enemy_room[i] = route_starts[i]
+            enemy_cooldown[i] = 12.0 + float(i) * 3.0
+
+func _start_hopper_finale() -> void:
+    finale_active = true
+    finale_clock = 0.0
+    story_panel.position = Vector2(18, 129)
+    story_panel.size = Vector2(284, 47)
+    story_speaker.size = Vector2(270, 11)
+    story_text.size = Vector2(270, 28)
+    story_chapter = "hopper_finale"
+    story_lines = [
+        {"speaker":"АРКАДИЙ ХОППЕР","text":"Шесть ночей. И ты всё ещё думаешь, что выбрался из моей компании?"},
+        {"speaker":"ИВАН","text":"Сними костюм, Аркадий. Он разваливается."},
+        {"speaker":"АРКАДИЙ ХОППЕР","text":"Ты ничего не понимаешь. Он всегда меня защищал."},
+        {"speaker":"СИСТЕМА","text":"ВНИМАНИЕ: НАРУШЕНА ФИКСАЦИЯ SPRINGLOCK. НЕМЕДЛЕННО ПОКИНЬТЕ КОСТЮМ."},
+        {"speaker":"АРКАДИЙ ХОППЕР","text":"Нет... нет, только не сейчас. Держись... держись!"},
+        {"speaker":"СИСТЕМА","text":"КРИТИЧЕСКИЙ ОТКАЗ МЕХАНИЗМА. АВАРИЙНАЯ ПРОЦЕДУРА НЕВОЗМОЖНА."},
+        {"speaker":"ИВАН","text":"Аркадий?.."},
+        {"speaker":"СИСТЕМА","text":"СОТРУДНИК АРКАДИЙ ХОППЕР НЕ ОБНАРУЖЕН. СМЕНА ЗАВЕРШЕНА."}
+    ]
+    if evidence_collected and park_clue_collected and tasks_done >= task_total:
+        ending_kind = "secret"
+        story_lines.append_array([
+            {"speaker":"АСЯ","text":"Иван, посмотри на архивную запись. Ты не новый сотрудник. Ты — цифровая копия человека, которую система снова и снова запускает на эту смену."},
+            {"speaker":"ИВАН","text":"Значит, все эти ночи... я был частью программы?"},
+            {"speaker":"ТЕРМИНАЛ","text":"NPC UNIT 13F. СЦЕНАРИЙ ЗАВЕРШЁН. ПЕРЕЗАПУСТИТЬ?"},
+            {"speaker":"АСЯ","text":"Теперь ты знаешь правду. Не дай им запустить это снова."}
+        ])
+    elif evidence_collected:
+        ending_kind = "standard"
+        story_lines.append_array([
+            {"speaker":"ИВАН","text":"Протокол сохранён. Я больше не позволю компании скрывать то, что здесь произошло."},
+            {"speaker":"СИСТЕМА","text":"АВАРИЙНЫЙ ЛИФТ РАЗБЛОКИРОВАН."},
+            {"speaker":"ИВАН","text":"Пора уходить. Если снаружи ещё остался хоть кто-то."}
+        ])
+    else:
+        ending_kind = "bad"
+        story_lines.append_array([
+            {"speaker":"СИСТЕМА","text":"ПРОТОКОЛ НЕ НАЙДЕН. ДОКАЗАТЕЛЬСТВА НЕ ПОДТВЕРЖДЕНЫ."},
+            {"speaker":"СИСТЕМА","text":"ЭВАКУАЦИЯ ОТМЕНЕНА. СОТРУДНИКУ НАЗНАЕТСЯ СЛЕДУЮЩАЯ СМЕНА."},
+            {"speaker":"ИВАН","text":"Нет... дверь не открывается."}
+        ])
+    story_index = 0
+    story_active = true
+    story_panel.visible = true
+    _advance_story()
+    _play_sound("alarm.wav")
+
+func _die(index: int) -> void:
+    last_death_index = clampi(index, 0, 4)
+    dead = true
+    jumpscare_time = 1.15
+    jumpscare_variant = randf()
+    _play_sound("sting.wav")
+    _say("%s НАШЁЛ ВАС." % MASCOTS[index], 999.0)
+
+func _save_progress() -> void:
+    var data := {
+        "night": night,
+        "clues": clues,
+        "tasks_done": tasks_done,
+        "canisters": canisters,
+        "canister_pickups": canister_pickups,
+        "evidence_collected": evidence_collected,
+        "bathroom_body_found": bathroom_body_found,
+        "park_clue_collected": park_clue_collected,
+        "location_objectives": location_objectives,
+        "objective_stage": objective_stage,
+        "cleanup_event_checked": cleanup_event_checked,
+        "cleanup_active": cleanup_active,
+        "cleanup_deadline": cleanup_deadline,
+        "cleanup_spots": cleanup_spots,
+        "cleanup_spots_total": cleanup_spots_total,
+        "cleanup_event_due": cleanup_event_due,
+        "power": power,
+        "psyche": psyche,
+        "fatigue": fatigue,
+        "meal_used_this_night": meal_used_this_night,
+        "medicine_used_this_night": medicine_used_this_night,
+        "flashlight_owned": flashlight_owned,
+        "tablet_owned": tablet_owned
+    }
+    var file := FileAccess.open("user://pererabotka_save.json", FileAccess.WRITE)
+    if file != null:
+        file.store_string(JSON.stringify(data))
+
+func _load_progress() -> void:
+    if not FileAccess.file_exists("user://pererabotka_save.json"):
+        _schedule_office_cleanup()
+        return
+    var file := FileAccess.open("user://pererabotka_save.json", FileAccess.READ)
+    if file == null:
+        return
+    var parser := JSON.new()
+    if parser.parse(file.get_as_text()) != OK or not (parser.data is Dictionary):
+        return
+    var data: Dictionary = parser.data
+    night = clampi(int(data.get("night", 1)), 1, 7)
+    clues = maxi(0, int(data.get("clues", 0)))
+    tasks_done = maxi(0, int(data.get("tasks_done", 0)))
+    canisters = clampi(int(data.get("canisters", 0)), 0, 2)
+    var saved_pickups: Array = data.get("canister_pickups", [false, false])
+    canister_pickups = [bool(saved_pickups[0]) if saved_pickups.size() > 0 else false, bool(saved_pickups[1]) if saved_pickups.size() > 1 else false]
+    evidence_collected = bool(data.get("evidence_collected", false))
+    bathroom_body_found = bool(data.get("bathroom_body_found", false))
+    park_clue_collected = bool(data.get("park_clue_collected", false))
+    var saved_objectives: Array = data.get("location_objectives", [])
+    location_objectives = []
+    for objective_index in range(10):
+        location_objectives.append(bool(saved_objectives[objective_index]) if objective_index < saved_objectives.size() else false)
+    var saved_stages: Array = data.get("objective_stage", [])
+    objective_stage = []
+    for stage_index in range(10):
+        objective_stage.append(clampi(int(saved_stages[stage_index]), 0, 2) if stage_index < saved_stages.size() else (2 if location_objectives[stage_index] else 0))
+    cleanup_event_checked = bool(data.get("cleanup_event_checked", false))
+    cleanup_active = bool(data.get("cleanup_active", false))
+    cleanup_deadline = maxf(0.0, float(data.get("cleanup_deadline", 0.0)))
+    cleanup_event_due = float(data.get("cleanup_event_due", -1.0))
+    cleanup_spots = []
+    var saved_cleanup: Array = data.get("cleanup_spots", [false, false, false])
+    for spot_index in range(3):
+        cleanup_spots.append(bool(saved_cleanup[spot_index]) if spot_index < saved_cleanup.size() else false)
+    cleanup_spots_total = clampi(int(data.get("cleanup_spots_total", 0)), 0, 3)
+    power = clampf(float(data.get("power", 100.0)), 0.0, 100.0)
+    psyche = clampf(float(data.get("psyche", 100.0)), 0.0, 100.0)
+    fatigue = clampf(float(data.get("fatigue", 0.0)), 0.0, 100.0)
+    meal_used_this_night = bool(data.get("meal_used_this_night", false))
+    medicine_used_this_night = bool(data.get("medicine_used_this_night", false))
+    flashlight_owned = bool(data.get("flashlight_owned", false))
+    tablet_owned = bool(data.get("tablet_owned", false))
+    if not data.has("cleanup_event_due"):
+        _schedule_office_cleanup()
+
+func _restart_or_next() -> void:
+    if won:
+        night = 1
+        clues = 0
+        tasks_done = 0
+        canisters = 0
+        canister_pickups = [false, false]
+        evidence_collected = false
+        bathroom_body_found = false
+        park_clue_collected = false
+        location_objectives = [false, false, false, false, false, false, false, false, false, false]
+        objective_stage = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        flashlight_owned = false
+        tablet_owned = false
+        flashlight = false
+        _save_progress()
+    dead = false
+    won = false
+    finale_active = false
+    story_panel.position = Vector2(30, 101)
+    story_panel.size = Vector2(260, 48)
+    story_speaker.size = Vector2(245, 11)
+    story_text.size = Vector2(245, 28)
+    night_clock = 0.0
+    power = 100.0
+    psyche = 100.0
+    fatigue = 0.0
+    meal_used_this_night = false
+    medicine_used_this_night = false
+    fuel = 0.0
+    generator_on = false
+    left_shutter = false
+    right_shutter = false
+    threat = 0.0
+    flashlight = false
+    camera_mode = false
+    map_open = false
+    inventory_open = false
+    watch_open = false
+    in_locker = false
+    paused = false
+    room = 0
+    player_x = 160.0
+    player_y = 143.0
+    var route_starts := [1, 2, 4, 5, 1]
+    for i in range(5):
+        enemy_room[i] = route_starts[i]
+        enemy_x[i] = [25.0, 280.0, 145.0, 70.0, 250.0][i]
+        enemy_y[i] = [125.0, 117.0, 133.0, 121.0, 128.0][i]
+        enemy_facing[i] = [1, -1, 1, -1, 1][i]
+        enemy_cooldown[i] = 12.0 + float(i) * 3.0
+    _set_room_ambience()
+    _save_progress()
+    _say("СМЕНА %d. ДЕРЖИТЕСЬ." % night, 4.0)
+
+func _meter_text(value: float) -> String:
+    var filled := clampi(int(round(value / 10.0)), 0, 10)
+    return "[" + "|".repeat(filled) + "·".repeat(10 - filled) + "]"
+
+func _say(text: String, duration: float) -> void:
+    message = text
+    message_time = duration
+    if message_label:
+        message_label.text = text
+
+func _room_route_hint(room_id: int) -> String:
+    var hints := {
+        0: "КОРИДОР — СЛЕВА; ШКАФЧИК — СПРАВА",
+        1: "E У КРАЯ: ОФИС / РЕСЕПШЕН / АРХИВ / ТУАЛЕТ / СТОЛОВАЯ / ПАРК / ЦЕХ",
+        2: "ЦЕХ: СЛЕВА — КОРИДОР; СПРАВА — ГЕНЕРАТОРНАЯ; ЦЕНТР — КАНИСТРЫ",
+        3: "ТУАЛЕТ: СЛЕВА — КОРИДОР; СПРАВА — МЕДПУНКТ",
+        4: "ПАРК: СЛЕВА — КОРИДОР; ОСМОТРИТЕ СЛЕДЫ",
+        5: "ГЕНЕРАТОРНАЯ: СЛЕВА — ЦЕХ; СПРАВА — ТУННЕЛЬ; E — ЗАПУСК",
+        6: "РЕСЕПШЕН: СЛЕВА — КОРИДОР/АРХИВ; СПРАВА — ОХРАНА; ЦЕНТР — СТОЛОВАЯ",
+        7: "АРХИВ: СЛЕВА — РЕСЕПШЕН; СПРАВА — РАЗДЕВАЛКА; ЦЕНТР — ПОГРУЗКА",
+        8: "ОХРАНА: СЛЕВА — РЕСЕПШЕН; СПРАВА — СТОЛОВАЯ; ЦЕНТР — СКЛАД",
+        9: "СТОЛОВАЯ: СЛЕВА — РЕСЕПШЕН/РАЗДЕВАЛКА; СПРАВА — МЕДПУНКТ",
+        10: "РАЗДЕВАЛКА: СЛЕВА — АРХИВ/СТОЛОВАЯ; СПРАВА — ПОГРУЗКА/МЕДПУНКТ",
+        11: "МЕДПУНКТ: СЛЕВА — ТУАЛЕТ/СТОЛОВАЯ; СПРАВА — РАЗДЕВАЛКА/СКЛАД",
+        12: "ПОГРУЗКА: СЛЕВА — АРХИВ/РАЗДЕВАЛКА; СПРАВА — СКЛАД/ТУННЕЛЬ",
+        13: "СКЛАД: СЛЕВА — ОХРАНА/МЕДПУНКТ; СПРАВА — ПОГРУЗКА/ТУННЕЛЬ",
+        14: "ТУННЕЛЬ: СЛЕВА — ГЕНЕРАТОРНАЯ; СПРАВА — КРЫША",
+        15: "КРЫША: СЛЕВА И СПРАВА — ВОЗВРАТ В ТУННЕЛЬ"
+    }
+    return str(hints.get(room_id, "A/D — ДВИЖЕНИЕ; E — ДЕЙСТВИЕ"))
+
+func _update_labels() -> void:
+    if status_label == null:
+        return
+    status_label.text = ("CCTV CAM %02d  %s\nПСИХИКА %s %02d%%  УСТАЛОСТЬ %s %02d%%" % [camera_channel, ROOM_NAMES[_camera_room_for_channel(camera_channel)], _meter_text(psyche), int(psyche), _meter_text(fatigue), int(fatigue)]) if camera_mode else "СМЕНА %d/6  ЭНЕРГИЯ %02d%%  %s\nПСИХИКА %s %02d%%   УСТАЛОСТЬ %s %02d%%" % [mini(night, 6), int(power), ROOM_NAMES[room], _meter_text(psyche), int(psyche), _meter_text(fatigue), int(fatigue)]
+    status_label.visible = not intro_active
+    message_label.visible = not intro_active
+    prompt_label.visible = true
+    if intro_active:
+        prompt_label.text = "E / КАСАНИЕ — ПРОДОЛЖИТЬ"
+    elif not started:
+        prompt_label.text = "НАЖМИТЕ НАЧАТЬ СМЕНУ"
+    elif story_active:
+        prompt_label.text = "E / ENTER — ПРОДОЛЖИТЬ"
+    elif dead:
+        prompt_label.text = "НАЖМИТЕ E ДЛЯ ПОВТОРА"
+    elif won:
+        prompt_label.text = "ИСТОРИЯ ПРОДОЛЖАЕТСЯ... НАЖМИТЕ E"
+    elif paused:
+        prompt_label.text = "ПАУЗА — E: ПРОДОЛЖИТЬ"
+    elif map_open:
+        prompt_label.text = "ПЛАН ЗДАНИЯ: КАСАНИЕ СОСЕДНЕЙ КОМНАТЫ — ПЕРЕЙТИ; КАСАНИЕ ТЕКУЩЕЙ — ЗАКРЫТЬ"
+    elif camera_mode:
+        prompt_label.text = "КАМЕРЫ 1-15: ТАП ЛЕВО/ПРАВО / C: ВЫЙТИ"
+    elif room == 0 and not (flashlight_owned and tablet_owned):
+        prompt_label.text = "НАЙДИТЕ СВОЙ ШКАФЧИК СПРАВА И ЗАБЕРИТЕ СНАРЯЖЕНИЕ"
+    elif room == 0 and cleanup_active:
+        prompt_label.text = "УБОРКА: НАЖМИТЕ E У МУСОРА  (%d/%d)  %02dС" % [cleanup_spots_total - _cleanup_remaining(), cleanup_spots_total, ceili(cleanup_deadline)]
+    elif room == 0:
+        prompt_label.text = "A/D — ДВИЖЕНИЕ  E — ДЕЙСТВИЕ  F — ФОНАРЬ  Q/⌚ — ЧАСЫ"
+    elif room >= 6 and room <= 15 and not location_objectives[room - 6]:
+        var task_idx := room - 6
+        var task_names := ["РЕСЕПШЕН: ТЕРМИНАЛ", "АРХИВ: ЛИЧНОЕ ДЕЛО", "ОХРАНА: ЗАПИСЬ КАМЕРЫ", "СТОЛОВАЯ: ЗАПИСКА", "РАЗДЕВАЛКА: ШКАФЧИК", "МЕДПУНКТ: КАРТА ОСМОТРА", "ПОГРУЗОЧНАЯ: НАКЛАДНАЯ", "СКЛАД: ДЕТАЛЬ H-01", "ТУННЕЛЬ: АВАРИЙНЫЙ ЩИТОК", "КРЫША: РАЦИЯ"]
+        var stage_hint := "ОСМОТРИТЕ СЛЕВА" if objective_stage[task_idx] == 0 else "ЗАВЕРШИТЕ ПРОВЕРКУ СПРАВА"
+        prompt_label.text = "%s / %s — E" % [task_names[task_idx], stage_hint]
+    elif room == 3:
+        prompt_label.text = "E — ОСМОТРЕТЬ ЗЕРКАЛО / УЛИКУ  |  " + _room_route_hint(room)
+    elif room == 9:
+        prompt_label.text = "E У СТОЙКИ — ПЕРЕКУСИТЬ  |  " + _room_route_hint(room)
+    elif room == 11:
+        prompt_label.text = "E У ШКАФЧИКА — ВОССТАНОВИТЬ ПСИХИКУ  |  " + _room_route_hint(room)
+    else:
+        prompt_label.text = _room_route_hint(room) + "  |  A/D ИЛИ ◀ ▶ — ИДТИ  E — ДЕЙСТВИЕ  M — КАРТА"
+
+func _draw() -> void:
+    if not started:
+        _draw_menu_backdrop()
+        if gallery_open:
+            _draw_character_gallery_art()
+        return
+    if finale_active:
+        _draw_finale_scene()
+    else:
+        _draw_room()
+    if intro_active:
+        _draw_intro_sequence()
+        return
+    if camera_mode:
+        _draw_camera_feed()
+    if map_open:
+        _draw_map()
+    if inventory_open:
+        _draw_inventory()
+    if in_locker:
+        draw_rect(Rect2(0, 0, W, H), Color("#05090bdc"))
+        _pixel_text("ВНУТРИ ШКАФА", 118, 88, Color("#b8b2a1"))
+    if watch_open and started and not intro_active and not story_active and not dead and not won:
+        _draw_wristwatch()
+    if paused:
+        draw_rect(Rect2(0, 0, W, H), Color("#030608e8"))
+        _pixel_text("ПАУЗА", 140, 78, Color("#e1d5bd"))
+        _pixel_text("E — ПРОДОЛЖИТЬ", 112, 98, Color("#92978f"))
+    if dead:
+        draw_rect(Rect2(0, 0, W, H), Color("#120707e8"))
+        _draw_jumpscare()
+        _pixel_text("СМЕНА ПРЕРВАНА", 105, 18, Color("#e5c4ad"))
+    if won:
+        draw_rect(Rect2(0, 0, W, H), Color("#071014e8"))
+        _pixel_text("КОНЦОВКА: " + ("СЕКРЕТНАЯ" if ending_kind == "secret" else "СТАНДАРТНАЯ" if ending_kind == "standard" else "ПЛОХАЯ"), 78, 83, Color("#d2c4aa"))
+
+func _draw_wristwatch() -> void:
+    # Time is deliberately hidden everywhere else: Ivan must raise his wrist to check it.
+    var remaining := maxf(0.0, NIGHT_LENGTH - night_clock)
+    var total_seconds := ceili(remaining)
+    var minutes := int(total_seconds / 60)
+    var seconds := total_seconds % 60
+    var urgency := clampf(1.0 - remaining / NIGHT_LENGTH, 0.0, 1.0)
+    var glow := 0.10 + 0.06 * absf(sin(ambience_clock * 2.2))
+    draw_rect(Rect2(0, 0, W, H), Color("#030609", 0.68))
+    # Forearm enters from the lower edge; watch face is the only readable clock.
+    draw_polygon(PackedVector2Array([Vector2(70, 180), Vector2(105, 180), Vector2(184, 70), Vector2(164, 54)]), PackedColorArray([Color("#272a28"), Color("#37342e"), Color("#a1876c"), Color("#806953")]))
+    draw_polygon(PackedVector2Array([Vector2(79, 180), Vector2(101, 180), Vector2(177, 72), Vector2(163, 63)]), PackedColorArray([Color("#4a4036"), Color("#554638"), Color("#b09072"), Color("#94785f")]))
+    # Dark worn strap and metal case.
+    draw_polygon(PackedVector2Array([Vector2(130, 111), Vector2(165, 133), Vector2(193, 91), Vector2(162, 68)]), PackedColorArray([Color("#171d1d"), Color("#252b29"), Color("#171d1d"), Color("#111719")]))
+    draw_polygon(PackedVector2Array([Vector2(136, 99), Vector2(165, 119), Vector2(187, 87), Vector2(159, 68)]), PackedColorArray([Color("#6b604e"), Color("#85765e"), Color("#5b5143"), Color("#75664f")]))
+    draw_rect(Rect2(148, 77, 34, 29), Color("#090f11"))
+    draw_rect(Rect2(148, 77, 34, 29), Color("#b2a17e"), false, 2.0)
+    draw_rect(Rect2(152, 81, 26, 21), Color("#172a2b"))
+    draw_rect(Rect2(155, 84, 20, 15), Color("#071315"))
+    draw_rect(Rect2(157, 86, 16, 2), Color("#668d7e", 0.55))
+    var digits := "%02d:%02d" % [minutes, seconds]
+    _pixel_text(digits, 155, 96, Color("#d7e4c9") if urgency < 0.82 else Color("#e08a70"))
+    draw_circle(Vector2(179, 91), 1.5, Color("#a9c8a4", 0.65 + glow))
+    draw_line(Vector2(140, 111), Vector2(190, 75), Color("#c2a77e", 0.28), 1)
+    _pixel_text("ОСТАЛОСЬ ДО 06:00", 106, 34, Color("#b8b6a8"))
+    _pixel_text("Q / ⌚ — ОПУСТИТЬ РУКУ", 91, 151, Color("#a7aaa0"))
+    if remaining <= 60.0:
+        draw_rect(Rect2(104, 41, 112, 2), Color("#8f332d", 0.45 + glow))
+
+func _draw_finale_scene() -> void:
+    # A dedicated pixel-art service-bay sequence for Arkady Hopper's springlock failure.
+    var stage := clampi(story_index - 1, 0, 7)
+    var pulse := 0.5 + 0.5 * sin(finale_clock * 5.2)
+    draw_rect(Rect2(0, 0, W, H), Color("#101619"))
+    draw_rect(Rect2(0, 0, W, 18), Color("#080d10"))
+    draw_rect(Rect2(0, 136, W, 44), Color("#252522"))
+    for x in range(0, W, 20):
+        draw_line(Vector2(x, 137), Vector2(x + 12, 180), Color("#35352e"), 1)
+    for x in [22, 58, 264, 298]:
+        draw_rect(Rect2(x, 20, 5, 116), Color("#343a38"))
+        draw_rect(Rect2(x + 1, 20, 2, 116), Color("#59615b"))
+    draw_rect(Rect2(20, 31, 76, 91), Color("#171f20"))
+    draw_rect(Rect2(24, 35, 68, 83), Color("#242d2b"))
+    draw_rect(Rect2(29, 40, 58, 73), Color("#111719"))
+    _pixel_text("SERVICE BAY", 32, 52, Color("#9b9d8e"))
+    _pixel_text("EXIT LOCKED", 31, 105, Color("#9c4a40"))
+    draw_rect(Rect2(240, 42, 68, 82), Color("#202827"))
+    draw_rect(Rect2(245, 48, 58, 48), Color("#071313"))
+    draw_rect(Rect2(249, 52, 50, 39), Color("#243b37"))
+    draw_rect(Rect2(249, 52, 50, 2), Color("#7d9a85"))
+    if stage >= 6:
+        _pixel_text("EMPLOYEE", 253, 65, Color("#c4d2bd"))
+        _pixel_text("NOT FOUND", 251, 77, Color("#e17c69"))
+        _pixel_text("SHIFT CLOSED", 251, 88, Color("#c4d2bd"))
+    else:
+        _pixel_text("SPRINGLOCK", 251, 67, Color("#d0bd91"))
+        _pixel_text("FAULT 07", 256, 80, Color("#df6658"))
+    draw_rect(Rect2(149, 24, 22, 5), Color("#6a6250"))
+    draw_rect(Rect2(156, 29, 8, 8), Color("#b38d59"))
+    draw_colored_polygon(PackedVector2Array([Vector2(130, 35), Vector2(190, 35), Vector2(225, 133), Vector2(95, 133)]), Color(0.86, 0.68, 0.42, 0.055))
+    # Red emergency beacon and its slow pulse.
+    draw_rect(Rect2(108, 27, 14, 8), Color("#4b2824"))
+    draw_circle(Vector2(115, 25), 5, Color("#e45d4d", 0.55 + pulse * 0.4))
+    if stage >= 3 and stage <= 5 and int(finale_clock * 9.0) % 3 == 0:
+        draw_rect(Rect2(0, 18, W, 118), Color(0.42, 0.025, 0.02, 0.12 + pulse * 0.12))
+    var shake := sin(finale_clock * 31.0) * (1.8 if stage >= 3 and stage <= 5 else 0.35)
+    var hx := 164.0 + shake
+    if stage < 5:
+        var head_y := 61.0 if stage < 4 else 83.0
+        var torso_y := 83.0 if stage < 4 else 105.0
+        draw_rect(Rect2(hx - 13, torso_y, 26, 34), Color("#514943"))
+        draw_rect(Rect2(hx - 17, torso_y + 4, 8, 25), Color("#332e2b"))
+        draw_rect(Rect2(hx + 9, torso_y + 4, 8, 25), Color("#332e2b"))
+        draw_rect(Rect2(hx - 11, torso_y + 31, 9, 25), Color("#292725"))
+        draw_rect(Rect2(hx + 2, torso_y + 31, 9, 25), Color("#292725"))
+        draw_rect(Rect2(hx - 15, head_y, 30, 27), Color("#3d3833"))
+        draw_rect(Rect2(hx - 12, head_y + 3, 24, 21), Color("#62564c"))
+        draw_rect(Rect2(hx - 10, head_y + 8, 7, 8), Color("#080a0b"))
+        draw_rect(Rect2(hx + 3, head_y + 8, 7, 8), Color("#080a0b"))
+        draw_rect(Rect2(hx - 8, head_y + 10, 2, 2), Color("#e5dfcc"))
+        draw_rect(Rect2(hx + 5, head_y + 10, 2, 2), Color("#e5dfcc"))
+        draw_rect(Rect2(hx - 12, head_y - 19, 8, 22), Color("#37312e"))
+        draw_rect(Rect2(hx + 4, head_y - 24, 8, 27), Color("#37312e"))
+        draw_rect(Rect2(hx - 10, head_y - 17, 4, 17), Color("#79675a"))
+        draw_rect(Rect2(hx + 6, head_y - 21, 4, 20), Color("#79675a"))
+        draw_rect(Rect2(hx - 5, torso_y + 3, 10, 5), Color("#8f2829"))
+        draw_rect(Rect2(hx - 2, torso_y + 3, 4, 5), Color("#d6aa8c"))
+        draw_rect(Rect2(hx + 7, torso_y + 14, 8, 10), Color("#a89b7b"))
+        draw_rect(Rect2(hx + 8, torso_y + 15, 6, 8), Color("#34302a"))
+        draw_line(Vector2(hx - 10, torso_y + 12), Vector2(hx - 4, torso_y + 27), Color("#a49b85"), 2)
+        draw_line(Vector2(hx + 10, torso_y + 12), Vector2(hx + 5, torso_y + 27), Color("#a49b85"), 2)
+        if stage >= 3:
+            for spark in range(5):
+                var sx := hx - 17.0 + float((spark * 13 + int(finale_clock * 17.0)) % 35)
+                var sy := torso_y + 12.0 + float((spark * 7) % 19)
+                draw_line(Vector2(sx, sy), Vector2(sx + sin(finale_clock * 18.0 + spark) * 5.0, sy - 5.0), Color("#e7ad62"), 1)
+            draw_rect(Rect2(hx - 5, torso_y + 13, 10, 4), Color("#b5a68b"))
+            draw_rect(Rect2(hx - 2, torso_y + 11, 4, 8), Color("#292a27"))
+    else:
+        # The suit collapses onto the floor; no gore, only the empty costume and broken hardware.
+        draw_set_transform(Vector2(hx, 130), -0.12, Vector2(1.0, 0.72))
+        draw_rect(Rect2(-31, -13, 57, 25), Color("#4a4039"))
+        draw_rect(Rect2(17, -25, 28, 27), Color("#51483f"))
+        draw_rect(Rect2(21, -19, 18, 14), Color("#171a1a"))
+        draw_rect(Rect2(-26, -8, 12, 8), Color("#2a2825"))
+        draw_rect(Rect2(-7, -17, 10, 5), Color("#8f2829"))
+        draw_rect(Rect2(-34, -26, 9, 28), Color("#36312e"))
+        draw_rect(Rect2(-39, -25, 5, 18), Color("#77665a"))
+        draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+        draw_line(Vector2(hx - 8, 116), Vector2(hx - 20, 107), Color("#a79c83"), 2)
+        draw_line(Vector2(hx + 1, 117), Vector2(hx + 15, 108), Color("#a79c83"), 2)
+        draw_rect(Rect2(hx + 8, 111, 8, 5), Color("#b7a987"))
+        if stage >= 6:
+            draw_rect(Rect2(hx + 16, 105, 8, 4), Color("#111617"))
+            _pixel_text("ARKADY HOPPER", 130, 151, Color("#b8aa8e"))
+    if stage >= 2 and stage <= 5:
+        _pixel_text("SPRINGLOCK FAILURE", 105, 42, Color("#e27b68"))
+        _pixel_text("LEAVE THE SUIT", 118, 54, Color("#c6b99f"))
+    elif stage >= 6:
+        _pixel_text("SUIT EMPTY", 135, 42, Color("#d1c4a8"))
+    else:
+        _pixel_text("ARKADY HOPPER", 126, 42, Color("#c4b79e"))
+    _pixel_text("HOPPER INC. / SERVICE LEVEL", 8, 12, Color("#9c9b8b"))
+    if stage >= 5:
+        _pixel_text("MECHANICAL FAILURE", 111, 93, Color("#d86a5b"))
+
+func _draw_intro_sequence() -> void:
+    var fade := clampf(intro_fade, 0.0, 1.0)
+    match intro_phase:
+        0:
+            _draw_intro_phone()
+        1:
+            _draw_intro_drive()
+        2:
+            _draw_intro_exterior()
+        3:
+            _draw_intro_lobby()
+        4:
+            _draw_intro_night()
+    if fade > 0.0:
+        draw_rect(Rect2(0, 0, W, H), Color(0.0, 0.0, 0.0, fade * 0.92))
+    draw_rect(Rect2(0, 0, W, 17), Color(0.015, 0.025, 0.027, 0.76))
+    draw_rect(Rect2(0, H-23, W, 23), Color(0.015, 0.025, 0.027, 0.86))
+    var captions := [
+        ["ПРЕДЫСТОРИЯ / 18:42", "ИВАН: «Здравствуйте. Я звоню по поводу вакансии ночного техника.»"],
+        ["ГОРОД / 19:16", "После короткого разговора Иван направляется к зданию HOPPER INC."],
+        ["HOPPER INC. / 19:38", "На фасаде горит только часть окон. Вход уже открыт."],
+        ["ПЕРВЫЙ ЭТАЖ / 19:41", "БОРИС: «Иван? Отлично. Я Борис. Пойдёмте, покажу ваше рабочее место.»"],
+        ["13-Й ЭТАЖ / 23:59", "Борис заканчивает инструктаж. За дверью остаётся только гул вентиляции."]
+    ]
+    var cap: Array = captions[clampi(intro_phase, 0, captions.size()-1)]
+    _pixel_text(str(cap[0]), 10, 12, Color("#c4ad87"))
+    _pixel_text(str(cap[1]), 10, 169, Color("#e0d6c3"))
+    _pixel_text("E / КАСАНИЕ — ПРОДОЛЖИТЬ", 225, 153, Color("#8f9b91"))
+
+func _draw_intro_phone() -> void:
+    # Opening call: a cramped apartment at dusk, framed as a quiet 2D cinematic.
+    draw_rect(Rect2(0, 0, W, H), Color("#11191b"))
+    draw_rect(Rect2(0, 0, W, 126), Color("#202a2b"))
+    draw_rect(Rect2(0, 124, W, 56), Color("#292923"))
+    # Old wallpaper seams and water marks.
+    for x in range(12, W, 32):
+        draw_line(Vector2(x, 20), Vector2(x, 119), Color("#11191a", 0.42), 1)
+    for i in range(17):
+        var stain_x := float((i * 47 + 13) % W)
+        var stain_y := float(26 + (i * 29) % 87)
+        draw_rect(Rect2(stain_x, stain_y, 2 + i % 3, 1), Color("#879087", 0.10))
+
+    # Rain-dark window and distant apartment blocks.
+    draw_rect(Rect2(17, 26, 105, 78), Color("#080f15"))
+    draw_rect(Rect2(17, 26, 105, 78), Color("#080d0e"), false, 3)
+    draw_rect(Rect2(22, 31, 95, 68), Color("#172b35"))
+    for i in range(7):
+        var bx := 24.0 + float(i * 15)
+        var bh := 18.0 + float((i * 13) % 28)
+        draw_rect(Rect2(bx, 97.0 - bh, 10, bh), Color("#101d24"))
+        for wy in range(int(99.0 - bh + 5.0), 96, 9):
+            draw_rect(Rect2(bx + 3, float(wy), 2, 2), Color("#b18a58", 0.38 if i % 2 == 0 else 0.16))
+    draw_line(Vector2(69, 31), Vector2(69, 99), Color("#39494a"), 2)
+    draw_line(Vector2(22, 66), Vector2(117, 66), Color("#39494a"), 2)
+    for i in range(13):
+        var rx := float((i * 31 + int(intro_clock * 8.0)) % 98) + 22.0
+        var ry := float((i * 19 + int(intro_clock * 17.0)) % 65) + 32.0
+        draw_line(Vector2(rx, ry), Vector2(rx - 1.0, ry + 5.0), Color("#9cb4b8", 0.28), 1)
+
+    # Narrow bookcase and scattered personal objects establish a lived-in room.
+    draw_rect(Rect2(139, 34, 48, 84), Color("#171d1c"))
+    draw_rect(Rect2(139, 34, 48, 84), Color("#090e0f"), false, 2)
+    for sy in [56.0, 80.0, 104.0]:
+        draw_rect(Rect2(143, sy, 40, 2), Color("#6a5842"))
+    for i in range(9):
+        var book_x := 145.0 + float((i * 13) % 34)
+        var book_y := 42.0 + float((i % 3) * 24)
+        draw_rect(Rect2(book_x, book_y, 4 + i % 3, 12), [Color("#59645b"), Color("#705044"), Color("#9a805c")][i % 3])
+        draw_line(Vector2(book_x + 1, book_y + 2), Vector2(book_x + 1, book_y + 9), Color("#c1ae88", 0.28), 1)
+
+    # A tired wall clock, still ticking before the first shift.
+    draw_circle(Vector2(222, 42), 13, Color("#0b1112"))
+    draw_circle(Vector2(222, 42), 10, Color("#b9ad91"))
+    draw_circle(Vector2(222, 42), 8, Color("#303735"))
+    for i in range(12):
+        var angle := float(i) * TAU / 12.0
+        draw_line(Vector2(222, 42) + Vector2(cos(angle), sin(angle)) * 6.0, Vector2(222, 42) + Vector2(cos(angle), sin(angle)) * 8.0, Color("#d0c3a6"), 1)
+    draw_line(Vector2(222, 42), Vector2(218, 37), Color("#d7c6a5"), 1)
+    draw_line(Vector2(222, 42), Vector2(228, 44), Color("#d7c6a5"), 1)
+
+    # Desk, paperwork and a small pool of warm lamp light.
+    draw_polygon(PackedVector2Array([Vector2(0, 128), Vector2(320, 128), Vector2(320, 180), Vector2(0, 180)]), PackedColorArray([Color("#302b24"), Color("#302b24"), Color("#171a18"), Color("#171a18")]))
+    draw_rect(Rect2(12, 129, 296, 5), Color("#66513b"))
+    draw_line(Vector2(15, 135), Vector2(304, 135), Color("#a18a67", 0.45), 1)
+    draw_rect(Rect2(34, 117, 72, 10), Color("#b6a98d"))
+    draw_line(Vector2(40, 120), Vector2(95, 120), Color("#625a4c"), 1)
+    draw_line(Vector2(40, 123), Vector2(84, 123), Color("#625a4c"), 1)
+    draw_rect(Rect2(220, 91, 8, 39), Color("#242a27"))
+    draw_rect(Rect2(207, 87, 34, 6), Color("#4c5148"))
+    draw_rect(Rect2(213, 81, 22, 6), Color("#9b835f"))
+    draw_circle(Vector2(224, 90), 23, Color("#c49b62", 0.08 + 0.025 * absf(sin(intro_clock * 1.4))))
+
+    # Ivan is seated in profile, phone held to his ear; restrained breathing motion.
+    var breath := sin(intro_clock * 1.7) * 1.0
+    draw_rect(Rect2(143, 133, 57, 6), Color("#111719"))
+    draw_rect(Rect2(151, 100 + breath, 31, 34), Color("#202a2c"))
+    draw_rect(Rect2(155, 103 + breath, 23, 25), Color("#344044"))
+    draw_rect(Rect2(160, 83 + breath, 17, 20), Color("#9b8067"))
+    draw_rect(Rect2(157, 80 + breath, 20, 7), Color("#202526"))
+    draw_rect(Rect2(160, 90 + breath, 2, 2), Color("#171b1b"))
+    draw_rect(Rect2(171, 90 + breath, 2, 2), Color("#171b1b"))
+    draw_rect(Rect2(174, 88 + breath, 5, 11), Color("#987b63"))
+    draw_rect(Rect2(145, 105 + breath, 8, 22), Color("#1c2528"))
+    draw_rect(Rect2(180, 105 + breath, 8, 22), Color("#1c2528"))
+    draw_line(Vector2(181, 91 + breath), Vector2(188, 83 + breath), Color("#987b63"), 3)
+    draw_rect(Rect2(184, 74 + breath, 5, 13), Color("#252b2a"))
+    draw_rect(Rect2(185, 75 + breath, 3, 8), Color("#c5b18a", 0.75))
+    draw_rect(Rect2(155, 115 + breath, 4, 6), Color("#c0ad89", 0.48))
+
+    # Desk phone, curled cable and a dim incoming-call indicator.
+    draw_rect(Rect2(196, 128, 38, 12), Color("#111719"))
+    draw_rect(Rect2(196, 128, 38, 12), Color("#070b0d"), false, 2)
+    draw_rect(Rect2(201, 130, 28, 6), Color("#333b39"))
+    draw_rect(Rect2(211, 131, 7, 3), Color("#8d7450"))
+    draw_circle(Vector2(229, 132), 1.5, Color("#bd5145", 0.75 + 0.2 * absf(sin(intro_clock * 4.0))))
+    for i in range(5):
+        var cable_x := 190.0 + float(i * 2)
+        draw_line(Vector2(cable_x, 137), Vector2(cable_x + 2.0, 141 + float(i % 2) * 2.0), Color("#69706a", 0.48), 1)
+
+    # Soft foreground shadows and cinematic grain.
+    draw_rect(Rect2(0, 0, W, 8), Color("#05090b", 0.34))
+    draw_rect(Rect2(0, 174, W, 6), Color("#05090b", 0.48))
+    for i in range(22):
+        var gx := float((i * 59 + 7) % W)
+        var gy := float((i * 37 + 11) % H)
+        draw_rect(Rect2(gx, gy, 1, 1), Color("#d8cdb5", 0.07))
+
+func _draw_intro_drive() -> void:
+    draw_rect(Rect2(0,0,W,H),Color("#080f15"))
+    for i in range(13):
+        var x := float((i*53+int(intro_clock*9.0))%360)-20.0
+        var h := float(18+(i*17)%47)
+        draw_rect(Rect2(x,90.0-h,18.0,h),Color("#17242b"))
+        draw_rect(Rect2(x+4,96.0-h,3,4),Color("#b18a58") if i%3==0 else Color("#34464a"))
+    draw_rect(Rect2(0,111,W,69),Color("#11191c"))
+    draw_polygon(PackedVector2Array([Vector2(0,180),Vector2(104,116),Vector2(216,116),Vector2(320,180)]),PackedColorArray([Color("#242b2c"),Color("#242b2c"),Color("#242b2c"),Color("#242b2c")]))
+    draw_line(Vector2(160,123),Vector2(160,180),Color("#b69b6b",0.7),2)
+    draw_line(Vector2(72,139),Vector2(0,180),Color("#59605a"),2)
+    draw_line(Vector2(248,139),Vector2(320,180),Color("#59605a"),2)
+    draw_rect(Rect2(94,103,132,5),Color("#5d625b"))
+    draw_rect(Rect2(101,108,118,3),Color("#a48a61"))
+    draw_rect(Rect2(12,21,296,88),Color("#0b1115",0.72),false,2)
+    draw_rect(Rect2(19,28,282,74),Color("#172328",0.25),false,1)
+    # Road markings stream toward the windshield to sell forward motion.
+    for i in range(5):
+        var lane_phase := fposmod(intro_clock * 34.0 + float(i) * 39.0, 68.0)
+        var lane_y := 118.0 + lane_phase
+        var lane_width := 1.0 + lane_phase * 0.035
+        draw_rect(Rect2(160.0 - lane_width * 0.5, lane_y, lane_width, 3.0 + lane_phase * 0.045), Color("#c2a77a", 0.16 + lane_phase * 0.002))
+    # Passing street lamps create brief moving reflections on the road.
+    for i in range(4):
+        var lamp_phase := fposmod(intro_clock * 23.0 + float(i) * 83.0, 332.0)
+        var side := -1.0 if i % 2 == 0 else 1.0
+        var lamp_x := 160.0 + side * (55.0 + lamp_phase * 0.36)
+        var lamp_y := 105.0 + lamp_phase * 0.19
+        draw_line(Vector2(lamp_x, lamp_y - 22.0 - lamp_phase * 0.12), Vector2(lamp_x, lamp_y), Color("#8f866d", 0.28), 1)
+        draw_circle(Vector2(lamp_x, lamp_y - 22.0 - lamp_phase * 0.12), 2.0, Color("#d6b77f", 0.24))
+        draw_line(Vector2(lamp_x, lamp_y + 2.0), Vector2(160.0 + side * 4.0, 180.0), Color("#b39a70", 0.035), 2)
+    # Dashboard silhouette and windshield edge anchor the camera inside Ivan's car.
+    draw_polygon(PackedVector2Array([Vector2(0, 180), Vector2(0, 165), Vector2(52, 151), Vector2(268, 151), Vector2(320, 165), Vector2(320, 180)]), PackedColorArray([Color("#090e11"), Color("#111719"), Color("#1a2020"), Color("#1a2020"), Color("#111719"), Color("#090e11")]))
+    draw_line(Vector2(0, 164), Vector2(52, 151), Color("#48504a", 0.35), 1)
+    draw_line(Vector2(268, 151), Vector2(320, 164), Color("#48504a", 0.35), 1)
+    var dash_glow := 0.08 + 0.04 * absf(sin(intro_clock * 1.7))
+    draw_rect(Rect2(143, 157, 34, 2), Color("#a47c51", dash_glow))
+    draw_rect(Rect2(154, 162, 12, 1), Color("#8b9b91", dash_glow * 0.7))
+    var passing_glare := pow(maxf(0.0, sin(intro_clock * 0.73)), 10.0)
+    draw_rect(Rect2(0, 20, W, 2), Color("#d2b37d", passing_glare * 0.08))
+    draw_circle(Vector2(160, 91), 2, Color("#e2c18a"))
+
+func _draw_intro_exterior() -> void:
+    # Night arrival at the company: layered facade, wet pavement and restrained rain.
+    var sign_pulse := 0.72 + 0.18 * absf(sin(intro_clock * 1.15))
+    var distant_haze := 0.035 + 0.025 * absf(sin(intro_clock * 0.42))
+    draw_rect(Rect2(0,0,W,H),Color("#080f14"))
+    # Distant skyline silhouettes establish scale beyond the property.
+    for i in range(8):
+        var bx := float(i * 47 - 12)
+        var bh := float(23 + (i * 19) % 38)
+        draw_rect(Rect2(bx, 105.0 - bh, 31.0, bh), Color("#111b20"))
+        for wy in range(2):
+            var window_y := 76.0 - float(wy * 13) - float((i * 7) % 17)
+            draw_rect(Rect2(bx + 7.0 + float(wy * 8), window_y, 2, 3), Color("#8f8061", 0.22))
+    # Clouded sky and a low fog band behind the building.
+    draw_rect(Rect2(0,82,W,58),Color("#172126",distant_haze))
+    for i in range(22):
+        var star_x := float((i*61)%W)
+        draw_rect(Rect2(star_x, float((i*29)%80), 1, 1),Color("#a9a58e",0.35))
+    draw_rect(Rect2(0,137,W,43),Color("#171c1b"))
+    # Building silhouette with recessed facade layers and structural seams.
+    draw_rect(Rect2(65,30,190,110),Color("#171e1e"))
+    draw_rect(Rect2(69,33,182,104),Color("#252b2a"))
+    draw_rect(Rect2(75,39,170,95),Color("#343a36"))
+    draw_rect(Rect2(82,47,156,84),Color("#171f20"))
+    draw_rect(Rect2(78,42,5,92),Color("#59605a",0.28))
+    draw_rect(Rect2(237,42,5,92),Color("#59605a",0.22))
+    for row in range(3):
+        for col in range(6):
+            var wx := 91+col*23
+            var wy := 53+row*23
+            var lit := (row*7+col*3+2)%5 != 0
+            var window_glow := 0.58 + 0.17 * absf(sin(intro_clock * 0.7 + float(row * 4 + col)))
+            draw_rect(Rect2(wx-2,wy-2,17,17),Color("#0c1416"))
+            draw_rect(Rect2(wx,wy,13,13),Color("#a38c64",window_glow) if lit else Color("#10191b"))
+            if lit:
+                draw_rect(Rect2(wx+2,wy+2,2,9),Color("#e0c99a",0.12))
+    # Main entrance and its lit canopy.
+    draw_rect(Rect2(132,88,56,52),Color("#080e10"))
+    draw_rect(Rect2(137,94,46,46),Color("#4b5048"))
+    draw_rect(Rect2(143,99,34,41),Color("#171d1d"))
+    draw_rect(Rect2(145,101,14,39),Color("#303a38"))
+    draw_rect(Rect2(161,101,14,39),Color("#11191a"))
+    draw_line(Vector2(160,101),Vector2(160,139),Color("#8d907e",0.42),1)
+    draw_circle(Vector2(171,119),1.5,Color("#d6b77f",0.7))
+    draw_rect(Rect2(130,87,60,3),Color("#b18d5c",0.55))
+    draw_rect(Rect2(139,17,42,12),Color("#171d1c"))
+    draw_rect(Rect2(143,19,34,7),Color("#b18d5c",sign_pulse))
+    _pixel_text("HOPPER", 146, 25, Color("#171b1a"))
+    # Rain streaks pass in front of the facade; each follows a different loop.
+    for i in range(24):
+        var rain_x := fposmod(float(i * 47) + intro_clock * (18.0 + float(i % 5) * 3.0), 336.0) - 8.0
+        var rain_y := fposmod(float(i * 31) + intro_clock * (37.0 + float(i % 4) * 5.0), 150.0)
+        draw_line(Vector2(rain_x, rain_y), Vector2(rain_x - 2.0, rain_y + 5.0), Color("#9baeb0",0.10 + float(i % 3) * 0.025), 1)
+    # Wet ground catches broken vertical reflections from the sign and entrance.
+    draw_rect(Rect2(0,140,W,40),Color("#0c1113",0.48))
+    for i in range(7):
+        var reflection_x := 112.0 + float(i) * 16.0 + sin(intro_clock * 0.8 + float(i)) * 2.0
+        var reflection_alpha := 0.045 + 0.025 * absf(sin(intro_clock * 1.4 + float(i)))
+        draw_rect(Rect2(reflection_x,143.0 + float(i % 3) * 5.0,2.0 + float(i % 2),18.0 - float(i % 3) * 3.0),Color("#b69a6b",reflection_alpha))
+    draw_line(Vector2(0,139),Vector2(W,139),Color("#5c665e",0.22),1)
+    # A passing headlight briefly washes the lower edge of the scene.
+    var headlight := pow(maxf(0.0, sin(intro_clock * 0.55 + 0.8)), 14.0)
+    draw_rect(Rect2(0,132,W,8),Color("#d4c39a",headlight * 0.10))
+    draw_rect(Rect2(0,0,W,H),Color(0.01,0.02,0.03,0.12))
+
+func _draw_intro_boris_sprite(x: float, y: float, pose: int = 0, scale: float = 1.0) -> void:
+    if human_sprite_textures.size() < 6:
+        return
+    var safe_pose := clampi(pose, 0, 2)
+    var texture_index := 3 + safe_pose
+    var texture = human_side_textures[texture_index] if pose > 0 and human_side_textures.size() > texture_index and human_side_textures[texture_index] is Texture2D else human_sprite_textures[texture_index]
+    if texture is Texture2D:
+        draw_set_transform(Vector2(x, y), 0.0, Vector2(scale, scale))
+        draw_texture_rect(texture, Rect2(-13.0, -39.0, 26.0, 39.0), false)
+        draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+func _draw_intro_lobby() -> void:
+    if intro_clock >= 14.0:
+        _draw_intro_office_tour()
+        return
+    if intro_clock >= 7.0:
+        _draw_intro_corridor_tour()
+        return
+    draw_rect(Rect2(0,0,W,H),Color("#1b2222"))
+    draw_rect(Rect2(0,121,W,59),Color("#33352f"))
+    draw_rect(Rect2(12,34,296,88),Color("#242d2d"))
+    draw_rect(Rect2(18,40,284,76),Color("#303936"))
+    draw_rect(Rect2(26,48,74,59),Color("#11191a"))
+    draw_rect(Rect2(31,53,64,49),Color("#3f4943"))
+    draw_rect(Rect2(221,45,68,67),Color("#111819"))
+    draw_rect(Rect2(226,50,58,57),Color("#48514a"))
+    draw_rect(Rect2(133,60,54,62),Color("#111718"))
+    draw_rect(Rect2(139,66,42,56),Color("#424943"))
+    draw_rect(Rect2(151,69,18,53),Color("#171e1e"))
+    # Boris greets Ivan using his finished character sprite.
+    _draw_intro_boris_sprite(120.0, 132.0, 0, 1.35)
+    draw_rect(Rect2(134,93,6,3),Color("#b6a17b"))
+    draw_rect(Rect2(179,93,6,3),Color("#b6a17b"))
+    draw_rect(Rect2(0,0,W,H),Color(0.01,0.02,0.025,0.15))
+
+func _draw_intro_corridor_tour() -> void:
+    draw_rect(Rect2(0,0,W,H),Color("#171e20"))
+    draw_rect(Rect2(0,0,W,132),Color("#303936"))
+    draw_rect(Rect2(0,132,W,48),Color("#282b27"))
+    for x in range(-20,360,40):
+        draw_line(Vector2(x,0),Vector2(x+34,132),Color("#202827"),2)
+    draw_rect(Rect2(18,43,44,82),Color("#111819"))
+    draw_rect(Rect2(22,47,36,74),Color("#495149"))
+    draw_rect(Rect2(258,43,44,82),Color("#111819"))
+    draw_rect(Rect2(262,47,36,74),Color("#495149"))
+    draw_rect(Rect2(118,37,84,86),Color("#0d1416"))
+    draw_rect(Rect2(124,43,72,80),Color("#39433e"))
+    draw_rect(Rect2(144,51,32,72),Color("#171f20"))
+    draw_rect(Rect2(0,26,W,3),Color("#8b8068"))
+    draw_rect(Rect2(150,28,20,3),Color("#d0b181"))
+    # Boris leads the way down the corridor.
+    var bx := 145.0 + minf(intro_clock-7.0,6.0)*3.0
+    var walk_pose := 1 if int(intro_clock * 5.0) % 2 == 0 else 2
+    _draw_intro_boris_sprite(bx, 132.0, walk_pose, 1.35)
+    _pixel_text("СЛУЖЕБНЫЙ КОРИДОР",104,22,Color("#b7aa8c"))
+
+func _draw_intro_office_tour() -> void:
+    draw_rect(Rect2(0,0,W,H),Color("#202829"))
+    draw_rect(Rect2(0,0,W,130),Color("#303936"))
+    draw_rect(Rect2(0,130,W,50),Color("#34352f"))
+    draw_rect(Rect2(18,43,84,52),Color("#0c1416"))
+    draw_rect(Rect2(22,47,76,44),Color("#536058"))
+    draw_rect(Rect2(28,52,64,32),Color("#182223"))
+    draw_rect(Rect2(117,84,92,42),Color("#282722"))
+    draw_rect(Rect2(121,79,84,9),Color("#70604a"))
+    draw_rect(Rect2(130,53,60,26),Color("#11191b"))
+    for n in range(3):
+        draw_rect(Rect2(134+n*17,57,13,17),Color("#334b4b"))
+        draw_rect(Rect2(136+n*17,59,9,12),Color("#8b927e") if n==0 else Color("#40504a"))
+    draw_rect(Rect2(231,46,68,76),Color("#151c1d"))
+    draw_rect(Rect2(237,52,56,64),Color("#404943"))
+    draw_rect(Rect2(243,59,44,3),Color("#9a8b6c"))
+    draw_rect(Rect2(243,70,44,3),Color("#9a8b6c"))
+    draw_rect(Rect2(243,81,44,3),Color("#9a8b6c"))
+    # Boris points toward the CCTV desk while explaining the night shift.
+    var bx := 92.0 + sin(intro_clock*1.1)*2.0
+    _draw_intro_boris_sprite(bx, 132.0, 0, 1.35)
+    draw_line(Vector2(bx + 7.0, 105.0), Vector2(130, 78), Color("#a98d72"), 2)
+    _pixel_text("ПОСТ ОХРАНЫ / КАМЕРЫ",91,22,Color("#b7aa8c"))
+
+func _draw_intro_night() -> void:
+    draw_rect(Rect2(0,0,W,H),Color("#030609"))
+    draw_rect(Rect2(0,0,W,132),Color("#101719"))
+    draw_rect(Rect2(14,32,292,96),Color("#202827"))
+    draw_rect(Rect2(22,40,276,88),Color("#111819"))
+    draw_rect(Rect2(40,55,70,54),Color("#05090b"))
+    draw_rect(Rect2(210,50,74,60),Color("#05090b"))
+    draw_rect(Rect2(130,61,60,67),Color("#0a1012"))
+    draw_rect(Rect2(137,68,46,60),Color("#313a35"))
+    draw_rect(Rect2(0,130,W,50),Color("#101313"))
+    var pulse := 0.10 + 0.08 * absf(sin(intro_clock*2.2))
+    draw_rect(Rect2(0,0,W,H),Color(0.0,0.0,0.0,0.42+pulse))
+    if intro_clock > 5.2:
+        draw_rect(Rect2(0,0,W,H),Color(0.0,0.0,0.0,clampf((intro_clock-5.2)/2.0,0.0,0.88)))
+    _pixel_text("HOPPER INC. / 13F", 119, 88, Color("#8f988c"))
+    _pixel_text("00:00", 146, 104, Color("#b78b66"))
+
+func _draw_menu_backdrop() -> void:
+    # Main menu: after-hours HOPPER Inc. reception, with a looming springlock suit.
+    var breath := sin(ambience_clock * 1.35)
+    var sway := sin(ambience_clock * 0.62)
+    var pulse := 0.5 + 0.5 * sin(ambience_clock * 2.4)
+    draw_rect(Rect2(0, 0, W, H), Color("#080a0c"))
+    draw_rect(Rect2(0, 0, W, 118), Color("#111719"))
+    for y in range(8, 118, 12):
+        draw_line(Vector2(0, y), Vector2(W, y), Color("#1b2425"), 1)
+    draw_rect(Rect2(116, 22, 190, 98), Color("#202725"))
+    draw_rect(Rect2(122, 28, 178, 86), Color("#151c1c"))
+    draw_rect(Rect2(130, 36, 70, 65), Color("#0a1012"))
+    draw_rect(Rect2(205, 35, 83, 66), Color("#0b1113"))
+    for i in range(3):
+        var wx := 137 + i * 19
+        draw_rect(Rect2(wx, 43, 10, 19), Color("#343d3a"))
+        draw_rect(Rect2(wx, 66, 10, 28), Color("#202a29"))
+    draw_rect(Rect2(174, 13, 30, 5), Color("#a49a80", 0.8))
+    draw_rect(Rect2(179, 18, 20, 2), Color("#d6c9a7", 0.42))
+    # Reception wall and Hopper Inc. sign.
+    draw_rect(Rect2(105, 48, 107, 67), Color("#4a4b40"))
+    draw_rect(Rect2(110, 53, 97, 57), Color("#777568"))
+    draw_rect(Rect2(114, 57, 89, 49), Color("#5d5e53"))
+    draw_circle(Vector2(158, 70), 8, Color("#171b1b"))
+    draw_circle(Vector2(154, 68), 2, Color("#e3d8bf"))
+    draw_circle(Vector2(162, 68), 2, Color("#e3d8bf"))
+    draw_rect(Rect2(152, 74, 12, 3), Color("#9d3a32"))
+    _pixel_text("HOPPER INC.", 125, 92, Color("#171a19"))
+    # Reception desk, monitor and mug.
+    draw_rect(Rect2(0, 128, W, 52), Color("#101313"))
+    draw_rect(Rect2(82, 119, 165, 34), Color("#211d1c"))
+    draw_rect(Rect2(87, 123, 155, 27), Color("#342c28"))
+    draw_rect(Rect2(122, 100, 54, 25), Color("#090d0e"))
+    draw_rect(Rect2(126, 104, 46, 17), Color("#20292a"))
+    draw_rect(Rect2(144, 122, 10, 4), Color("#111516"))
+    draw_rect(Rect2(27, 140, 27, 23), Color("#343c40"))
+    draw_rect(Rect2(31, 136, 19, 5), Color("#687078"))
+    draw_rect(Rect2(53, 145, 7, 11), Color("#55504a"), false, 1)
+    draw_line(Vector2(58, 148), Vector2(64, 151), Color("#6a5a4d"), 2)
+    draw_rect(Rect2(189, 145, 38, 2), Color("#8d8170"))
+    draw_rect(Rect2(195, 149, 30, 1), Color("#b1a28a"))
+    # Hopper: a human inside the old rabbit springlock suit.
+    var hx := 249.0 + sway * 1.3
+    var torso_y := 75.0 + breath * 1.2
+    var head_y := 39.0 + breath * 0.7
+    draw_rect(Rect2(216, torso_y + 7, 63, 74), Color("#090b0c"))
+    draw_rect(Rect2(hx - 24, torso_y + 12, 52, 65), Color("#292523"))
+    draw_rect(Rect2(hx - 21, torso_y + 15, 46, 57), Color("#51443d"))
+    draw_rect(Rect2(hx - 17, torso_y + 17, 38, 49), Color("#68574e"))
+    draw_rect(Rect2(hx - 29, torso_y + 13, 13, 54), Color("#292321"))
+    draw_rect(Rect2(hx + 16, torso_y + 13, 13, 54), Color("#302724"))
+    draw_polygon(PackedVector2Array([Vector2(hx-9, torso_y+23),Vector2(hx-2, torso_y+20),Vector2(hx-3, torso_y+29)]), PackedColorArray([Color("#7e201d"),Color("#7e201d"),Color("#7e201d")]))
+    draw_polygon(PackedVector2Array([Vector2(hx+9, torso_y+23),Vector2(hx+2, torso_y+20),Vector2(hx+3, torso_y+29)]), PackedColorArray([Color("#7e201d"),Color("#7e201d"),Color("#7e201d")]))
+    draw_rect(Rect2(hx+8, torso_y+39, 18, 10), Color("#9a8664"))
+    draw_rect(Rect2(hx+10, torso_y+41, 14, 6), Color("#c1b18d"))
+    # Head, muzzle and ears move independently with the breathing cycle.
+    var head_x := hx - 3.0 + sway * 0.7
+    draw_rect(Rect2(head_x-21, head_y+12, 43, 37), Color("#211d1c"))
+    draw_rect(Rect2(head_x-18, head_y+15, 37, 30), Color("#66554c"))
+    draw_rect(Rect2(head_x-15, head_y+18, 31, 23), Color("#75635a"))
+    draw_polygon(PackedVector2Array([Vector2(head_x-18,head_y+18),Vector2(head_x-24,head_y-21+breath),Vector2(head_x-8,head_y+9)]),PackedColorArray([Color("#3a302d"),Color("#5b4941"),Color("#51413a")]))
+    draw_polygon(PackedVector2Array([Vector2(head_x+3,head_y+9),Vector2(head_x+15,head_y-24-breath),Vector2(head_x+20,head_y+17)]),PackedColorArray([Color("#302725"),Color("#5a4941"),Color("#4a3a34")]))
+    draw_rect(Rect2(head_x-18, head_y+22, 10, 12), Color("#08090b"))
+    draw_rect(Rect2(head_x+7, head_y+21, 10, 12), Color("#08090b"))
+    draw_circle(Vector2(head_x-13, head_y+27), 2.2, Color("#f2eee5"))
+    draw_circle(Vector2(head_x+12, head_y+26), 2.2, Color("#f2eee5"))
+    draw_rect(Rect2(head_x-8, head_y+34, 18, 9), Color("#b5a393"))
+    draw_rect(Rect2(head_x-1, head_y+32, 5, 3), Color("#171415"))
+    draw_line(Vector2(head_x-6,head_y+42),Vector2(head_x+8,head_y+42),Color("#171415"),2)
+    # Arm reaches toward the camera; hand subtly rises and falls.
+    draw_polygon(PackedVector2Array([Vector2(hx+12,torso_y+47),Vector2(316,139+breath*1.6),Vector2(307,177),Vector2(hx+2,torso_y+70)]),PackedColorArray([Color("#332a27"),Color("#1a1717"),Color("#29211f"),Color("#594940")]))
+    draw_circle(Vector2(298, 161+breath*1.6), 13, Color("#514139"))
+    for i in range(4):
+        draw_line(Vector2(286+i*7,158+breath*1.5),Vector2(292+i*6,174+breath*1.4),Color("#746055"),2)
+    # Camera LED and distant emergency glow.
+    draw_rect(Rect2(289, 37, 23, 12), Color("#24282a"))
+    draw_rect(Rect2(293, 34, 19, 5), Color("#3d4242"))
+    draw_circle(Vector2(300, 43), 2, Color("#ff342a", 0.7 + pulse*0.3))
+    draw_rect(Rect2(0, 105, 76, 65), Color("#130b0c"))
+    draw_rect(Rect2(9, 112, 52, 54), Color("#260d0f"))
+    draw_rect(Rect2(14, 118, 42, 44), Color("#090d0e"))
+    draw_rect(Rect2(19, 122, 32, 36), Color("#4a1718", 0.25 + pulse*0.12))
+    draw_rect(Rect2(0,0,W,H), Color(0,0,0,0.27))
+    for i in range(36):
+        var sx := float((i*47+13)%W)
+        var sy := float((i*29+17)%H)
+        draw_rect(Rect2(sx,sy,1,1),Color(0.82,0.78,0.68,0.11))
+    draw_rect(Rect2(0,0,W,4),Color("#030405",0.6))
+    draw_rect(Rect2(0,H-4,W,4),Color("#030405",0.7))
+
+func _draw_room() -> void:
+    _draw_room_plate(room)
+    _draw_room_foreground()
+    if room == 0:
+        _draw_office()
+        _draw_office_cleanup()
+    elif room == 5:
+        _draw_generator()
+    elif room == 2:
+        _draw_canister_props()
+    if room >= 6 and room <= 15:
+        _draw_location_task_props()
+    for i in range(5):
+        if enemy_room[i] == room and not dead and not camera_mode:
+            _draw_mascot(i, enemy_x[i], enemy_y[i])
+    if not in_locker and not camera_mode:
+        _draw_player()
+    _draw_room_lighting()
+    _draw_vignette()
+
+func _draw_location_task_props() -> void:
+    # Hand-authored interactive set pieces mark the actual investigation target in each room.
+    var pulse := 0.5 + 0.5 * sin(ambience_clock * 2.0)
+    var complete := location_objectives[room - 6]
+    var stage := objective_stage[room - 6]
+    var base := Color("#6c806f") if complete else Color("#b18a59") if stage == 1 else Color("#687b79")
+    match room:
+        6: # Reception terminal and access log.
+            draw_rect(Rect2(132, 83, 54, 29), Color("#252e2d"))
+            draw_rect(Rect2(137, 87, 44, 18), Color("#101a1b"))
+            draw_rect(Rect2(140, 90, 38, 2), Color("#6c9b82", 0.65 + pulse * 0.25))
+            draw_rect(Rect2(140, 95, 29, 1), Color("#8e9b86", 0.45))
+            draw_rect(Rect2(145, 109, 28, 3), Color("#4b5048"))
+        7: # Archive file drawer and photograph.
+            draw_rect(Rect2(128, 92, 63, 23), Color("#35352e"))
+            draw_rect(Rect2(132, 96, 55, 5), Color("#74634b"))
+            draw_rect(Rect2(132, 104, 55, 7), Color("#4b5148"))
+            draw_rect(Rect2(151, 94, 12, 8), Color("#c0b69a") if stage > 0 else Color("#807d6e"))
+        8: # CCTV console.
+            draw_rect(Rect2(129, 79, 62, 33), Color("#202928"))
+            for screen_i in range(3):
+                draw_rect(Rect2(133 + screen_i * 18, 83, 15, 12), Color("#0a1718"))
+                draw_line(Vector2(134 + screen_i * 18, 89), Vector2(146 + screen_i * 18, 87 + sin(ambience_clock * 5.0 + screen_i) * 2.0), Color("#6e9a80", 0.5 + pulse * 0.3), 1)
+            draw_rect(Rect2(145, 114, 30, 2), Color("#9b805d"))
+        9: # Cafeteria tray with folded note.
+            draw_rect(Rect2(132, 103, 56, 7), Color("#8a8b7c"))
+            draw_rect(Rect2(140, 98, 18, 5), Color("#b8aa8a"))
+            draw_rect(Rect2(163, 99, 11, 4), Color("#d0c4a4") if stage > 0 else Color("#81765e"))
+        10: # Numbered locker.
+            draw_rect(Rect2(139, 57, 42, 63), Color("#3d4541"))
+            draw_rect(Rect2(143, 61, 34, 55), Color("#252e2c"))
+            draw_rect(Rect2(148, 66, 24, 3), Color("#a18c6c"))
+            draw_rect(Rect2(169, 88, 3, 10), Color("#b4a17c", 0.7 + pulse * 0.2))
+        11: # Infirmary chart and examination lamp.
+            draw_rect(Rect2(134, 72, 48, 34), Color("#d0c9b2"))
+            draw_rect(Rect2(138, 76, 40, 26), Color("#7d887d"))
+            for line_i in range(4):
+                draw_line(Vector2(141, 81 + line_i * 5), Vector2(173 - line_i * 2, 81 + line_i * 5), Color("#303e3b", 0.65), 1)
+            draw_circle(Vector2(181, 68), 4, Color("#d6c18c", 0.22 + pulse * 0.12))
+        12: # Loading manifest clipped to a pallet.
+            draw_rect(Rect2(132, 100, 54, 13), Color("#6e5740"))
+            draw_rect(Rect2(140, 82, 35, 18), Color("#d1c6a9"))
+            draw_rect(Rect2(144, 86, 27, 1), Color("#4a4c42"))
+            draw_rect(Rect2(144, 90, 22, 1), Color("#4a4c42"))
+            draw_rect(Rect2(144, 94, 25, 1), Color("#4a4c42"))
+        13: # Storage rack and exposed spring assembly.
+            draw_rect(Rect2(130, 68, 4, 53), Color("#777363"))
+            draw_rect(Rect2(184, 68, 4, 53), Color("#777363"))
+            draw_rect(Rect2(130, 82, 58, 3), Color("#8b8068"))
+            draw_rect(Rect2(130, 105, 58, 3), Color("#8b8068"))
+            draw_rect(Rect2(151, 87, 18, 13), Color("#4c4a42"))
+            draw_circle(Vector2(160, 93), 5, Color("#9b8a6b"))
+            draw_circle(Vector2(160, 93), 2, Color("#252c29"))
+        14: # Emergency electrical panel.
+            draw_rect(Rect2(137, 61, 46, 61), Color("#3b4039"))
+            draw_rect(Rect2(141, 65, 38, 53), Color("#171e1d"))
+            draw_rect(Rect2(146, 70, 28, 10), Color("#4b5147"))
+            draw_circle(Vector2(151, 91), 3, Color("#b64b3c", 0.45 + pulse * 0.4) if stage == 0 else Color("#76a17b"))
+            draw_line(Vector2(151, 98), Vector2(169, 98), Color("#9a9a7a"), 2)
+        15: # Rooftop radio set.
+            draw_rect(Rect2(143, 88, 35, 25), Color("#303936"))
+            draw_rect(Rect2(147, 92, 27, 14), Color("#10191a"))
+            draw_line(Vector2(168, 91), Vector2(177, 64), Color("#a7a18d"), 1)
+            draw_circle(Vector2(151, 99), 2, Color("#a6a17f", 0.35 + pulse * 0.5))
+    if not complete:
+        draw_circle(Vector2(160, 75), 2.0, Color(base, 0.45 + pulse * 0.35))
+        if stage == 1:
+            draw_rect(Rect2(154, 119, 12, 1), Color("#d5b77e", 0.55 + pulse * 0.3))
+
+func _draw_room_foreground() -> void:
+    # Fine foreground layers add depth without heavy shaders or 3D rendering.
+    var floor_y := 132.0
+    for i in range(7):
+        var drift := fposmod(ambience_clock * (3.0 + float(i % 3)) + float(i * 43), 340.0) - 10.0
+        var mote_y := 56.0 + float((i * 29) % 66) + sin(ambience_clock * 0.8 + i) * 2.0
+        draw_rect(Rect2(drift, mote_y, 1.0, 1.0), Color(0.78, 0.75, 0.64, 0.12 + 0.08 * absf(sin(ambience_clock + i))))
+    # Floor reflections and wear vary by surface, with no expensive blur.
+    if room in [0, 1, 2, 5, 8, 12, 14]:
+        draw_rect(Rect2(18, floor_y + 4, 42, 1), Color("#a5a18a", 0.10))
+        draw_rect(Rect2(204, floor_y + 11, 58, 1), Color("#a5a18a", 0.08))
+        draw_line(Vector2(82, 149), Vector2(91, 147), Color("#121817", 0.65), 1)
+        draw_line(Vector2(244, 164), Vector2(255, 162), Color("#111716", 0.6), 1)
+    if room == 2:
+        for i in range(3):
+            var blink := 0.35 + 0.65 * absf(sin(ambience_clock * 2.1 + i * 1.7))
+            draw_circle(Vector2(112.0 + i * 14.0, 71.0), 1.5, Color(0.82, 0.48, 0.22, blink))
+        draw_rect(Rect2(30, 126, 14, 2), Color("#a38a65", 0.22))
+    elif room == 8:
+        for i in range(5):
+            var glow := 0.45 + 0.55 * absf(sin(ambience_clock * (1.3 + i * 0.15) + i))
+            draw_rect(Rect2(26 + i * 58, 92, 3, 2), Color(0.40, 0.82, 0.64, glow))
+    elif room == 3:
+        var drip := fposmod(ambience_clock * 13.0, 18.0)
+        draw_line(Vector2(247, 110 + drip), Vector2(247, 113 + drip), Color("#a8b8b2", 0.42), 1)
+        if night >= 3:
+            _draw_bathroom_body()
+    elif room == 4:
+        # Outdoor park: wind-blown leaves and firefly-like distant lights.
+        for i in range(4):
+            var leaf_x := fposmod(ambience_clock * (10.0 + i * 2.0) + i * 83.0, 340.0) - 10.0
+            var leaf_y := 84.0 + float(i * 11) + sin(ambience_clock * 1.4 + i) * 5.0
+            draw_rect(Rect2(leaf_x, leaf_y, 3, 1), Color("#78805b", 0.48))
+            draw_circle(Vector2(28.0 + i * 79.0, 74.0 + (i % 2) * 12.0), 1.0, Color(0.75, 0.82, 0.54, 0.18))
+    elif room == 15:
+        for i in range(5):
+            var wind := sin(ambience_clock * 2.0 + i) * 5.0
+            draw_line(Vector2(20 + i * 64, 48 + i * 8), Vector2(35 + i * 64 + wind, 48 + i * 8), Color("#9aa9a5", 0.18), 1)
+
+    elif room == 1:
+        # Corridor fluorescents stutter independently; the far door indicator breathes.
+        var corridor_flicker := absf(sin(ambience_clock * 7.3)) * absf(sin(ambience_clock * 1.17))
+        draw_rect(Rect2(15, 31, 40, 2), Color("#c7b58b", 0.08 + corridor_flicker * 0.16))
+        draw_rect(Rect2(267, 31, 38, 2), Color("#c7b58b", 0.06 + (1.0 - corridor_flicker) * 0.12))
+        draw_rect(Rect2(157, 68, 6, 2), Color("#a23c32", 0.18 + 0.22 * absf(sin(ambience_clock * 2.8))))
+    elif room == 5:
+        # Generator rotor and exhaust shimmer; kept to a handful of crisp primitives.
+        var rotor_angle := ambience_clock * 2.2
+        for blade in range(4):
+            var a := rotor_angle + float(blade) * 1.5708
+            var end := Vector2(160.0 + cos(a) * 12.0, 100.0 + sin(a) * 12.0)
+            draw_line(Vector2(160, 100), end, Color("#b18a58", 0.56), 2)
+        draw_circle(Vector2(160, 100), 3.0, Color("#1b2422"))
+        var exhaust := fposmod(ambience_clock * 8.0, 20.0)
+        draw_rect(Rect2(84, 55.0 - exhaust * 0.25, 2, 4), Color("#b8aa8a", 0.10))
+        draw_rect(Rect2(236, 58.0 - exhaust * 0.2, 2, 3), Color("#b8aa8a", 0.08))
+    elif room == 6:
+        # Reception clock hands move slowly above the abandoned desk.
+        var clock_angle := ambience_clock * 0.08
+        draw_line(Vector2(58, 76), Vector2(58 + cos(clock_angle) * 7.0, 76 + sin(clock_angle) * 7.0), Color("#c7b48b", 0.55), 1)
+        draw_line(Vector2(58, 76), Vector2(58 + cos(clock_angle * 12.0) * 4.0, 76 + sin(clock_angle * 12.0) * 4.0), Color("#b45b49", 0.62), 1)
+        draw_circle(Vector2(58, 76), 1.5, Color("#c9b991", 0.75))
+    elif room == 7:
+        # A loose archive sheet shifts in the ventilation draft.
+        var paper_sway := sin(ambience_clock * 1.4) * 2.0
+        draw_line(Vector2(150, 89), Vector2(153 + paper_sway, 99), Color("#c4b99e", 0.48), 2)
+        draw_line(Vector2(153 + paper_sway, 99), Vector2(164 + paper_sway, 98), Color("#c4b99e", 0.35), 1)
+        for mote in range(3):
+            var paper_dust_y := fposmod(ambience_clock * (2.0 + float(mote)) + float(mote * 17), 28.0)
+            draw_rect(Rect2(108 + mote * 47, 64 + paper_dust_y, 1, 1), Color("#d0c4a8", 0.18))
+    elif room == 9:
+        # The dead vending display occasionally tries to come back on.
+        var vending_pulse := pow(maxf(0.0, sin(ambience_clock * 0.9)), 10.0)
+        draw_rect(Rect2(126, 62, 67, 3), Color("#8ab1a0", 0.08 + vending_pulse * 0.25))
+        draw_rect(Rect2(139, 86, 4, 2), Color("#b48b58", 0.18 + vending_pulse * 0.35))
+    elif room == 10:
+        # One locker door gives a barely visible metallic shiver.
+        var locker_rattle := absf(sin(ambience_clock * 19.0)) if sin(ambience_clock * 0.31) > 0.94 else 0.0
+        draw_line(Vector2(278, 58), Vector2(278 + locker_rattle, 115), Color("#b2b9ae", 0.18 + locker_rattle * 0.28), 1)
+        draw_rect(Rect2(281, 84, 2, 3), Color("#c5a36d", 0.25 + locker_rattle * 0.5))
+    elif room == 11:
+        # Medical monitor heartbeat trace, with a quiet pulse in the status lamp.
+        var beat := fposmod(ambience_clock * 1.15, 1.0)
+        var pulse := 0.16 + 0.22 * exp(-pow((beat - 0.18) * 18.0, 2.0))
+        var trace := [Vector2(218, 86), Vector2(228, 86), Vector2(233, 83), Vector2(238, 92), Vector2(243, 70), Vector2(248, 96), Vector2(253, 85), Vector2(270, 85)]
+        for segment in range(trace.size() - 1):
+            draw_line(trace[segment], trace[segment + 1], Color("#9fc1a6", pulse), 1)
+        draw_circle(Vector2(84, 60), 2.0, Color("#b64b3c", pulse + 0.12))
+    elif room == 12:
+        # Loading-bay warning beacon sweeps a narrow red reflection across the floor.
+        var beacon := 0.25 + 0.65 * absf(sin(ambience_clock * 2.7))
+        draw_circle(Vector2(286, 53), 5.0, Color("#b94c3b", beacon * 0.22))
+        draw_rect(Rect2(282, 50, 8, 2), Color("#d56a4c", beacon))
+        draw_rect(Rect2(250 + sin(ambience_clock * 1.8) * 12.0, 132, 22, 1), Color("#a95a43", 0.12))
+    elif room == 13:
+        # Dust falls through a broken warehouse skylight.
+        for dust in range(5):
+            var dust_y := fposmod(ambience_clock * (3.0 + float(dust) * 0.45) + float(dust * 23), 78.0)
+            var dust_x := 45.0 + float(dust * 51) + sin(ambience_clock + dust) * 2.0
+            draw_rect(Rect2(dust_x, 45.0 + dust_y, 1, 1), Color("#d0bd96", 0.22))
+    elif room == 14:
+        # Condensation escapes from a pipe in the service tunnel.
+        var steam_phase := fposmod(ambience_clock * 5.0, 24.0)
+        for puff in range(3):
+            var steam_y := 91.0 - steam_phase - float(puff * 7)
+            var steam_alpha := maxf(0.0, 0.16 - float(puff) * 0.035 - steam_phase * 0.003)
+            draw_rect(Rect2(274.0 + sin(ambience_clock * 1.7 + puff) * 2.0, steam_y, 3, 2), Color("#aab8b0", steam_alpha))
+
+func _draw_bathroom_body() -> void:
+    # Non-graphic body sprite, revealed from the third night onward.
+    var light_pulse := 0.72 + 0.28 * absf(sin(ambience_clock * 1.7))
+    draw_rect(Rect2(202, 121, 96, 5), Color("#080b0c", 0.72))
+    if human_sprite_textures.size() > 6 and human_sprite_textures[6] is Texture2D:
+        draw_texture_rect(human_sprite_textures[6], Rect2(202, 83, 96, 48), false)
+    # The access badge catches the unstable ceiling light.
+    draw_rect(Rect2(251, 111, 9, 6), Color("#c2b493", light_pulse * 0.88))
+    draw_rect(Rect2(253, 113, 5, 1), Color("#4c5a54", light_pulse))
+    if not bathroom_body_found:
+        _pixel_text("E: ОСМОТРЕТЬ", 126, 91, Color("#c7b38f", light_pulse))
+
+
+func _draw_room_lighting() -> void:
+    # Room-specific practical lighting: every space has its own temperature and failure state.
+    var base_tint := Color("#071014")
+    var base_alpha := 0.19 + 0.07 * flicker
+    match room:
+        0:
+            base_tint = Color("#071018")
+            base_alpha = 0.14 + 0.05 * flicker
+        2, 5, 12:
+            base_tint = Color("#10100d")
+            base_alpha = 0.23 + 0.10 * flicker
+        4:
+            base_tint = Color("#07130e")
+            base_alpha = 0.42
+        8, 14:
+            base_tint = Color("#100b0b")
+            base_alpha = 0.31 + 0.12 * flicker
+        15:
+            base_tint = Color("#080d17")
+            base_alpha = 0.28 + 0.06 * flicker
+        _:
+            base_tint = Color("#091114")
+            base_alpha = 0.22 + 0.08 * flicker
+    draw_rect(Rect2(0, 0, W, H), Color(base_tint, clampf(base_alpha, 0.0, 0.72)))
+    # Ceiling fixtures cast separate pools instead of identical circles in every room.
+    if room != 4:
+        var fixture_xs: Array = [48, 160, 272]
+        for i in range(fixture_xs.size()):
+            var fx := float(fixture_xs[i])
+            var phase := sin(ambience_clock * (2.1 + float(i) * 0.37) + float(room) * 0.8)
+            var glow := (0.035 + 0.025 * absf(phase)) * (0.45 + flicker * 0.55)
+            var lamp_color := Color("#d4bd8c")
+            if room in [5, 8, 14]:
+                lamp_color = Color("#d18b62")
+            if power < 18.0:
+                lamp_color = Color("#b84d3e")
+                glow *= 0.35
+            draw_circle(Vector2(fx, 30), 10.0, Color(lamp_color, glow))
+            draw_rect(Rect2(fx - 5.0, 25.0, 10.0, 2.0), Color("#b9ad91", 0.10 + glow))
+    else:
+        # Outdoor park light comes from distant lamps and moonlight, never office fixtures.
+        for lx in [34.0, 160.0, 286.0]:
+            var park_glow := 0.025 + 0.018 * absf(sin(ambience_clock * 0.7 + lx))
+            draw_circle(Vector2(lx, 56.0), 17.0, Color("#c6b98a", park_glow))
+    if flashlight and not camera_mode and not in_locker:
+        var origin := Vector2(player_x + facing * 7.0, 113.0)
+        var tip := Vector2(player_x + facing * 112.0, 72.0)
+        var near_a := origin + Vector2(0, -3)
+        var near_b := origin + Vector2(0, 3)
+        var far_a := tip + Vector2(0, -25)
+        var far_b := tip + Vector2(0, 25)
+        var beam := PackedVector2Array([near_a, far_a, far_b, near_b])
+        draw_colored_polygon(beam, Color("#f2dba9", 0.075))
+        draw_line(origin, tip, Color("#f6e2b5", 0.18), 1.5)
+        for i in range(4):
+            var mote_x := player_x + facing * float(28 + i * 19)
+            var mote_y := 103.0 - float(i * 5) + sin(ambience_clock * 1.7 + i) * 2.0
+            draw_rect(Rect2(mote_x, mote_y, 1.0, 1.0), Color("#f4dfb2", 0.32))
+    if power < 18.0:
+        var pulse := 0.025 + 0.035 * absf(sin(ambience_clock * 13.0))
+        draw_rect(Rect2(0, 0, W, H), Color("#4b100b", pulse))
+    # Restrained 2D lens falloff gives the room edges depth without shaders or blur.
+    var edge_breathe := 0.012 + 0.008 * absf(sin(ambience_clock * 0.42))
+    draw_rect(Rect2(0, 0, W, 5), Color("#020608", edge_breathe + 0.025))
+    draw_rect(Rect2(0, H - 5, W, 5), Color("#020608", edge_breathe + 0.035))
+    draw_rect(Rect2(0, 5, 4, H - 10), Color("#020608", edge_breathe))
+    draw_rect(Rect2(W - 4, 5, 4, H - 10), Color("#020608", edge_breathe))
+    # Occasional faint horizontal phosphor bands are strongest around powered screens.
+    if room == 8 or room == 11:
+        var band_y := fposmod(ambience_clock * 9.0, float(H))
+        draw_rect(Rect2(0, band_y, W, 1), Color("#b6c9b8", 0.025))
+
+func _draw_canister_props() -> void:
+    for i in range(2):
+        var can_x := 72.0 if i == 0 else 214.0
+        if not canister_pickups[i]:
+            draw_rect(Rect2(can_x - 8.0, 101, 16, 24), Color("#252b28"))
+            draw_rect(Rect2(can_x - 8.0, 101, 16, 24), Color("#0b1011"), false, 1)
+            draw_rect(Rect2(can_x - 6.0, 104, 12, 18), Color("#a16b3e"))
+            draw_rect(Rect2(can_x - 6.0, 104, 12, 18), Color("#2a2119"), false, 1)
+            draw_rect(Rect2(can_x - 3.0, 97, 6, 5), Color("#b9a783"))
+            draw_rect(Rect2(can_x - 3.0, 97, 6, 5), Color("#252b28"), false, 1)
+            draw_rect(Rect2(can_x - 4.0, 110, 8, 2), Color("#d0b181"))
+            draw_rect(Rect2(can_x - 4.0, 110, 8, 2), Color("#493323"), false, 1)
+
+func _draw_surface_wear() -> void:
+    # Layered grime, worn paint, ceiling fixtures and floor scuffs to break the flat block look.
+    for i in range(18):
+        var sx := float((i * 47 + room * 19) % 310) + 5.0
+        var sy := float(40 + (i * 29 + room * 11) % 84)
+        var width := float(3 + (i * 7) % 13)
+        draw_line(Vector2(sx, sy), Vector2(sx + width, sy + float((i % 3) - 1)), Color(0.025, 0.03, 0.028, 0.22), 1)
+    for x in [42, 160, 278]:
+        draw_rect(Rect2(x-8, 24, 16, 3), Color("#171d1d"))
+        draw_rect(Rect2(x-5, 27, 10, 2), Color("#a18b68", 0.22 + 0.08 * flicker))
+        draw_circle(Vector2(x, 30), 2.0, Color("#c7b184", 0.12 + 0.08 * flicker))
+    for i in range(12):
+        var fx := float((i * 31 + room * 13) % 316)
+        var fy := float(138 + (i * 17) % 38)
+        draw_line(Vector2(fx, fy), Vector2(fx + 4 + (i % 7), fy + 1), Color("#171a18", 0.32), 1)
+    draw_rect(Rect2(0, 128, W, 4), Color("#0c1112", 0.48))
+    if room != 4:
+        draw_rect(Rect2(12, 39, 3, 83), Color("#0b1011", 0.38))
+        draw_rect(Rect2(305, 39, 3, 83), Color("#0b1011", 0.38))
+
+func _draw_room_details() -> void:
+    draw_rect(Rect2(10, 34, 300, 3), Color("#59615b"))
+    for x in [18, 74, 130, 186, 242, 298]:
+        draw_rect(Rect2(x, 37, 2, 6), Color("#8d826b"))
+    draw_rect(Rect2(0, 128, W, 4), Color("#151b1c"))
+    draw_rect(Rect2(14, 48, 42, 34), Color("#12191c"))
+    draw_rect(Rect2(16, 50, 38, 30), Color("#313a3a"))
+    draw_rect(Rect2(20, 54, 30, 2), Color("#59615b"))
+    draw_rect(Rect2(20, 62, 24, 2), Color("#59615b"))
+    if room == 1:
+        for x in [76, 158, 238]:
+            draw_rect(Rect2(x, 52, 18, 76), Color("#101619"))
+            draw_rect(Rect2(x+2, 54, 14, 72), Color("#3a403b"))
+    elif room == 2:
+        for x in [42, 112, 182, 252]:
+            draw_rect(Rect2(x, 94, 44, 34), Color("#171d1e"))
+            draw_rect(Rect2(x+3, 98, 38, 26), Color("#4b4438"))
+    elif room == 3:
+        draw_rect(Rect2(205, 48, 72, 66), Color("#0d1718"))
+        draw_rect(Rect2(211, 54, 60, 54), Color("#58605a"))
+        draw_rect(Rect2(218, 59, 46, 42), Color("#1b2526"))
+        draw_rect(Rect2(224, 66, 34, 28), Color("#748078"))
+        draw_rect(Rect2(42, 95, 30, 30), Color("#d0c7b2"))
+    if room == 4:
+        for x in [18, 90, 160, 240, 296]:
+            draw_rect(Rect2(x, 52, 4, 80), Color("#11191a"))
+            draw_circle(Vector2(x+2, 48), 12, Color("#2d4039"))
+            draw_circle(Vector2(x-4, 51), 8, Color("#344b40"))
+        draw_rect(Rect2(0, 125, W, 7), Color("#4a4435"))
+    if room == 5:
+        draw_rect(Rect2(116, 62, 88, 66), Color("#101719"))
+        draw_rect(Rect2(122, 68, 76, 54), Color("#424b47"))
+        draw_rect(Rect2(132, 76, 56, 22), Color("#101719"))
+        draw_rect(Rect2(140, 80, 40, 4), Color("#c17c45" if generator_on else "#593c2b"))
+
+func _draw_office() -> void:
+    # Office architecture, desk and CCTV wall are baked into the detailed room plate.
+    # Ivan's assigned locker visibly holds the starter field equipment until collected.
+    if not (flashlight_owned and tablet_owned):
+        draw_rect(Rect2(204, 65, 43, 61), Color("#252c2a"))
+        draw_rect(Rect2(204, 65, 43, 61), Color("#9b896c"), false, 1)
+        draw_rect(Rect2(208, 69, 35, 53), Color("#111819"))
+        draw_line(Vector2(225, 70), Vector2(225, 121), Color("#59635b"), 1)
+        draw_rect(Rect2(237, 91, 3, 7), Color("#b7a17b"))
+        draw_rect(Rect2(211, 76, 11, 5), Color("#a8a08b"))
+        draw_rect(Rect2(228, 77, 9, 3), Color("#8d9c99"))
+        draw_rect(Rect2(211, 91, 14, 2), Color("#59635b"))
+        _pixel_text("ИВАН / 13F", 207, 117, Color("#c2b79e"))
+        if absf(player_x - 224.0) < 27.0:
+            _pixel_text("E: СНАРЯЖЕНИЕ", 188, 58, Color("#e0c69a"))
+    if left_shutter:
+        draw_rect(Rect2(4, 48, 58, 76), Color("#3d4543"))
+        draw_rect(Rect2(4, 48, 58, 76), Color("#12191a"), false, 1)
+        for y in range(53, 121, 7):
+            draw_line(Vector2(5,y), Vector2(61,y), Color("#202829"), 2)
+        draw_rect(Rect2(8, 51, 50, 2), Color("#899087", 0.55))
+    if right_shutter:
+        draw_rect(Rect2(258, 48, 58, 76), Color("#3d4543"))
+        draw_rect(Rect2(258, 48, 58, 76), Color("#12191a"), false, 1)
+        for y in range(53, 121, 7):
+            draw_line(Vector2(259,y), Vector2(315,y), Color("#202829"), 2)
+        draw_rect(Rect2(262, 51, 50, 2), Color("#899087", 0.55))
+    if left_shutter or right_shutter:
+        _pixel_text("ЗАСЛОНКИ ЗАКРЫТЫ / РАСХОД ЭНЕРГИИ", 68, 72, Color("#d19b69"))
+
+func _draw_generator() -> void:
+    # Compact mechanical status panel: readable at phone scale, no heavy effects.
+    var fuel_ratio := clampf(fuel / 150.0, 0.0, 1.0)
+    var running_pulse := 0.5 + 0.5 * sin(ambience_clock * 8.0)
+    draw_rect(Rect2(113, 51, 94, 14), Color("#101718", 0.88))
+    draw_rect(Rect2(113, 51, 94, 14), Color("#68736b", 0.72), false, 1.0)
+    if generator_on:
+        draw_circle(Vector2(121, 58), 2.0, Color("#8fc18a", 0.65 + running_pulse * 0.3))
+        _pixel_text("РАБОТАЕТ", 129, 61, Color("#a9c49b"))
+    else:
+        draw_circle(Vector2(121, 58), 2.0, Color("#b65d4b", 0.75))
+        _pixel_text("ОСТАНОВЛЕН", 129, 61, Color("#c58b77"))
+    draw_rect(Rect2(113, 68, 94, 8), Color("#080e10"))
+    draw_rect(Rect2(114, 69, 92, 6), Color("#26302d"))
+    if fuel_ratio > 0.0:
+        var fuel_color := Color("#c18d4e") if fuel_ratio > 0.25 else Color("#d46c51")
+        draw_rect(Rect2(114, 69, 92.0 * fuel_ratio, 6), fuel_color)
+    if generator_on:
+        var rotor_angle := ambience_clock * 7.0
+        for i in range(4):
+            var angle := rotor_angle + float(i) * PI * 0.5
+            var end := Vector2(160, 99) + Vector2(cos(angle), sin(angle)) * 14.0
+            draw_line(Vector2(160, 99), end, Color("#d89a50"), 3)
+        draw_circle(Vector2(160, 99), 4, Color("#f0c47e"))
+        var vibration := 0.35 + running_pulse * 0.65
+        draw_line(Vector2(136, 117), Vector2(184, 117), Color("#b18a57", 0.22 + vibration * 0.18), 1)
+    else:
+        draw_circle(Vector2(160, 99), 5, Color("#353d38"))
+        draw_circle(Vector2(160, 99), 2, Color("#69766b", 0.45))
+    if generator_on and fuel <= 25.0:
+        var warning := 0.45 + running_pulse * 0.45
+        draw_rect(Rect2(111, 82, 98, 12), Color("#351711", 0.55 + warning * 0.2))
+        _pixel_text("МАЛО ТОПЛИВА", 126, 91, Color("#e08a70", warning))
+    elif not generator_on and canisters > 0:
+        _pixel_text("E — УСТАНОВИТЬ КАНИСТРУ", 92, 128, Color("#d4c39f"))
+    elif not generator_on:
+        _pixel_text("НУЖНА КАНИСТРА", 119, 128, Color("#b98c73"))
+    _pixel_text("ТОПЛИВО %03d СЕК." % int(fuel), 112, 145, Color("#d4c39f"))
+
+func _draw_park() -> void:
+    draw_rect(Rect2(0, 100, W, 80), Color("#252c27"))
+    draw_rect(Rect2(0, 125, W, 55), Color("#34382f"))
+    draw_rect(Rect2(25, 82, 4, 48), Color("#121a19"))
+    draw_rect(Rect2(23, 70, 8, 18), Color("#b58b57"))
+    draw_rect(Rect2(75, 96, 4, 32), Color("#101817"))
+    draw_rect(Rect2(72, 89, 10, 10), Color("#4e5b4b"))
+    draw_rect(Rect2(230, 93, 4, 35), Color("#121817"))
+    draw_rect(Rect2(226, 85, 12, 10), Color("#435144"))
+    draw_rect(Rect2(132, 112, 58, 12), Color("#27251f"))
+    draw_rect(Rect2(137, 108, 48, 4), Color("#79654b"))
+    _pixel_text("PUBLIC PARK", 116, 48, Color("#9c9b82"))
+
+func _draw_props() -> void:
+    if room == 2:
+        draw_rect(Rect2(38, 62, 48, 32), Color("#4b4338"))
+        draw_rect(Rect2(43, 67, 38, 22), Color("#191f20"))
+        draw_rect(Rect2(100, 54, 30, 38), Color("#343b38"))
+        draw_rect(Rect2(103, 58, 24, 30), Color("#75715e"))
+        for i in range(2):
+            var can_x := 72.0 if i == 0 else 214.0
+            if not canister_pickups[i]:
+                draw_rect(Rect2(can_x - 7.0, 101, 14, 24), Color("#4b5148"))
+                draw_rect(Rect2(can_x - 5.0, 96, 10, 6), Color("#85816b"))
+                draw_rect(Rect2(can_x - 3.0, 108, 6, 8), Color("#a16b3e"))
+                draw_rect(Rect2(can_x - 2.0, 98, 4, 3), Color("#c0b38b"))
+    if room == 3:
+        draw_rect(Rect2(50, 105, 28, 26), Color("#b5b2a4"))
+        draw_rect(Rect2(53, 101, 22, 7), Color("#d5d0bc"))
+        draw_rect(Rect2(55, 112, 18, 15), Color("#3b4542"))
+
+func _draw_expanded_room(room_id: int) -> void:
+    # Each new location has its own large architectural landmarks and prop silhouettes.
+    match room_id:
+        6:
+            draw_rect(Rect2(18, 52, 284, 76), Color("#252c29"))
+            draw_rect(Rect2(32, 70, 92, 48), Color("#101718"))
+            draw_rect(Rect2(36, 74, 84, 38), Color("#4b5148"))
+            draw_rect(Rect2(176, 46, 112, 70), Color("#171f20"))
+            draw_rect(Rect2(184, 54, 96, 54), Color("#353d38"))
+            draw_rect(Rect2(100, 103, 120, 19), Color("#544638"))
+            _pixel_text("HOPPER INC.", 116, 86, Color("#c1a77d"))
+        7:
+            for x in [28, 92, 156, 220, 284]:
+                draw_rect(Rect2(x, 44, 24, 84), Color("#101719"))
+                for y in range(52, 119, 13):
+                    draw_rect(Rect2(x+3, y, 18, 2), Color("#88775c"))
+                    draw_rect(Rect2(x+4, y+3, 14, 7), Color("#75644e") if (x+y)%3==0 else Color("#454b47"))
+            draw_rect(Rect2(120, 102, 80, 18), Color("#292722"))
+            _pixel_text("ARCHIVE / 13F", 119, 38, Color("#b9a783"))
+        8:
+            draw_rect(Rect2(24, 43, 272, 78), Color("#101719"))
+            for i in range(4):
+                var sx := 34 + i*64
+                draw_rect(Rect2(sx, 51, 56, 38), Color("#293d3b"))
+                draw_rect(Rect2(sx+3, 54, 50, 30), Color("#52645b") if i%2==0 else Color("#293b3d"))
+                draw_line(Vector2(sx+3, 67), Vector2(sx+53, 67), Color("#111a1b"), 1)
+            draw_rect(Rect2(72, 101, 176, 22), Color("#37312a"))
+            _pixel_text("SECURITY / CCTV", 112, 39, Color("#a8b7a4"))
+        9:
+            for tx in [32, 194]:
+                draw_rect(Rect2(tx, 78, 82, 11), Color("#66513b"))
+                draw_rect(Rect2(tx+6, 89, 5, 37), Color("#454b47"))
+                draw_rect(Rect2(tx+72, 89, 5, 37), Color("#454b47"))
+            draw_rect(Rect2(126, 54, 68, 46), Color("#101719"))
+            draw_rect(Rect2(132, 60, 56, 34), Color("#45534a"))
+            _pixel_text("CAFETERIA", 130, 48, Color("#c1ad8c"))
+        10:
+            for x in range(28, 300, 34):
+                draw_rect(Rect2(x, 48, 28, 78), Color("#252e2f"))
+                draw_rect(Rect2(x+3, 52, 22, 70), Color("#4b5551"))
+                draw_rect(Rect2(x+7, 58, 2, 2), Color("#b69b70"))
+                draw_line(Vector2(x+22, 55), Vector2(x+22, 118), Color("#222a29"), 1)
+            _pixel_text("STAFF LOCKERS", 112, 38, Color("#b6a78b"))
+        11:
+            draw_rect(Rect2(40, 76, 110, 40), Color("#b1b2a4"))
+            draw_rect(Rect2(44, 72, 102, 9), Color("#d0cdbb"))
+            draw_rect(Rect2(48, 85, 94, 26), Color("#5d665f"))
+            draw_rect(Rect2(207, 48, 68, 74), Color("#12191b"))
+            draw_rect(Rect2(214, 55, 54, 60), Color("#47534e"))
+            draw_rect(Rect2(237, 61, 8, 42), Color("#b8b8a7"))
+            draw_rect(Rect2(220, 78, 42, 8), Color("#b8b8a7"))
+            _pixel_text("FIRST AID", 218, 42, Color("#c2c6b7"))
+        12:
+            draw_rect(Rect2(22, 39, 276, 88), Color("#101719"))
+            for y in range(48, 122, 12):
+                draw_line(Vector2(28, y), Vector2(292, y), Color("#59615b"), 2)
+            draw_rect(Rect2(42, 99, 62, 28), Color("#514638"))
+            draw_rect(Rect2(49, 91, 48, 10), Color("#80694c"))
+            draw_rect(Rect2(218, 90, 62, 36), Color("#3b403b"))
+            _pixel_text("LOADING BAY", 116, 32, Color("#c0aa82"))
+        13:
+            for i in range(3):
+                var sy := 54 + i*25
+                draw_rect(Rect2(34, sy, 252, 5), Color("#454b47"))
+                for j in range(6):
+                    draw_rect(Rect2(40+j*40, sy-13, 30, 13), Color("#514638") if (i+j)%2==0 else Color("#3e4943"))
+            _pixel_text("STORAGE / 13F", 121, 39, Color("#b8a47f"))
+        14:
+            draw_rect(Rect2(0, 36, W, 8), Color("#535a53"))
+            draw_rect(Rect2(0, 42, W, 86), Color("#101719"))
+            for x in range(18, 320, 38):
+                draw_rect(Rect2(x, 48, 5, 76), Color("#454b47"))
+                draw_rect(Rect2(x+9, 57, 14, 3), Color("#8d826b"))
+            draw_rect(Rect2(120, 70, 80, 58), Color("#252d2b"))
+            _pixel_text("MAINTENANCE", 112, 33, Color("#b7a27c"))
+        15:
+            draw_rect(Rect2(0, 36, W, 96), Color("#11191d"))
+            for x in range(0, W, 32):
+                draw_line(Vector2(x, 38), Vector2(x+12, 132), Color("#303a3a"), 2)
+            draw_rect(Rect2(0, 126, W, 54), Color("#343832"))
+            draw_rect(Rect2(24, 63, 42, 65), Color("#222b2b"))
+            draw_rect(Rect2(252, 63, 42, 65), Color("#222b2b"))
+            for i in range(8):
+                var wx := float((i*41+int(ambience_clock*5.0))%W)
+                draw_rect(Rect2(wx, 25.0+float((i*13)%20), 2, 2), Color("#b6aa8a", 0.45))
+            _pixel_text("ROOF / 13F", 132, 33, Color("#b6a889"))
+
+func _draw_pixel_box(rect: Rect2, fill: Color, outline: Color = Color("#080d0e"), outline_width: float = 1.0) -> void:
+    draw_rect(rect, fill)
+    if outline_width > 0.0:
+        draw_rect(rect, outline, false, outline_width)
+
+func _draw_player() -> void:
+    var moving: bool = absf(player_move_axis) > 0.01 or absf(player_depth_axis) > 0.01
+    var frame_index := 0
+    if moving:
+        frame_index = 1 if int(ambience_clock * 8.0) % 2 == 0 else 2
+    if player_sprite_textures.size() > frame_index and player_sprite_textures[frame_index] is Texture2D:
+        var sprite: Texture2D = player_side_textures[frame_index] if player_side_textures.size() > frame_index and player_side_textures[frame_index] is Texture2D else player_sprite_textures[frame_index]
+        if depth_facing < 0 and player_back_textures.size() > frame_index and player_back_textures[frame_index] is Texture2D:
+            sprite = player_back_textures[frame_index]
+        elif depth_facing > 0 and player_front_textures.size() > frame_index and player_front_textures[frame_index] is Texture2D:
+            sprite = player_front_textures[frame_index]
+        var depth_scale := lerpf(0.82, 1.0, inverse_lerp(105.0, 143.0, player_y))
+        var bob := absf(sin(ambience_clock * 8.0)) * 1.0 if moving or absf(player_depth_axis) > 0.01 else sin(ambience_clock * 1.6) * 0.45
+        draw_rect(Rect2(player_x - 12.0 * depth_scale, player_y, 24.0 * depth_scale, 3), Color("#05090a", 0.55))
+        # Horizontal motion uses the side view; depth motion selects front or rear view.
+        draw_set_transform(Vector2(player_x, player_y - 24.0 * depth_scale + bob), 0.0, Vector2(float(facing) if depth_facing == 0 else 1.0, depth_scale))
+        draw_texture_rect(sprite, Rect2(-16, -24, 32, 48), false)
+        draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+        if flashlight:
+            var hand_x := player_x + facing * 10.0
+            var hand_y := player_y - 19.0
+            draw_rect(Rect2(hand_x - 1, hand_y, 3, 5), Color("#d0b38b"))
+            draw_line(Vector2(hand_x, hand_y + 1.0), Vector2(hand_x + facing * 42.0, hand_y - 12.0), Color(0.98, 0.88, 0.66, 0.12), 9)
+        if moving:
+            # Tiny contact scuffs and dust kicks sell the footfall without costly particles.
+            var step_phase := fposmod(ambience_clock * 8.0, 1.0)
+            var foot_side := -1.0 if step_phase < 0.5 else 1.0
+            var foot_x := player_x + foot_side * 4.0
+            var impact := pow(maxf(0.0, sin(step_phase * PI)), 3.0)
+            draw_line(Vector2(foot_x - 4.0, 144.0), Vector2(foot_x + 3.0, 144.0), Color("#c1b397", 0.10 + impact * 0.16), 1)
+            if impact > 0.78:
+                var kick_x := player_x - float(facing) * 7.0
+                draw_rect(Rect2(kick_x, 140.0, 1.0, 1.0), Color("#b7ad94", 0.20))
+                draw_rect(Rect2(kick_x - 3.0, 137.0, 1.0, 1.0), Color("#b7ad94", 0.13))
+        else:
+            # Idle breathing catches a faint highlight on the badge and shoulder seam.
+            var breath_light := 0.035 + 0.025 * absf(sin(ambience_clock * 1.6))
+            draw_rect(Rect2(player_x + float(facing) * 3.0, 104.0 + bob, 1.0, 5.0), Color("#d1c2a2", breath_light))
+        return
+    # Fallback silhouette if SVG import is unavailable.
+    var breath := sin(ambience_clock * 1.6) * 0.65
+    draw_rect(Rect2(player_x - 10, player_y, 20, 3), Color("#05090a", 0.55))
+    _draw_pixel_box(Rect2(player_x - 7, 133, 6, 10), Color("#151b1d"))
+    _draw_pixel_box(Rect2(player_x + 2, 133, 6, 10), Color("#252d2d"))
+    _draw_pixel_box(Rect2(player_x - 8, 115 + breath, 16, 20), Color("#1b2426"))
+    _draw_pixel_box(Rect2(player_x - 6, 104 + breath, 12, 12), Color("#9b8067"), Color("#332820"))
+
+func _draw_mascot_animation_overlay(index: int, x: float, y: float) -> void:
+    # Small frame-by-frame details make the static portrait assets feel alive at 320x180.
+    var blink_period := 5.2 + float(index) * 0.43
+    var blink_phase := fposmod(ambience_clock + float(index) * 1.61, blink_period)
+    var blink := blink_phase < 0.14 or (blink_phase > blink_period - 0.08 and blink_phase < blink_period)
+    var eye_y := y - 60.0
+    var eye_color: Color = [Color("#8c6847"), Color("#aaa59a"), Color("#3d9b78"), Color("#c2c6ba"), Color("#716054")][index]
+    if blink:
+        draw_rect(Rect2(x - 11.0, eye_y, 7.0, 2.0), eye_color)
+        draw_rect(Rect2(x + 4.0, eye_y, 7.0, 2.0), eye_color)
+    else:
+        var glint := 0.22 + 0.18 * absf(sin(ambience_clock * 2.4 + float(index)))
+        draw_rect(Rect2(x - 8.0, eye_y + 1.0, 2.0, 2.0), Color(0.95, 0.91, 0.79, glint))
+        draw_rect(Rect2(x + 7.0, eye_y + 1.0, 2.0, 2.0), Color(0.95, 0.91, 0.79, glint))
+    var breath := sin(ambience_clock * (1.25 + float(index) * 0.08) + float(index)) * 0.8
+    draw_line(Vector2(x - 8.0, y - 27.0 + breath), Vector2(x + 8.0, y - 27.0 + breath), Color(0.78, 0.72, 0.62, 0.10), 1)
+
+    # Each mascot has a tiny signature motion, visible even in a distant CCTV feed.
+    match index:
+        0:
+            # Bublik's whiskers twitch as he sniffs the air.
+            var sniff := sin(ambience_clock * 8.5) * 1.4
+            draw_line(Vector2(x - 5.0, y - 54.0), Vector2(x - 12.0, y - 56.0 + sniff), Color("#b8a58b", 0.42), 1)
+            draw_line(Vector2(x + 5.0, y - 54.0), Vector2(x + 12.0, y - 56.0 - sniff), Color("#b8a58b", 0.42), 1)
+        1:
+            # Miss Murr's ears make a restrained, asymmetric listening twitch.
+            var ear_twitch := sin(ambience_clock * 2.3 + 0.7) * 1.8
+            draw_line(Vector2(x - 10.0, y - 91.0), Vector2(x - 13.0 - ear_twitch, y - 101.0), Color("#b9aaa0", 0.38), 1)
+            draw_line(Vector2(x + 10.0, y - 91.0), Vector2(x + 13.0 + ear_twitch * 0.35, y - 100.0), Color("#b9aaa0", 0.30), 1)
+        2:
+            # Madam Saldo gives a short feather-fan shiver.
+            var feather := absf(sin(ambience_clock * 4.1)) * 2.0
+            draw_line(Vector2(x - 15.0, y - 39.0), Vector2(x - 20.0 - feather, y - 34.0), Color("#8da88d", 0.38), 1)
+            draw_line(Vector2(x + 15.0, y - 39.0), Vector2(x + 20.0 + feather, y - 34.0), Color("#8da88d", 0.38), 1)
+        3:
+            # Ping exhales a brief cold puff that fades before the next breath.
+            var cold_pulse := pow(maxf(0.0, sin(ambience_clock * 1.1 + 1.0)), 8.0)
+            draw_rect(Rect2(x - 2.0, y - 48.0, 4.0, 1.0), Color("#c4d8d8", cold_pulse * 0.24))
+            draw_rect(Rect2(x + 3.0, y - 50.0, 2.0, 1.0), Color("#c4d8d8", cold_pulse * 0.14))
+        4:
+            # Hopper's head makes a tiny mechanical correction, never a natural sway.
+            if not hopper_was_watched:
+                var servo_tick := sin(ambience_clock * 0.9) * 0.6
+                draw_line(Vector2(x - 4.0, y - 84.0), Vector2(x - 4.0 + servo_tick, y - 81.0), Color("#b59a72", 0.24), 1)
+    if index == 4:
+        # Occasional light catches exposed spring hardware; Hopper stays unnaturally still when watched.
+        var metal_flash := pow(maxf(0.0, sin(ambience_clock * 0.7 + 1.2)), 18.0) * (0.25 if hopper_was_watched else 0.8)
+        draw_rect(Rect2(x - 14.0, y - 35.0, 3.0, 2.0), Color(0.78, 0.68, 0.51, metal_flash))
+        draw_rect(Rect2(x + 11.0, y - 42.0, 2.0, 3.0), Color(0.78, 0.68, 0.51, metal_flash))
+
+func _draw_mascot(index: int, x: float, y: float) -> void:
+    var c: Color = MASCOT_COLORS[index]
+    if index < mascot_sprite_textures.size() and mascot_sprite_textures[index] is Texture2D:
+        var sprite_phase: float = sin(ambience_clock * (1.7 + float(index) * 0.13) + float(index))
+        var sharing_room := enemy_room[index] == room
+        var closing_distance := sharing_room and not camera_mode and not in_locker and absf(player_x - x) > 2.0
+        # The gait becomes more urgent as a mascot gets closer, giving a readable danger cue.
+        var approach_strength: float = clampf(1.0 - absf(player_x - x) / 150.0, 0.0, 1.0) if closing_distance else 0.0
+        var stride_rate: float = [9.5, 7.2, 6.4, 8.2, 5.2][index] * lerpf(0.82, 1.22, approach_strength)
+        var stride := sin(ambience_clock * stride_rate + float(index) * 1.9)
+        var sprite_bob: float = sprite_phase * float([1.35, 0.65, 0.8, 0.45, 1.0][index])
+        var sprite_sway: float = sprite_phase * float([1.8, 0.7, 0.9, 0.35, 0.45][index])
+        var sprite_rotation: float = sprite_phase * float([0.035, 0.018, 0.025, 0.012, 0.008][index])
+        if closing_distance:
+            # Distinct stride rhythms keep each mascot readable while it closes in.
+            sprite_bob += absf(stride) * lerpf(0.65, [2.4, 1.55, 1.3, 1.9, 0.72][index], approach_strength)
+            sprite_sway += stride * lerpf(0.35, [1.55, 0.7, 0.95, 1.05, 0.28][index], approach_strength)
+            sprite_rotation += stride * lerpf(0.008, [0.032, 0.018, 0.024, 0.026, 0.008][index], approach_strength)
+        var sprite_width := 58.0 if index != 4 else 64.0
+        var sprite_height := 100.0 if index != 4 else 108.0
+        var depth_scale: float = lerpf(0.82, 1.0, inverse_lerp(105.0, 143.0, y))
+        var depth_delta: float = y - player_y
+        if index == 4 and hopper_was_watched:
+            sprite_bob = 0.0
+            sprite_sway = 0.0
+            sprite_rotation = 0.0
+        # Ground shadow and subtle squash/stretch make the idle cycles readable at phone scale.
+        draw_rect(Rect2(x - sprite_width * depth_scale * 0.22, y - 2.0, sprite_width * depth_scale * 0.44, 3.0), Color("#05090a", 0.48))
+        var stretch := 1.0 + absf(sprite_phase) * 0.012
+        var sprite_facing := float(enemy_facing[index])
+        if enemy_room[index] == room and absf(player_x - x) > 2.0:
+            sprite_facing = -1.0 if player_x < x else 1.0
+        draw_set_transform(Vector2(x + sprite_sway, y + sprite_bob), sprite_rotation, Vector2(sprite_facing * depth_scale / stretch, stretch * depth_scale))
+        var directional_texture = mascot_side_textures[index] if mascot_side_textures.size() > index and mascot_side_textures[index] is Texture2D else mascot_sprite_textures[index]
+        # Floor depth selects front/rear views; horizontal movement selects the side profile.
+        if depth_delta < -3.0 and mascot_front_textures.size() > index and mascot_front_textures[index] is Texture2D:
+            directional_texture = mascot_front_textures[index]
+        elif depth_delta > 3.0 and mascot_back_textures.size() > index and mascot_back_textures[index] is Texture2D:
+            directional_texture = mascot_back_textures[index]
+        elif closing_distance and mascot_front_textures.size() > index and mascot_front_textures[index] is Texture2D:
+            directional_texture = mascot_front_textures[index]
+        draw_texture_rect(directional_texture, Rect2(-sprite_width * 0.5, -sprite_height, sprite_width, sprite_height), false)
+        draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+        _draw_mascot_animation_overlay(index, x + sprite_sway, y + sprite_bob)
+        if closing_distance:
+            # Contact shadows and tiny floor ticks make the approach legible at native scale.
+            var foot_phase := fposmod(ambience_clock * stride_rate + float(index) * 1.9, TAU)
+            var foot_alpha := (0.06 + 0.16 * absf(sin(foot_phase))) * lerpf(0.65, 1.25, approach_strength)
+            var foot_offset := 4.0 if sin(foot_phase) >= 0.0 else -4.0
+            draw_line(Vector2(x + foot_offset - 2.0, y - 1.0), Vector2(x + foot_offset + 2.0, y - 1.0), Color("#c2b49a", foot_alpha), 1)
+        if index == 4 and threat > 0.35:
+            var eye_glow := 0.08 + 0.12 * absf(sin(ambience_clock * 5.0))
+            draw_circle(Vector2(x - 7.0, y - 78.0), 2.0, Color(0.82, 0.12, 0.08, eye_glow))
+            draw_circle(Vector2(x + 7.0, y - 78.0), 2.0, Color(0.82, 0.12, 0.08, eye_glow))
+        return
+    var phase := sin(ambience_clock * (1.7 + index * 0.13) + index) * 0.8
+    var px := x + phase
+    if index == 4:
+        # ARKADY HOPPER: a tall human trapped inside the worn rabbit mascot suit.
+        var fur := Color("#51443e")
+        var fur_light := Color("#75635a")
+        var fur_dark := Color("#292523")
+        var cloth := Color("#302b29")
+        draw_rect(Rect2(px-12, y-38, 24, 35), fur_dark)
+        draw_rect(Rect2(px-15, y-34, 30, 25), cloth)
+        draw_rect(Rect2(px-12, y-32, 24, 20), fur)
+        draw_rect(Rect2(px-17, y-31, 8, 24), fur_dark)
+        draw_rect(Rect2(px+9, y-31, 8, 24), fur_dark)
+        draw_rect(Rect2(px-12, y-5, 9, 8), Color("#17191a"))
+        draw_rect(Rect2(px+4, y-5, 9, 8), Color("#17191a"))
+        draw_rect(Rect2(px-14, y-64, 28, 27), fur_dark)
+        draw_rect(Rect2(px-12, y-63, 24, 23), fur)
+        draw_rect(Rect2(px-10, y-61, 20, 18), fur_light.darkened(0.25))
+        draw_rect(Rect2(px-12, y-83, 8, 22), fur_dark)
+        draw_rect(Rect2(px-10, y-81, 4, 17), fur_light)
+        draw_rect(Rect2(px+4, y-85, 8, 24), fur_dark)
+        draw_rect(Rect2(px+6, y-83, 4, 19), fur_light)
+        draw_rect(Rect2(px-9, y-79, 2, 12), Color("#302322"))
+        draw_rect(Rect2(px+7, y-81, 2, 13), Color("#302322"))
+        draw_rect(Rect2(px-10, y-59, 8, 9), Color("#08090b"))
+        draw_rect(Rect2(px+2, y-59, 8, 9), Color("#08090b"))
+        draw_rect(Rect2(px-7, y-56, 2, 2), Color("#f0eee3"))
+        draw_rect(Rect2(px+5, y-56, 2, 2), Color("#f0eee3"))
+        draw_rect(Rect2(px-7, y-48, 14, 8), fur_light)
+        draw_rect(Rect2(px-2, y-50, 4, 3), Color("#171415"))
+        draw_rect(Rect2(px-7, y-43, 14, 2), Color("#171415"))
+        draw_rect(Rect2(px-6, y-41, 3, 2), Color("#c2b5a2"))
+        draw_rect(Rect2(px+3, y-42, 3, 2), Color("#c2b5a2"))
+        draw_line(Vector2(px-7,y-47), Vector2(px-18,y-50), fur_light, 1)
+        draw_line(Vector2(px-7,y-45), Vector2(px-19,y-44), fur_light, 1)
+        draw_line(Vector2(px+7,y-47), Vector2(px+18,y-50), fur_light, 1)
+        draw_line(Vector2(px+7,y-45), Vector2(px+19,y-44), fur_light, 1)
+        for j in range(9):
+            var fx := px + float((j * 7) % 25) - 12.0
+            draw_rect(Rect2(fx, y-62.0 + float((j*11)%16), 1, 2), fur_dark)
+        draw_colored_polygon(PackedVector2Array([Vector2(px-8,y-35),Vector2(px-2,y-32),Vector2(px-8,y-28)]), Color("#6f2528"))
+        draw_colored_polygon(PackedVector2Array([Vector2(px+8,y-35),Vector2(px+2,y-32),Vector2(px+8,y-28)]), Color("#6f2528"))
+        draw_rect(Rect2(px-2,y-34,4,4), Color("#a44a43"))
+        draw_rect(Rect2(px+5,y-23,9,7), Color("#a99b78"))
+        draw_rect(Rect2(px+6,y-22,7,5), Color("#34302a"))
+        draw_rect(Rect2(px+7,y-21,5,1), Color("#d0c3a4"))
+        # Exposed springlock housings, retaining pins and worn access seams.
+        draw_rect(Rect2(px-20,y-12,7,10), fur_dark)
+        draw_rect(Rect2(px-13,y-29,3,7), Color("#9b927d"))
+        draw_rect(Rect2(px+10,y-29,3,7), Color("#9b927d"))
+        draw_rect(Rect2(px-14,y-25,2,3), Color("#242a29"))
+        draw_rect(Rect2(px+12,y-25,2,3), Color("#242a29"))
+        draw_line(Vector2(px-12,y-30),Vector2(px-9,y-22),Color("#a69b83"),1)
+        draw_line(Vector2(px+12,y-30),Vector2(px+9,y-22),Color("#a69b83"),1)
+        draw_rect(Rect2(px-3,y-17,6,3), Color("#8d826b"))
+        draw_rect(Rect2(px-1,y-17,2,3), Color("#252522"))
+        draw_rect(Rect2(px+13,y-13,8,11), fur_dark)
+        draw_rect(Rect2(px-21,y-10,5,5), fur)
+        draw_rect(Rect2(px+15,y-11,6,6), fur)
+        draw_line(Vector2(px-10,y-28),Vector2(px-12,y-13),Color("#8b7770"),1)
+        draw_line(Vector2(px+10,y-29),Vector2(px+12,y-15),Color("#17191a"),1)
+    else:
+        draw_rect(Rect2(px-9, y-26, 18, 23), c.darkened(0.2))
+        draw_rect(Rect2(px-11, y-37, 22, 17), c)
+        draw_rect(Rect2(px-9, y-34, 4, 4), Color("#e5d7b4"))
+        draw_rect(Rect2(px+5, y-34, 4, 4), Color("#e5d7b4"))
+        draw_rect(Rect2(px-7, y-22, 14, 3), Color("#191c1b"))
+        if index == 0:
+            draw_circle(Vector2(px-11,y-35), 5, c.darkened(0.12))
+            draw_circle(Vector2(px+11,y-35), 5, c.darkened(0.12))
+        elif index == 1:
+            draw_line(Vector2(px-9,y-37),Vector2(px-13,y-44),c,3)
+            draw_line(Vector2(px+9,y-37),Vector2(px+13,y-44),c,3)
+        elif index == 2:
+            draw_rect(Rect2(px-4,y-50,8,13),Color("#8b3c2c"))
+        elif index == 3:
+            draw_rect(Rect2(px-8,y-48,16,10),Color("#242d32"))
+            draw_rect(Rect2(px-4,y-35,3,3),Color("#0c1416"))
+            draw_rect(Rect2(px+3,y-35,3,3),Color("#0c1416"))
+        draw_rect(Rect2(px-4, y-34, 3, 3), Color("#171a19"))
+        draw_rect(Rect2(px+2, y-34, 3, 3), Color("#171a19"))
+
+func _draw_map() -> void:
+    # Tablet casing and screen.
+    draw_rect(Rect2(14, 24, 292, 152), Color("#080b0c"))
+    draw_rect(Rect2(14, 24, 292, 152), Color("#a18e6b"), false, 2)
+    draw_rect(Rect2(19, 29, 282, 142), Color("#10191b"))
+    draw_rect(Rect2(19, 29, 282, 142), Color("#59635e"), false, 1)
+    draw_rect(Rect2(24, 34, 272, 13), Color("#202b2b"))
+    draw_rect(Rect2(24, 34, 272, 13), Color("#394642"), false, 1)
+    _pixel_text("ПЛАН ЗДАНИЯ / КАСАНИЕ СОСЕДНЕГО ПОМЕЩЕНИЯ", 33, 44, Color("#e0d4bc"))
+    draw_circle(Vector2(287, 40), 2, Color("#8da28a"))
+    # Fifteen rooms physically belonging to the company.
+    var room_ids := [0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    var labels := ["ОФИС", "КОРИДОР", "ЦЕХ", "ТУАЛЕТ", "ГЕНЕР.", "РЕСЕПШЕН", "АРХИВ", "ОХРАНА", "СТОЛОВАЯ", "РАЗДЕВАЛКА", "МЕДПУНКТ", "ПОГРУЗКА", "СКЛАД", "ТУННЕЛЬ", "КРЫША"]
+    var node_w := 82.0
+    var node_h := 16.0
+    var x_positions := [27.0, 119.0, 211.0]
+    var y_positions := [51.0, 70.0, 89.0, 108.0, 127.0]
+    draw_rect(Rect2(23, 48, 274, 98), Color("#182322"))
+    draw_rect(Rect2(23, 48, 274, 98), Color("#53635b"), false, 1)
+    # Draw real corridor connections, not decorative grid lines.
+    for source_room in room_ids:
+        for target_room in _room_neighbors(source_room):
+            if target_room <= source_room:
+                continue
+            var source_index := room_ids.find(source_room)
+            if source_index < 0:
+                continue
+            var source_center := Vector2(x_positions[source_index % 3] + node_w * 0.5, y_positions[int(source_index / 3)] + node_h * 0.5)
+            var target_center: Vector2
+            if target_room == 4:
+                target_center = Vector2(252, 157)
+            else:
+                var target_index := room_ids.find(target_room)
+                if target_index < 0:
+                    continue
+                target_center = Vector2(x_positions[target_index % 3] + node_w * 0.5, y_positions[int(target_index / 3)] + node_h * 0.5)
+            draw_line(source_center, target_center, Color("#9b9b7c", 0.72), 2)
+            draw_circle(source_center, 1.5, Color("#c7b58d", 0.8))
+    for i in range(room_ids.size()):
+        var col := i % 3
+        var row := int(i / 3)
+        var node := Rect2(x_positions[col], y_positions[row], node_w, node_h)
+        var is_current: bool = room_ids[i] == room
+        draw_rect(node, Color("#783e34") if is_current else Color("#303d39"))
+        draw_rect(node, Color("#a18d6a") if is_current else Color("#65736a"), false, 1)
+        draw_rect(Rect2(node.position.x + 2, node.position.y + 2, 3, node_h - 4), Color("#d0b181") if is_current else Color("#708278"))
+        _pixel_text(labels[i], int(node.position.x + 6), int(node.position.y + 12), Color("#eee3cd") if is_current else Color("#d4d0c3"))
+        if is_current:
+            var marker_x := node.position.x + 5.0 + clampf(player_x / 320.0, 0.0, 1.0) * (node.size.x - 10.0)
+            draw_circle(Vector2(marker_x, node.position.y + 8.0), 2.5, Color("#f4d7a1"))
+    # Public park is a separate outdoor destination, deliberately outside the company boundary.
+    draw_rect(Rect2(211, 149, 82, 16), Color("#1d3028") if room != 4 else Color("#783e34"))
+    draw_rect(Rect2(211, 149, 82, 16), Color("#77907b"), false, 1)
+    _pixel_text("ПАРК / ВНЕ", 220, 160, Color("#d3d9bd"))
+    if room == 4:
+        draw_circle(Vector2(215.0 + clampf(player_x / 320.0, 0.0, 1.0) * 72.0, 157.0), 2.5, Color("#f4d7a1"))
+    _pixel_text("ИВАН: " + ROOM_NAMES[room] + "  •  ВЫБЕРИТЕ СОСЕДНЮЮ КОМНАТУ", 29, 169, Color("#e1d5bd"))
+
+func _map_room_at(point: Vector2) -> int:
+    var room_ids := [0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    var x_positions := [27.0, 119.0, 211.0]
+    var y_positions := [51.0, 70.0, 89.0, 108.0, 127.0]
+    for i in range(room_ids.size()):
+        var node := Rect2(x_positions[i % 3], y_positions[int(i / 3)], 82.0, 16.0)
+        if node.has_point(point):
+            return room_ids[i]
+    if Rect2(211, 149, 82, 16).has_point(point):
+        return 4
+    return -1
+
+func _room_neighbors(room_id: int) -> Array[int]:
+    var links := {
+        0: [1], 1: [0, 6, 7, 3, 9, 4, 2],
+        2: [1, 5], 3: [1, 11], 4: [1],
+        5: [2, 14], 6: [1, 7, 8, 9], 7: [6, 10, 12],
+        8: [6, 9, 13], 9: [6, 10, 11], 10: [7, 9, 11, 12],
+        11: [3, 9, 10, 13], 12: [7, 10, 13, 14],
+        13: [8, 11, 12, 14], 14: [5, 12, 13, 15], 15: [14]
+    }
+    var result: Array[int] = []
+    for target in links.get(room_id, []):
+        result.append(int(target))
+    return result
+
+func _travel_from_map(target_room: int) -> void:
+    if target_room == room:
+        map_open = false
+        _say("ТЕКУЩЕЕ МЕСТО: " + ROOM_NAMES[room], 2.0)
+        return
+    if not _room_neighbors(room).has(target_room):
+        _say("НЕТ ПРЯМОГО ПРОХОДА. ИДИТЕ К СОЕДИНЯЮЩЕМУ КОРИДОРУ.", 2.8)
+        return
+    map_open = false
+    _change_room(target_room)
+    _say("ПЕРЕХОД ПО ПЛАНУ: " + ROOM_NAMES[target_room], 2.0)
+
+func _draw_inventory() -> void:
+    draw_rect(Rect2(48,43,224,106),Color("#090f11ee"))
+    draw_rect(Rect2(48,43,224,106),Color("#81745e"),false,1)
+    _pixel_text("СЛУЖЕБНЫЙ ИНВЕНТАРЬ / TAB", 64, 57, Color("#d0c4aa"))
+    _pixel_text("КАНИСТРЫ: %d" % canisters, 64, 75, Color("#c2b79e"))
+    _pixel_text("ТОПЛИВО: %d СЕК." % int(fuel), 64, 88, Color("#c2b79e"))
+    _pixel_text("ЗАПИСИ И УЛИКИ: %d" % clues, 64, 101, Color("#c2b79e"))
+    _pixel_text("ЗАДАЧИ СМЕНЫ: %d / %d" % [tasks_done, task_total], 64, 114, Color("#c2b79e"))
+    _pixel_text("ФОНАРЬ: " + ("ЕСТЬ" if flashlight_owned else "НЕТ"), 64, 127, Color("#c2b79e"))
+    _pixel_text("ПЛАНШЕТ: " + ("ЕСТЬ" if tablet_owned else "НЕТ"), 64, 140, Color("#c2b79e"))
+
+func _draw_camera_feed() -> void:
+    # Every company camera uses the exact same full-room art plate as exploration.
+    # The park is public land and has no HOPPER CCTV installation.
+    var view_room := _camera_room_for_channel(camera_channel)
+    _draw_room_plate(view_room)
+    var foreground_room := room
+    room = view_room
+    _draw_room_foreground()
+    room = foreground_room
+    var previous_room := room
+    room = view_room
+    if view_room == 0:
+        _draw_office()
+    elif view_room == 5:
+        _draw_generator()
+    elif view_room == 2:
+        _draw_canister_props()
+    room = previous_room
+
+    # Every visible mascot is drawn at its current position in the surveyed room.
+    for enemy in range(5):
+        if enemy_room[enemy] == view_room and not dead:
+            _draw_mascot(enemy, enemy_x[enemy], enemy_y[enemy])
+
+    # CCTV shows the whole room, including Ivan when he is inside the selected camera zone.
+    # A hidden player remains hidden; the surveillance feed never reveals locker occupants.
+    if room == view_room and not in_locker and not dead:
+        var previous_flashlight := flashlight
+        flashlight = false
+        _draw_player()
+        flashlight = previous_flashlight
+
+    # Fixed-lens CCTV treatment: low-light monochrome, scanlines and mild signal noise.
+    draw_rect(Rect2(0, 0, W, 17), Color("#030809", 0.82))
+    draw_rect(Rect2(0, H - 19, W, 19), Color("#030809", 0.86))
+    for y in range(0, H, 3):
+        draw_line(Vector2(0, y), Vector2(W, y), Color(0.72, 0.82, 0.75, 0.055), 1)
+    var flicker_alpha := 0.025 + absf(sin(ambience_clock * 17.0)) * 0.025
+    draw_rect(Rect2(0, 17, W, H - 36), Color(0.70, 0.82, 0.74, flicker_alpha))
+    if int(ambience_clock * 2.0) % 11 == 0:
+        var noise_y := float(int(ambience_clock * 37.0) % 150) + 17.0
+        draw_rect(Rect2(0, noise_y, W, 1), Color(0.78, 0.88, 0.8, 0.12))
+    # Rolling tape damage is brief and restrained, so the room remains readable.
+    var signal_phase := fposmod(ambience_clock * 31.0, 173.0)
+    if signal_phase < 3.0:
+        var band_y := 17.0 + signal_phase
+        draw_rect(Rect2(0, band_y, W, 2), Color("#c7d6c6", 0.13))
+        draw_rect(Rect2(0, band_y + 3.0, W, 1), Color("#172421", 0.30))
+    if int(ambience_clock * 1.7) % 17 == 0:
+        var tear_y := 24.0 + float(int(ambience_clock * 19.0) % 112)
+        draw_rect(Rect2(12, tear_y, 54, 1), Color("#d0dfcf", 0.16))
+        draw_rect(Rect2(247, tear_y + 1.0, 61, 1), Color("#d0dfcf", 0.10))
+
+    # The CCTV signal degrades with the building's remaining power.
+    # At zero power the feed is lost, so the player must restore the generator.
+    var signal_loss := clampf((24.0 - power) / 24.0, 0.0, 1.0)
+    if signal_loss > 0.0:
+        var interference := 0.10 + signal_loss * 0.34
+        for band in range(5):
+            var band_y := fposmod(ambience_clock * (19.0 + band * 3.0) + float(band * 31), 142.0) + 18.0
+            draw_rect(Rect2(0, band_y, W, 1.0 + signal_loss), Color("#c2d0c4", interference * (0.45 + 0.1 * float(band))))
+        draw_rect(Rect2(0, 17, W, H - 36), Color("#071014", signal_loss * 0.34))
+    if power <= 0.5:
+        draw_rect(Rect2(0, 17, W, H - 36), Color("#020506", 0.96))
+        _pixel_text("НЕТ ПИТАНИЯ", 119, 88, Color("#d28a78"))
+        _pixel_text("ВОССТАНОВИТЕ ГЕНЕРАТОР", 92, 101, Color("#a7aaa0"))
+
+    # Motion detection is unavailable when the surveillance circuit has no power.
+    var detected_mascots: Array[String] = []
+    if power > 0.5:
+        for enemy in range(5):
+            if enemy_room[enemy] == view_room and not dead:
+                detected_mascots.append(str(MASCOTS[enemy]).to_upper())
+    if power <= 0.5:
+        draw_rect(Rect2(211, 20, 98, 13), Color("#21100e", 0.86))
+        draw_circle(Vector2(219, 26), 2.0, Color("#bd6254", 0.78))
+        _pixel_text("OFFLINE", 225, 29, Color("#d28a78"))
+    elif not detected_mascots.is_empty():
+        var alert_pulse := 0.55 + 0.45 * absf(sin(ambience_clock * 6.0))
+        draw_rect(Rect2(211, 20, 98, 13), Color("#260d0b", 0.78))
+        draw_rect(Rect2(211, 20, 98, 13), Color("#a94a3d", 0.42 + alert_pulse * 0.32), false, 1)
+        draw_circle(Vector2(219, 26), 2.0, Color("#ef6653", alert_pulse))
+        _pixel_text("ДВИЖЕНИЕ", 225, 29, Color("#f0b2a1", alert_pulse))
+    else:
+        draw_rect(Rect2(211, 20, 98, 13), Color("#0c1714", 0.66))
+        draw_circle(Vector2(219, 26), 2.0, Color("#6c9a7c", 0.72))
+        _pixel_text("ТИХО", 225, 29, Color("#9ab6a0", 0.72))
+
+    # Lens brackets and recording indicator make the camera feel like physical hardware.
+    var rec_blink := 0.55 + 0.45 * absf(sin(ambience_clock * 3.8))
+    draw_circle(Vector2(294, 9), 2.0, Color("#d34b3f", rec_blink))
+    _pixel_text("REC", 278, 12, Color("#d78a79", rec_blink))
+    _pixel_text("HOPPER INC. / CCTV     CAM %02d / 15" % camera_channel, 8, 12, Color("#b6c4b5"))
+    draw_line(Vector2(7, 23), Vector2(17, 23), Color("#aab9aa", 0.30), 1)
+    draw_line(Vector2(7, 23), Vector2(7, 33), Color("#aab9aa", 0.30), 1)
+    draw_line(Vector2(313, 23), Vector2(303, 23), Color("#aab9aa", 0.30), 1)
+    draw_line(Vector2(313, 23), Vector2(313, 33), Color("#aab9aa", 0.30), 1)
+    draw_line(Vector2(7, 155), Vector2(17, 155), Color("#aab9aa", 0.24), 1)
+    draw_line(Vector2(7, 155), Vector2(7, 145), Color("#aab9aa", 0.24), 1)
+    draw_line(Vector2(313, 155), Vector2(303, 155), Color("#aab9aa", 0.24), 1)
+    draw_line(Vector2(313, 155), Vector2(313, 145), Color("#aab9aa", 0.24), 1)
+    _pixel_text(ROOM_NAMES[view_room] + "  |  ОБЗОР ВСЕЙ ЛОКАЦИИ", 8, 174, Color("#b6c4b5"))
+    _pixel_text("‹ ЛЕВО / ПРАВО ›  •  C / ВЫХОД", 194, 174, Color("#91a295"))
+
+func _draw_jumpscare() -> void:
+    var i := last_death_index
+    var progress := 1.0 - jumpscare_time / 1.15
+    var scale_factor := 1.0 + progress * 1.65
+    var shake := (sin(ambience_clock * 83.0) + sin(ambience_clock * 47.0)) * (2.0 + progress * 5.0)
+    draw_rect(Rect2(0,0,W,H),Color("#08090a"))
+    draw_set_transform(Vector2(160.0 + shake, 90.0 + sin(ambience_clock*61.0)*3.0), 0.0, Vector2(scale_factor, scale_factor))
+    _draw_mascot(i, 0.0, 58.0)
+    draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+    if jumpscare_time > 0.0:
+        var flash_alpha := 0.12 + 0.16 * absf(sin(ambience_clock * 49.0))
+        draw_rect(Rect2(0,0,W,H),Color(0.65,0.04,0.02,flash_alpha))
+        if int(ambience_clock * 24.0) % 3 == 0:
+            draw_rect(Rect2(0,randf_range(20.0,145.0),W,randf_range(2.0,7.0)),Color(0.8,0.82,0.76,0.16))
+
+func _draw_vignette() -> void:
+    var darkness := 0.20 + (1.0 - power / 100.0) * 0.18
+    if flashlight and flashlight_owned:
+        darkness *= 0.72
+    draw_rect(Rect2(0,0,W,5),Color(0,0,0,0.45))
+    draw_rect(Rect2(0,H-8,W,8),Color(0,0,0,0.42))
+    draw_rect(Rect2(0,0,6,H),Color(0,0,0,0.28))
+    draw_rect(Rect2(W-6,0,6,H),Color(0,0,0,0.28))
+    if power < 25.0:
+        draw_rect(Rect2(0,0,W,H),Color(0.08,0.02,0.01,0.06+0.04*sin(ambience_clock*12.0)))
+    if psyche < 25.0 and started and not camera_mode and not paused:
+        var hallucination_alpha := (25.0 - psyche) / 25.0 * (0.035 + 0.035 * absf(sin(ambience_clock * 8.0)))
+        draw_rect(Rect2(0, 0, W, H), Color("#5d2528", hallucination_alpha))
+        if int(ambience_clock * 3.0) % 7 == 0:
+            var false_shadow_x := fposmod(ambience_clock * 53.0, 280.0) + 20.0
+            draw_rect(Rect2(false_shadow_x, 104, 2, 22), Color("#090d0d", hallucination_alpha * 1.8))
+
+func _pixel_text(text: String, x: int, y: int, color: Color) -> void:
+    # Larger high-contrast type is essential on phone screens; wrap long Russian captions.
+    var font_ref := ThemeDB.fallback_font
+    var font_size := 10
+    var lines: Array[String] = []
+    for paragraph in text.split("\n"):
+        var current := ""
+        for word in paragraph.split(" "):
+            var candidate := word if current.is_empty() else current + " " + word
+            if not current.is_empty() and font_ref.get_string_size(candidate, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > 300.0:
+                lines.append(current)
+                current = word
+            else:
+                current = candidate
+        lines.append(current)
+    var line_count := mini(lines.size(), 3)
+    var first_y := y - (line_count - 1) * 11
+    for line_index in range(line_count):
+        var baseline := first_y + line_index * 11
+        draw_string(font_ref, Vector2(x + 1, baseline + 1), lines[line_index], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(0.0, 0.0, 0.0, 0.9))
+        draw_string(font_ref, Vector2(x, baseline), lines[line_index], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
