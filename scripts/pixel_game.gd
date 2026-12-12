@@ -1,0 +1,590 @@
+extends Node2D
+## PERERABOTKA — native 2D pixel-horror mode.
+## All gameplay is drawn at the 320x180 logical resolution and enlarged with nearest filtering.
+
+const W := 320
+const H := 180
+const NIGHT_LENGTH := 360.0
+const ROOM_NAMES := ["ОФИС", "КОРИДОР", "МАСТЕРСКАЯ", "ТУАЛЕТ", "ПАРК", "ГЕНЕРАТОРНАЯ"]
+const ROOM_HINTS := [
+    "ПЕРЕЖИВИТЕ СМЕНУ. СЛЕДИТЕ ЗА ПИТАНИЕМ.",
+    "НЕ СТОЙТЕ В ТЕМНОТЕ.",
+    "ЗДЕСЬ МОЖНО НАЙТИ ЗАПАСЫ.",
+    "ЗЕРКАЛО НЕ ВСЕГДА ПОКАЗЫВАЕТ ПРАВДУ.",
+    "ПАРК ЗА ПРЕДЕЛАМИ ЗДАНИЯ. НЕ ЗАДЕРЖИВАЙТЕСЬ.",
+    "КАНИСТРА НУЖНА ДЛЯ ГЕНЕРАТОРА."
+]
+const MASCOTS := ["Бублик", "Мисс Мурр", "Мадам Сальдо", "Пинг", "Хоппер"]
+const MASCOT_COLORS := [Color("#b77c43"), Color("#b7b1a2"), Color("#398f83"), Color("#9baeb7"), Color("#5b453d")]
+
+var room := 0
+var player_x := 160.0
+var player_y := 143.0
+var facing := 1
+var move_speed := 62.0
+var night := 1
+var night_clock := 0.0
+var power := 100.0
+var fuel := 0.0
+var generator_on := false
+var canisters := 0
+var left_shutter := false
+var right_shutter := false
+var flashlight := false
+var camera_mode := false
+var paused := false
+var dead := false
+var won := false
+var clues := 0
+var tasks_done := 0
+var task_total := 3
+var interact_text := ""
+var message := ""
+var message_time := 0.0
+var threat := 0.0
+var enemy_room: Array[int] = [1, 2, 4, 3, 5]
+var enemy_x: Array[float] = [25.0, 280.0, 145.0, 70.0, 250.0]
+var enemy_cooldown: Array[float] = [5.0, 9.0, 13.0, 17.0, 22.0]
+var hide_progress := 0.0
+var in_locker := false
+var inventory_open := false
+var map_open := false
+var ambience_clock := 0.0
+var flicker := 0.0
+var font: Font
+var ui: CanvasLayer
+var status_label: Label
+var message_label: Label
+var prompt_label: Label
+var touch_left: TouchScreenButton
+var touch_right: TouchScreenButton
+var touch_interact: TouchScreenButton
+var touch_flash: TouchScreenButton
+var touch_camera: TouchScreenButton
+var touch_menu: TouchScreenButton
+
+func _ready() -> void:
+    get_viewport().size = Vector2i(W, H)
+    get_viewport().content_scale_size = Vector2i(W, H)
+    get_viewport().content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
+    get_viewport().canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+    _build_ui()
+    _say("СМЕНА %d. НЕ ДОВЕРЯЙТЕ ТИШИНЕ." % night, 4.0)
+    set_process(true)
+
+func _build_ui() -> void:
+    ui = CanvasLayer.new()
+    add_child(ui)
+    var panel := Panel.new()
+    panel.position = Vector2(4, 4)
+    panel.size = Vector2(312, 22)
+    panel.add_theme_stylebox_override("panel", _style(Color("#080d10dd"), Color("#657077")))
+    ui.add_child(panel)
+    status_label = Label.new()
+    status_label.position = Vector2(8, 5)
+    status_label.size = Vector2(304, 18)
+    status_label.add_theme_color_override("font_color", Color("#d5d0bd"))
+    status_label.add_theme_font_size_override("font_size", 8)
+    panel.add_child(status_label)
+    message_label = Label.new()
+    message_label.position = Vector2(8, 29)
+    message_label.size = Vector2(304, 20)
+    message_label.add_theme_color_override("font_color", Color("#e6d9b8"))
+    message_label.add_theme_font_size_override("font_size", 9)
+    ui.add_child(message_label)
+    prompt_label = Label.new()
+    prompt_label.position = Vector2(8, 159)
+    prompt_label.size = Vector2(304, 16)
+    prompt_label.add_theme_color_override("font_color", Color("#c2c0b5"))
+    prompt_label.add_theme_font_size_override("font_size", 8)
+    ui.add_child(prompt_label)
+    _make_touch_button("◀", Vector2(8, 126), "left")
+    _make_touch_button("▶", Vector2(42, 126), "right")
+    _make_touch_button("E", Vector2(270, 126), "interact")
+    _make_touch_button("F", Vector2(270, 94), "flash")
+    _make_touch_button("C", Vector2(236, 126), "camera")
+    _make_touch_button("Ⅱ", Vector2(304, 126), "menu")
+
+func _style(bg: Color, border: Color) -> StyleBoxFlat:
+    var s := StyleBoxFlat.new()
+    s.bg_color = bg
+    s.border_color = border
+    s.set_border_width_all(1)
+    s.set_corner_radius_all(0)
+    return s
+
+func _make_touch_button(label_text: String, pos: Vector2, action: String) -> void:
+    var b := Button.new()
+    b.text = label_text
+    b.position = pos
+    b.size = Vector2(28, 27)
+    b.add_theme_font_size_override("font_size", 9)
+    b.add_theme_color_override("font_color", Color("#e0d9c8"))
+    b.add_theme_stylebox_override("normal", _style(Color("#11191dcc"), Color("#768087")))
+    b.add_theme_stylebox_override("pressed", _style(Color("#5b3028"), Color("#c58c69")))
+    ui.add_child(b)
+    match action:
+        "left": b.button_down.connect(func(): Input.action_press("move_left"))
+        "left": b.button_up.connect(func(): Input.action_release("move_left"))
+        "right": b.button_down.connect(func(): Input.action_press("move_right"))
+        "right": b.button_up.connect(func(): Input.action_release("move_right"))
+        "interact": b.pressed.connect(_interact)
+        "flash": b.pressed.connect(func(): flashlight = not flashlight)
+        "camera": b.pressed.connect(func(): camera_mode = not camera_mode)
+        "menu": b.pressed.connect(func(): paused = not paused)
+
+func _process(delta: float) -> void:
+    ambience_clock += delta
+    flicker = 0.92 + 0.08 * sin(ambience_clock * 3.1)
+    if message_time > 0.0:
+        message_time -= delta
+        if message_time <= 0.0:
+            message_label.text = ""
+    if not paused and not dead and not won and night_clock >= 0.0:
+        _tick_game(delta)
+    _update_labels()
+    queue_redraw()
+
+func _tick_game(delta: float) -> void:
+    var axis := Input.get_axis("move_left", "move_right")
+    if not camera_mode and not in_locker:
+        player_x = clampf(player_x + axis * move_speed * delta, 13.0, 307.0)
+        if absf(axis) > 0.01:
+            facing = 1 if axis > 0.0 else -1
+    if Input.is_action_just_pressed("interact"):
+        _interact()
+    if Input.is_action_just_pressed("flashlight"):
+        flashlight = not flashlight
+    if Input.is_action_just_pressed("ui_cancel"):
+        paused = not paused
+    if Input.is_action_just_pressed("ui_accept"):
+        camera_mode = not camera_mode
+    if room == 0:
+        if left_shutter and right_shutter:
+            power -= delta * 0.18
+        elif left_shutter or right_shutter:
+            power -= delta * 0.11
+    power -= delta * (0.012 + (0.009 if flashlight else 0.0) + (0.008 if camera_mode else 0.0))
+    if generator_on and fuel > 0.0:
+        fuel = maxf(0.0, fuel - delta)
+        power = minf(100.0, power + delta * 0.055)
+        if fuel <= 0.0:
+            generator_on = false
+            _say("ГЕНЕРАТОР ОСТАНОВИЛСЯ.", 3.0)
+    power = clampf(power, 0.0, 100.0)
+    night_clock += delta
+    _update_enemies(delta)
+    if power <= 0.0:
+        threat += delta * 0.06
+        if threat > 9.0:
+            _die(4)
+    if night_clock >= NIGHT_LENGTH:
+        _finish_night()
+
+func _update_enemies(delta: float) -> void:
+    for i in range(5):
+        enemy_cooldown[i] -= delta
+        if enemy_cooldown[i] <= 0.0:
+            enemy_cooldown[i] = maxf(4.0, 15.0 - night * 1.4) + randf_range(0.0, 5.0)
+            var target_room := 0
+            if i == 4:
+                target_room = 0 if night >= 4 else 1
+            elif i == 0:
+                target_room = 0 if night >= 2 else 1
+            else:
+                target_room = randi_range(0, 4)
+            if target_room == 0 and room == 0:
+                if (i == 0 and left_shutter) or (i == 4 and right_shutter):
+                    _say("ЗА ДВЕРЬЮ КТО-ТО СКРЕБЁТСЯ.", 2.2)
+                elif not in_locker:
+                    _die(i)
+            else:
+                enemy_room[i] = target_room
+                enemy_x[i] = randf_range(24.0, 296.0)
+    if room == 0 and not camera_mode and not in_locker:
+        for i in range(5):
+            if enemy_room[i] == 0 and absf(enemy_x[i] - player_x) < 19.0:
+                _die(i)
+
+func _interact() -> void:
+    if dead or won:
+        _restart_or_next()
+        return
+    if paused:
+        paused = false
+        return
+    if camera_mode:
+        camera_mode = false
+        return
+    if in_locker:
+        in_locker = false
+        _say("ВЫ ВЫШЛИ ИЗ ШКАФА.", 2.0)
+        return
+    match room:
+        0:
+            if player_x < 66.0:
+                left_shutter = not left_shutter
+                _say("ЛЕВАЯ ДВЕРЬ: " + ("ЗАКРЫТА" if left_shutter else "ОТКРЫТА"), 2.0)
+            elif player_x > 250.0:
+                right_shutter = not right_shutter
+                _say("ПРАВАЯ ДВЕРЬ: " + ("ЗАКРЫТА" if right_shutter else "ОТКРЫТА"), 2.0)
+            elif player_x > 125.0 and player_x < 194.0:
+                camera_mode = true
+            else:
+                in_locker = true
+                _say("ВЫ СПРЯТАЛИСЬ. НЕ ШУМИТЕ.", 2.0)
+        1:
+            if player_x < 55.0:
+                _change_room(0)
+            elif player_x > 265.0:
+                _change_room(2)
+            elif player_x > 125.0 and player_x < 190.0:
+                _change_room(3)
+            else:
+                _say("СЛЫШНО, КАК ГДЕ-ТО РАБОТАЕТ МЕХАНИЗМ.", 2.5)
+        2:
+            if player_x < 38.0:
+                _change_room(1)
+            elif player_x > 250.0:
+                _change_room(5)
+            elif canisters < 2:
+                canisters += 1
+                tasks_done += 1
+                _say("НАЙДЕНА КАНИСТРА. (%d/2)" % canisters, 2.5)
+        3:
+            if player_x < 45.0:
+                _change_room(1)
+            else:
+                clues += 1
+                _say("ЗАПИСЬ НА ЗЕРКАЛЕ: «ОН ВСЁ ЕЩЁ ЗДЕСЬ».", 3.0)
+        4:
+            if player_x < 45.0:
+                _change_room(1)
+            else:
+                clues += 1
+                _say("В ПЕСКЕ СЛЕДЫ. ОНИ ВЕДУТ К ЗАКРЫТОМУ ВХОДУ.", 3.0)
+        5:
+            if player_x < 40.0:
+                _change_room(2)
+            elif canisters > 0 and not generator_on:
+                canisters -= 1
+                fuel += 150.0
+                generator_on = true
+                _say("ГЕНЕРАТОР ЗАПУЩЕН. ТОПЛИВО: 150 СЕК.", 3.0)
+            else:
+                _say("ГЕНЕРАТОРУ НУЖНА КАНИСТРА.", 2.5)
+
+func _change_room(next_room: int) -> void:
+    room = clampi(next_room, 0, 5)
+    player_x = 160.0
+    player_y = 143.0
+    flashlight = false
+    camera_mode = false
+    _say(ROOM_NAMES[room] + " — " + ROOM_HINTS[room], 3.0)
+
+func _finish_night() -> void:
+    night_clock = 0.0
+    night += 1
+    power = 100.0
+    left_shutter = false
+    right_shutter = false
+    generator_on = false
+    fuel = 0.0
+    if night > 6:
+        won = true
+        _say("СМЕНЫ ЗАВЕРШЕНЫ. НО ГОРОД НЕ СПИТ.", 999.0)
+    else:
+        _say("РАССВЕТ. СМЕНА %d ПЕРЕЖИТА." % (night - 1), 5.0)
+        room = 0
+        for i in range(5):
+            enemy_room[i] = (i + 1) % 5
+            enemy_cooldown[i] = randf_range(8.0, 18.0)
+
+func _die(index: int) -> void:
+    dead = true
+    _say("%s НАШЁЛ ВАС." % MASCOTS[index], 999.0)
+
+func _restart_or_next() -> void:
+    if won:
+        night = 1
+    dead = false
+    won = false
+    night_clock = 0.0
+    power = 100.0
+    room = 0
+    player_x = 160.0
+    _say("СМЕНА %d. ДЕРЖИТЕСЬ." % night, 4.0)
+
+func _say(text: String, duration: float) -> void:
+    message = text
+    message_time = duration
+    if message_label:
+        message_label.text = text
+
+func _update_labels() -> void:
+    if status_label == null:
+        return
+    var remaining := maxf(0.0, NIGHT_LENGTH - night_clock)
+    var hour := int(12.0 + (NIGHT_LENGTH - remaining) / NIGHT_LENGTH * 6.0) % 12
+    if hour == 0: hour = 12
+    status_label.text = "СМЕНА %d/6  %02d:00   ЭНЕРГИЯ %02d%%   %s" % [mini(night, 6), hour, int(power), ROOM_NAMES[room]]
+    if dead:
+        prompt_label.text = "НАЖМИТЕ E ДЛЯ ПОВТОРА"
+    elif won:
+        prompt_label.text = "ИСТОРИЯ ПРОДОЛЖАЕТСЯ... НАЖМИТЕ E"
+    elif paused:
+        prompt_label.text = "ПАУЗА — E: ПРОДОЛЖИТЬ"
+    elif camera_mode:
+        prompt_label.text = "КАМЕРЫ: 1-5 / C: ВЫЙТИ"
+    elif room == 0:
+        prompt_label.text = "A/D — ДВИЖЕНИЕ  E — ДВЕРИ / КАМЕРЫ / ШКАФ  F — ФОНАРЬ"
+    else:
+        prompt_label.text = "A/D — ИДТИ  E — ВЗАИМОДЕЙСТВИЕ  ESC — ПАУЗА"
+
+func _draw() -> void:
+    _draw_room()
+    if camera_mode:
+        _draw_camera_feed()
+    if in_locker:
+        draw_rect(Rect2(0, 0, W, H), Color("#05090bdc"))
+        _pixel_text("ВНУТРИ ШКАФА", 118, 88, Color("#b8b2a1"))
+    if paused:
+        draw_rect(Rect2(0, 0, W, H), Color("#030608e8"))
+        _pixel_text("ПАУЗА", 140, 78, Color("#e1d5bd"))
+        _pixel_text("E — ПРОДОЛЖИТЬ", 112, 98, Color("#92978f"))
+    if dead:
+        draw_rect(Rect2(0, 0, W, H), Color("#120707e8"))
+        _draw_jumpscare()
+        _pixel_text("СМЕНА ПРЕРВАНА", 105, 18, Color("#e5c4ad"))
+    if won:
+        draw_rect(Rect2(0, 0, W, H), Color("#071014e8"))
+        _pixel_text("КОНЕЦ СМЕН. НАЧАЛО ИСТОРИИ.", 67, 83, Color("#d2c4aa"))
+
+func _draw_room() -> void:
+    var wall := Color("#252b2c")
+    var floor := Color("#393a35")
+    match room:
+        0:
+            wall = Color("#20272a")
+            floor = Color("#353a37")
+        1:
+            wall = Color("#1c2326")
+            floor = Color("#303432")
+        2:
+            wall = Color("#292725")
+            floor = Color("#3d3830")
+        3:
+            wall = Color("#27302f")
+            floor = Color("#353c38")
+        4:
+            wall = Color("#202b2a")
+            floor = Color("#38382e")
+        5:
+            wall = Color("#202426")
+            floor = Color("#34322c")
+    draw_rect(Rect2(0, 0, W, H), wall)
+    for y in range(28, 133, 16):
+        draw_line(Vector2(0,y), Vector2(W,y), wall.lightened(0.045), 1.0)
+    for x in range(0, W, 32):
+        draw_line(Vector2(x,28), Vector2(x,132), wall.darkened(0.12), 1.0)
+    draw_rect(Rect2(0, 132, W, 48), floor)
+    for x in range(-10, W, 24):
+        draw_line(Vector2(x,132), Vector2(x+20,180), floor.lightened(0.08), 1.0)
+    _draw_room_details()
+    if room == 0:
+        _draw_office()
+    if room == 5:
+        _draw_generator()
+    if room == 4:
+        _draw_park()
+    if room != 0 and room != 4 and room != 5:
+        _draw_props()
+    for i in range(5):
+        if enemy_room[i] == room and not dead and not camera_mode:
+            _draw_mascot(i, enemy_x[i], 125.0)
+    if not in_locker and not camera_mode:
+        _draw_player()
+    _draw_vignette()
+
+func _draw_room_details() -> void:
+    draw_rect(Rect2(10, 34, 300, 3), Color("#59615b"))
+    for x in [18, 74, 130, 186, 242, 298]:
+        draw_rect(Rect2(x, 37, 2, 6), Color("#8d826b"))
+    draw_rect(Rect2(0, 128, W, 4), Color("#151b1c"))
+    draw_rect(Rect2(14, 48, 42, 34), Color("#12191c"))
+    draw_rect(Rect2(16, 50, 38, 30), Color("#313a3a"))
+    draw_rect(Rect2(20, 54, 30, 2), Color("#59615b"))
+    draw_rect(Rect2(20, 62, 24, 2), Color("#59615b"))
+    if room == 1:
+        for x in [76, 158, 238]:
+            draw_rect(Rect2(x, 52, 18, 76), Color("#101619"))
+            draw_rect(Rect2(x+2, 54, 14, 72), Color("#3a403b"))
+    elif room == 2:
+        for x in [42, 112, 182, 252]:
+            draw_rect(Rect2(x, 94, 44, 34), Color("#171d1e"))
+            draw_rect(Rect2(x+3, 98, 38, 26), Color("#4b4438"))
+    elif room == 3:
+        draw_rect(Rect2(205, 48, 72, 66), Color("#0d1718"))
+        draw_rect(Rect2(211, 54, 60, 54), Color("#58605a"))
+        draw_rect(Rect2(218, 59, 46, 42), Color("#1b2526"))
+        draw_rect(Rect2(224, 66, 34, 28), Color("#748078"))
+        draw_rect(Rect2(42, 95, 30, 30), Color("#d0c7b2"))
+    if room == 4:
+        for x in [18, 90, 160, 240, 296]:
+            draw_rect(Rect2(x, 52, 4, 80), Color("#11191a"))
+            draw_circle(Vector2(x+2, 48), 12, Color("#2d4039"))
+            draw_circle(Vector2(x-4, 51), 8, Color("#344b40"))
+        draw_rect(Rect2(0, 125, W, 7), Color("#4a4435"))
+    if room == 5:
+        draw_rect(Rect2(116, 62, 88, 66), Color("#101719"))
+        draw_rect(Rect2(122, 68, 76, 54), Color("#424b47"))
+        draw_rect(Rect2(132, 76, 56, 22), Color("#101719"))
+        draw_rect(Rect2(140, 80, 40, 4), Color("#c17c45" if generator_on else "#593c2b"))
+
+func _draw_office() -> void:
+    draw_rect(Rect2(0, 45, 70, 83), Color("#0d1316"))
+    draw_rect(Rect2(250, 45, 70, 83), Color("#0d1316"))
+    draw_rect(Rect2(0, 46, 68, 4), Color("#77786d"))
+    draw_rect(Rect2(252, 46, 68, 4), Color("#77786d"))
+    if left_shutter:
+        draw_rect(Rect2(3, 48, 62, 78), Color("#414746"))
+        for y in range(53, 126, 8):
+            draw_line(Vector2(4,y), Vector2(64,y), Color("#202829"), 2)
+    if right_shutter:
+        draw_rect(Rect2(255, 48, 62, 78), Color("#414746"))
+        for y in range(53, 126, 8):
+            draw_line(Vector2(256,y), Vector2(316,y), Color("#202829"), 2)
+    draw_rect(Rect2(88, 100, 144, 30), Color("#2b2621"))
+    draw_rect(Rect2(92, 96, 136, 8), Color("#5a4a39"))
+    draw_rect(Rect2(116, 78, 88, 18), Color("#151c1e"))
+    for i in range(5):
+        draw_rect(Rect2(120+i*16, 81, 12, 12), Color("#273b3c"))
+        draw_rect(Rect2(122+i*16, 83, 8, 7), Color("#788078") if i == 0 else Color("#374747"))
+    draw_rect(Rect2(18, 88, 40, 24), Color("#34312a"))
+    draw_rect(Rect2(20, 90, 36, 20), Color("#716047"))
+    draw_rect(Rect2(258, 88, 40, 24), Color("#34312a"))
+    draw_rect(Rect2(260, 90, 36, 20), Color("#716047"))
+    if left_shutter or right_shutter:
+        _pixel_text("POWER -", 132, 72, Color("#d19b69"))
+
+func _draw_generator() -> void:
+    draw_rect(Rect2(95, 110, 130, 24), Color("#191e1e"))
+    draw_rect(Rect2(105, 104, 110, 10), Color("#50564e"))
+    draw_circle(Vector2(160, 95), 13, Color("#181d1e"))
+    draw_circle(Vector2(160, 95), 8, Color("#98764b") if generator_on else Color("#3c403b"))
+    for x in [115, 205]:
+        draw_rect(Rect2(x, 72, 8, 28), Color("#252a28"))
+    if generator_on:
+        draw_circle(Vector2(160, 95), 4, Color("#e3a15e"))
+    _pixel_text("FUEL %03d" % int(fuel), 135, 120, Color("#d4c39f"))
+
+func _draw_park() -> void:
+    draw_rect(Rect2(0, 100, W, 80), Color("#252c27"))
+    draw_rect(Rect2(0, 125, W, 55), Color("#34382f"))
+    draw_rect(Rect2(25, 82, 4, 48), Color("#121a19"))
+    draw_rect(Rect2(23, 70, 8, 18), Color("#b58b57"))
+    draw_rect(Rect2(75, 96, 4, 32), Color("#101817"))
+    draw_rect(Rect2(72, 89, 10, 10), Color("#4e5b4b"))
+    draw_rect(Rect2(230, 93, 4, 35), Color("#121817"))
+    draw_rect(Rect2(226, 85, 12, 10), Color("#435144"))
+    draw_rect(Rect2(132, 112, 58, 12), Color("#27251f"))
+    draw_rect(Rect2(137, 108, 48, 4), Color("#79654b"))
+    _pixel_text("HOPPER PARK", 116, 48, Color("#9c9b82"))
+
+func _draw_props() -> void:
+    if room == 2:
+        draw_rect(Rect2(38, 62, 48, 32), Color("#4b4338"))
+        draw_rect(Rect2(43, 67, 38, 22), Color("#191f20"))
+        draw_rect(Rect2(100, 54, 30, 38), Color("#343b38"))
+        draw_rect(Rect2(103, 58, 24, 30), Color("#75715e"))
+    if room == 3:
+        draw_rect(Rect2(50, 105, 28, 26), Color("#b5b2a4"))
+        draw_rect(Rect2(53, 101, 22, 7), Color("#d5d0bc"))
+        draw_rect(Rect2(55, 112, 18, 15), Color("#3b4542"))
+
+func _draw_player() -> void:
+    var x := player_x
+    draw_rect(Rect2(x-5, 116, 10, 20), Color("#20272a"))
+    draw_rect(Rect2(x-6, 121, 12, 12), Color("#343b3b"))
+    draw_rect(Rect2(x-5, 105, 10, 12), Color("#8c7965"))
+    draw_rect(Rect2(x-6, 103, 12, 4), Color("#302a26"))
+    draw_rect(Rect2(x-8, 135, 5, 8), Color("#171c1d"))
+    draw_rect(Rect2(x+3, 135, 5, 8), Color("#171c1d"))
+    if flashlight:
+        var end_x := x + facing * 68.0
+        draw_line(Vector2(x + facing*5, 111), Vector2(end_x, 87), Color(0.92,0.82,0.56,0.16), 19)
+        draw_line(Vector2(x + facing*5, 111), Vector2(end_x, 87), Color(0.95,0.88,0.68,0.28), 2)
+
+func _draw_mascot(index: int, x: float, y: float) -> void:
+    var c: Color = MASCOT_COLORS[index]
+    var phase := sin(ambience_clock * (2.1 + index * 0.17) + index) * 1.4
+    var px := x + phase
+    if index == 4:
+        # Hopper is a human wearing the rabbit mascot suit, never an actual rabbit.
+        draw_rect(Rect2(px-8, y-27, 16, 24), Color("#282322"))
+        draw_rect(Rect2(px-9, y-18, 18, 17), c)
+        draw_rect(Rect2(px-7, y-37, 14, 12), Color("#47352e"))
+        draw_rect(Rect2(px-9, y-50, 6, 17), Color("#54413a"))
+        draw_rect(Rect2(px+3, y-50, 6, 17), Color("#54413a"))
+        draw_rect(Rect2(px-4, y-34, 3, 3), Color("#e6d6a5"))
+        draw_rect(Rect2(px+2, y-34, 3, 3), Color("#e6d6a5"))
+        draw_line(Vector2(px-5,y-6), Vector2(px-12,y+1), Color("#282322"), 4)
+        draw_line(Vector2(px+5,y-6), Vector2(px+12,y+1), Color("#282322"), 4)
+    else:
+        draw_rect(Rect2(px-9, y-26, 18, 23), c.darkened(0.2))
+        draw_rect(Rect2(px-11, y-37, 22, 17), c)
+        draw_rect(Rect2(px-9, y-34, 4, 4), Color("#e5d7b4"))
+        draw_rect(Rect2(px+5, y-34, 4, 4), Color("#e5d7b4"))
+        draw_rect(Rect2(px-7, y-22, 14, 3), Color("#191c1b"))
+        if index == 0:
+            draw_circle(Vector2(px-11,y-35), 5, c.darkened(0.12))
+            draw_circle(Vector2(px+11,y-35), 5, c.darkened(0.12))
+        elif index == 1:
+            draw_line(Vector2(px-9,y-37),Vector2(px-13,y-44),c,3)
+            draw_line(Vector2(px+9,y-37),Vector2(px+13,y-44),c,3)
+        elif index == 2:
+            draw_rect(Rect2(px-4,y-50,8,13),Color("#8b3c2c"))
+        elif index == 3:
+            draw_rect(Rect2(px-8,y-48,16,10),Color("#242d32"))
+            draw_rect(Rect2(px-4,y-35,3,3),Color("#0c1416"))
+            draw_rect(Rect2(px+3,y-35,3,3),Color("#0c1416"))
+    if index == 4:
+        draw_rect(Rect2(px-3, y-34, 2, 2), Color("#f0d7a2"))
+        draw_rect(Rect2(px+3, y-34, 2, 2), Color("#f0d7a2"))
+    else:
+        draw_rect(Rect2(px-4, y-34, 3, 3), Color("#171a19"))
+        draw_rect(Rect2(px+2, y-34, 3, 3), Color("#171a19"))
+
+func _draw_camera_feed() -> void:
+    draw_rect(Rect2(0, 0, W, H), Color("#071012"))
+    for y in range(0, H, 3):
+        draw_line(Vector2(0,y),Vector2(W,y),Color(0.7,0.8,0.72,0.07),1)
+    _pixel_text("HOPPER INC. / CCTV", 10, 43, Color("#8da79b"))
+    for i in range(5):
+        var x := 12.0 + float(i % 3) * 102.0
+        var y := 55.0 + float(i / 3) * 53.0
+        draw_rect(Rect2(x,y,94,44),Color("#172322"),false,1)
+        _pixel_text("CAM %02d" % (i+1),int(x+4),int(y+9),Color("#9da99c"))
+        if enemy_room[i] == i:
+            _draw_mascot(i,x+65,y+42)
+        draw_rect(Rect2(x+5,y+15,84,25),Color("#222e2b"))
+    _pixel_text("C / E — ВЫЙТИ", 116, 163, Color("#a7b2a7"))
+
+func _draw_jumpscare() -> void:
+    var i := clampi(0, 4, 4)
+    _draw_mascot(i, 160 + sin(ambience_clock*28.0)*9.0, 148)
+    draw_rect(Rect2(0,0,W,H),Color(0.5,0.02,0.01,0.12))
+
+func _draw_vignette() -> void:
+    var darkness := 0.20 + (1.0 - power / 100.0) * 0.18
+    if flashlight:
+        darkness *= 0.72
+    draw_rect(Rect2(0,0,W,5),Color(0,0,0,0.45))
+    draw_rect(Rect2(0,H-8,W,8),Color(0,0,0,0.42))
+    draw_rect(Rect2(0,0,6,H),Color(0,0,0,0.28))
+    draw_rect(Rect2(W-6,0,6,H),Color(0,0,0,0.28))
+    if power < 25.0:
+        draw_rect(Rect2(0,0,W,H),Color(0.08,0.02,0.01,0.06+0.04*sin(ambience_clock*12.0)))
+
+func _pixel_text(text: String, x: int, y: int, color: Color) -> void:
+    draw_string(ThemeDB.fallback_font, Vector2(x,y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, color)
