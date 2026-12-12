@@ -1,36 +1,31 @@
 from pathlib import Path
+import re
 import sys
 
 root = Path(sys.argv[1])
 game_path = root / "scripts" / "game.gd"
 game = game_path.read_text(encoding="utf-8")
 
-def ensure_once(source: str, old: str, new: str, label: str) -> str:
-    if new in source:
-        return source
-    count = source.count(old)
-    if count != 1:
-        raise SystemExit(f"{label}: expected one anchor, found {count}")
-    return source.replace(old, new, 1)
+# Match declarations with optional initializers/type annotations so earlier
+# compatible source variants do not fail on harmless formatting differences.
+if "var mirror_surface: MeshInstance3D" not in game:
+    patterns = [
+        r"(?m)^var mirror_viewport\s*:\s*SubViewport\s*(?:=.*)?$",
+        r"(?m)^var mirror_viewport\s*:=\s*SubViewport\.new\(\)\s*$",
+    ]
+    match = next((re.search(p, game) for p in patterns if re.search(p, game)), None)
+    if not match:
+        raise SystemExit("Cannot locate mirror_viewport declaration safely.")
+    game = game[:match.end()] + "\nvar mirror_surface: MeshInstance3D" + game[match.end():]
 
-# The mirror is created by the body/mirror patch before this pass. Track the
-# existing surface explicitly and break the SubViewportTexture reference chain
-# before the scene tree is destroyed. This is safe on both fresh and patched input.
-game = ensure_once(
-    game,
-    "var mirror_viewport: SubViewport\n",
-    "var mirror_viewport: SubViewport\nvar mirror_surface: MeshInstance3D\n",
-    "mirror surface declaration"
-)
-game = ensure_once(
-    game,
-    "\tvar mirror_mesh := MeshInstance3D.new()\n",
-    "\tvar mirror_mesh := MeshInstance3D.new()\n\tmirror_surface = mirror_mesh\n",
-    "mirror surface ownership"
-)
-# Existing game variants may declare _exit_tree with or without a return annotation,
-# or may not have one yet. Insert cleanup by function boundary, not exact text.
-cleanup_block = """\tif is_instance_valid(mirror_viewport):
+if "mirror_surface = mirror_mesh" not in game:
+    match = re.search(r"(?m)^(\s*)var mirror_mesh\s*:=\s*MeshInstance3D\.new\(\)\s*$", game)
+    if not match:
+        raise SystemExit("Cannot locate mirror mesh creation safely.")
+    indent = match.group(1)
+    game = game[:match.end()] + "\n" + indent + "mirror_surface = mirror_mesh" + game[match.end():]
+
+cleanup = """\tif is_instance_valid(mirror_viewport):
 \t\tmirror_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 \t\tif is_instance_valid(mirror_surface):
 \t\t\tmirror_surface.material_override = null
@@ -39,34 +34,28 @@ cleanup_block = """\tif is_instance_valid(mirror_viewport):
 \t\tmirror_viewport.world_3d = null
 """
 if "mirror_viewport.world_3d = null" not in game:
-    import re
-    match = re.search(r"(?m)^func _exit_tree\\s*\\([^)]*\\)(?:\\s*->\\s*[^:]+)?\\s*:\\s*$", game)
+    match = re.search(r"(?m)^func _exit_tree\s*\([^)]*\)(?:\s*->\s*[^:]+)?\s*:\s*$", game)
     if match:
-        insert_at = match.end()
-        game = game[:insert_at] + "\n" + cleanup_block + game[insert_at:]
+        game = game[:match.end()] + "\n" + cleanup + game[match.end():]
     else:
-        game = game.rstrip() + "\n\nfunc _exit_tree() -> void:\n" + cleanup_block
+        game = game.rstrip() + "\n\nfunc _exit_tree() -> void:\n" + cleanup
 
-# Use a named callback for the looping ambience; never retain an anonymous
-# closure that captures the player node during scene teardown.
-game = ensure_once(
-    game,
-    "\t\tambient_player.finished.connect(func(): ambient_player.play())\n",
-    "\t\tambient_player.finished.connect(_on_ambient_finished)\n",
-    "ambient finished signal"
-)
+old = "\t\tambient_player.finished.connect(func(): ambient_player.play())"
+new = "\t\tambient_player.finished.connect(_on_ambient_finished)"
+if new not in game:
+    if old not in game:
+        raise SystemExit("Cannot locate ambient-player finished callback.")
+    game = game.replace(old, new, 1)
+
 if "func _on_ambient_finished() -> void:" not in game:
-    import re
-    match = re.search(r"(?m)^func _park_material\(", game)
     handler = """func _on_ambient_finished() -> void:
 \tif is_instance_valid(ambient_player) and ambient_player.stream != null and not is_queued_for_deletion():
 \t\tambient_player.play()
 
 
 """
-    if not match:
-        raise SystemExit("Ambient callback insertion anchor missing.")
-    game = game[:match.start()] + handler + game[match.start():]
+    # Append at file end: a top-level function is valid regardless of helper ordering.
+    game = game.rstrip() + "\n\n" + handler
 
 game_path.write_text(game, encoding="utf-8")
 
@@ -85,4 +74,4 @@ require('func _on_ambient_finished() -> void:' in game, 'Ambient audio loop hand
 """
     validator_path.write_text(validator, encoding="utf-8")
 
-print("Applied idempotent mirror viewport cycle cleanup and named ambient-audio callback.")
+print("Applied idempotent mirror viewport cleanup and named ambient-audio callback.")
