@@ -542,7 +542,60 @@ def props():
         bpy.ops.mesh.primitive_cone_add(vertices=32, radius1=0.35, radius2=0.28, depth=0.75, location=(0,0,0.38))
         finish(bpy.context.object,"Waste bin",DARK_METAL,0.025)
         cyl("Bin rim",(0,0,0.76),0.30,0.07,METAL)
-    for n,b in [("locker",locker),("desk",desk),("monitor",monitor),("security_camera",camera),("office_door",door),("office_chair",chair),("radio",radio),("park_bench",bench),("terminal",terminal),("wall_vent",vent),("flashlight",flashlight),("park_swing",swing),("poster_frame",poster),("industrial_pipe",pipe),("waste_bin",bin)]:
+    def security_door_leaf():
+        # Heavy FNAF-style powered shutter leaf. Godot drives the same leaf
+        # and collision vertically; this asset supplies authored surface detail.
+        cube("Shutter | steel slab",(0,0,1.28),(2.28,0.16,2.48),DARK_METAL,0.045)
+        cube("Shutter | inset face",(0,-0.09,1.28),(2.05,0.025,2.24),IVORY,0.025)
+        cube("Shutter | center reinforcement",(0,-0.112,1.28),(0.10,0.025,2.18),METAL,0.012)
+        for z in (0.28,0.48,2.08,2.28):
+            cube("Shutter | horizontal rib",(0,-0.125,z),(2.02,0.018,0.045),METAL,0.008)
+        for x in (-0.91,0.91):
+            cube("Shutter | warning stripe",(x,-0.13,1.28),(0.055,0.018,2.10),RED,0.008)
+        cube("Shutter | ID plate",(0,-0.145,1.90),(0.48,0.018,0.20),GOLD,0.018)
+        for x in (-0.82,0.82):
+            for z in (0.22,2.34):
+                cyl("Shutter | bolt",(x,-0.14,z),0.035,0.018,GOLD,(math.pi/2,0,0),vertices=12)
+    def generator():
+        cube("Generator | base",(0,0,0.18),(2.1,1.15,0.30),DARK_METAL,0.08)
+        cube("Generator | engine block",(0,0,0.92),(1.32,0.82,1.12),METAL,0.08)
+        cube("Generator | side casing",(0.79,0,0.90),(0.34,0.86,0.92),DARK_METAL,0.05)
+        cube("Generator | control panel",(0,-0.43,1.10),(0.62,0.035,0.48),IVORY,0.025)
+        for x in (-0.18,0.0,0.18):
+            sphere("Generator | indicator",(x,-0.47,1.23),(0.035,0.018,0.035),RED if x==0 else GOLD)
+        cyl("Generator | exhaust",(0.36,0.20,1.62),0.09,0.48,METAL)
+        torus("Generator | exhaust rim",(0.36,0.20,1.86),0.09,0.018,GOLD)
+        cyl("Generator | flywheel",(-0.88,0,0.96),0.35,0.12,GOLD,(0,math.pi/2,0))
+        for a in range(8):
+            angle=math.tau*a/8
+            cube("Generator | flywheel spoke",(-0.96,math.cos(angle)*0.20,0.96+math.sin(angle)*0.20),(0.035,0.42,0.045),METAL,0.008)
+        cube("Generator | handle",(0.0,0.55,0.80),(0.07,0.40,0.07),GOLD,0.02)
+        for x in (-0.75,0.75):
+            for y in (-0.42,0.42):
+                cube("Generator | foot",(x,y,0.05),(0.20,0.18,0.10),METAL,0.025)
+    def fuel_canister():
+        cube("Fuel can | body",(0,0,0.48),(0.54,0.34,0.86),RED,0.075)
+        cube("Fuel can | front panel",(0,-0.18,0.48),(0.38,0.018,0.62),RED,0.035)
+        cube("Fuel can | handle bridge",(0,0,0.98),(0.34,0.10,0.12),GOLD,0.025)
+        cube("Fuel can | handle opening",(0,-0.01,0.99),(0.18,0.12,0.08),DARK_METAL,0.02)
+        cyl("Fuel can | cap",(0.18,-0.02,0.94),0.075,0.09,GOLD)
+        cube("Fuel can | warning label",(0,-0.195,0.52),(0.25,0.018,0.22),IVORY,0.015)
+        cube("Fuel can | label text",(0,-0.208,0.52),(0.18,0.012,0.045),DARK_METAL,0.004)
+    def generator_shed():
+        # Compact detached concrete service building, intentionally separate
+        # from the office; front is Blender -Y.
+        cube("Shed | slab",(0,0,0.10),(14.0,11.0,0.20),DARK_METAL,0.04)
+        cube("Shed | rear wall",(0,5.25,2.0),(14.0,0.35,3.8),METAL,0.035)
+        for x in (-6.82,6.82):
+            cube("Shed | side wall",(x,0,2.0),(0.35,10.5,3.8),METAL,0.035)
+        cube("Shed | left front pier",(-5.65,-5.25,2.0),(2.7,0.35,3.8),METAL,0.035)
+        cube("Shed | right front pier",(5.65,-5.25,2.0),(2.7,0.35,3.8),METAL,0.035)
+        cube("Shed | lintel",(0,-5.25,3.78),(8.6,0.35,0.28),DARK_METAL,0.035)
+        cube("Shed | roof",(0,0,4.0),(14.0,11.0,0.28),DARK_METAL,0.05)
+        for x in (-5.9,-3.9,3.9,5.9):
+            cube("Shed | exterior rib",(x,-5.46,2.0),(0.055,0.045,3.45),GOLD,0.008)
+        cube("Shed | warning sign",(0,-5.48,3.25),(2.6,0.05,0.42),RED,0.02)
+    for n,b in [("locker",locker),("desk",desk),("monitor",monitor),("security_camera",camera),("office_door",door),("security_door_leaf",security_door_leaf),("generator",generator),("fuel_canister",fuel_canister),("generator_shed",generator_shed),("office_chair",chair),("radio",radio),("park_bench",bench),("terminal",terminal),("wall_vent",vent),("flashlight",flashlight),("park_swing",swing),("poster_frame",poster),("industrial_pipe",pipe),("waste_bin",bin)]:
         prop(n,b)
 
 def main():
