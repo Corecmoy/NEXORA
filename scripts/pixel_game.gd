@@ -1166,28 +1166,99 @@ func _draw_intro_sequence() -> void:
     _pixel_text("E / КАСАНИЕ — ПРОДОЛЖИТЬ", 225, 153, Color("#8f9b91"))
 
 func _draw_intro_phone() -> void:
-    draw_rect(Rect2(0,0,W,H), Color("#101719"))
-    for y in range(0,H,9):
-        draw_line(Vector2(0,y),Vector2(W,y),Color("#202b2c"),1)
-    draw_rect(Rect2(0,122,W,58),Color("#252723"))
-    draw_rect(Rect2(27,39,266,82),Color("#1a2222"))
-    draw_rect(Rect2(32,44,256,72),Color("#303633"))
-    draw_rect(Rect2(42,52,84,54),Color("#151c1e"))
-    draw_rect(Rect2(48,58,72,42),Color("#48504a"))
-    draw_rect(Rect2(174,49,94,58),Color("#111819"))
-    draw_rect(Rect2(180,55,82,46),Color("#59615a"))
-    draw_rect(Rect2(190,64,62,28),Color("#222b2b"))
-    draw_rect(Rect2(145,84,25,39),Color("#242a29"))
-    draw_rect(Rect2(149,70,17,17),Color("#a88b70"))
-    draw_rect(Rect2(147,66,21,8),Color("#252323"))
-    draw_rect(Rect2(139,91,9,24),Color("#202526"))
-    draw_rect(Rect2(166,91,9,24),Color("#202526"))
-    draw_rect(Rect2(154,88,7,5),Color("#15191a"))
-    draw_rect(Rect2(154,93,7,3),Color("#b28a5e"))
-    draw_rect(Rect2(286,75,7,28),Color("#b8a47f"))
-    draw_circle(Vector2(289,72),5,Color("#d4c3a0"))
-    for i in range(14):
-        draw_rect(Rect2(float((i*37+11)%W),float((i*23+7)%H),1,1),Color(0.85,0.82,0.7,0.18))
+    # Opening call: a cramped apartment at dusk, framed as a quiet 2D cinematic.
+    draw_rect(Rect2(0, 0, W, H), Color("#11191b"))
+    draw_rect(Rect2(0, 0, W, 126), Color("#202a2b"))
+    draw_rect(Rect2(0, 124, W, 56), Color("#292923"))
+    # Old wallpaper seams and water marks.
+    for x in range(12, W, 32):
+        draw_line(Vector2(x, 20), Vector2(x, 119), Color("#11191a", 0.42), 1)
+    for i in range(17):
+        var stain_x := float((i * 47 + 13) % W)
+        var stain_y := float(26 + (i * 29) % 87)
+        draw_rect(Rect2(stain_x, stain_y, 2 + i % 3, 1), Color("#879087", 0.10))
+
+    # Rain-dark window and distant apartment blocks.
+    draw_rect(Rect2(17, 26, 105, 78), Color("#080f15"), Color("#080d0e"), 3)
+    draw_rect(Rect2(22, 31, 95, 68), Color("#172b35"))
+    for i in range(7):
+        var bx := 24.0 + float(i * 15)
+        var bh := 18.0 + float((i * 13) % 28)
+        draw_rect(Rect2(bx, 97.0 - bh, 10, bh), Color("#101d24"))
+        for wy in range(int(99.0 - bh + 5.0), 96, 9):
+            draw_rect(Rect2(bx + 3, float(wy), 2, 2), Color("#b18a58", 0.38 if i % 2 == 0 else 0.16))
+    draw_line(Vector2(69, 31), Vector2(69, 99), Color("#39494a"), 2)
+    draw_line(Vector2(22, 66), Vector2(117, 66), Color("#39494a"), 2)
+    for i in range(13):
+        var rx := float((i * 31 + int(intro_clock * 8.0)) % 98) + 22.0
+        var ry := float((i * 19 + int(intro_clock * 17.0)) % 65) + 32.0
+        draw_line(Vector2(rx, ry), Vector2(rx - 1.0, ry + 5.0), Color("#9cb4b8", 0.28), 1)
+
+    # Narrow bookcase and scattered personal objects establish a lived-in room.
+    draw_rect(Rect2(139, 34, 48, 84), Color("#171d1c"), Color("#090e0f"), 2)
+    for sy in [56.0, 80.0, 104.0]:
+        draw_rect(Rect2(143, sy, 40, 2), Color("#6a5842"))
+    for i in range(9):
+        var book_x := 145.0 + float((i * 13) % 34)
+        var book_y := 42.0 + float((i % 3) * 24)
+        draw_rect(Rect2(book_x, book_y, 4 + i % 3, 12), [Color("#59645b"), Color("#705044"), Color("#9a805c")][i % 3])
+        draw_line(Vector2(book_x + 1, book_y + 2), Vector2(book_x + 1, book_y + 9), Color("#c1ae88", 0.28), 1)
+
+    # A tired wall clock, still ticking before the first shift.
+    draw_circle(Vector2(222, 42), 13, Color("#0b1112"))
+    draw_circle(Vector2(222, 42), 10, Color("#b9ad91"))
+    draw_circle(Vector2(222, 42), 8, Color("#303735"))
+    for i in range(12):
+        var angle := float(i) * TAU / 12.0
+        draw_line(Vector2(222, 42) + Vector2(cos(angle), sin(angle)) * 6.0, Vector2(222, 42) + Vector2(cos(angle), sin(angle)) * 8.0, Color("#d0c3a6"), 1)
+    draw_line(Vector2(222, 42), Vector2(218, 37), Color("#d7c6a5"), 1)
+    draw_line(Vector2(222, 42), Vector2(228, 44), Color("#d7c6a5"), 1)
+
+    # Desk, paperwork and a small pool of warm lamp light.
+    draw_polygon(PackedVector2Array([Vector2(0, 128), Vector2(320, 128), Vector2(320, 180), Vector2(0, 180)]), PackedColorArray([Color("#302b24"), Color("#302b24"), Color("#171a18"), Color("#171a18")]))
+    draw_rect(Rect2(12, 129, 296, 5), Color("#66513b"))
+    draw_line(Vector2(15, 135), Vector2(304, 135), Color("#a18a67", 0.45), 1)
+    draw_rect(Rect2(34, 117, 72, 10), Color("#b6a98d"))
+    draw_line(Vector2(40, 120), Vector2(95, 120), Color("#625a4c"), 1)
+    draw_line(Vector2(40, 123), Vector2(84, 123), Color("#625a4c"), 1)
+    draw_rect(Rect2(220, 91, 8, 39), Color("#242a27"))
+    draw_rect(Rect2(207, 87, 34, 6), Color("#4c5148"))
+    draw_rect(Rect2(213, 81, 22, 6), Color("#9b835f"))
+    draw_circle(Vector2(224, 90), 23, Color("#c49b62", 0.08 + 0.025 * absf(sin(intro_clock * 1.4))))
+
+    # Ivan is seated in profile, phone held to his ear; restrained breathing motion.
+    var breath := sin(intro_clock * 1.7) * 1.0
+    draw_rect(Rect2(143, 133, 57, 6), Color("#111719"))
+    draw_rect(Rect2(151, 100 + breath, 31, 34), Color("#202a2c"))
+    draw_rect(Rect2(155, 103 + breath, 23, 25), Color("#344044"))
+    draw_rect(Rect2(160, 83 + breath, 17, 20), Color("#9b8067"))
+    draw_rect(Rect2(157, 80 + breath, 20, 7), Color("#202526"))
+    draw_rect(Rect2(160, 90 + breath, 2, 2), Color("#171b1b"))
+    draw_rect(Rect2(171, 90 + breath, 2, 2), Color("#171b1b"))
+    draw_rect(Rect2(174, 88 + breath, 5, 11), Color("#987b63"))
+    draw_rect(Rect2(145, 105 + breath, 8, 22), Color("#1c2528"))
+    draw_rect(Rect2(180, 105 + breath, 8, 22), Color("#1c2528"))
+    draw_line(Vector2(181, 91 + breath), Vector2(188, 83 + breath), Color("#987b63"), 3)
+    draw_rect(Rect2(184, 74 + breath, 5, 13), Color("#252b2a"))
+    draw_rect(Rect2(185, 75 + breath, 3, 8), Color("#c5b18a", 0.75))
+    draw_rect(Rect2(155, 115 + breath, 4, 6), Color("#c0ad89", 0.48))
+
+    # Desk phone, curled cable and a dim incoming-call indicator.
+    draw_rect(Rect2(196, 128, 38, 12), Color("#111719"), Color("#070b0d"), 2)
+    draw_rect(Rect2(201, 130, 28, 6), Color("#333b39"))
+    draw_rect(Rect2(211, 131, 7, 3), Color("#8d7450"))
+    draw_circle(Vector2(229, 132), 1.5, Color("#bd5145", 0.75 + 0.2 * absf(sin(intro_clock * 4.0))))
+    for i in range(5):
+        var cable_x := 190.0 + float(i * 2)
+        draw_line(Vector2(cable_x, 137), Vector2(cable_x + 2.0, 141 + float(i % 2) * 2.0), Color("#69706a", 0.48), 1)
+
+    # Soft foreground shadows and cinematic grain.
+    draw_rect(Rect2(0, 0, W, 8), Color("#05090b", 0.34))
+    draw_rect(Rect2(0, 174, W, 6), Color("#05090b", 0.48))
+    for i in range(22):
+        var gx := float((i * 59 + 7) % W)
+        var gy := float((i * 37 + 11) % H)
+        draw_rect(Rect2(gx, gy, 1, 1), Color("#d8cdb5", 0.07))
 
 func _draw_intro_drive() -> void:
     draw_rect(Rect2(0,0,W,H),Color("#080f15"))
