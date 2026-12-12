@@ -86,8 +86,11 @@ var intro_clock := 0.0
 var intro_fade := 0.0
 var hopper_was_watched := false
 var mascot_sprite_textures: Array = []
+var mascot_side_textures: Array = []
 var player_sprite_textures: Array = []
+var player_side_textures: Array = []
 var human_sprite_textures: Array = []
+var human_side_textures: Array = []
 var room_background_textures: Array = []
 var jumpscare_time := 0.0
 var jumpscare_variant := 0.0
@@ -135,23 +138,32 @@ func _ready() -> void:
 
 func _load_mascot_sprites() -> void:
     mascot_sprite_textures.clear()
+    mascot_side_textures.clear()
     var sprite_names := ["bublik", "miss_murr", "madam_saldo", "ping", "hopper"]
     for sprite_name in sprite_names:
         var sprite_path: String = "res://art/mascot_sprites/" + sprite_name + ".svg"
+        var side_path: String = "res://art/mascot_sprites/" + sprite_name + "_side.svg"
         mascot_sprite_textures.append(load(sprite_path) if ResourceLoader.exists(sprite_path) else null)
+        mascot_side_textures.append(load(side_path) if ResourceLoader.exists(side_path) else null)
 
 func _load_player_sprites() -> void:
     player_sprite_textures.clear()
+    player_side_textures.clear()
     for sprite_name in ["ivan_idle", "ivan_walk_a", "ivan_walk_b"]:
         var sprite_path: String = "res://art/player_sprites/" + sprite_name + ".svg"
+        var side_path: String = "res://art/player_sprites/" + sprite_name + "_side.svg"
         player_sprite_textures.append(load(sprite_path) if ResourceLoader.exists(sprite_path) else null)
+        player_side_textures.append(load(side_path) if ResourceLoader.exists(side_path) else null)
 
 func _load_human_sprites() -> void:
     human_sprite_textures.clear()
+    human_side_textures.clear()
     var sprite_names := ["asya_idle", "asya_walk_a", "asya_walk_b", "boris_idle", "boris_walk_a", "boris_walk_b", "unknown_employee_body"]
     for sprite_name in sprite_names:
         var sprite_path: String = "res://art/human_sprites/" + sprite_name + ".svg"
+        var side_path: String = "res://art/human_sprites/" + sprite_name + "_side.svg"
         human_sprite_textures.append(load(sprite_path) if ResourceLoader.exists(sprite_path) else null)
+        human_side_textures.append(load(side_path) if ResourceLoader.exists(side_path) else null)
 
 func _load_room_backgrounds() -> void:
     room_background_textures.clear()
@@ -1720,7 +1732,7 @@ func _draw_intro_boris_sprite(x: float, y: float, pose: int = 0, scale: float = 
         return
     var safe_pose := clampi(pose, 0, 2)
     var texture_index := 3 + safe_pose
-    var texture = human_sprite_textures[texture_index]
+    var texture = human_side_textures[texture_index] if pose > 0 and human_side_textures.size() > texture_index and human_side_textures[texture_index] is Texture2D else human_sprite_textures[texture_index]
     if texture is Texture2D:
         draw_set_transform(Vector2(x, y), 0.0, Vector2(scale, scale))
         draw_texture_rect(texture, Rect2(-13.0, -39.0, 26.0, 39.0), false)
@@ -2378,7 +2390,7 @@ func _draw_player() -> void:
     if moving:
         frame_index = 1 if int(ambience_clock * 8.0) % 2 == 0 else 2
     if player_sprite_textures.size() > frame_index and player_sprite_textures[frame_index] is Texture2D:
-        var sprite: Texture2D = player_sprite_textures[frame_index]
+        var sprite: Texture2D = player_side_textures[frame_index] if player_side_textures.size() > frame_index and player_side_textures[frame_index] is Texture2D else player_sprite_textures[frame_index]
         var bob := absf(sin(ambience_clock * 8.0)) * 1.0 if moving else sin(ambience_clock * 1.6) * 0.45
         draw_rect(Rect2(player_x - 12, 143, 24, 3), Color("#05090a", 0.55))
         # Mirror the complete sprite so Ivan visibly faces the direction of travel.
@@ -2494,7 +2506,8 @@ func _draw_mascot(index: int, x: float, y: float) -> void:
         if enemy_room[index] == room and absf(player_x - x) > 2.0:
             sprite_facing = -1.0 if player_x < x else 1.0
         draw_set_transform(Vector2(x + sprite_sway, y + sprite_bob), sprite_rotation, Vector2(sprite_facing / stretch, stretch))
-        draw_texture_rect(mascot_sprite_textures[index], Rect2(-sprite_width * 0.5, -sprite_height, sprite_width, sprite_height), false)
+        var directional_texture = mascot_side_textures[index] if mascot_side_textures.size() > index and mascot_side_textures[index] is Texture2D else mascot_sprite_textures[index]
+        draw_texture_rect(directional_texture, Rect2(-sprite_width * 0.5, -sprite_height, sprite_width, sprite_height), false)
         draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
         _draw_mascot_animation_overlay(index, x + sprite_sway, y + sprite_bob)
         if closing_distance:
