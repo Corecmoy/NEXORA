@@ -155,12 +155,6 @@ jobs:
           test -s "$PROJECT_DIR/models/props/fuel_canister.glb"
           test -s "$PROJECT_DIR/models/props/generator_shed.glb"
           echo "Blender character and prop library exported successfully."
-          python3 -m py_compile tools/blender/render_mascot_pixel_sprites.py
-          blender --background --factory-startup --python tools/blender/render_mascot_pixel_sprites.py -- --models "$PROJECT_DIR/models/characters" --output "$PROJECT_DIR/art/pixel_sprites"
-          for mascot in bublik miss_murr madam_saldo ping hopper; do
-            test -s "$PROJECT_DIR/art/pixel_sprites/$mascot.png"
-          done
-          echo "Five pixel mascot animation atlases baked from Blender rigs."
 
       - name: Preserve Blender diagnostics on failure
         if: always()
@@ -472,13 +466,6 @@ jobs:
           set -euo pipefail
           python3 -m py_compile patches/pererabotka_pixel_art_conversion.py
           python3 patches/pererabotka_pixel_art_conversion.py "$PROJECT_DIR"
-
-      - name: Integrate animated pixel mascot sprites
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 -m py_compile patches/pererabotka_pixel_sprite_integration.py
-          python3 patches/pererabotka_pixel_sprite_integration.py "$PROJECT_DIR"
 
       - name: Dress reception, offices and workshop with original props
         shell: bash
