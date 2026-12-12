@@ -34,7 +34,7 @@ func _build_facility_dressing() -> void:
 \tvar brass := _mat(Color("a88b5d"), 0.32, 0.72)
 \tvar screen := _mat(Color("142e32"), 0.2, 0.22, Color("1b5b5e"))
 \tvar red := _mat(Color("8c3d34"), 0.58, 0.08)
-\tvar ceramic := _mat(Color("aaa28e"), 0.28, 0.0)
+\tvar ceramic := _mat(Color("aaa28e"), 0.28, 0.0)\n\tvar leaf_mat := _mat(Color("53634a"), 0.94)
 
 \t# Reception: CRT terminal, keyboard, phone, paper tray, pen cup and dying plant.
 \t_box_mesh(self, Vector3(1.05, 0.68, 0.12), Vector3(-11.0, 1.53, -11.12), dark_plastic, false)
