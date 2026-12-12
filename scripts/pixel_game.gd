@@ -476,6 +476,10 @@ func _start_new_game() -> void:
     night_clock = 0.0
     _schedule_office_cleanup()
     power = 100.0
+    psyche = 100.0
+    fatigue = 0.0
+    meal_used_this_night = false
+    medicine_used_this_night = false
     fuel = 0.0
     generator_on = false
     canisters = 0
