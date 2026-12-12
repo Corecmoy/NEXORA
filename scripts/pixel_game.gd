@@ -989,7 +989,6 @@ func _say(text: String, duration: float) -> void:
 func _update_labels() -> void:
     if status_label == null:
         return
-    var remaining := maxf(0.0, NIGHT_LENGTH - night_clock)
     status_label.text = ("CCTV  CAM %02d  %s" % [camera_channel, ROOM_NAMES[_camera_room_for_channel(camera_channel)]]) if camera_mode else "СМЕНА %d/6   ЭНЕРГИЯ %02d%%   %s" % [mini(night, 6), int(power), ROOM_NAMES[room]]
     status_label.visible = not intro_active
     message_label.visible = not intro_active
