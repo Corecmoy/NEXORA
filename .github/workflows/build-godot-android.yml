@@ -2,11 +2,6 @@ name: Build PERERABOTKA Android APK
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - "pererabotka_godot_godot_project.zip"
-      - "patches/**"
-      - ".github/workflows/build-godot-android.yml"
 
 permissions:
   contents: read
