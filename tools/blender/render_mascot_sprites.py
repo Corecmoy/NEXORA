@@ -50,7 +50,13 @@ for name in names:
     scene.render.film_transparent = True
     scene.render.image_settings.color_depth = "8"
     available_transforms = {item.name for item in scene.view_settings.bl_rna.properties["view_transform"].enum_items}
-    scene.view_settings.view_transform = "AgX" if "AgX" in available_transforms else "Filmic"
+    # Blender 3.0's minimal CI build exposes only Standard. Never select
+    # a guessed fallback: assigning an unsupported enum aborts the whole APK job.
+    view_transform = next((name for name in ("AgX", "Filmic", "Standard") if name in available_transforms), None)
+    if view_transform is not None:
+        scene.view_settings.view_transform = view_transform
+    else:
+        print("No selectable view transform; keeping Blender default.")
     scene.render.resolution_percentage = 100
 
     world = bpy.data.worlds.new("MascotWorld") if not bpy.data.worlds else bpy.data.worlds[0]
