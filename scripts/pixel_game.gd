@@ -1664,8 +1664,8 @@ func _draw_player() -> void:
     draw_rect(Rect2(x+6, 130-arm_swing, 5, 4), Color("#b19a7b"), Color("#332a24"), 1)
     draw_rect(Rect2(x-6, 104+breath, 12, 12), Color("#9b8067"), Color("#332820"), 1)
     draw_rect(Rect2(x-7, 102+breath, 14, 5), Color("#282725"), Color("#111719"), 1)
-    draw_rect(Rect2(x-6, 107+breath, 3, 2), Color("#171a19"), "none", 0)
-    draw_rect(Rect2(x+3, 107+breath, 3, 2), Color("#171a19"), "none", 0)
+    draw_rect(Rect2(x-6, 107+breath, 3, 2), Color("#171a19"))
+    draw_rect(Rect2(x+3, 107+breath, 3, 2), Color("#171a19"))
     draw_line(Vector2(x-4,112+breath), Vector2(x+3,112+breath), Color("#6c5141"), 1)
     if flashlight:
         var hand_x := x + facing * 11.0
