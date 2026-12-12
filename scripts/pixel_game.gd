@@ -151,9 +151,8 @@ func _ready() -> void:
     _load_human_sprites()
     _load_room_backgrounds()
     _setup_audio()
-    _load_progress()
     randomize()
-    _schedule_office_cleanup()
+    _load_progress()
     _say("СМЕНА %d. НЕ ДОВЕРЯЙТЕ ТИШИНЕ." % night, 4.0)
     set_process(true)
 
@@ -1405,6 +1404,8 @@ func _load_progress() -> void:
     power = clampf(float(data.get("power", 100.0)), 0.0, 100.0)
     flashlight_owned = bool(data.get("flashlight_owned", false))
     tablet_owned = bool(data.get("tablet_owned", false))
+    if not data.has("cleanup_event_due"):
+        _schedule_office_cleanup()
 
 func _restart_or_next() -> void:
     if won:
