@@ -154,6 +154,19 @@ jobs:
           game = game.replace("var path := ", "var path = ")
           game = game.replace("var cell := ", "var cell = ")
           game = game.replace("func _add_room_furniture() -> void:", "func _add_room_furniture() -> void:\n\tvar trim_mat := _mat(Color(0.36, 0.38, 0.38), 0.5, 0.25)", 1)
+          # Remove only the later duplicate _add_sign helper. Keep the
+          # original plaque implementation used throughout the office and park.
+          import re
+          matches = list(re.finditer(r"(?m)^func _add_sign\\([^\\n]*\\):\\n", game))
+          if len(matches) > 1:
+              duplicate = matches[1]
+              next_func = re.search(r"(?m)^func ", game[duplicate.end():])
+              if next_func is None:
+                  raise SystemExit("Cannot safely locate end of duplicate _add_sign.")
+              end = duplicate.end() + next_func.start()
+              game = game[:duplicate.start()] + game[end:]
+          if len(list(re.finditer(r"(?m)^func _add_sign\\([^\\n]*\\):", game))) != 1:
+              raise SystemExit("Duplicate _add_sign repair did not leave exactly one function.")
           game_path.write_text(game, encoding="utf-8")
 
           project_path = root / "project.godot"
