@@ -538,7 +538,9 @@ jobs:
 
       - name: Generate supporting human sprite poses
         run: |
+          python3 -m py_compile tools/generate_human_pixel_sprites.py tools/validate_human_sprites.py
           python3 tools/generate_human_pixel_sprites.py "$PROJECT_DIR/art/human_sprites"
+          test -s "$PROJECT_DIR/art/human_sprites/unknown_employee_body.svg"
           python3 tools/validate_human_sprites.py scripts/pixel_game.gd
 
       - name: Generate detailed original backgrounds for all sixteen locations
