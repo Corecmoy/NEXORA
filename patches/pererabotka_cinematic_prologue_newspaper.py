@@ -326,6 +326,7 @@ s = s.replace(old, new, 1)
 s = s.replace('''func _start_night(number: int, restore: bool = false) -> void:
 	night_number = number
 ''','''func _start_night(number: int, restore: bool = false) -> void:
+	player.camera.current = true
 	player.visible = true
 	park_camera.current = false
 	shop_camera.current = false
