@@ -558,7 +558,7 @@ def props():
         leaf.location.z = 1.28
         leaf.keyframe_insert(data_path="location", frame=1, group="Vertical shutter")
         leaf.location.z = 4.12
-        leaf.keyframe_insert(data_path="location", frame=24, group="Vertical shutter")
+        leaf.keyframe_insert(data_path="location", frame=16, group="Vertical shutter")
         for curve in leaf.animation_data.action.fcurves:
             for point in curve.keyframe_points:
                 point.interpolation = "BEZIER"
