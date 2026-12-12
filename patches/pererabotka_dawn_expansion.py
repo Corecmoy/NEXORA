@@ -311,12 +311,12 @@ s = s.replace("""func _start_night(number: int, restore: bool = false) -> void:
 \t\t\tvar action := str(interactable.get("action_id"))
 \t\t\tif action == "guard_remains":
 \t\t\t\tinteractable.visible = number >= 3
-\t\t\t\tinteractable.collision_layer = 1 if number >= 3 else 0
-\t\t\t\tinteractable.collision_mask = 1 if number >= 3 else 0
+\t\t\t\tinteractable.set("collision_layer", 1 if number >= 3 else 0)
+\t\t\t\tinteractable.set("collision_mask", 1 if number >= 3 else 0)
 \t\t\telif action in ["badge_return", "day_exit"]:
 \t\t\t\tinteractable.visible = false
-\t\t\t\tinteractable.collision_layer = 0
-\t\t\t\tinteractable.collision_mask = 0
+\t\t\t\tinteractable.set("collision_layer", 0)
+\t\t\t\tinteractable.set("collision_mask", 0)
 """, 1)
 
 # New campaign resets discovery.
@@ -440,12 +440,12 @@ s = s.replace("""func _begin_day_interlude() -> void:
 \t\t\tvar action := str(interactable.get("action_id"))
 \t\t\tif action in ["badge_return", "day_exit"]:
 \t\t\t\tinteractable.visible = true
-\t\t\t\tinteractable.collision_layer = 1
-\t\t\t\tinteractable.collision_mask = 1
+\t\t\t\tinteractable.set("collision_layer", 1)
+\t\t\t\tinteractable.set("collision_mask", 1)
 \t\t\telif action == "guard_remains":
 \t\t\t\tinteractable.visible = false
-\t\t\t\tinteractable.collision_layer = 0
-\t\t\t\tinteractable.collision_mask = 0
+\t\t\t\tinteractable.set("collision_layer", 0)
+\t\t\t\tinteractable.set("collision_mask", 0)
 \tplayer.controls_locked = false
 \t_update_hud()
 \t_update_interaction_prompt()
