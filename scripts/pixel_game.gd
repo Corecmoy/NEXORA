@@ -104,6 +104,7 @@ func _build_ui() -> void:
     _make_touch_button("▶", Vector2(42, 126), "right")
     _make_touch_button("E", Vector2(270, 126), "interact")
     _make_touch_button("F", Vector2(270, 94), "flash")
+    _make_touch_button("M", Vector2(236, 94), "map")
     _make_touch_button("C", Vector2(236, 126), "camera")
     _make_touch_button("Ⅱ", Vector2(304, 126), "menu")
     menu_panel = Panel.new()
@@ -189,6 +190,7 @@ func _make_touch_button(label_text: String, pos: Vector2, action: String) -> voi
         "interact": b.pressed.connect(_interact)
         "flash": b.pressed.connect(func(): flashlight = not flashlight)
         "camera": b.pressed.connect(func(): camera_mode = not camera_mode)
+        "map": b.pressed.connect(func(): map_open = not map_open)
         "menu": b.pressed.connect(func(): paused = not paused)
 
 func _start_game() -> void:
@@ -202,6 +204,15 @@ func _toggle_settings() -> void:
     settings_panel.visible = not settings_panel.visible
 
 func _unhandled_input(event: InputEvent) -> void:
+    if event is InputEventKey and event.pressed and not event.echo:
+        if event.keycode == KEY_M and started:
+            map_open = not map_open
+            get_viewport().set_input_as_handled()
+            return
+        if event.keycode == KEY_TAB and started:
+            inventory_open = not inventory_open
+            get_viewport().set_input_as_handled()
+            return
     if event.is_action_pressed("ui_cancel") and started:
         paused = not paused
         get_viewport().set_input_as_handled()
@@ -319,6 +330,8 @@ func _interact() -> void:
                 _change_room(2)
             elif player_x > 125.0 and player_x < 190.0:
                 _change_room(3)
+            elif player_x >= 205.0 and player_x < 265.0:
+                _change_room(4)
             else:
                 _say("СЛЫШНО, КАК ГДЕ-ТО РАБОТАЕТ МЕХАНИЗМ.", 2.5)
         2:
@@ -429,6 +442,10 @@ func _draw() -> void:
     _draw_room()
     if camera_mode:
         _draw_camera_feed()
+    if map_open:
+        _draw_map()
+    if inventory_open:
+        _draw_inventory()
     if in_locker:
         draw_rect(Rect2(0, 0, W, H), Color("#05090bdc"))
         _pixel_text("ВНУТРИ ШКАФА", 118, 88, Color("#b8b2a1"))
@@ -664,6 +681,36 @@ func _draw_mascot(index: int, x: float, y: float) -> void:
     else:
         draw_rect(Rect2(px-4, y-34, 3, 3), Color("#171a19"))
         draw_rect(Rect2(px+2, y-34, 3, 3), Color("#171a19"))
+
+func _draw_map() -> void:
+    draw_rect(Rect2(18,34,284,112),Color("#080e10ee"))
+    draw_rect(Rect2(18,34,284,112),Color("#718079"),false,1)
+    _pixel_text("ПЛАН HOPPER INC. / M — ЗАКРЫТЬ", 34, 48, Color("#c8c0ab"))
+    var rooms := [
+        Rect2(36,68,58,25), Rect2(105,68,58,25), Rect2(174,68,58,25),
+        Rect2(105,105,58,22), Rect2(246,68,42,25), Rect2(246,105,42,22)
+    ]
+    for i in range(rooms.size()):
+        var col := Color("#6a766c") if i == room else Color("#303c3a")
+        draw_rect(rooms[i],col)
+        draw_rect(rooms[i],Color("#a1a18c"),false,1)
+        _pixel_text(["ОФИС","КОР.","ЦЕХ","ТУАЛ.","ПАРК","ГЕН."][i],int(rooms[i].position.x+5),int(rooms[i].position.y+15),Color("#e0d7c2"))
+    draw_line(Vector2(94,80),Vector2(105,80),Color("#a3a18d"),2)
+    draw_line(Vector2(163,80),Vector2(174,80),Color("#a3a18d"),2)
+    draw_line(Vector2(134,93),Vector2(134,105),Color("#a3a18d"),2)
+    draw_line(Vector2(232,80),Vector2(246,80),Color("#a3a18d"),2)
+    draw_line(Vector2(203,93),Vector2(203,116),Color("#a3a18d"),2)
+    _pixel_text("ВАША ПОЗИЦИЯ: "+ROOM_NAMES[room], 86, 139, Color("#c7b99b"))
+
+func _draw_inventory() -> void:
+    draw_rect(Rect2(48,43,224,91),Color("#090f11ee"))
+    draw_rect(Rect2(48,43,224,91),Color("#81745e"),false,1)
+    _pixel_text("СЛУЖЕБНЫЙ ИНВЕНТАРЬ / TAB", 64, 57, Color("#d0c4aa"))
+    _pixel_text("КАНИСТРЫ: %d" % canisters, 64, 75, Color("#c2b79e"))
+    _pixel_text("ТОПЛИВО: %d СЕК." % int(fuel), 64, 88, Color("#c2b79e"))
+    _pixel_text("ЗАПИСИ И УЛИКИ: %d" % clues, 64, 101, Color("#c2b79e"))
+    _pixel_text("ЗАДАЧИ СМЕНЫ: %d / %d" % [tasks_done, task_total], 64, 114, Color("#c2b79e"))
+    _pixel_text("ФОНАРЬ: "+("ЗАРЯЖЕН" if power>10 else "СЛАБЫЙ"),64,127,Color("#c2b79e"))
 
 func _draw_camera_feed() -> void:
     draw_rect(Rect2(0, 0, W, H), Color("#071012"))
