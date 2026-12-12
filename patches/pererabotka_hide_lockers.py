@@ -77,6 +77,9 @@ var locker_saved_collision_layer := 1
 var locker_saved_collision_mask := 1
 """, "player state")
 
+    player = once(player, "\tif controls_locked:\n\t\tvelocity = Vector3.ZERO\n\t\treturn\n",
+                  "\tif controls_locked:\n\t\tvelocity = Vector3.ZERO\n\t\tif hidden_in_locker and Input.is_action_just_pressed(\"interact\") and game != null:\n\t\t\tgame.try_interact()\n\t\treturn\n", "keyboard locker exit")
+
     overlay_anchor = "\t_build_puzzle_layer(layer)\n\tdawn_overlay = ColorRect.new()\n"
     overlay = """\t_build_puzzle_layer(layer)
 \tvar locker_overlay := ColorRect.new()
@@ -201,6 +204,7 @@ func _exit_locker() -> void:
 \t\t\tvelocity.z = move_toward(velocity.z, 0.0, 8.0 * delta)
 \t\t\tmove_and_slide()
 \t\t\tif locker_search_clock >= 4.8:
+\t\t\t\tgame._exit_locker()
 \t\t\t\tgame.trigger_jumpscare(mascot_id)
 \t\t\treturn
 \t\tlocker_search_clock = 0.0
