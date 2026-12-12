@@ -1032,7 +1032,7 @@ func _draw_office_cleanup() -> void:
     for i in range(cleanup_spots_total):
         if cleanup_spots[i]:
             continue
-        var x := cleanup_spot_x[i]
+        var x: float = float(cleanup_spot_x[i])
         # Small paper scraps and a crumpled cup are drawn as crisp 2D props.
         draw_polygon(PackedVector2Array([Vector2(x - 7, 139), Vector2(x - 2, 136), Vector2(x + 5, 138), Vector2(x + 3, 142), Vector2(x - 5, 143)]), PackedColorArray([Color("#c8bea5"), Color("#e0d5bd"), Color("#9c927d"), Color("#b5aa91"), Color("#d0c4aa")]))
         draw_line(Vector2(x - 4, 139), Vector2(x + 1, 140), Color("#706d62"), 1)
