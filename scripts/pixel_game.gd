@@ -107,7 +107,7 @@ func _load_mascot_sprites() -> void:
     mascot_sprite_textures.clear()
     var sprite_names := ["bublik", "miss_murr", "madam_saldo", "ping", "hopper"]
     for sprite_name in sprite_names:
-        var sprite_path := "res://art/mascot_sprites/" + sprite_name + ".svg"
+        var sprite_path: String = "res://art/mascot_sprites/" + sprite_name + ".svg"
         mascot_sprite_textures.append(load(sprite_path) if ResourceLoader.exists(sprite_path) else null)
 
 func _setup_audio() -> void:
