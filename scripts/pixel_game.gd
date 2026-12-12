@@ -509,7 +509,13 @@ func _draw_character_gallery_art() -> void:
     var x := 132.0
     var y := 133.0
     var idx := gallery_selected - 4
-    if gallery_selected >= 4 and idx < mascot_sprite_textures.size() and mascot_sprite_textures[idx] is Texture2D:
+    if gallery_selected == 3 and mascot_sprite_textures.size() > 4 and mascot_sprite_textures[4] is Texture2D:
+        var servo := sin(t * 0.42) * 0.18
+        draw_set_transform(Vector2(x, y + servo), sin(t * 0.31) * 0.004, Vector2.ONE)
+        draw_texture_rect(mascot_sprite_textures[4], Rect2(-34, -108, 68, 108), false)
+        draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+        _draw_mascot_animation_overlay(4, x, y + servo)
+    elif gallery_selected >= 4 and idx < mascot_sprite_textures.size() and mascot_sprite_textures[idx] is Texture2D:
         var bob := sin(t * [1.4, 1.0, 1.2, 0.8, 0.9][idx]) * [1.2, 0.55, 0.8, 0.4, 0.25][idx]
         var sway := sin(t * 0.7 + float(idx)) * [1.2, 0.6, 0.8, 0.3, 0.15][idx]
         var stride := sin(t * [8.5, 6.8, 6.2, 7.7, 4.8][idx])
@@ -529,14 +535,30 @@ func _draw_character_gallery_art() -> void:
         var blink := pow(maxf(0.0, sin(t * 0.65 + 1.2)), 18.0)
         draw_rect(Rect2(x - 4, y - 59, 2, 1), Color("#e4d3b8", blink * 0.55))
     else:
-        # Human story characters use a deliberately restrained dossier silhouette until their dedicated art is ready.
-        var pulse := sin(t * 1.4 + float(gallery_selected)) * 0.7
-        draw_rect(Rect2(x - 20, y - 48 + pulse, 40, 46), Color("#252c2d"))
-        draw_rect(Rect2(x - 15, y - 69 + pulse, 30, 25), Color("#5d5145"))
-        draw_rect(Rect2(x - 10, y - 62 + pulse, 3, 3), Color("#d8c6a6"))
-        draw_rect(Rect2(x + 7, y - 62 + pulse, 3, 3), Color("#d8c6a6"))
-        draw_line(Vector2(x - 8, y - 50 + pulse), Vector2(x + 8, y - 50 + pulse), Color("#1b1715"), 2)
-        draw_rect(Rect2(x - 25, y - 2, 50, 2), Color("#090d0e", 0.65))
+        # Distinct hand-drawn pixel silhouettes for the two human supporting characters.
+        var pulse := sin(t * (1.25 if gallery_selected == 1 else 0.82)) * (0.55 if gallery_selected == 1 else 0.28)
+        if gallery_selected == 1:
+            # Asya: tied-back hair, lighter blouse and a narrow staff jacket.
+            draw_rect(Rect2(x - 19, y - 49 + pulse, 38, 48), Color("#242d30"))
+            draw_rect(Rect2(x - 14, y - 72 + pulse, 28, 27), Color("#8b705a"))
+            draw_rect(Rect2(x - 18, y - 75 + pulse, 32, 12), Color("#342b28"))
+            draw_rect(Rect2(x + 11, y - 65 + pulse, 10, 15), Color("#342b28"))
+            draw_rect(Rect2(x - 8, y - 64 + pulse, 3, 3), Color("#171717"))
+            draw_rect(Rect2(x + 6, y - 64 + pulse, 3, 3), Color("#171717"))
+            draw_rect(Rect2(x - 9, y - 47 + pulse, 18, 24), Color("#a5a096"))
+            draw_rect(Rect2(x - 2, y - 46 + pulse, 4, 17), Color("#59666a"))
+            draw_rect(Rect2(x - 24, y - 4, 48, 3), Color("#090d0e", 0.65))
+        else:
+            # Boris: broad work jacket, short hair, visible ID lanyard and heavier stance.
+            draw_rect(Rect2(x - 24, y - 52 + pulse, 48, 51), Color("#343b3a"))
+            draw_rect(Rect2(x - 16, y - 74 + pulse, 32, 27), Color("#9a8066"))
+            draw_rect(Rect2(x - 18, y - 79 + pulse, 36, 11), Color("#292725"))
+            draw_rect(Rect2(x - 10, y - 66 + pulse, 3, 3), Color("#171717"))
+            draw_rect(Rect2(x + 7, y - 66 + pulse, 3, 3), Color("#171717"))
+            draw_rect(Rect2(x - 8, y - 51 + pulse, 16, 23), Color("#b2aa95"))
+            draw_line(Vector2(x - 7, y - 49 + pulse), Vector2(x + 8, y - 30 + pulse), Color("#8b3930"), 2)
+            draw_rect(Rect2(x + 5, y - 33 + pulse, 7, 9), Color("#c4b58f"))
+            draw_rect(Rect2(x - 28, y - 4, 56, 3), Color("#090d0e", 0.65))
     draw_rect(Rect2(96, 19, 195, 140), Color("#0c1315", 0.16), false, 1)
     draw_rect(Rect2(99, 24, 58, 112), Color("#101719", 0.55), false, 1)
 
