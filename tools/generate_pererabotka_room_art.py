@@ -86,6 +86,64 @@ def shelf(x,y,w,h):
             a.append(rect(bx,sy-12,bw,11,("#74644e","#4d5a52","#8c8067")[(j+sy//19)%3],"#1b2422",1))
     return a
 
+def wall_text(x,y,value,size=5,color="#d8c6a1",weight="bold"):
+    return f'<text x="{x}" y="{y}" fill="{color}" font-family="DejaVu Sans, sans-serif" font-size="{size}" font-weight="{weight}" letter-spacing=".35">{value}</text>'
+def wayfinding_sign(x,y,label,number,accent="#c7ad7d",arrow="right"):
+    w=105
+    a=[rect(x+2,y+2,w,15,"#080d0e","none",0, 'opacity=".55"'),
+       rect(x,y,w,14,"#1b2525","#0a1011",1),
+       rect(x+2,y+2,12,10,accent,"#111819",1),
+       wall_text(x+5,y+9,str(number),5,"#17201d"),
+       wall_text(x+18,y+9,label,5,"#e1d2b4")]
+    if arrow=="right":
+        a.append(poly([(x+w-13,y+4),(x+w-5,y+7),(x+w-13,y+10)],accent,"#111819",1))
+    elif arrow=="left":
+        a.append(poly([(x+w-5,y+4),(x+w-13,y+7),(x+w-5,y+10)],accent,"#111819",1))
+    else:
+        a.append(poly([(x+w-9,y+3),(x+w-4,y+8),(x+w-14,y+8)],accent,"#111819",1))
+    return a
+def mascot_wall_poster(x,y,kind):
+    palettes=[("#b77c43","#f0c77c"),("#b7b1a2","#e4d7b6"),("#398f83","#b6d2a8"),("#9baeb7","#e4d6b7"),("#5b453d","#c0a27b")]
+    names=["Бублик","Мисс Мурр","Мадам Сальдо","Пинг","Хоппер"]
+    body,light=palettes[kind%5]
+    a=[rect(x+2,y+2,43,53,"#080d0e","none",0, 'opacity=".55"'),
+       rect(x,y,43,53,"#b6a987","#171d1b",2),
+       rect(x+3,y+3,37,47,"#26302d","#697064",1),
+       rect(x+6,y+6,31,20,"#3d4b42","none",0),
+       wall_text(x+6,y+13,"HOPPER",4,"#e6d7b6"),
+       rect(x+8,y+28,27,19,"#202a27","#0c1212",1)]
+    # Distinct graphic silhouettes: hamster, cat, parrot, penguin and springlock rabbit suit.
+    if kind%5==0:
+        a += [circle(x+21,y+35,7,body,"#111918",1),circle(x+15,y+29,4,body),circle(x+27,y+29,4,body),circle(x+18,y+34,1,"#111918","none",0),circle(x+24,y+34,1,"#111918","none",0)]
+    elif kind%5==1:
+        a += [circle(x+21,y+36,7,body,"#111918",1),poly([(x+13,y+31),(x+14,y+23),(x+20,y+29)],body),poly([(x+22,y+29),(x+29,y+23),(x+29,y+32)],body),circle(x+18,y+34,1,"#111918","none",0),circle(x+24,y+34,1,"#111918","none",0)]
+    elif kind%5==2:
+        a += [circle(x+21,y+36,7,body,"#111918",1),poly([(x+24,y+34),(x+36,y+37),(x+24,y+39)],light),poly([(x+15,y+29),(x+18,y+23),(x+21,y+29)],light)]
+    elif kind%5==3:
+        a += [circle(x+21,y+35,8,body,"#111918",1),circle(x+21,y+35,4,"#d9ddd0","none",0),poly([(x+27,y+34),(x+35,y+36),(x+27,y+38)],"#c18b52"),rect(x+17,y+27,2,2,"#111918","none",0)]
+    else:
+        a += [circle(x+21,y+36,8,body,"#111918",1),poly([(x+14,y+31),(x+13,y+20),(x+19,y+29)],body),poly([(x+23,y+29),(x+29,y+20),(x+28,y+32)],body),rect(x+18,y+34,6,3,"#171c1b","none",0)]
+    a += [wall_text(x+6,y+51,names[kind%5],4,"#e7d8b8")]
+    return a
+def safety_wall_poster(x,y,variant):
+    a=[rect(x+2,y+2,39,48,"#080d0e","none",0, 'opacity=".55"'),
+       rect(x,y,39,48,"#c0b38f","#111819",2),
+       rect(x+3,y+3,33,42,"#293633","#6b725f",1),
+       wall_text(x+6,y+11,"ПАМЯТКА",4,"#e4d5b6")]
+    if variant%3==0:
+        a += [poly([(x+19,y+17),(x+31,y+38),(x+7,y+38)],"#b34b3f","#111819",1),
+              line(x+19,y+24,x+19,y+32,"#f0d7aa",2),circle(x+19,y+35,1,"#f0d7aa","none",0),
+              wall_text(x+6,y+45,"ОСТОРОЖНО",3,"#e4d5b6")]
+    elif variant%3==1:
+        a += [rect(x+9,y+18,20,17,"#172322","#9aa18e",1),
+              line(x+12,y+22,x+26,y+22,"#8cb4a2",1),line(x+12,y+26,x+24,y+26,"#8cb4a2",1),
+              line(x+12,y+30,x+21,y+30,"#8cb4a2",1),wall_text(x+6,y+44,"ПОРЯДОК",3,"#e4d5b6")]
+    else:
+        a += [circle(x+19,y+26,10,"#9b3d34","#e4d5b6",1),
+              line(x+12,y+19,x+26,y+33,"#e4d5b6",2),line(x+26,y+19,x+12,y+33,"#e4d5b6",2),
+              wall_text(x+6,y+44,"ДОСТУП",3,"#e4d5b6")]
+    return a
+
 def build(index, name):
     palettes=[
       ("#2c3433","#353b36","#6e6759","#a48d69"),("#252e30","#303431","#777363","#a18d6a"),
@@ -229,6 +287,38 @@ def build(index, name):
         a += [rect(136,67,48,59,"#202a2b","#101719",2),rect(142,73,36,48,"#46534d","#111819",1)]
         a += [line(160,73,160,34,"#a29a7d",2),line(147,47,173,47,"#a29a7d",2)]
         a += [circle(160,34,3,"#b6a17b"),line(0,128,320,128,"#7e7b6a",2)]
+    # Diegetic wall dressing: every company room gets a numbered wayfinding plaque,
+    # an arrow marker, and a rotating employee/mascot poster. The public park uses
+    # municipal trail signs instead of HOPPER branding.
+    if index == 4:
+        a += [rect(16,39,84,47,"#343c32","#111918",2),rect(20,43,76,39,"#b6a984","#202823",1)]
+        a += [wall_text(26,52,"КАРТА ПАРКА",6,"#202a25"),
+              line(27,58,87,58,"#625f48",1),
+              line(32,64,49,72,"#526b50",2),line(49,72,73,65,"#526b50",2),
+              circle(32,64,2,"#a34e3d","none",0),circle(73,65,2,"#a34e3d","none",0),
+              wall_text(25,77,"ВЫХОД  →",4,"#202a25")]
+        a += [rect(238,42,66,15,"#28352f","#a39a78",1),wall_text(243,52,"ТИШЕ. ПАРК.",5,"#d6c6a2")]
+        a += [poly([(242,66),(299,66),(299,81),(242,81)],"#4b604b","#111918",1),
+              wall_text(247,76,"ТРОПА  →",5,"#e2d4b4")]
+    else:
+        room_labels=["ОФИС","КОРИДОР A","МАСТЕРСКАЯ","САНУЗЕЛ","ПАРК","ГЕНЕРАТОРНАЯ","РЕСЕПШЕН","АРХИВ","ОХРАНА","СТОЛОВАЯ","РАЗДЕВАЛКА","МЕДПУНКТ","ПОГРУЗКА","СКЛАД","ТЕХ. ТОННЕЛЬ","КРЫША"]
+        a += wayfinding_sign(9,34,room_labels[index],index+1,accent,"right" if index%2==0 else "left")
+        a += wayfinding_sign(206,34,"HOPPER INC.", "13", "#9d8060","left" if index%2==0 else "right")
+        if index in (0,1,2,5,6,7,8,9,10,11,12,13,14,15):
+            if index%2==0:
+                a += mascot_wall_poster(263,52,index%5)
+            else:
+                a += mascot_wall_poster(12,52,index%5)
+        if index in (1,3,5,7,8,10,11,12,13,14):
+            px=258 if index%2==0 else 12
+            a += safety_wall_poster(px,83,index)
+        # Repeated floor arrows guide navigation without replacing the actual map.
+        arrow_x=18 if index%2==0 else 302
+        if index%2==0:
+            a += [poly([(arrow_x,112),(arrow_x+9,106),(arrow_x+9,110),(arrow_x+17,110),(arrow_x+17,114),(arrow_x+9,114),(arrow_x+9,118)],"#b79b6e","#111819",1)]
+        else:
+            a += [poly([(arrow_x,112),(arrow_x-9,106),(arrow_x-9,110),(arrow_x-17,110),(arrow_x-17,114),(arrow_x-9,114),(arrow_x-9,118)],"#b79b6e","#111819",1)]
+
     # Flatten nested helper output (shelves, desks, monitors) before SVG serialization.
     def flatten(items):
         for item in items:
