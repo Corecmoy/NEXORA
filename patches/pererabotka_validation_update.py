@@ -31,5 +31,9 @@ for old, new in {
 }.items():
     source = source.replace(old, new)
 
+print("===== VALIDATOR DIALOGUE CHECKS AFTER PATCH =====")
+for number, line in enumerate(source.splitlines(), 1):
+    if any(token in line for token in ("pro_", "d1_", "d2_", "d3_", "d4_", "d5_", "park_", "n1_", "n2_", "n3_", "n4_", "n5_", "n6_")):
+        print(f"{number}: {line}")
 validator.write_text(source, encoding="utf-8")
 print("Updated project validator; all validation calls remain inside validate_project.py.")
