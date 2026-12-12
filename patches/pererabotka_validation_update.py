@@ -92,7 +92,7 @@ if gate_match:
     source = source.rstrip() + "\n\n" + validation_gate
 elif "VALIDATION_GATE_MOVED_TO_END" not in source:
     raise SystemExit("Could not safely move validator error gate to end")
-source += "\n
+source += "\\n\\n" + r"""
 # BLENDER_GLTF_ASSET_VALIDATION
 mascot_source = (ROOT / "scripts" / "mascot.gd").read_text(encoding="utf-8")
 game_source = (ROOT / "scripts" / "game.gd").read_text(encoding="utf-8")
@@ -111,8 +111,8 @@ for model in [
     model_path = ROOT / "models" / model
     require(model_path.exists() and model_path.stat().st_size > 1000, f"Missing Blender GLB asset: {model}")
 
-# VALIDATION_GATE_MOVED_TO_END\n"
-
+# VALIDATION_GATE_MOVED_TO_END
+"""
 validator.write_text(source, encoding="utf-8")
 print("Updated project validator without rewriting story manifests.")
 print("Dialogue IDs remain unique; day/prologue narrative IDs are mapped only for runtime validation.")
