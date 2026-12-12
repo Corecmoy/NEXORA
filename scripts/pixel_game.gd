@@ -1656,6 +1656,11 @@ func _draw_expanded_room(room_id: int) -> void:
                 draw_rect(Rect2(wx, 25.0+float((i*13)%20), 2, 2), Color("#b6aa8a", 0.45))
             _pixel_text("ROOF / 13F", 132, 33, Color("#b6a889"))
 
+func _draw_pixel_box(rect: Rect2, fill: Color, outline: Color = Color("#080d0e"), outline_width: float = 1.0) -> void:
+    draw_rect(rect, fill)
+    if outline_width > 0.0:
+        draw_rect(rect, outline, false, outline_width)
+
 func _draw_player() -> void:
     var x := player_x
     var moving := Input.is_action_pressed("move_left") or Input.is_action_pressed("move_right")
@@ -1664,28 +1669,32 @@ func _draw_player() -> void:
     var leg_swing := gait * (3.0 if moving else 0.35)
     var arm_swing := -gait * (2.0 if moving else 0.25)
     draw_rect(Rect2(x-10, 143, 20, 3), Color("#05090a", 0.55))
-    draw_rect(Rect2(x-7+leg_swing, 133, 6, 10), Color("#151b1d"), Color("#080d0e"), 1)
-    draw_rect(Rect2(x+2-leg_swing, 133, 6, 10), Color("#151b1d"), Color("#080d0e"), 1)
-    draw_rect(Rect2(x-8+leg_swing, 141, 8, 3), Color("#252b2b"), Color("#080d0e"), 1)
-    draw_rect(Rect2(x+1-leg_swing, 141, 8, 3), Color("#252b2b"), Color("#080d0e"), 1)
-    draw_rect(Rect2(x-8, 115+breath, 16, 20), Color("#1b2426"), Color("#080d0e"), 1)
-    draw_rect(Rect2(x-6, 117+breath, 12, 15), Color("#3c4846"), Color("#202a29"), 1)
+    _draw_pixel_box(Rect2(x-7+leg_swing, 133, 6, 10), Color("#151b1d"))
+    _draw_pixel_box(Rect2(x+2-leg_swing, 133, 6, 10), Color("#252d2d"))
+    _draw_pixel_box(Rect2(x-8+leg_swing, 141, 8, 3), Color("#252b2b"))
+    _draw_pixel_box(Rect2(x+1-leg_swing, 141, 8, 3), Color("#171d1e"))
+    _draw_pixel_box(Rect2(x-8, 115+breath, 16, 20), Color("#1b2426"))
+    _draw_pixel_box(Rect2(x-6, 117+breath, 12, 15), Color("#3c4846"), Color("#202a29"))
     draw_colored_polygon(PackedVector2Array([Vector2(x-6,117+breath),Vector2(x,122+breath),Vector2(x+6,117+breath)]), Color("#b6a48a"))
     draw_line(Vector2(x,122+breath), Vector2(x,132+breath), Color("#12191a"), 1)
-    draw_rect(Rect2(x-10, 119+arm_swing, 4, 13), Color("#252e30"), Color("#0b1112"), 1)
-    draw_rect(Rect2(x+6, 119-arm_swing, 4, 13), Color("#252e30"), Color("#0b1112"), 1)
-    draw_rect(Rect2(x-11, 130+arm_swing, 5, 4), Color("#b19a7b"), Color("#332a24"), 1)
-    draw_rect(Rect2(x+6, 130-arm_swing, 5, 4), Color("#b19a7b"), Color("#332a24"), 1)
-    draw_rect(Rect2(x-6, 104+breath, 12, 12), Color("#9b8067"), Color("#332820"), 1)
-    draw_rect(Rect2(x-7, 102+breath, 14, 5), Color("#282725"), Color("#111719"), 1)
+    _draw_pixel_box(Rect2(x-10, 119+arm_swing, 4, 13), Color("#252e30"))
+    _draw_pixel_box(Rect2(x+6, 119-arm_swing, 4, 13), Color("#20292b"))
+    _draw_pixel_box(Rect2(x-11, 130+arm_swing, 5, 4), Color("#b19a7b"), Color("#332a24"))
+    _draw_pixel_box(Rect2(x+6, 130-arm_swing, 5, 4), Color("#b19a7b"), Color("#332a24"))
+    _draw_pixel_box(Rect2(x-6, 104+breath, 12, 12), Color("#9b8067"), Color("#332820"))
+    _draw_pixel_box(Rect2(x-7, 102+breath, 14, 5), Color("#282725"), Color("#111719"))
     draw_rect(Rect2(x-6, 107+breath, 3, 2), Color("#171a19"))
     draw_rect(Rect2(x+3, 107+breath, 3, 2), Color("#171a19"))
     draw_line(Vector2(x-4,112+breath), Vector2(x+3,112+breath), Color("#6c5141"), 1)
+    # Shoulder seams, jacket folds and ID badge give Ivan a readable silhouette.
+    draw_line(Vector2(x-6,120+breath), Vector2(x-2,126+breath), Color("#748078"), 1)
+    draw_line(Vector2(x+6,120+breath), Vector2(x+2,126+breath), Color("#748078"), 1)
+    _draw_pixel_box(Rect2(x-2, 124+breath, 4, 5), Color("#c2b58f"), Color("#4c4a3e"))
+    draw_line(Vector2(x,125+breath), Vector2(x,128+breath), Color("#8d8268"), 1)
     if flashlight:
         var hand_x := x + facing * 11.0
-        draw_rect(Rect2(hand_x-2, 126, 5, 5), Color("#b19a7b"), Color("#332a24"), 1)
-        draw_rect(Rect2(hand_x-1, 123, 3, 4), Color("#353e3e"), Color("#0c1112"), 1)
-
+        _draw_pixel_box(Rect2(hand_x-2, 126, 5, 5), Color("#b19a7b"), Color("#332a24"))
+        _draw_pixel_box(Rect2(hand_x-1, 123, 3, 4), Color("#353e3e"), Color("#0c1112"))
 func _draw_mascot(index: int, x: float, y: float) -> void:
     var c: Color = MASCOT_COLORS[index]
     if index < mascot_sprite_textures.size() and mascot_sprite_textures[index] is Texture2D:
