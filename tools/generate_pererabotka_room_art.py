@@ -329,7 +329,9 @@ def build(index, name):
             else:
                 a += mascot_wall_poster(12,52,index%5)
         if index in (1,3,5,7,8,10,11,12,13,14):
-            px=258 if index%2==0 else 12
+            # Put safety notices opposite the mascot poster so the two remain
+            # independently readable instead of stacking over one another.
+            px=12 if index%2==0 else 258
             a += safety_wall_poster(px,83,index)
         # The reception and office carry physical floor-guide boards, matching the
     # tablet map while remaining readable as world props.
