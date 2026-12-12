@@ -679,7 +679,12 @@ func _update_enemies(delta: float) -> void:
 
             if i == 3 and next_room == 5 and generator_on:
                 fuel = maxf(0.0, fuel - 18.0)
-                _say("ПИНГ ДОБРАЛСЯ ДО ГЕНЕРАТОРНОЙ. ТОПЛИВО УБЫВАЕТ.", 3.0)
+                if fuel <= 0.0:
+                    generator_on = false
+                    _play_sound("power.wav")
+                    _say("ПИНГ ИСПОРТИЛ ГЕНЕРАТОР. ТОПЛИВО ЗАКОНЧИЛОСЬ — СИСТЕМА ОТКЛЮЧЕНА.", 4.0)
+                else:
+                    _say("ПИНГ ДОБРАЛСЯ ДО ГЕНЕРАТОРНОЙ. ТОПЛИВО УБЫВАЕТ.", 3.0)
             elif next_room == room and not in_locker and not camera_mode:
                 _say("%s ГДЕ-ТО РЯДОМ. ПРИСЛУШАЙТЕСЬ." % MASCOTS[i].to_upper(), 2.5)
 
