@@ -1368,6 +1368,8 @@ func _draw_room() -> void:
         _draw_park()
     if room != 0 and room != 4 and room != 5:
         _draw_props()
+    if room >= 6:
+        _draw_expanded_room(room)
     for i in range(5):
         if enemy_room[i] == room and not dead and not camera_mode:
             _draw_mascot(i, enemy_x[i], 125.0)
@@ -1477,6 +1479,93 @@ func _draw_props() -> void:
         draw_rect(Rect2(50, 105, 28, 26), Color("#b5b2a4"))
         draw_rect(Rect2(53, 101, 22, 7), Color("#d5d0bc"))
         draw_rect(Rect2(55, 112, 18, 15), Color("#3b4542"))
+
+func _draw_expanded_room(room_id: int) -> void:
+    # Each new location has its own large architectural landmarks and prop silhouettes.
+    match room_id:
+        6:
+            draw_rect(Rect2(18, 52, 284, 76), Color("#252c29"))
+            draw_rect(Rect2(32, 70, 92, 48), Color("#101718"))
+            draw_rect(Rect2(36, 74, 84, 38), Color("#4b5148"))
+            draw_rect(Rect2(176, 46, 112, 70), Color("#171f20"))
+            draw_rect(Rect2(184, 54, 96, 54), Color("#353d38"))
+            draw_rect(Rect2(100, 103, 120, 19), Color("#544638"))
+            _pixel_text("HOPPER INC.", 116, 86, Color("#c1a77d"))
+        7:
+            for x in [28, 92, 156, 220, 284]:
+                draw_rect(Rect2(x, 44, 24, 84), Color("#101719"))
+                for y in range(52, 119, 13):
+                    draw_rect(Rect2(x+3, y, 18, 2), Color("#88775c"))
+                    draw_rect(Rect2(x+4, y+3, 14, 7), Color("#75644e") if (x+y)%3==0 else Color("#454b47"))
+            draw_rect(Rect2(120, 102, 80, 18), Color("#292722"))
+            _pixel_text("ARCHIVE / 13F", 119, 38, Color("#b9a783"))
+        8:
+            draw_rect(Rect2(24, 43, 272, 78), Color("#101719"))
+            for i in range(4):
+                var sx := 34 + i*64
+                draw_rect(Rect2(sx, 51, 56, 38), Color("#293d3b"))
+                draw_rect(Rect2(sx+3, 54, 50, 30), Color("#52645b") if i%2==0 else Color("#293b3d"))
+                draw_line(Vector2(sx+3, 67), Vector2(sx+53, 67), Color("#111a1b"), 1)
+            draw_rect(Rect2(72, 101, 176, 22), Color("#37312a"))
+            _pixel_text("SECURITY / CCTV", 112, 39, Color("#a8b7a4"))
+        9:
+            for tx in [32, 194]:
+                draw_rect(Rect2(tx, 78, 82, 11), Color("#66513b"))
+                draw_rect(Rect2(tx+6, 89, 5, 37), Color("#454b47"))
+                draw_rect(Rect2(tx+72, 89, 5, 37), Color("#454b47"))
+            draw_rect(Rect2(126, 54, 68, 46), Color("#101719"))
+            draw_rect(Rect2(132, 60, 56, 34), Color("#45534a"))
+            _pixel_text("CAFETERIA", 130, 48, Color("#c1ad8c"))
+        10:
+            for x in range(28, 300, 34):
+                draw_rect(Rect2(x, 48, 28, 78), Color("#252e2f"))
+                draw_rect(Rect2(x+3, 52, 22, 70), Color("#4b5551"))
+                draw_rect(Rect2(x+7, 58, 2, 2), Color("#b69b70"))
+                draw_line(Vector2(x+22, 55), Vector2(x+22, 118), Color("#222a29"), 1)
+            _pixel_text("STAFF LOCKERS", 112, 38, Color("#b6a78b"))
+        11:
+            draw_rect(Rect2(40, 76, 110, 40), Color("#b1b2a4"))
+            draw_rect(Rect2(44, 72, 102, 9), Color("#d0cdbb"))
+            draw_rect(Rect2(48, 85, 94, 26), Color("#5d665f"))
+            draw_rect(Rect2(207, 48, 68, 74), Color("#12191b"))
+            draw_rect(Rect2(214, 55, 54, 60), Color("#47534e"))
+            draw_rect(Rect2(237, 61, 8, 42), Color("#b8b8a7"))
+            draw_rect(Rect2(220, 78, 42, 8), Color("#b8b8a7"))
+            _pixel_text("FIRST AID", 218, 42, Color("#c2c6b7"))
+        12:
+            draw_rect(Rect2(22, 39, 276, 88), Color("#101719"))
+            for y in range(48, 122, 12):
+                draw_line(Vector2(28, y), Vector2(292, y), Color("#59615b"), 2)
+            draw_rect(Rect2(42, 99, 62, 28), Color("#514638"))
+            draw_rect(Rect2(49, 91, 48, 10), Color("#80694c"))
+            draw_rect(Rect2(218, 90, 62, 36), Color("#3b403b"))
+            _pixel_text("LOADING BAY", 116, 32, Color("#c0aa82"))
+        13:
+            for i in range(3):
+                var sy := 54 + i*25
+                draw_rect(Rect2(34, sy, 252, 5), Color("#454b47"))
+                for j in range(6):
+                    draw_rect(Rect2(40+j*40, sy-13, 30, 13), Color("#514638") if (i+j)%2==0 else Color("#3e4943"))
+            _pixel_text("STORAGE / 13F", 121, 39, Color("#b8a47f"))
+        14:
+            draw_rect(Rect2(0, 36, W, 8), Color("#535a53"))
+            draw_rect(Rect2(0, 42, W, 86), Color("#101719"))
+            for x in range(18, 320, 38):
+                draw_rect(Rect2(x, 48, 5, 76), Color("#454b47"))
+                draw_rect(Rect2(x+9, 57, 14, 3), Color("#8d826b"))
+            draw_rect(Rect2(120, 70, 80, 58), Color("#252d2b"))
+            _pixel_text("MAINTENANCE", 112, 33, Color("#b7a27c"))
+        15:
+            draw_rect(Rect2(0, 36, W, 96), Color("#11191d"))
+            for x in range(0, W, 32):
+                draw_line(Vector2(x, 38), Vector2(x+12, 132), Color("#303a3a"), 2)
+            draw_rect(Rect2(0, 126, W, 54), Color("#343832"))
+            draw_rect(Rect2(24, 63, 42, 65), Color("#222b2b"))
+            draw_rect(Rect2(252, 63, 42, 65), Color("#222b2b"))
+            for i in range(8):
+                var wx := float((i*41+int(ambience_clock*5.0))%W)
+                draw_rect(Rect2(wx, 25.0+float((i*13)%20), 2, 2), Color("#b6aa8a", 0.45))
+            _pixel_text("ROOF / 13F", 132, 33, Color("#b6a889"))
 
 func _draw_player() -> void:
     var x := player_x
