@@ -460,6 +460,13 @@ jobs:
           python3 -m py_compile patches/pererabotka_character_art_pass.py
           python3 patches/pererabotka_character_art_pass.py "$PROJECT_DIR"
 
+      - name: Convert the complete render to pixel-art presentation
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile patches/pererabotka_pixel_art_conversion.py
+          python3 patches/pererabotka_pixel_art_conversion.py "$PROJECT_DIR"
+
       - name: Dress reception, offices and workshop with original props
         shell: bash
         run: |
