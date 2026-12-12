@@ -146,6 +146,7 @@ var touch_interact: TouchScreenButton
 var touch_flash: TouchScreenButton
 var touch_camera: TouchScreenButton
 var touch_menu: TouchScreenButton
+var touch_controls: Array[Button] = []
 
 func _ready() -> void:
     get_window().content_scale_size = Vector2i(W, H)
@@ -512,6 +513,7 @@ func _make_touch_button(label_text: String, pos: Vector2, action: String) -> voi
     b.add_theme_stylebox_override("normal", _style(Color("#11191dcc"), Color("#768087")))
     b.add_theme_stylebox_override("pressed", _style(Color("#5b3028"), Color("#c58c69")))
     ui.add_child(b)
+    touch_controls.append(b)
     if action == "left":
         b.button_down.connect(func(): Input.action_press("move_left"))
         b.button_up.connect(func(): Input.action_release("move_left"))
@@ -711,6 +713,7 @@ func _camera_room_for_channel(channel: int) -> int:
     return feeds[clampi(channel - 1, 0, feeds.size() - 1)]
 
 func _unhandled_input(event: InputEvent) -> void:
+    var direct_interact := event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_E, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]
     if map_open and event is InputEventScreenTouch and event.pressed:
         var picked_room := _map_room_at(event.position)
         if picked_room >= 0:
@@ -760,22 +763,22 @@ func _unhandled_input(event: InputEvent) -> void:
             camera_channel = clampi(event.keycode - KEY_0, 1, 15)
             get_viewport().set_input_as_handled()
             return
-    if intro_active and (event.is_action_pressed("interact") or event.is_action_pressed("ui_accept")):
+    if intro_active and (direct_interact or event.is_action_pressed("interact") or event.is_action_pressed("ui_accept")):
         _advance_intro()
         get_viewport().set_input_as_handled()
-    elif story_active and (event.is_action_pressed("interact") or event.is_action_pressed("ui_accept")):
+    elif story_active and (direct_interact or event.is_action_pressed("interact") or event.is_action_pressed("ui_accept")):
         _advance_story()
         get_viewport().set_input_as_handled()
-    elif event.is_action_pressed("interact") and started and (dead or won):
+    elif (direct_interact or event.is_action_pressed("interact")) and started and (dead or won):
         _restart_or_next()
         get_viewport().set_input_as_handled()
     elif event.is_action_pressed("ui_cancel") and started:
         paused = not paused
         get_viewport().set_input_as_handled()
-    elif event.is_action_pressed("interact") and paused and started:
+    elif (direct_interact or event.is_action_pressed("interact")) and paused and started:
         paused = false
         get_viewport().set_input_as_handled()
-    elif event.is_action_pressed("ui_accept") and not started:
+    elif (direct_interact or event.is_action_pressed("ui_accept")) and not started:
         _start_game()
         get_viewport().set_input_as_handled()
 
@@ -792,6 +795,8 @@ func _process(delta: float) -> void:
                 _play_sound("crt_tone.wav")
             else:
                 _play_sound("door_rattle.wav")
+    for touch_button in touch_controls:
+        touch_button.visible = started and not intro_active and not story_active and not map_open and not gallery_open and not (dead or won)
     if jumpscare_time > 0.0:
         jumpscare_time = maxf(0.0, jumpscare_time - delta)
     if finale_active:
@@ -813,6 +818,10 @@ func _process(delta: float) -> void:
 
 func _tick_game(delta: float) -> void:
     var axis: float = Input.get_axis("move_left", "move_right")
+    if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+        axis = -1.0
+    elif Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+        axis = 1.0
     var depth_axis: float = (-1.0 if depth_up_held else 0.0) + (1.0 if depth_down_held else 0.0)
     if Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_W):
         depth_axis = -1.0
@@ -1254,6 +1263,8 @@ func _interact() -> void:
         3:
             if player_x < 45.0:
                 _change_room(1)
+            elif player_x > 270.0:
+                _change_room(11)
             elif night >= 3 and player_x >= 112.0 and player_x <= 194.0 and not bathroom_body_found:
                 bathroom_body_found = true
                 clues += 1
@@ -1608,12 +1619,16 @@ func _update_labels() -> void:
         var task_idx := room - 6
         var task_names := ["РЕСЕПШЕН: ТЕРМИНАЛ", "АРХИВ: ЛИЧНОЕ ДЕЛО", "ОХРАНА: ЗАПИСЬ КАМЕРЫ", "СТОЛОВАЯ: ЗАПИСКА", "РАЗДЕВАЛКА: ШКАФЧИК", "МЕДПУНКТ: КАРТА ОСМОТРА", "ПОГРУЗОЧНАЯ: НАКЛАДНАЯ", "СКЛАД: ДЕТАЛЬ H-01", "ТУННЕЛЬ: АВАРИЙНЫЙ ЩИТОК", "КРЫША: РАЦИЯ"]
         prompt_label.text = "%s  /  ЭТАП %d ИЗ 2 — E" % [task_names[task_idx], objective_stage[task_idx] + 1]
+    elif room == 3:
+        prompt_label.text = "ТУАЛЕТ: E — ОСМОТРЕТЬ ЗЕРКАЛО / УЛИКУ  |  КРАЙ СПРАВА — МЕДПУНКТ"
     elif room == 9:
         prompt_label.text = "СТОЛОВАЯ: E У СТОЙКИ — ПЕРЕКУСИТЬ / ВОССТАНОВИТЬ СИЛЫ"
     elif room == 11:
-        prompt_label.text = "МЕДПУНКТ: E У ШКАФЧИКА — ВОССТАНОВИТЬ ПСИХИКУ"
+        prompt_label.text = "МЕДПУНКТ: E У ШКАФЧИКА — ВОССТАНОВИТЬ ПСИХИКУ  |  КРАЙ СЛЕВА — ТУАЛЕТ"
+    elif room == 1:
+        prompt_label.text = "КОРИДОР: E У ВЫХОДОВ — ОФИС / РЕСЕПШЕН / АРХИВ / ТУАЛЕТ / СТОЛОВАЯ / ПАРК / ЦЕХ"
     else:
-        prompt_label.text = "A/D — ИДТИ  E — ДЕЙСТВИЕ  Q/⌚ — ЧАСЫ  ESC — ПАУЗА"
+        prompt_label.text = "A/D ИЛИ ◀ ▶ — ИДТИ  W/S ИЛИ ▲ ▼ — ГЛУБИНА  E — ДЕЙСТВИЕ  M — КАРТА"
 
 func _draw() -> void:
     if not started:
