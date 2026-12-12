@@ -184,16 +184,22 @@ func _make_touch_button(label_text: String, pos: Vector2, action: String) -> voi
     b.add_theme_stylebox_override("normal", _style(Color("#11191dcc"), Color("#768087")))
     b.add_theme_stylebox_override("pressed", _style(Color("#5b3028"), Color("#c58c69")))
     ui.add_child(b)
-    match action:
-        "left": b.button_down.connect(func(): Input.action_press("move_left"))
-        "left": b.button_up.connect(func(): Input.action_release("move_left"))
-        "right": b.button_down.connect(func(): Input.action_press("move_right"))
-        "right": b.button_up.connect(func(): Input.action_release("move_right"))
-        "interact": b.pressed.connect(_interact)
-        "flash": b.pressed.connect(func(): flashlight = not flashlight)
-        "camera": b.pressed.connect(func(): camera_mode = not camera_mode)
-        "map": b.pressed.connect(func(): map_open = not map_open)
-        "menu": b.pressed.connect(func(): paused = not paused)
+    if action == "left":
+        b.button_down.connect(func(): Input.action_press("move_left"))
+        b.button_up.connect(func(): Input.action_release("move_left"))
+    elif action == "right":
+        b.button_down.connect(func(): Input.action_press("move_right"))
+        b.button_up.connect(func(): Input.action_release("move_right"))
+    elif action == "interact":
+        b.pressed.connect(_interact)
+    elif action == "flash":
+        b.pressed.connect(func(): flashlight = not flashlight)
+    elif action == "camera":
+        b.pressed.connect(func(): camera_mode = not camera_mode)
+    elif action == "map":
+        b.pressed.connect(func(): map_open = not map_open)
+    elif action == "menu":
+        b.pressed.connect(func(): paused = not paused)
 
 func _start_game() -> void:
     started = true
