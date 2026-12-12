@@ -196,6 +196,12 @@ jobs:
             "$PROJECT_DIR/project.godot"
           echo "Repaired Shift and Escape physical key codes."
 
+      - name: Apply first-person controls and dialogue improvements
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 patches/pererabotka_controls.py "$PROJECT_DIR"
+
       - name: Show source around reported GDScript errors
         if: always()
         shell: bash
