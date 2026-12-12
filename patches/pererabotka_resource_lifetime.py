@@ -43,9 +43,9 @@ if "mirror_viewport.world_3d = null" not in game:
     match = re.search(r"(?m)^func _exit_tree\\s*\\([^)]*\\)(?:\\s*->\\s*[^:]+)?\\s*:\\s*$", game)
     if match:
         insert_at = match.end()
-        game = game[:insert_at] + "\\n" + cleanup_block + game[insert_at:]
+        game = game[:insert_at] + "\n" + cleanup_block + game[insert_at:]
     else:
-        game = game.rstrip() + "\\n\\nfunc _exit_tree() -> void:\\n" + cleanup_block
+        game = game.rstrip() + "\n\nfunc _exit_tree() -> void:\n" + cleanup_block
 
 # Use a named callback for the looping ambience; never retain an anonymous
 # closure that captures the player node during scene teardown.
@@ -56,16 +56,17 @@ game = ensure_once(
     "ambient finished signal"
 )
 if "func _on_ambient_finished() -> void:" not in game:
-    anchor = "func _park_material(color: Color, roughness := 0.9) -> StandardMaterial3D:\n"
+    import re
+    match = re.search(r"(?m)^func _park_material\(", game)
     handler = """func _on_ambient_finished() -> void:
 \tif is_instance_valid(ambient_player) and ambient_player.stream != null and not is_queued_for_deletion():
 \t\tambient_player.play()
 
 
 """
-    if game.count(anchor) != 1:
+    if not match:
         raise SystemExit("Ambient callback insertion anchor missing.")
-    game = game.replace(anchor, handler + anchor, 1)
+    game = game[:match.start()] + handler + game[match.start():]
 
 game_path.write_text(game, encoding="utf-8")
 
