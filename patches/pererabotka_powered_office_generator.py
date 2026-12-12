@@ -166,7 +166,8 @@ func _build_security_shutter(side: String, position: Vector3) -> void:
 \t\t\tvisual.rotation.y = PI * 0.5
 \t\t\tvisual_root.add_child(visual)
 \telse:
-\t\t_box_mesh(visual_root, Vector3(0.18, 2.42, 2.28), Vector3(0, 1.21, 0), _mat(Color("77766b"), 0.72, 0.45), false)\n\t\tvisual_root.position.y = 2.85
+\t\t_box_mesh(visual_root, Vector3(0.18, 2.42, 2.28), Vector3(0, 1.21, 0), _mat(Color("77766b"), 0.72, 0.45), false)
+\t\tvisual_root.position.y = 2.85
 \tvar startup_players := visual_root.find_children("*", "AnimationPlayer", true, false)
 \tif not startup_players.is_empty() and (startup_players[0] as AnimationPlayer).has_animation("door_slide"):
 \t\t(startup_players[0] as AnimationPlayer).play("door_slide")
