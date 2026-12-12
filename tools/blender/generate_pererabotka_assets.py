@@ -246,6 +246,10 @@ def join_rig_meshes():
             bpy.ops.object.select_all(action="DESELECT")
             for obj in candidates:
                 obj.select_set(True)
+                bpy.context.view_layer.objects.active = obj
+                for modifier in list(obj.modifiers):
+                    if modifier.type != "ARMATURE":
+                        bpy.ops.object.modifier_apply(modifier=modifier.name)
             bpy.context.view_layer.objects.active = candidates[0]
             bpy.ops.object.join()
             bpy.context.view_layer.objects.active.name = "Skinned_" + bone.name.replace(".", "_")
