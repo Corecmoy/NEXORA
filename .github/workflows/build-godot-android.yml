@@ -270,6 +270,12 @@ jobs:
           set -euo pipefail
           python3 patches/pererabotka_mascot_ai.py "$PROJECT_DIR"
 
+      - name: Add configurable joystick and clear evidence pickup interactions
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 patches/pererabotka_controls_evidence.py "$PROJECT_DIR"
+
       - name: Show source around reported GDScript errors
         if: always()
         shell: bash
