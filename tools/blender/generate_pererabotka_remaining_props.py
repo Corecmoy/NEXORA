@@ -31,7 +31,7 @@ def mat(n,c,metal=0,rough=.8):
     bump=nodes.new("ShaderNodeBump"); bump.inputs["Strength"].default_value=.24; bump.inputs["Distance"].default_value=.028
     links.new(tex.outputs["Color"],bump.inputs["Height"]); links.new(bump.outputs["Normal"],p.inputs["Normal"])
     return m
-steel=mat("Worn graphite steel",(.055,.067,.07),.72); metal=mat("Aged steel",(.30,.34,.33),.8); ivory=mat("Dirty porcelain",(.68,.65,.56)); white=mat("Chipped enamel",(.78,.76,.68)); red=mat("Faded warning red",(.40,.075,.05),.1); wood=mat("Old varnished wood",(.19,.115,.065)); glass=mat("Smoked glass",(.025,.09,.10),.3,.2); gold=mat("Tarnished brass",(.42,.29,.12),.7)
+steel=mat("Worn graphite steel",(.055,.067,.07),.72); metal=mat("Aged steel",(.30,.34,.33),.8); ivory=mat("Dirty porcelain",(.68,.65,.56)); white=mat("Chipped enamel",(.78,.76,.68)); red=mat("Faded warning red",(.40,.075,.05),.1); wood=mat("Old varnished wood",(.19,.115,.065)); glass=mat("Smoked glass",(.025,.09,.10),.3,.2); gold=mat("Tarnished brass",(.42,.29,.12),.7); rubber=mat("Aged black rubber",(.018,.021,.022),0,.98)
 def finish(o,n,m,b=.015):
     o.name=n
     if m:o.data.materials.append(m)
