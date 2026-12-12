@@ -18,6 +18,7 @@ def apply(root: Path) -> None:
         "art/posters/safety_404.svg",
         "art/posters/employee_park.svg",
         "art/posters/shift_roster.svg",
+        "art/posters/employee_of_month.svg",
     ]
     repository_assets = Path(__file__).resolve().parents[1] / "art" / "posters"
     project_assets = root / "art" / "posters"
@@ -45,7 +46,7 @@ func _build_wall_art_gallery() -> void:
 \t\t{"path":"res://art/posters/safety_404.svg", "position":Vector3(3.35, 1.88, -22.78), "yaw":0.0},
 \t\t{"path":"res://art/posters/employee_park.svg", "position":Vector3(0.0, 1.88, -8.86), "yaw":0.0},
 \t\t{"path":"res://art/posters/shift_roster.svg", "position":Vector3(28.55, 1.88, 0.0), "yaw":-PI * 0.5},
-\t\t{"path":"res://art/posters/safety_404.svg", "position":Vector3(-28.55, 1.88, 0.0), "yaw":PI * 0.5}
+\t\t{"path":"res://art/posters/employee_of_month.svg", "position":Vector3(-28.55, 1.88, 0.0), "yaw":PI * 0.5}
 \t]
 \tfor data in posters:
 \t\tvar mount := Node3D.new()
