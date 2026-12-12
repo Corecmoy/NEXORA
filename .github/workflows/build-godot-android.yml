@@ -78,7 +78,8 @@ jobs:
           set -euo pipefail
           python3 - <<'PY'
           from pathlib import Path
-          root = Path("$PROJECT_DIR")
+          import os
+          root = Path(os.environ["PROJECT_DIR"])
           game = root / "scripts/game.gd"
           text = game.read_text(encoding="utf-8")
           bad = "\\n\\t\\t\\t\\tblade.rotation.z = float(i) * PI * 0.5"
