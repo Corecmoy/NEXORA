@@ -7,6 +7,14 @@ if not validator.exists():
     raise SystemExit("Project validator missing.")
 
 source = validator.read_text(encoding="utf-8")
+# The native pixel game is now the Android entry point; retain legacy 3D
+# content checks for preserved source assets, but validate the actual main scene.
+source = source.replace("require('run/main_scene=\\"res://scenes/main.tscn\\"' in project, 'Main scene not configured')",
+                        "require('run/main_scene=\\"res://scenes/pixel_game.tscn\\"' in project, 'Native pixel main scene not configured')")
+source = source.replace("scene = (ROOT / 'scenes/main.tscn').read_text(encoding='utf-8')",
+                        "scene = (ROOT / 'scenes/pixel_game.tscn').read_text(encoding='utf-8')")
+source = source.replace("require('res://scripts/game.gd' in scene, 'Main scene script is missing')",
+                        "require('res://scripts/pixel_game.gd' in scene, 'Native pixel main scene script is missing')")
 source = source.replace(", ROOT/'.github/workflows/android-apk.yml'", "")
 
 # Keep the original SVG checks for UI and legacy scene resources. The PBR
