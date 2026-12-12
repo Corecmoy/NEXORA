@@ -11,7 +11,7 @@ anchor = '''\tpark_root.name = "OpeningParkAndStore"
 replacement = '''\tpark_root.name = "OpeningParkAndStore"
 \t# The opening park is a separate outdoor location, not office geometry.
 \t# Keep its complete set and its child cameras far outside the HOPPER building.
-\tpark_root.position = Vector3(0.0, 0.0, -48.0)
+\tpark_root.position = Vector3(0.0, 0.0, -200.0)
 \tadd_child(park_root)
 '''
 if replacement not in s:
@@ -49,5 +49,15 @@ s = s.replace(transition, replacement2, 1)
 
 # The opening park is restored only when a new game is started, never during
 # ordinary office gameplay or a night restart.
+# Fail the build if the patch did not establish the required separation.
+required = [
+    "park_root.position = Vector3(0.0, 0.0, -200.0)",
+    "park_root.visible = true",
+    "park_root.visible = false",
+]
+for token in required:
+    if token not in s:
+        raise SystemExit("Park/office separation invariant missing: " + token)
+
 path.write_text(s, encoding="utf-8")
-print("Separated the outdoor park set from the HOPPER office just beyond the office's north exterior wall and hid it after the job-offer transition.")
+print("Separated the outdoor park set from the HOPPER office in a separate outdoor world-space set, away from every office room and hid it after the job-offer transition.")
