@@ -111,6 +111,8 @@ var map_open := false
 var ambience_clock := 0.0
 var player_move_axis: float = 0.0
 var player_depth_axis: float = 0.0
+var depth_up_held := false
+var depth_down_held := false
 var depth_facing := 0
 var ambience_event_clock := 0.0
 var ambience_event_room := -1
@@ -513,11 +515,11 @@ func _make_touch_button(label_text: String, pos: Vector2, action: String) -> voi
         b.button_down.connect(func(): Input.action_press("move_right"))
         b.button_up.connect(func(): Input.action_release("move_right"))
     elif action == "up":
-        b.button_down.connect(func(): player_depth_axis = -1.0)
-        b.button_up.connect(func(): player_depth_axis = 0.0)
+        b.button_down.connect(func(): depth_up_held = true)
+        b.button_up.connect(func(): depth_up_held = false)
     elif action == "down":
-        b.button_down.connect(func(): player_depth_axis = 1.0)
-        b.button_up.connect(func(): player_depth_axis = 0.0)
+        b.button_down.connect(func(): depth_down_held = true)
+        b.button_up.connect(func(): depth_down_held = false)
     elif action == "interact":
         b.pressed.connect(_interact)
     elif action == "flash":
@@ -795,7 +797,7 @@ func _process(delta: float) -> void:
 
 func _tick_game(delta: float) -> void:
     var axis: float = Input.get_axis("move_left", "move_right")
-    var depth_axis := player_depth_axis
+    var depth_axis: float = (-1.0 if depth_up_held else 0.0) + (1.0 if depth_down_held else 0.0)
     if Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_W):
         depth_axis = -1.0
     elif Input.is_key_pressed(KEY_DOWN) or Input.is_key_pressed(KEY_S):
