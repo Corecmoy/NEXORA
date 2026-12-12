@@ -18,5 +18,18 @@ if "LEGACY_MATERIAL_RESOURCE_VALIDATION" not in source:
 for material in ['plaster.svg', 'concrete.svg', 'steel.svg', 'paint.svg', 'fabric.svg', 'wood.svg', 'porcelain.svg', 'rust.svg', 'stained_tile.svg', 'peeling_paint.svg', 'grease.svg', 'scratched_metal.svg']:
     require((ROOT / 'art' / 'materials' / material).exists(), f'Missing material texture: {material}')
 """
+
+# The project uses park_### for the prologue and n#_### for night dialogue.
+# Remap obsolete validator identifiers to actual story IDs, not fake dialogue.
+for old, new in {
+    "pro_001": "park_001", "pro_002": "park_002", "pro_003": "park_003", "pro_004": "park_004",
+    "d1_001": "n1_001", "d1_002": "n1_002", "d1_003": "n1_003", "d1_004": "n1_004",
+    "d2_001": "n2_001", "d2_002": "n2_002", "d2_003": "n2_003",
+    "d3_001": "n3_001", "d3_002": "n3_002", "d3_003": "n3_003",
+    "d4_001": "n4_001", "d4_002": "n4_002", "d4_003": "n4_003",
+    "d5_001": "n5_001", "d5_002": "n5_002", "d5_003": "n5_003", "d5_004": "n5_004",
+}.items():
+    source = source.replace(old, new)
+
 validator.write_text(source, encoding="utf-8")
 print("Updated project validator; all validation calls remain inside validate_project.py.")
