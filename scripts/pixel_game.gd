@@ -56,6 +56,10 @@ var message_time := 0.0
 var threat := 0.0
 var last_death_index := 4
 var finale_active := false
+var intro_active := false
+var intro_phase := 0
+var intro_clock := 0.0
+var intro_fade := 0.0
 var jumpscare_time := 0.0
 var jumpscare_variant := 0.0
 var enemy_room: Array[int] = [1, 2, 4, 3, 5]
@@ -279,9 +283,31 @@ func _start_game() -> void:
     if night >= 7:
         _start_hopper_finale()
     elif night == 1 and clues == 0 and tasks_done == 0:
-        _begin_story("prologue")
+        _start_intro_sequence()
     else:
         _begin_story("night_%d" % night)
+
+func _start_intro_sequence() -> void:
+    intro_active = true
+    intro_phase = 0
+    intro_clock = 0.0
+    intro_fade = 1.0
+    story_active = false
+    story_panel.visible = false
+    room = 0
+    _play_sound("phone_ring.wav")
+    _set_room_ambience()
+
+func _advance_intro() -> void:
+    intro_phase += 1
+    intro_clock = 0.0
+    intro_fade = 1.0
+    if intro_phase >= 4:
+        intro_active = false
+        room = 0
+        player_x = 160.0
+        night_clock = 0.0
+        _begin_story("night_1")
 
 func _begin_story(chapter_id: String) -> void:
     var file := FileAccess.open("res://data/story.json", FileAccess.READ)
@@ -354,7 +380,10 @@ func _unhandled_input(event: InputEvent) -> void:
             camera_channel = event.keycode - KEY_0
             get_viewport().set_input_as_handled()
             return
-    if story_active and (event.is_action_pressed("interact") or event.is_action_pressed("ui_accept")):
+    if intro_active and (event.is_action_pressed("interact") or event.is_action_pressed("ui_accept")):
+        _advance_intro()
+        get_viewport().set_input_as_handled()
+    elif story_active and (event.is_action_pressed("interact") or event.is_action_pressed("ui_accept")):
         _advance_story()
         get_viewport().set_input_as_handled()
     elif event.is_action_pressed("interact") and started and (dead or won):
@@ -375,6 +404,12 @@ func _process(delta: float) -> void:
     flicker = 0.92 + 0.08 * sin(ambience_clock * 3.1)
     if jumpscare_time > 0.0:
         jumpscare_time = maxf(0.0, jumpscare_time - delta)
+    if intro_active:
+        intro_clock += delta
+        intro_fade = maxf(0.0, intro_fade - delta * 0.75)
+        var phase_lengths := [9.0, 13.0, 8.0, 22.0]
+        if intro_phase < phase_lengths.size() and intro_clock >= phase_lengths[intro_phase]:
+            _advance_intro()
     if message_time > 0.0:
         message_time -= delta
         if message_time <= 0.0:
@@ -669,6 +704,9 @@ func _draw() -> void:
         _draw_menu_backdrop()
         return
     _draw_room()
+    if intro_active:
+        _draw_intro_sequence()
+        return
     if camera_mode:
         _draw_camera_feed()
     if map_open:
@@ -689,6 +727,122 @@ func _draw() -> void:
     if won:
         draw_rect(Rect2(0, 0, W, H), Color("#071014e8"))
         _pixel_text("КОНЕЦ СМЕН. НАЧАЛО ИСТОРИИ.", 67, 83, Color("#d2c4aa"))
+
+func _draw_intro_sequence() -> void:
+    var fade := clampf(intro_fade, 0.0, 1.0)
+    match intro_phase:
+        0:
+            _draw_intro_phone()
+        1:
+            _draw_intro_drive()
+        2:
+            _draw_intro_exterior()
+        3:
+            _draw_intro_lobby()
+    if fade > 0.0:
+        draw_rect(Rect2(0, 0, W, H), Color(0.0, 0.0, 0.0, fade * 0.92))
+    draw_rect(Rect2(0, 0, W, 17), Color(0.015, 0.025, 0.027, 0.76))
+    draw_rect(Rect2(0, H-23, W, 23), Color(0.015, 0.025, 0.027, 0.86))
+    var captions := [
+        ["ПРЕДЫСТОРИЯ / 18:42", "ИВАН: «Здравствуйте. Я звоню по поводу вакансии ночного техника.»"],
+        ["ГОРОД / 19:16", "После короткого разговора Иван направляется к зданию HOPPER INC."],
+        ["HOPPER INC. / 19:38", "На фасаде горит только часть окон. Вход уже открыт."],
+        ["ПЕРВЫЙ ЭТАЖ / 19:41", "БОРИС: «Иван? Отлично. Я Борис. Пойдёмте, покажу ваше рабочее место.»"]
+    ]
+    var cap: Array = captions[clampi(intro_phase, 0, captions.size()-1)]
+    _pixel_text(str(cap[0]), 10, 12, Color("#c4ad87"))
+    _pixel_text(str(cap[1]), 10, 169, Color("#e0d6c3"))
+    _pixel_text("E / КАСАНИЕ — ПРОДОЛЖИТЬ", 225, 153, Color("#8f9b91"))
+
+func _draw_intro_phone() -> void:
+    draw_rect(Rect2(0,0,W,H), Color("#101719"))
+    for y in range(0,H,9):
+        draw_line(Vector2(0,y),Vector2(W,y),Color("#202b2c"),1)
+    draw_rect(Rect2(0,122,W,58),Color("#252723"))
+    draw_rect(Rect2(27,39,266,82),Color("#1a2222"))
+    draw_rect(Rect2(32,44,256,72),Color("#303633"))
+    draw_rect(Rect2(42,52,84,54),Color("#151c1e"))
+    draw_rect(Rect2(48,58,72,42),Color("#48504a"))
+    draw_rect(Rect2(174,49,94,58),Color("#111819"))
+    draw_rect(Rect2(180,55,82,46),Color("#59615a"))
+    draw_rect(Rect2(190,64,62,28),Color("#222b2b"))
+    draw_rect(Rect2(145,84,25,39),Color("#242a29"))
+    draw_rect(Rect2(149,70,17,17),Color("#a88b70"))
+    draw_rect(Rect2(147,66,21,8),Color("#252323"))
+    draw_rect(Rect2(139,91,9,24),Color("#202526"))
+    draw_rect(Rect2(166,91,9,24),Color("#202526"))
+    draw_rect(Rect2(154,88,7,5),Color("#15191a"))
+    draw_rect(Rect2(154,93,7,3),Color("#b28a5e"))
+    draw_rect(Rect2(286,75,7,28),Color("#b8a47f"))
+    draw_circle(Vector2(289,72),5,Color("#d4c3a0"))
+    for i in range(14):
+        draw_rect(Rect2(float((i*37+11)%W),float((i*23+7)%H),1,1),Color(0.85,0.82,0.7,0.18))
+
+func _draw_intro_drive() -> void:
+    draw_rect(Rect2(0,0,W,H),Color("#080f15"))
+    for i in range(13):
+        var x := float((i*53+int(intro_clock*9.0))%360)-20.0
+        var h := float(18+(i*17)%47)
+        draw_rect(Rect2(x,90.0-h,18.0,h),Color("#17242b"))
+        draw_rect(Rect2(x+4,96.0-h,3,4),Color("#b18a58") if i%3==0 else Color("#34464a"))
+    draw_rect(Rect2(0,111,W,69),Color("#11191c"))
+    draw_polygon(PackedVector2Array([Vector2(0,180),Vector2(104,116),Vector2(216,116),Vector2(320,180)]),Color("#242b2c"))
+    draw_line(Vector2(160,123),Vector2(160,180),Color("#b69b6b",0.7),2)
+    draw_line(Vector2(72,139),Vector2(0,180),Color("#59605a"),2)
+    draw_line(Vector2(248,139),Vector2(320,180),Color("#59605a"),2)
+    draw_rect(Rect2(94,103,132,5),Color("#5d625b"))
+    draw_rect(Rect2(101,108,118,3),Color("#a48a61"))
+    draw_rect(Rect2(12,21,296,88),Color("#0b1115",0.72),false,2)
+    draw_rect(Rect2(19,28,282,74),Color("#172328",0.25),false,1)
+    draw_circle(Vector2(160,91),2,Color("#e2c18a"))
+
+func _draw_intro_exterior() -> void:
+    draw_rect(Rect2(0,0,W,H),Color("#080f14"))
+    for i in range(22):
+        var x := float((i*61)%W)
+        draw_rect(Rect2(x, float((i*29)%80), 1, 1),Color("#a9a58e",0.35))
+    draw_rect(Rect2(0,137,W,43),Color("#171c1b"))
+    draw_rect(Rect2(65,30,190,110),Color("#252b2a"))
+    draw_rect(Rect2(72,37,176,96),Color("#343a36"))
+    draw_rect(Rect2(82,47,156,84),Color("#171f20"))
+    for row in range(3):
+        for col in range(6):
+            var wx := 91+col*23
+            var wy := 53+row*23
+            var lit := (row*7+col*3+2)%5 != 0
+            draw_rect(Rect2(wx,wy,13,13),Color("#a38c64",0.75) if lit else Color("#10191b"))
+    draw_rect(Rect2(139,92,42,48),Color("#090f11"))
+    draw_rect(Rect2(145,98,30,42),Color("#4b5048"))
+    draw_rect(Rect2(151,103,18,37),Color("#171d1d"))
+    draw_rect(Rect2(150,19,20,7),Color("#b18d5c"))
+    _pixel_text("HOPPER", 139, 24, Color("#c9b18a"))
+    draw_rect(Rect2(0,0,W,H),Color(0.01,0.02,0.03,0.18))
+
+func _draw_intro_lobby() -> void:
+    draw_rect(Rect2(0,0,W,H),Color("#1b2222"))
+    draw_rect(Rect2(0,121,W,59),Color("#33352f"))
+    draw_rect(Rect2(12,34,296,88),Color("#242d2d"))
+    draw_rect(Rect2(18,40,284,76),Color("#303936"))
+    draw_rect(Rect2(26,48,74,59),Color("#11191a"))
+    draw_rect(Rect2(31,53,64,49),Color("#3f4943"))
+    draw_rect(Rect2(221,45,68,67),Color("#111819"))
+    draw_rect(Rect2(226,50,58,57),Color("#48514a"))
+    draw_rect(Rect2(133,60,54,62),Color("#111718"))
+    draw_rect(Rect2(139,66,42,56),Color("#424943"))
+    draw_rect(Rect2(151,69,18,53),Color("#171e1e"))
+    # Boris, the night-shift supervisor, welcomes Ivan at the lobby.
+    draw_rect(Rect2(111,83,18,35),Color("#252c2b"))
+    draw_rect(Rect2(109,69,22,18),Color("#a98d72"))
+    draw_rect(Rect2(108,65,24,8),Color("#252322"))
+    draw_rect(Rect2(112,74,3,3),Color("#17191a"))
+    draw_rect(Rect2(124,74,3,3),Color("#17191a"))
+    draw_rect(Rect2(113,85,14,15),Color("#52605a"))
+    draw_rect(Rect2(118,86,4,13),Color("#c1b49a"))
+    draw_rect(Rect2(111,118,6,13),Color("#171d1e"))
+    draw_rect(Rect2(123,118,6,13),Color("#171d1e"))
+    draw_rect(Rect2(134,93,6,3),Color("#b6a17b"))
+    draw_rect(Rect2(179,93,6,3),Color("#b6a17b"))
+    draw_rect(Rect2(0,0,W,H),Color(0.01,0.02,0.025,0.15))
 
 func _draw_menu_backdrop() -> void:
     draw_rect(Rect2(0,0,W,H), Color("#101719"))
