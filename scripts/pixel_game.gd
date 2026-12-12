@@ -148,7 +148,7 @@ func _load_player_sprites() -> void:
 
 func _load_human_sprites() -> void:
     human_sprite_textures.clear()
-    var sprite_names := ["asya_idle", "asya_walk_a", "asya_walk_b", "boris_idle", "boris_walk_a", "boris_walk_b"]
+    var sprite_names := ["asya_idle", "asya_walk_a", "asya_walk_b", "boris_idle", "boris_walk_a", "boris_walk_b", "unknown_employee_body"]
     for sprite_name in sprite_names:
         var sprite_path: String = "res://art/human_sprites/" + sprite_name + ".svg"
         human_sprite_textures.append(load(sprite_path) if ResourceLoader.exists(sprite_path) else null)
@@ -2028,24 +2028,17 @@ func _draw_room_foreground() -> void:
             draw_rect(Rect2(274.0 + sin(ambience_clock * 1.7 + puff) * 2.0, steam_y, 3, 2), Color("#aab8b0", steam_alpha))
 
 func _draw_bathroom_body() -> void:
-    # Non-graphic human silhouette; only revealed from the third night onward.
+    # Non-graphic body sprite, revealed from the third night onward.
     var light_pulse := 0.72 + 0.28 * absf(sin(ambience_clock * 1.7))
-    draw_rect(Rect2(119, 118, 61, 5), Color("#080b0c", 0.72))
-    draw_rect(Rect2(119, 105, 47, 13), Color("#252d2b"))
-    draw_rect(Rect2(125, 99, 35, 10), Color("#313a36"))
-    draw_rect(Rect2(111, 106, 16, 7), Color("#303a36"))
-    draw_rect(Rect2(162, 107, 18, 7), Color("#303a36"))
-    draw_rect(Rect2(120, 110, 11, 12), Color("#171d1d"))
-    draw_rect(Rect2(157, 110, 11, 12), Color("#171d1d"))
-    draw_rect(Rect2(116, 119, 17, 4), Color("#090e10"))
-    draw_rect(Rect2(155, 119, 17, 4), Color("#090e10"))
-    draw_rect(Rect2(133, 100, 8, 2), Color("#b5a68c", light_pulse * 0.75))
-    draw_rect(Rect2(145, 101, 9, 2), Color("#b5a68c", light_pulse * 0.55))
-    # Dropped access badge is the investigation hotspot.
-    draw_rect(Rect2(183, 119, 10, 7), Color("#b9ad91", 0.82))
-    draw_rect(Rect2(185, 121, 6, 1), Color("#4c5a54", 0.9))
+    draw_rect(Rect2(108, 121, 93, 5), Color("#080b0c", 0.72))
+    if human_sprite_textures.size() > 6 and human_sprite_textures[6] is Texture2D:
+        draw_texture_rect(human_sprite_textures[6], Rect2(108, 83, 96, 48), false)
+    # The access badge catches the unstable ceiling light.
+    draw_rect(Rect2(157, 111, 9, 6), Color("#c2b493", light_pulse * 0.88))
+    draw_rect(Rect2(159, 113, 5, 1), Color("#4c5a54", light_pulse))
     if not bathroom_body_found:
         _pixel_text("E: ОСМОТРЕТЬ", 126, 91, Color("#c7b38f", light_pulse))
+
 
 func _draw_room_lighting() -> void:
     # Room-specific practical lighting: every space has its own temperature and failure state.
