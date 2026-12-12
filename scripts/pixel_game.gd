@@ -76,6 +76,7 @@ var intro_clock := 0.0
 var intro_fade := 0.0
 var hopper_was_watched := false
 var mascot_sprite_textures: Array = []
+var room_background_textures: Array = []
 var jumpscare_time := 0.0
 var jumpscare_variant := 0.0
 var enemy_room: Array[int] = [1, 2, 4, 5, 1]
@@ -108,6 +109,7 @@ func _ready() -> void:
     get_viewport().canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
     _build_ui()
     _load_mascot_sprites()
+    _load_room_backgrounds()
     _setup_audio()
     _load_progress()
     _say("СМЕНА %d. НЕ ДОВЕРЯЙТЕ ТИШИНЕ." % night, 4.0)
@@ -119,6 +121,26 @@ func _load_mascot_sprites() -> void:
     for sprite_name in sprite_names:
         var sprite_path: String = "res://art/mascot_sprites/" + sprite_name + ".svg"
         mascot_sprite_textures.append(load(sprite_path) if ResourceLoader.exists(sprite_path) else null)
+
+func _load_room_backgrounds() -> void:
+    room_background_textures.clear()
+    var names := ["office", "corridor", "workshop", "restroom", "public_park", "generator_shed", "reception", "archive", "security_room", "cafeteria", "locker_room", "infirmary", "loading_bay", "storage", "service_tunnel", "roof"]
+    for room_name in names:
+        var texture_path := "res://art/room_backgrounds/" + room_name + ".svg"
+        room_background_textures.append(load(texture_path) if ResourceLoader.exists(texture_path) else null)
+
+func _draw_room_plate(room_id: int) -> void:
+    if room_id >= 0 and room_id < room_background_textures.size():
+        var plate = room_background_textures[room_id]
+        if plate is Texture2D:
+            draw_texture_rect(plate, Rect2(0, 0, W, H), false)
+            return
+    draw_rect(Rect2(0, 0, W, H), Color("#252b2c"))
+    draw_rect(Rect2(0, 128, W, 52), Color("#393a35"))
+    for x in range(0, W, 32):
+        draw_line(Vector2(x, 28), Vector2(x, 128), Color("#1c2326"), 1)
+    for y in range(28, 128, 16):
+        draw_line(Vector2(0, y), Vector2(W, y), Color("#303735"), 1)
 
 func _setup_audio() -> void:
     ambience_player = AudioStreamPlayer.new()
@@ -1375,53 +1397,50 @@ func _draw_menu_backdrop() -> void:
     draw_rect(Rect2(0,H-4,W,4),Color("#030405",0.7))
 
 func _draw_room() -> void:
-    var wall := Color("#252b2c")
-    var floor := Color("#393a35")
-    match room:
-        0:
-            wall = Color("#20272a")
-            floor = Color("#353a37")
-        1:
-            wall = Color("#1c2326")
-            floor = Color("#303432")
-        2:
-            wall = Color("#292725")
-            floor = Color("#3d3830")
-        3:
-            wall = Color("#27302f")
-            floor = Color("#353c38")
-        4:
-            wall = Color("#202b2a")
-            floor = Color("#38382e")
-        5:
-            wall = Color("#202426")
-            floor = Color("#34322c")
-    draw_rect(Rect2(0, 0, W, H), wall)
-    for y in range(28, 133, 16):
-        draw_line(Vector2(0,y), Vector2(W,y), wall.lightened(0.045), 1.0)
-    for x in range(0, W, 32):
-        draw_line(Vector2(x,28), Vector2(x,132), wall.darkened(0.12), 1.0)
-    draw_rect(Rect2(0, 132, W, 48), floor)
-    for x in range(-10, W, 24):
-        draw_line(Vector2(x,132), Vector2(x+20,180), floor.lightened(0.08), 1.0)
-    _draw_room_details()
-    _draw_surface_wear()
+    _draw_room_plate(room)
     if room == 0:
         _draw_office()
-    if room == 5:
+    elif room == 5:
         _draw_generator()
-    if room == 4:
-        _draw_park()
-    if room != 0 and room != 4 and room != 5:
-        _draw_props()
-    if room >= 6:
-        _draw_expanded_room(room)
+    elif room == 2:
+        _draw_canister_props()
     for i in range(5):
         if enemy_room[i] == room and not dead and not camera_mode:
             _draw_mascot(i, enemy_x[i], 125.0)
     if not in_locker and not camera_mode:
         _draw_player()
+    _draw_room_lighting()
     _draw_vignette()
+
+func _draw_room_lighting() -> void:
+    var light_strength := 0.18 + 0.12 * flicker
+    if room == 4:
+        light_strength = 0.08
+    draw_rect(Rect2(0, 0, W, H), Color(0.015, 0.025, 0.03, light_strength))
+    for x in [48, 160, 272]:
+        var glow := 0.05 + 0.035 * absf(sin(ambience_clock * 3.2 + x))
+        draw_circle(Vector2(x, 29), 14, Color(0.78, 0.66, 0.43, glow))
+    if flashlight and not camera_mode:
+        var origin := Vector2(player_x + facing * 7.0, 113.0)
+        var tip := Vector2(player_x + facing * 112.0, 72.0)
+        var near_a := origin + Vector2(0, -4)
+        var near_b := origin + Vector2(0, 4)
+        var far_a := tip + Vector2(0, -28)
+        var far_b := tip + Vector2(0, 28)
+        draw_colored_polygon(PackedVector2Array([near_a, far_a, far_b, near_b]), Color(0.94, 0.82, 0.57, 0.09))
+        draw_line(origin, tip, Color(0.97, 0.87, 0.66, 0.22), 2)
+    if power < 18.0:
+        var pulse := 0.025 + 0.025 * absf(sin(ambience_clock * 13.0))
+        draw_rect(Rect2(0, 0, W, H), Color(0.12, 0.015, 0.01, pulse))
+
+func _draw_canister_props() -> void:
+    for i in range(2):
+        var can_x := 72.0 if i == 0 else 214.0
+        if not canister_pickups[i]:
+            draw_rect(Rect2(can_x - 8.0, 101, 16, 24), Color("#252b28"), Color("#0b1011"), 1)
+            draw_rect(Rect2(can_x - 6.0, 104, 12, 18), Color("#a16b3e"), Color("#2a2119"), 1)
+            draw_rect(Rect2(can_x - 3.0, 97, 6, 5), Color("#b9a783"), Color("#252b28"), 1)
+            draw_rect(Rect2(can_x - 4.0, 110, 8, 2), Color("#d0b181"), Color("#493323"), 1)
 
 func _draw_surface_wear() -> void:
     # Layered grime, worn paint, ceiling fixtures and floor scuffs to break the flat block look.
