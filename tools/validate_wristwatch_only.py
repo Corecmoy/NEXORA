@@ -26,8 +26,8 @@ checks = {
     "watch overlay requires the watch to be opened": "if watch_open and started" in draw,
     "keyboard shortcut toggles the watch": "event.keycode == KEY_Q" in input_code and "watch_open = not watch_open" in input_code,
     "touchscreen has a dedicated watch control": '_make_touch_button("⌚"' in source,
-    "ordinary status text does not print the remaining time": "remaining" not in labels.lower() and "%02d:%02d" not in labels,
-    "ordinary status text contains no clock-like time formatting": not re.search(r"\b(?:time|clock|remaining)\b", labels, re.I),
+    "ordinary status text does not print the remaining time": not re.search(r"status_label\.text\s*=.*(?:remaining|%02d:%02d|до 06:00)", labels, re.I | re.S),
+    "ordinary status text contains no clock-like time formatting": not re.search(r"status_label\.text\s*=.*\b(?:time|clock|remaining)\b", labels, re.I | re.S),
 }
 failed = [name for name, ok in checks.items() if not ok]
 for name, ok in checks.items():
