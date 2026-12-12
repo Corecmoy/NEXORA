@@ -612,6 +612,17 @@ jobs:
           path: build/patched-godot-source.tar.gz
           retention-days: 7
 
+      - name: Generate detailed original backgrounds for all sixteen locations
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/generate_pererabotka_room_art.py
+          python3 tools/generate_pererabotka_room_art.py "$PROJECT_DIR/art/room_backgrounds"
+          for room in office corridor workshop restroom public_park generator_shed reception archive security_room cafeteria locker_room infirmary loading_bay storage service_tunnel roof; do
+            test -s "$PROJECT_DIR/art/room_backgrounds/$room.svg"
+          done
+          echo "Verified all 16 original room background plates."
+
       - name: Install native 2D pixel gameplay
         shell: bash
         run: |
