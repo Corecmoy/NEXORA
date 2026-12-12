@@ -34,7 +34,14 @@ for name in names:
     depth = max(hi.y-lo.y, 0.8)
 
     scene = bpy.context.scene
-    scene.render.engine = "BLENDER_EEVEE_NEXT"
+    # CI may provide Blender 3.x or 4.x; choose an engine supported by this build.
+    available_engines = {item.identifier for item in scene.render.bl_rna.properties["engine"].enum_items}
+    if "BLENDER_EEVEE_NEXT" in available_engines:
+        scene.render.engine = "BLENDER_EEVEE_NEXT"
+    elif "BLENDER_EEVEE" in available_engines:
+        scene.render.engine = "BLENDER_EEVEE"
+    else:
+        scene.render.engine = "BLENDER_WORKBENCH"
     scene.render.resolution_x = 320
     scene.render.resolution_y = 384
     scene.render.resolution_percentage = 100
@@ -42,7 +49,8 @@ for name in names:
     scene.render.image_settings.color_mode = "RGBA"
     scene.render.film_transparent = True
     scene.render.image_settings.color_depth = "8"
-    scene.view_settings.view_transform = "AgX"
+    available_transforms = {item.name for item in scene.view_settings.bl_rna.properties["view_transform"].enum_items}
+    scene.view_settings.view_transform = "AgX" if "AgX" in available_transforms else "Filmic"
     scene.render.resolution_percentage = 100
 
     world = bpy.data.worlds.new("MascotWorld") if not bpy.data.worlds else bpy.data.worlds[0]
