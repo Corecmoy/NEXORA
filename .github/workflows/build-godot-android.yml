@@ -209,7 +209,7 @@ jobs:
           python3 patches/pererabotka_menu_settings.py "$PROJECT_DIR"
 
 
-      - name: Expand original HOPPER environment (restroom and props)
+      - name: Expand original HOPPER environment (aligned restroom doorway)
         shell: bash
         run: |
           set -euo pipefail
