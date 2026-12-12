@@ -243,6 +243,13 @@ jobs:
           set -euo pipefail
           python3 patches/pererabotka_room404.py "$PROJECT_DIR"
 
+
+      - name: Generate original HOPPER ambience and effects
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 patches/pererabotka_original_audio.py "$PROJECT_DIR"
+
       - name: Show source around reported GDScript errors
         if: always()
         shell: bash
