@@ -1371,6 +1371,7 @@ func _save_progress() -> void:
 
 func _load_progress() -> void:
     if not FileAccess.file_exists("user://pererabotka_save.json"):
+        _schedule_office_cleanup()
         return
     var file := FileAccess.open("user://pererabotka_save.json", FileAccess.READ)
     if file == null:
