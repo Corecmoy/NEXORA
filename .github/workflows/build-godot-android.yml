@@ -214,20 +214,6 @@ jobs:
           print("Repaired GDScript match block and mascot cone geometry.")
           PY
 
-      - name: Rebuild human NPCs and animatronic character models
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 -m py_compile patches/pererabotka_real_character_overhaul.py
-          python3 patches/pererabotka_real_character_overhaul.py "$PROJECT_DIR"
-
-      - name: Repair map collision shell and tune atmospheric lighting
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 -m py_compile patches/pererabotka_map_integrity_atmosphere.py
-          python3 patches/pererabotka_map_integrity_atmosphere.py "$PROJECT_DIR"
-
       - name: Repair Android input key codes in extracted project
         shell: bash
         run: |
@@ -427,6 +413,20 @@ jobs:
           set -euo pipefail
           python3 -m py_compile patches/pererabotka_soundscape_expansion.py
           python3 patches/pererabotka_soundscape_expansion.py "$PROJECT_DIR"
+
+      - name: Rebuild human NPCs and animatronic character models
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile patches/pererabotka_real_character_overhaul.py
+          python3 patches/pererabotka_real_character_overhaul.py "$PROJECT_DIR"
+
+      - name: Repair map collision shell and tune atmospheric lighting
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile patches/pererabotka_map_integrity_atmosphere.py
+          python3 patches/pererabotka_map_integrity_atmosphere.py "$PROJECT_DIR"
 
       - name: Diagnose duplicate dialogue IDs and archive patched project
         shell: bash
