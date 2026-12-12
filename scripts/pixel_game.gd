@@ -605,7 +605,7 @@ func _tick_game(delta: float) -> void:
     if Input.is_action_just_pressed("ui_cancel"):
         paused = not paused
     if Input.is_action_just_pressed("ui_accept"):
-        camera_mode = not camera_mode
+        _toggle_tablet_camera()
     if room == 0:
         if left_shutter and right_shutter:
             power -= delta * 0.18
@@ -751,7 +751,7 @@ func _toggle_flashlight() -> void:
         _say("ФОНАРЯ НЕТ. ЗАБЕРИТЕ ЕГО ИЗ СВОЕГО ШКАФЧИКА В ОФИСЕ.", 3.0)
         return
     flashlight = not flashlight
-    _play_sound("switch.wav")
+    _play_sound("pickup.wav")
 
 func _toggle_tablet_camera() -> void:
     if not tablet_owned:
@@ -771,7 +771,7 @@ func _toggle_tablet_map() -> void:
     if map_open:
         camera_mode = false
         inventory_open = false
-        _play_sound("tablet.wav")
+        _play_sound("camera.wav")
 
 func _interact() -> void:
     if intro_active:
