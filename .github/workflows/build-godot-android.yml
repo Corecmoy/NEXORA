@@ -2,6 +2,11 @@ name: Build PERERABOTKA Android APK
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/build-godot-android.yml'
+      - 'patches/pererabotka_procedural_pbr.py'
 
 permissions:
   contents: read
@@ -223,6 +228,13 @@ jobs:
         run: |
           set -euo pipefail
           python3 patches/pererabotka_texture_detail.py "$PROJECT_DIR"
+
+      - name: Generate seamless procedural PBR texture maps
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile patches/pererabotka_procedural_pbr.py
+          python3 patches/pererabotka_procedural_pbr.py "$PROJECT_DIR"
 
       - name: Apply original HOPPER mascot designs
         shell: bash
