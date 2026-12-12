@@ -16,6 +16,8 @@ def section(start_name: str, next_name: str) -> str:
 camera = section("func _camera_room_for_channel(", "func _unhandled_input(")
 feed = section("func _draw_camera_feed(", "func _draw_park(")
 map_code = section("func _draw_map(", "func _draw_inventory(")
+interact = section("func _interact(", "func _change_room(")
+roof = interact[interact.find("        15:\\n"):interact.find("        5:\\n")]
 
 feed_match = re.search(r"var feeds := \[([^]]+)\]", camera)
 feed_ids = [value.strip() for value in feed_match.group(1).split(",")] if feed_match else []
@@ -29,6 +31,7 @@ checks = {
     "CCTV displays Ivan only in the selected room": "if room == view_room and not in_locker" in feed,
     "map contains all fifteen company rooms": "var room_ids := [0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]" in map_code,
     "public park is shown outside the company boundary": "Public park is a separate outdoor destination" in map_code and 'ПАРК / ВНЕ' in map_code,
+    "rooftop exits return through the service tunnel, not the public park": "if player_x < 55.0 or player_x > 250.0:" in roof and "_change_room(14)" in roof and "_change_room(4)" not in roof,
 }
 failed = [name for name, ok in checks.items() if not ok]
 for name, ok in checks.items():
