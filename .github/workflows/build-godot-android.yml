@@ -208,6 +208,13 @@ jobs:
           set -euo pipefail
           python3 patches/pererabotka_menu_settings.py "$PROJECT_DIR"
 
+
+      - name: Expand original HOPPER environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 patches/pererabotka_environment_expansion.py "$PROJECT_DIR"
+
       - name: Show source around reported GDScript errors
         if: always()
         shell: bash
