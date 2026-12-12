@@ -40,12 +40,16 @@ jobs:
           echo "Project files:"
           find "$PROJECT_DIR" -maxdepth 2 -type f | head -250
 
-      - name: Repair Android input key in extracted project
+      - name: Repair Android input key codes in extracted project
         shell: bash
         run: |
           set -euo pipefail
-          sed -i 's/"physical_keycode":Shift/"physical_keycode":4194325/g' "$PROJECT_DIR/project.godot"
-          echo "Checked and repaired invalid Shift physical_keycode if present."
+          sed -i \
+            -e 's/"physical_keycode":Shift/"physical_keycode":4194325/g' \
+            -e 's/"physical_keycode":Escape/"physical_keycode":4194305/g' \
+            "$PROJECT_DIR/project.godot"
+          echo "Repaired Shift and Escape physical key codes."
+          grep -n 'physical_keycode' "$PROJECT_DIR/project.godot"
 
       - name: Import project resources
         shell: bash
