@@ -20,6 +20,40 @@ def apply(root: Path) -> None:
         print("Park dressing already applied.")
         return
 
+    old_material_helper = '''func _park_material(color: Color, roughness := 0.9) -> StandardMaterial3D:
+\tvar m := StandardMaterial3D.new()
+\tm.albedo_color = color
+\tm.roughness = roughness
+\treturn m
+'''
+    new_material_helper = '''func _park_material(color: Color, roughness := 0.9, surface_key := "concrete") -> StandardMaterial3D:
+\tvar m := StandardMaterial3D.new()
+\tm.albedo_color = color
+\tm.roughness = roughness
+\tif surface_key != "" and ResourceLoader.exists("res://art/materials/" + surface_key + ".png"):
+\t\tm.albedo_texture = load("res://art/materials/" + surface_key + ".png")
+\t\tm.normal_enabled = true
+\t\tm.normal_texture = load("res://art/materials/" + surface_key + "_normal.png")
+\t\tm.roughness_texture = load("res://art/materials/" + surface_key + "_roughness.png")
+\t\tm.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+\t\tm.uv1_scale = Vector3(2.5, 2.5, 1.0)
+\treturn m
+'''
+    game = once(game, old_material_helper, new_material_helper, "park PBR material helper")
+    park_material_replacements = {
+        '_park_material(Color("465448"))': '_park_material(Color("465448"), 0.96, "")',
+        '_park_material(Color("77766d"))': '_park_material(Color("77766d"), 0.92, "concrete")',
+        '_park_material(Color("77756c"))': '_park_material(Color("77756c"), 0.92, "concrete")',
+        '_park_material(Color("514337"))': '_park_material(Color("514337"), 0.92, "wood")',
+        '_park_material(Color("292f31"), 0.65)': '_park_material(Color("292f31"), 0.65, "steel")',
+        '_park_material(Color("34484a"), 0.28)': '_park_material(Color("34484a"), 0.28, "")',
+        '_park_material(Color("d4b77a"), 0.45)': '_park_material(Color("d4b77a"), 0.45, "paint")',
+        '_park_material(Color("171c1d"))': '_park_material(Color("171c1d"), 0.9, "paint")',
+        '_park_material(Color("d8d0b8"))': '_park_material(Color("d8d0b8"), 0.96, "plaster")',
+    }
+    for old, new in park_material_replacements.items():
+        game = game.replace(old, new)
+
     game = once(game, "var intro_can_root: Node3D\n",
                 "var intro_can_root: Node3D\nvar park_swing_root: Node3D\n",
                 "park swing state")
@@ -35,12 +69,12 @@ def apply(root: Path) -> None:
     method = '''
 func _build_park_dressing() -> void:
 \t# HOPPER_PARK_DRESSING_V1: separate outdoor set dressing, kept low-poly for mobile.
-\tvar fence_mat := _park_material(Color("343b39"), 0.78)
-\tvar worn_wood := _park_material(Color("514337"), 0.92)
-\tvar faded_paint := _park_material(Color("77766d"), 0.86)
-\tvar rust := _park_material(Color("70443a"), 0.82)
-\tvar paper := _park_material(Color("c5b99d"), 0.96)
-\tvar lamp_glow := _park_material(Color("d4b77a"), 0.38)
+\tvar fence_mat := _park_material(Color("343b39"), 0.78, "steel")
+\tvar worn_wood := _park_material(Color("514337"), 0.92, "wood")
+\tvar faded_paint := _park_material(Color("77766d"), 0.86, "peeling_paint")
+\tvar rust := _park_material(Color("70443a"), 0.82, "rust")
+\tvar paper := _park_material(Color("c5b99d"), 0.96, "plaster")
+\tvar lamp_glow := _park_material(Color("d4b77a"), 0.38, "paint")
 
 \t# Perimeter fencing with a deliberately open employee entrance.
 \tfor x in [-15.5, -12.5, -9.5, -6.5, -3.5, 3.5, 6.5, 9.5, 12.5, 15.5]:
