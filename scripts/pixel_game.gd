@@ -66,10 +66,11 @@ var story_chapter := ""
 var story_active := false
 var clues := 0
 var evidence_collected := false
+var bathroom_body_found := false
 var park_clue_collected := false
 var camera_channel := 1
 var tasks_done := 0
-var task_total := 14
+var task_total := 15
 var location_objectives: Array[bool] = [false, false, false, false, false, false, false, false, false, false]
 var interact_text := ""
 var message := ""
@@ -1014,6 +1015,13 @@ func _interact() -> void:
         3:
             if player_x < 45.0:
                 _change_room(1)
+            elif night >= 3 and player_x >= 112.0 and player_x <= 194.0 and not bathroom_body_found:
+                bathroom_body_found = true
+                clues += 1
+                tasks_done += 1
+                _save_progress()
+                _play_sound("pickup.wav")
+                _say("НАЙДЕНО ТЕЛО НЕИЗВЕСТНОГО СОТРУДНИКА. ПРОПУСК СОРВАН. НА ОБРАТНОЙ СТОРОНЕ: «БОРИС НЕ ДОЛЖЕН БЫЛ ВОЗВРАЩАТЬСЯ».", 5.0)
             elif not evidence_collected:
                 clues += 1
                 tasks_done += 1
@@ -1189,6 +1197,7 @@ func _save_progress() -> void:
         "canisters": canisters,
         "canister_pickups": canister_pickups,
         "evidence_collected": evidence_collected,
+        "bathroom_body_found": bathroom_body_found,
         "park_clue_collected": park_clue_collected,
         "location_objectives": location_objectives,
         "power": power,
@@ -1216,6 +1225,7 @@ func _load_progress() -> void:
     var saved_pickups: Array = data.get("canister_pickups", [false, false])
     canister_pickups = [bool(saved_pickups[0]) if saved_pickups.size() > 0 else false, bool(saved_pickups[1]) if saved_pickups.size() > 1 else false]
     evidence_collected = bool(data.get("evidence_collected", false))
+    bathroom_body_found = bool(data.get("bathroom_body_found", false))
     park_clue_collected = bool(data.get("park_clue_collected", false))
     var saved_objectives: Array = data.get("location_objectives", [])
     location_objectives = []
@@ -1233,6 +1243,7 @@ func _restart_or_next() -> void:
         canisters = 0
         canister_pickups = [false, false]
         evidence_collected = false
+        bathroom_body_found = false
         park_clue_collected = false
         location_objectives = [false, false, false, false, false, false, false, false, false, false]
         flashlight_owned = false
@@ -1703,6 +1714,17 @@ func _draw_intro_exterior() -> void:
     draw_rect(Rect2(0,132,W,8),Color("#d4c39a",headlight * 0.10))
     draw_rect(Rect2(0,0,W,H),Color(0.01,0.02,0.03,0.12))
 
+func _draw_intro_boris_sprite(x: float, y: float, pose: int = 0, scale: float = 1.0) -> void:
+    if human_sprite_textures.size() < 6:
+        return
+    var safe_pose := clampi(pose, 0, 2)
+    var texture_index := 3 + safe_pose
+    var texture = human_sprite_textures[texture_index]
+    if texture is Texture2D:
+        draw_set_transform(Vector2(x, y), 0.0, Vector2(scale, scale))
+        draw_texture_rect(texture, Rect2(-13.0, -39.0, 26.0, 39.0), false)
+        draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
 func _draw_intro_lobby() -> void:
     if intro_clock >= 14.0:
         _draw_intro_office_tour()
@@ -1721,16 +1743,8 @@ func _draw_intro_lobby() -> void:
     draw_rect(Rect2(133,60,54,62),Color("#111718"))
     draw_rect(Rect2(139,66,42,56),Color("#424943"))
     draw_rect(Rect2(151,69,18,53),Color("#171e1e"))
-    # Boris, the night-shift supervisor, welcomes Ivan at the lobby.
-    draw_rect(Rect2(111,83,18,35),Color("#252c2b"))
-    draw_rect(Rect2(109,69,22,18),Color("#a98d72"))
-    draw_rect(Rect2(108,65,24,8),Color("#252322"))
-    draw_rect(Rect2(112,74,3,3),Color("#17191a"))
-    draw_rect(Rect2(124,74,3,3),Color("#17191a"))
-    draw_rect(Rect2(113,85,14,15),Color("#52605a"))
-    draw_rect(Rect2(118,86,4,13),Color("#c1b49a"))
-    draw_rect(Rect2(111,118,6,13),Color("#171d1e"))
-    draw_rect(Rect2(123,118,6,13),Color("#171d1e"))
+    # Boris greets Ivan using his finished character sprite.
+    _draw_intro_boris_sprite(120.0, 132.0, 0, 1.0)
     draw_rect(Rect2(134,93,6,3),Color("#b6a17b"))
     draw_rect(Rect2(179,93,6,3),Color("#b6a17b"))
     draw_rect(Rect2(0,0,W,H),Color(0.01,0.02,0.025,0.15))
@@ -1752,13 +1766,8 @@ func _draw_intro_corridor_tour() -> void:
     draw_rect(Rect2(150,28,20,3),Color("#d0b181"))
     # Boris leads the way down the corridor.
     var bx := 145.0 + minf(intro_clock-7.0,6.0)*3.0
-    draw_rect(Rect2(bx-8,86,16,34),Color("#4d5b55"))
-    draw_rect(Rect2(bx-9,70,18,17),Color("#a98d72"))
-    draw_rect(Rect2(bx-10,66,20,7),Color("#242322"))
-    draw_rect(Rect2(bx-5,76,3,2),Color("#17191a"))
-    draw_rect(Rect2(bx+3,76,3,2),Color("#17191a"))
-    draw_rect(Rect2(bx-7,119,5,13),Color("#171d1e"))
-    draw_rect(Rect2(bx+3,119,5,13),Color("#171d1e"))
+    var walk_pose := 1 if int(intro_clock * 5.0) % 2 == 0 else 2
+    _draw_intro_boris_sprite(bx, 132.0, walk_pose, 1.0)
     _pixel_text("СЛУЖЕБНЫЙ КОРИДОР",104,22,Color("#b7aa8c"))
 
 func _draw_intro_office_tour() -> void:
@@ -1781,14 +1790,8 @@ func _draw_intro_office_tour() -> void:
     draw_rect(Rect2(243,81,44,3),Color("#9a8b6c"))
     # Boris points toward the CCTV desk while explaining the night shift.
     var bx := 92.0 + sin(intro_clock*1.1)*2.0
-    draw_rect(Rect2(bx-8,87,16,34),Color("#4d5b55"))
-    draw_rect(Rect2(bx-9,71,18,17),Color("#a98d72"))
-    draw_rect(Rect2(bx-10,67,20,7),Color("#242322"))
-    draw_rect(Rect2(bx-5,77,3,2),Color("#17191a"))
-    draw_rect(Rect2(bx+3,77,3,2),Color("#17191a"))
-    draw_line(Vector2(bx+8,94),Vector2(130,78),Color("#a98d72"),2)
-    draw_rect(Rect2(bx-7,120,5,13),Color("#171d1e"))
-    draw_rect(Rect2(bx+3,120,5,13),Color("#171d1e"))
+    _draw_intro_boris_sprite(bx, 132.0, 0, 1.0)
+    draw_line(Vector2(bx + 7.0, 105.0), Vector2(130, 78), Color("#a98d72"), 2)
     _pixel_text("ПОСТ ОХРАНЫ / КАМЕРЫ",91,22,Color("#b7aa8c"))
 
 func _draw_intro_night() -> void:
@@ -1940,6 +1943,8 @@ func _draw_room_foreground() -> void:
     elif room == 3:
         var drip := fposmod(ambience_clock * 13.0, 18.0)
         draw_line(Vector2(247, 110 + drip), Vector2(247, 113 + drip), Color("#a8b8b2", 0.42), 1)
+        if night >= 3:
+            _draw_bathroom_body()
     elif room == 4:
         # Outdoor park: wind-blown leaves and firefly-like distant lights.
         for i in range(4):
@@ -2020,6 +2025,26 @@ func _draw_room_foreground() -> void:
             var steam_y := 91.0 - steam_phase - float(puff * 7)
             var steam_alpha := maxf(0.0, 0.16 - float(puff) * 0.035 - steam_phase * 0.003)
             draw_rect(Rect2(274.0 + sin(ambience_clock * 1.7 + puff) * 2.0, steam_y, 3, 2), Color("#aab8b0", steam_alpha))
+
+func _draw_bathroom_body() -> void:
+    # Non-graphic human silhouette; only revealed from the third night onward.
+    var light_pulse := 0.72 + 0.28 * absf(sin(ambience_clock * 1.7))
+    draw_rect(Rect2(119, 118, 61, 5), Color("#080b0c", 0.72))
+    draw_rect(Rect2(119, 105, 47, 13), Color("#252d2b"))
+    draw_rect(Rect2(125, 99, 35, 10), Color("#313a36"))
+    draw_rect(Rect2(111, 106, 16, 7), Color("#303a36"))
+    draw_rect(Rect2(162, 107, 18, 7), Color("#303a36"))
+    draw_rect(Rect2(120, 110, 11, 12), Color("#171d1d"))
+    draw_rect(Rect2(157, 110, 11, 12), Color("#171d1d"))
+    draw_rect(Rect2(116, 119, 17, 4), Color("#090e10"))
+    draw_rect(Rect2(155, 119, 17, 4), Color("#090e10"))
+    draw_rect(Rect2(133, 100, 8, 2), Color("#b5a68c", light_pulse * 0.75))
+    draw_rect(Rect2(145, 101, 9, 2), Color("#b5a68c", light_pulse * 0.55))
+    # Dropped access badge is the investigation hotspot.
+    draw_rect(Rect2(183, 119, 10, 7), Color("#b9ad91", 0.82))
+    draw_rect(Rect2(185, 121, 6, 1), Color("#4c5a54", 0.9))
+    if not bathroom_body_found:
+        _pixel_text("E: ОСМОТРЕТЬ", 126, 91, Color("#c7b38f", light_pulse))
 
 func _draw_room_lighting() -> void:
     # Room-specific practical lighting: every space has its own temperature and failure state.
