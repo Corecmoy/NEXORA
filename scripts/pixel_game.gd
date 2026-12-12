@@ -60,6 +60,7 @@ var intro_active := false
 var intro_phase := 0
 var intro_clock := 0.0
 var intro_fade := 0.0
+var hopper_was_watched := false
 var jumpscare_time := 0.0
 var jumpscare_variant := 0.0
 var enemy_room: Array[int] = [1, 2, 4, 3, 5]
@@ -455,8 +456,27 @@ func _tick_game(delta: float) -> void:
     if night_clock >= NIGHT_LENGTH:
         _finish_night()
 
+func _hopper_is_observed() -> bool:
+    if enemy_room[4] != room:
+        return false
+    if camera_mode and camera_channel - 1 == enemy_room[4]:
+        return true
+    if in_locker:
+        return false
+    var dx := enemy_x[4] - player_x
+    var in_front := (dx >= 0.0 and facing > 0) or (dx <= 0.0 and facing < 0)
+    return in_front and absf(dx) < 126.0
+
 func _update_enemies(delta: float) -> void:
     for i in range(5):
+        if i == 4 and _hopper_is_observed():
+            enemy_cooldown[i] = maxf(enemy_cooldown[i], 1.0)
+            if not hopper_was_watched:
+                _say("ХОППЕР ЗАМЕР. ОН СЛЕДИТ ЗА ВАШИМ ВЗГЛЯДОМ.", 2.8)
+            hopper_was_watched = true
+            continue
+        if i == 4:
+            hopper_was_watched = false
         enemy_cooldown[i] -= delta
         if enemy_cooldown[i] <= 0.0:
             enemy_cooldown[i] = maxf(4.0, 15.0 - night * 1.4) + randf_range(0.0, 5.0)
