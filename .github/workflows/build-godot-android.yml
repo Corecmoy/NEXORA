@@ -362,6 +362,18 @@ jobs:
             exit 1
           fi
 
+      - name: Run headless game startup smoke test
+        shell: bash
+        run: |
+          set -euo pipefail
+          LOG=/tmp/godot-runtime-smoke.log
+          timeout 35s godot --headless --path "$PROJECT_DIR" --quit-after 180 2>&1 | tee "$LOG"
+          if grep -E "SCRIPT ERROR:|Parse Error:|Failed to load script|ERROR:" "$LOG"; then
+            echo "ERROR: runtime startup smoke test reported engine errors."
+            exit 1
+          fi
+          echo "Headless startup smoke test completed."
+
       - name: Export Android APK
         shell: bash
         run: |
