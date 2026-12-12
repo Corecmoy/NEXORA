@@ -438,6 +438,13 @@ jobs:
           python3 -m py_compile patches/pererabotka_park_dressing.py
           python3 patches/pererabotka_park_dressing.py "$PROJECT_DIR"
 
+      - name: Replace park props with Blender-authored GLB models
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile patches/pererabotka_blender_prop_integration.py
+          python3 patches/pererabotka_blender_prop_integration.py "$PROJECT_DIR"
+
       - name: Generate and connect park and locker soundscapes
         shell: bash
         run: |
