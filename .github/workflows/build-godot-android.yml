@@ -219,6 +219,12 @@ jobs:
           python3 patches/pererabotka_mascot_design.py "$PROJECT_DIR"
 
 
+      - name: Add distinct mascot idle, walk and chase animations
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 patches/pererabotka_character_animation.py "$PROJECT_DIR"
+
       - name: Expand original six-night dialogue (syntax fixed)
         shell: bash
         run: |
