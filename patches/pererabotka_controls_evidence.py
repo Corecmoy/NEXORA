@@ -251,6 +251,10 @@ if "var mobile_move_vector := Vector2.ZERO" not in p:
 func set_mobile_action(action: String, pressed: bool) -> void:
 ''',1)
 
+g = g.replace('''	player.mouse_sensitivity = 0.0022 * sensitivity_scale
+''','''	_apply_joystick_settings()
+	player.mouse_sensitivity = 0.0022 * sensitivity_scale
+''',1)
 game_path.write_text(g,encoding="utf-8")
 player_path.write_text(p,encoding="utf-8")
 print("Added joystick customization, persistent settings, contextual clue pickup prompt and distinct clue props.")
