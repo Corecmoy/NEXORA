@@ -455,7 +455,7 @@ func _draw_menu_backdrop() -> void:
     draw_rect(Rect2(251,54,40,62),Color("#292c28"))
     # Hopper silhouette: a human in a damaged rabbit mascot suit.
     draw_rect(Rect2(142,74,36,53),Color("#171c1b"))
-    draw_rect(Rect2(146,83,28,40, Color("#514038")))
+    draw_rect(Rect2(146,83,28,40), Color("#514038"))
     draw_rect(Rect2(145,59,30,25),Color("#57443a"))
     draw_rect(Rect2(148,39,9,25),Color("#49382f"))
     draw_rect(Rect2(163,39,9,25),Color("#49382f"))
