@@ -9,8 +9,8 @@ if not validator.exists():
 source = validator.read_text(encoding="utf-8")
 # The native pixel game is now the Android entry point; retain legacy 3D
 # content checks for preserved source assets, but validate the actual main scene.
-source = source.replace("require('run/main_scene=\\"res://scenes/main.tscn\\"' in project, 'Main scene not configured')",
-                        "require('run/main_scene=\\"res://scenes/pixel_game.tscn\\"' in project, 'Native pixel main scene not configured')")
+source = source.replace("""require('run/main_scene="res://scenes/main.tscn"' in project, 'Main scene not configured')""",
+                        """require('run/main_scene="res://scenes/pixel_game.tscn"' in project, 'Native pixel main scene not configured')""")
 source = source.replace("scene = (ROOT / 'scenes/main.tscn').read_text(encoding='utf-8')",
                         "scene = (ROOT / 'scenes/pixel_game.tscn').read_text(encoding='utf-8')")
 source = source.replace("require('res://scripts/game.gd' in scene, 'Main scene script is missing')",
