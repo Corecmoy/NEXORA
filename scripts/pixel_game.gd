@@ -990,8 +990,7 @@ func _clean_nearest_office_spot() -> bool:
             nearest_distance = distance
             nearest = i
     if nearest < 0 or nearest_distance > 25.0:
-        _say("ПОДОЙДИТЕ К РАЗБРОСАННОМУ МУСОРУ, ЧТОБЫ УБРАТЬ ЕГО.", 2.0)
-        return true
+        return false
     cleanup_spots[nearest] = true
     _play_sound("pickup.wav")
     if _cleanup_remaining() == 0:
@@ -1487,7 +1486,7 @@ func _update_labels() -> void:
     elif room == 0 and not (flashlight_owned and tablet_owned):
         prompt_label.text = "НАЙДИТЕ СВОЙ ШКАФЧИК СПРАВА И ЗАБЕРИТЕ СНАРЯЖЕНИЕ"
     elif room == 0 and cleanup_active:
-        prompt_label.text = "УБОРКА: НАЙДИТЕ МУСОР НА ПОЛУ И НАЖМИТЕ E  (%d/%d)" % [cleanup_spots_total - _cleanup_remaining(), cleanup_spots_total]
+        prompt_label.text = "УБОРКА: НАЖМИТЕ E У МУСОРА  (%d/%d)  %02dС" % [cleanup_spots_total - _cleanup_remaining(), cleanup_spots_total, ceili(cleanup_deadline)]
     elif room == 0:
         prompt_label.text = "A/D — ДВИЖЕНИЕ  E — ДЕЙСТВИЕ  F — ФОНАРЬ  Q/⌚ — ЧАСЫ"
     else:
