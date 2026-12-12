@@ -2093,6 +2093,14 @@ func _draw_camera_feed() -> void:
         if enemy_room[enemy] == view_room and not dead:
             _draw_mascot(enemy, enemy_x[enemy], 125.0)
 
+    # CCTV shows the whole room, including Ivan when he is inside the selected camera zone.
+    # A hidden player remains hidden; the surveillance feed never reveals locker occupants.
+    if room == view_room and not in_locker and not dead:
+        var previous_flashlight := flashlight
+        flashlight = false
+        _draw_player()
+        flashlight = previous_flashlight
+
     # Fixed-lens CCTV treatment: low-light monochrome, scanlines and mild signal noise.
     draw_rect(Rect2(0, 0, W, 17), Color("#030809", 0.82))
     draw_rect(Rect2(0, H - 19, W, 19), Color("#030809", 0.86))
