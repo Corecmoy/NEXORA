@@ -72,6 +72,14 @@ var camera_channel := 1
 var tasks_done := 0
 var task_total := 15
 var location_objectives: Array[bool] = [false, false, false, false, false, false, false, false, false, false]
+# Occasional office-maintenance event: a few mess piles appear at a random point in a shift.
+var cleanup_event_due := -1.0
+var cleanup_event_checked := false
+var cleanup_active := false
+var cleanup_deadline := 0.0
+var cleanup_spots: Array[bool] = [false, false, false]
+var cleanup_spot_x := [88.0, 160.0, 232.0]
+var cleanup_spots_total := 0
 var interact_text := ""
 var message := ""
 var message_time := 0.0
@@ -144,6 +152,8 @@ func _ready() -> void:
     _load_room_backgrounds()
     _setup_audio()
     _load_progress()
+    randomize()
+    _schedule_office_cleanup()
     _say("СМЕНА %d. НЕ ДОВЕРЯЙТЕ ТИШИНЕ." % night, 4.0)
     set_process(true)
 
@@ -461,6 +471,7 @@ func _style_menu_button(button: Button, highlighted: bool) -> void:
 func _start_new_game() -> void:
     night = 1
     night_clock = 0.0
+    _schedule_office_cleanup()
     power = 100.0
     fuel = 0.0
     generator_on = false
@@ -475,6 +486,7 @@ func _start_new_game() -> void:
     park_clue_collected = false
     tasks_done = 0
     location_objectives = [false, false, false, false, false, false, false, false, false, false]
+    _schedule_office_cleanup()
     enemy_room = [1, 2, 4, 3, 5]
     enemy_x = [25.0, 280.0, 145.0, 70.0, 250.0]
     enemy_y = [125.0, 117.0, 133.0, 121.0, 128.0]
@@ -838,6 +850,7 @@ func _tick_game(delta: float) -> void:
             _say("ГЕНЕРАТОР ОСТАНОВИЛСЯ.", 3.0)
     power = clampf(power, 0.0, 100.0)
     night_clock += delta
+    _tick_office_cleanup(delta)
     _update_enemies(delta)
     if power <= 0.0:
         threat += delta * 0.06
@@ -932,6 +945,82 @@ func _update_enemies(delta: float) -> void:
             if distance < danger_radius:
                 _die(i)
 
+func _schedule_office_cleanup() -> void:
+    # Not every shift has this chore. When it happens, the timing is unpredictable.
+    cleanup_active = false
+    cleanup_event_checked = false
+    cleanup_deadline = 0.0
+    cleanup_spots = [false, false, false]
+    cleanup_spots_total = 0
+    cleanup_event_due = randf_range(48.0, 118.0) if randf() < 0.72 else -1.0
+
+func _tick_office_cleanup(delta: float) -> void:
+    if not cleanup_event_checked and cleanup_event_due >= 0.0 and night_clock >= cleanup_event_due:
+        cleanup_event_checked = true
+        cleanup_active = true
+        cleanup_spots_total = 2 if randf() < 0.62 else 3
+        cleanup_spots = [false, false, false]
+        cleanup_deadline = 78.0
+        _play_sound("door_rattle.wav")
+        _say("ВНУТРЕННЯЯ СВЯЗЬ: ИВАН, ПРИВЕДИТЕ ОФИС В ПОРЯДОК. УБЕРИТЕ МУСОР С ПОЛА.", 5.0)
+        _save_progress()
+    elif cleanup_active:
+        cleanup_deadline = maxf(0.0, cleanup_deadline - delta)
+        if cleanup_deadline <= 0.0:
+            cleanup_active = false
+            power = maxf(0.0, power - 8.0)
+            _say("ЗАМЕЧАНИЕ ОТ АДМИНИСТРАЦИИ: ОФИС НЕ УБРАН. -8% ПИТАНИЯ.", 4.0)
+            _save_progress()
+
+func _cleanup_remaining() -> int:
+    var remaining := 0
+    for i in range(cleanup_spots_total):
+        if not cleanup_spots[i]:
+            remaining += 1
+    return remaining
+
+func _clean_nearest_office_spot() -> bool:
+    var nearest := -1
+    var nearest_distance := 999.0
+    for i in range(cleanup_spots_total):
+        if cleanup_spots[i]:
+            continue
+        var distance := absf(player_x - cleanup_spot_x[i])
+        if distance < nearest_distance:
+            nearest_distance = distance
+            nearest = i
+    if nearest < 0 or nearest_distance > 25.0:
+        _say("ПОДОЙДИТЕ К РАЗБРОСАННОМУ МУСОРУ, ЧТОБЫ УБРАТЬ ЕГО.", 2.0)
+        return true
+    cleanup_spots[nearest] = true
+    _play_sound("pickup.wav")
+    if _cleanup_remaining() == 0:
+        cleanup_active = false
+        cleanup_deadline = 0.0
+        tasks_done += 1
+        power = minf(100.0, power + 2.0)
+        _save_progress()
+        _say("ОФИС УБРАН. ЗАДАНИЕ ВЫПОЛНЕНО. +2% ПИТАНИЯ.", 3.5)
+    else:
+        _say("МУСОР УБРАН. ОСТАЛОСЬ МЕСТ: %d." % _cleanup_remaining(), 2.0)
+    return true
+
+func _draw_office_cleanup() -> void:
+    if not cleanup_active:
+        return
+    for i in range(cleanup_spots_total):
+        if cleanup_spots[i]:
+            continue
+        var x := cleanup_spot_x[i]
+        # Small paper scraps and a crumpled cup are drawn as crisp 2D props.
+        draw_polygon(PackedVector2Array([Vector2(x - 7, 139), Vector2(x - 2, 136), Vector2(x + 5, 138), Vector2(x + 3, 142), Vector2(x - 5, 143)]), PackedColorArray([Color("#c8bea5"), Color("#e0d5bd"), Color("#9c927d"), Color("#b5aa91"), Color("#d0c4aa")]))
+        draw_line(Vector2(x - 4, 139), Vector2(x + 1, 140), Color("#706d62"), 1)
+        draw_rect(Rect2(x + 5, 135, 4, 6), Color("#9a7652"))
+        draw_rect(Rect2(x + 6, 134, 3, 1), Color("#c1a17a"))
+    var urgency := 1.0 - clampf(cleanup_deadline / 78.0, 0.0, 1.0)
+    if cleanup_deadline < 20.0:
+        draw_rect(Rect2(7, 49, 3, 12), Color("#b84b3e", 0.45 + 0.35 * absf(sin(ambience_clock * 5.0))))
+
 func _complete_location_objective(location_id: int) -> void:
     var objective_index := location_id - 6
     if objective_index < 0 or objective_index >= location_objectives.size() or location_objectives[objective_index]:
@@ -1015,6 +1104,9 @@ func _interact() -> void:
         return
     # Each major company room contains one persistent piece of evidence.
     # The central interaction point is reserved for inspection; exits remain at the sides.
+    if room == 0 and cleanup_active:
+        if _clean_nearest_office_spot():
+            return
     if room >= 6 and room <= 15 and player_x >= 130.0 and player_x <= 190.0:
         var objective_index := room - 6
         if not location_objectives[objective_index]:
@@ -1195,6 +1287,7 @@ func _finish_night() -> void:
         room = 0
         _begin_story("day_%d" % completed_night)
         var route_starts := [1, 2, 4, 5, 1]
+        _schedule_office_cleanup()
         for i in range(5):
             enemy_room[i] = route_starts[i]
             enemy_cooldown[i] = 12.0 + float(i) * 3.0
@@ -1264,6 +1357,12 @@ func _save_progress() -> void:
         "bathroom_body_found": bathroom_body_found,
         "park_clue_collected": park_clue_collected,
         "location_objectives": location_objectives,
+        "cleanup_event_checked": cleanup_event_checked,
+        "cleanup_active": cleanup_active,
+        "cleanup_deadline": cleanup_deadline,
+        "cleanup_spots": cleanup_spots,
+        "cleanup_spots_total": cleanup_spots_total,
+        "cleanup_event_due": cleanup_event_due,
         "power": power,
         "flashlight_owned": flashlight_owned,
         "tablet_owned": tablet_owned
@@ -1295,6 +1394,15 @@ func _load_progress() -> void:
     location_objectives = []
     for objective_index in range(10):
         location_objectives.append(bool(saved_objectives[objective_index]) if objective_index < saved_objectives.size() else false)
+    cleanup_event_checked = bool(data.get("cleanup_event_checked", false))
+    cleanup_active = bool(data.get("cleanup_active", false))
+    cleanup_deadline = maxf(0.0, float(data.get("cleanup_deadline", 0.0)))
+    cleanup_event_due = float(data.get("cleanup_event_due", -1.0))
+    cleanup_spots = []
+    var saved_cleanup: Array = data.get("cleanup_spots", [false, false, false])
+    for spot_index in range(3):
+        cleanup_spots.append(bool(saved_cleanup[spot_index]) if spot_index < saved_cleanup.size() else false)
+    cleanup_spots_total = clampi(int(data.get("cleanup_spots_total", 0)), 0, 3)
     power = clampf(float(data.get("power", 100.0)), 0.0, 100.0)
     flashlight_owned = bool(data.get("flashlight_owned", false))
     tablet_owned = bool(data.get("tablet_owned", false))
@@ -1378,6 +1486,8 @@ func _update_labels() -> void:
         prompt_label.text = "КАМЕРЫ 1-15: ТАП ЛЕВО/ПРАВО / C: ВЫЙТИ"
     elif room == 0 and not (flashlight_owned and tablet_owned):
         prompt_label.text = "НАЙДИТЕ СВОЙ ШКАФЧИК СПРАВА И ЗАБЕРИТЕ СНАРЯЖЕНИЕ"
+    elif room == 0 and cleanup_active:
+        prompt_label.text = "УБОРКА: НАЙДИТЕ МУСОР НА ПОЛУ И НАЖМИТЕ E  (%d/%d)" % [cleanup_spots_total - _cleanup_remaining(), cleanup_spots_total]
     elif room == 0:
         prompt_label.text = "A/D — ДВИЖЕНИЕ  E — ДЕЙСТВИЕ  F — ФОНАРЬ  Q/⌚ — ЧАСЫ"
     else:
@@ -1971,6 +2081,7 @@ func _draw_room() -> void:
     _draw_room_foreground()
     if room == 0:
         _draw_office()
+        _draw_office_cleanup()
     elif room == 5:
         _draw_generator()
     elif room == 2:
