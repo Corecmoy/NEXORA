@@ -3288,10 +3288,9 @@ func _pixel_text(text: String, x: int, y: int, color: Color) -> void:
             else:
                 current = candidate
         lines.append(current)
-    if lines.size() > 3:
-        lines = lines.slice(0, 3)
-    var first_y := y - (lines.size() - 1) * 11
-    for line_index in range(lines.size()):
+    var line_count := mini(lines.size(), 3)
+    var first_y := y - (line_count - 1) * 11
+    for line_index in range(line_count):
         var baseline := first_y + line_index * 11
         draw_string(font_ref, Vector2(x + 1, baseline + 1), lines[line_index], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(0.0, 0.0, 0.0, 0.9))
         draw_string(font_ref, Vector2(x, baseline), lines[line_index], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
