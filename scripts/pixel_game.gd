@@ -562,28 +562,19 @@ func _hopper_is_observed() -> bool:
     return in_front and absf(dx) < 126.0
 
 func _next_mascot_room(index: int, current: int) -> int:
-    # Each mascot follows a authored route through the building. No random room teleporting.
-    match index:
-        0: # Bublik: corridor <-> left office entrance.
-            return 0 if current == 1 else 1
-        1: # Miss Murr: workshop -> restroom -> corridor -> office.
-            if current == 2: return 3
-            if current == 3: return 1
-            if current == 1: return 0
-            return 2
-        2: # Madam Saldo: park -> restroom -> corridor -> office.
-            if current == 4: return 3
-            if current == 3: return 1
-            if current == 1: return 0
-            return 4
-        3: # Ping: generator -> workshop -> corridor -> office, then sabotages the generator.
-            if current == 5: return 2
-            if current == 2: return 1
-            if current == 0: return 5
-            return 0
-        4: # Hopper: deliberate, slow corridor/office appearances from night four.
-            return 0 if current == 1 else 1
-    return current
+    # Authored patrol loops now cross the expanded floor. The park is off-site and has no CCTV.
+    var routes := [
+        [1, 6, 9, 7, 0],          # Bublik: corridor, reception, cafeteria, archive, office.
+        [2, 13, 10, 3, 1],        # Miss Murr: workshop, storage, lockers, restroom, corridor.
+        [4, 15, 14, 12, 1, 0],    # Madam Saldo: public park, roof access, service routes.
+        [5, 14, 12, 2, 1, 0],     # Ping: generator sabotage route.
+        [1, 7, 8, 6, 0]            # Hopper: archive, security, reception, office.
+    ]
+    var route: Array = routes[clampi(index, 0, routes.size() - 1)]
+    var route_position := route.find(current)
+    if route_position < 0:
+        return int(route[0])
+    return int(route[(route_position + 1) % route.size()])
 
 func _mascot_unlock_night(index: int) -> int:
     return [1, 2, 3, 4, 4][index]
