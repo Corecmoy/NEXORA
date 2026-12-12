@@ -1,42 +1,71 @@
 #!/usr/bin/env python3
-"""Generate original transparent, crisp-edged Ivan pixel sprites for PERERABOTKA."""
+"""Generate original detailed 2D pixel-art animation poses for Ivan."""
 from pathlib import Path
 import sys
 
 def sprite(pose: str) -> str:
-    walk = pose != "idle"
-    left_leg = -7 if pose == "walk_a" else (7 if pose == "walk_b" else 0)
-    right_leg = -left_leg
-    left_arm = 5 if pose == "walk_a" else (-5 if pose == "walk_b" else 0)
-    right_arm = -left_arm
-    # Pixel clusters are deliberately aligned to a 4px grid for crisp downscaling.
+    step = -1 if pose == "walk_a" else (1 if pose == "walk_b" else 0)
+    leg_l = step * 8
+    leg_r = -step * 8
+    arm_l = -step * 5
+    arm_r = step * 5
+    # Drawn on a 3x pixel grid; the game downsamples this to a crisp 32x48 sprite.
     parts = [
-      '<rect x="28" y="126" width="40" height="5" fill="#080d0f" opacity=".55"/>',
-      f'<path d="M37 91h11v{27+left_leg}H36z" fill="#222b2e" stroke="#0a1113" stroke-width="2"/>',
-      f'<path d="M51 91h11v{27+right_leg}H51z" fill="#182124" stroke="#0a1113" stroke-width="2"/>',
-      f'<path d="M34 {116+left_leg}h16v7H34z M50 {116+right_leg}h16v7H50z" fill="#282b2a" stroke="#0a1113" stroke-width="2"/>',
-      '<path d="M33 53h30l7 42-9 10H35l-8-10z" fill="#202a2d" stroke="#090f11" stroke-width="3"/>',
-      '<path d="M36 58h24l4 31H32z" fill="#354345"/>',
-      '<path d="M39 59l9 8 9-8-3 20H42z" fill="#9a927f"/>',
-      '<path d="M47 66v29" stroke="#151e20" stroke-width="3"/>',
-      '<path d="M36 70l-6 22 5 5 7-22z M60 70l6 22-5 5-7-22z" fill="#283336" stroke="#0a1113" stroke-width="2"/>',
-      f'<path d="M31 77l-5 {12+left_arm} 5 5 7-13z" fill="#9b8067" stroke="#332820" stroke-width="2"/>',
-      f'<path d="M65 77l5 {12+right_arm} -5 5-7-13z" fill="#9b8067" stroke="#332820" stroke-width="2"/>',
-      '<path d="M43 79h10v13H43z" fill="#c2b58f" stroke="#4c4a3e" stroke-width="2"/>',
-      '<path d="M46 81h4v5h-4z" fill="#6e766d"/>',
-      '<path d="M37 34h22v24H37z" fill="#9b8067" stroke="#332820" stroke-width="3"/>',
-      '<path d="M35 30h26v8H35z" fill="#282725" stroke="#111719" stroke-width="2"/>',
-      '<path d="M39 41h5v3h-5z M52 41h5v3h-5z" fill="#171a19"/>',
-      '<path d="M44 50h8" stroke="#6c5141" stroke-width="2"/>',
-      '<path d="M34 34l4-8h24l4 8" fill="#282725" stroke="#111719" stroke-width="2"/>',
-      '<path d="M34 55h6l-4 6-5-3z M56 55h6l3 3-5 3z" fill="#b6a48a"/>',
-      '<path d="M31 62l-5 8 3 4 7-7 M65 62l5 8-3 4-7-7" fill="#3c4846"/>',
-      '<path d="M34 68l-3 7 M62 68l3 7" stroke="#748078" stroke-width="2"/>',
-      '<path d="M38 96h5v13h-5z M54 96h5v13h-5z" fill="#11191b"/>',
-      '<path d="M39 106h4v3h-4z M55 106h4v3h-4z" fill="#59615b"/>',
+      # Back shadow, boots and trousers.
+      '<path d="M25 126h48v5H25z" fill="#080c0e" opacity=".55"/>',
+      f'<path d="M34 91h14l{leg_l} 27-3 8H29l2-8z" fill="#293437" stroke="#101719" stroke-width="3"/>',
+      f'<path d="M51 91h14l{leg_r} 27-3 8H46l2-8z" fill="#202b2e" stroke="#101719" stroke-width="3"/>',
+      f'<path d="M29 {119+leg_l}h17v8H27l-3-3v-3z" fill="#343a38" stroke="#101719" stroke-width="2"/>',
+      f'<path d="M49 {119+leg_r}h18l3 5-3 3H47v-5z" fill="#343a38" stroke="#101719" stroke-width="2"/>',
+      f'<path d="M28 {124+leg_l}h18v5H25l-2-3z" fill="#11191c" stroke="#070b0d" stroke-width="2"/>',
+      f'<path d="M49 {124+leg_r}h20l3 4-2 2H48z" fill="#11191c" stroke="#070b0d" stroke-width="2"/>',
+      # Heavy work jacket and inner shirt.
+      '<path d="M31 55h34l8 13-4 31-7 7H34l-8-8-3-29z" fill="#111a1d" stroke="#080e10" stroke-width="3"/>',
+      '<path d="M35 58h26l7 10-4 31H32l-4-31z" fill="#344044" stroke="#182225" stroke-width="2"/>',
+      '<path d="M39 59h18l-3 13-6 7-7-7z" fill="#9b927f"/>',
+      '<path d="M46 69h6v27h-6z" fill="#1b2528"/>',
+      '<path d="M35 79l-4 19 5 5 6-20z M61 79l5 19-5 5-6-20z" fill="#202b2f"/>',
+      # Collar, seams, pocket and employee badge.
+      '<path d="M35 57l11 9-5 8-9-9z M61 57l-10 9 5 8 9-9z" fill="#a69b85" stroke="#222a29" stroke-width="2"/>',
+      '<path d="M31 83l12 2-1 13H31z" fill="#263337" stroke="#101719" stroke-width="2"/>',
+      '<path d="M52 83h12v14H52z" fill="#293639" stroke="#101719" stroke-width="2"/>',
+      '<path d="M55 86h7v8h-7z" fill="#c1b18d"/><path d="M57 88h3v2h-3z" fill="#52665f"/>',
+      '<path d="M48 78v20" stroke="#111a1d" stroke-width="2"/>',
+      '<path d="M33 103h31" stroke="#65706a" stroke-width="2" opacity=".7"/>',
+      # Arms swing opposite the legs; hands remain visible.
+      f'<path d="M29 66l-7 {15+arm_l} 4 7 9-14-2-8z" fill="#29373a" stroke="#111719" stroke-width="2"/>',
+      f'<path d="M66 66l7 {15+arm_r} -4 7-9-14 2-8z" fill="#202c30" stroke="#111719" stroke-width="2"/>',
+      f'<path d="M22 {84+arm_l}l-3 7 4 5 6-4-1-7z" fill="#987b63" stroke="#332820" stroke-width="2"/>',
+      f'<path d="M73 {84+arm_r}l3 7-4 5-6-4 1-7z" fill="#987b63" stroke="#332820" stroke-width="2"/>',
+      # Head, hair, ears, eyes and tired expression.
+      '<path d="M36 29h25v27H36z" fill="#9b8067" stroke="#342a23" stroke-width="3"/>',
+      '<path d="M33 32h31v9H33z" fill="#252626" stroke="#101516" stroke-width="2"/>',
+      '<path d="M36 25h27l4 9H32z" fill="#1d2324" stroke="#090e10" stroke-width="3"/>',
+      '<path d="M34 34l-4 10 5 8 5-9z M62 34l5 10-5 8-5-9z" fill="#252a29"/>',
+      '<path d="M38 40h7v4h-7z M53 40h7v4h-7z" fill="#1a1b1a"/>',
+      '<path d="M40 41h3v2h-3z M55 41h3v2h-3z" fill="#d9cdb5"/>',
+      '<path d="M47 44h5v5h-5z" fill="#80634f"/>',
+      '<path d="M43 51h12" stroke="#594438" stroke-width="2"/>',
+      '<path d="M43 53h10" stroke="#c0a184" stroke-width="1"/>',
+      # Ear/neck, jacket wear, stitching and small reflective details.
+      '<path d="M43 54h12v5H43z" fill="#80644f"/>',
+      '<path d="M29 72l4 3m31-3-4 3M35 95l5 2m18-2-5 2" stroke="#7d8980" stroke-width="2"/>',
+      '<path d="M37 112h7m9 0h7" stroke="#59645f" stroke-width="2"/>',
+      '<path d="M31 120h5m29 0h5" stroke="#68716b" stroke-width="2"/>',
+      '<path d="M39 33h5m12 0h5" stroke="#515b58" stroke-width="2"/>',
+      '<path d="M28 66l-3 7m42-7 3 7" stroke="#65716d" stroke-width="2"/>',
+      '<path d="M45 73h7" stroke="#d0c4aa" stroke-width="2"/>',
     ]
-    if walk:
-        parts += ['<path d="M42 70l-7 12 M55 70l7 12" stroke="#879087" stroke-width="2"/>']
+    if pose == "idle":
+        parts += [
+          '<path d="M30 91h6v4h-6zm29 0h6v4h-6z" fill="#53605b"/>',
+          '<path d="M39 47h4m12 0h4" stroke="#b49b7d" stroke-width="1"/>',
+        ]
+    else:
+        parts += [
+          '<path d="M31 108l-3 7m35-7 3 7" stroke="#8a9388" stroke-width="2"/>',
+          '<path d="M36 62l-4 8m28-8 4 8" stroke="#748078" stroke-width="2"/>',
+        ]
     return '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="144" viewBox="0 0 96 144"><g shape-rendering="crispEdges">' + ''.join(parts) + '</g></svg>'
 
 def main():
@@ -44,6 +73,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     for pose in ("idle", "walk_a", "walk_b"):
         (out / f"ivan_{pose}.svg").write_text(sprite(pose), encoding="utf-8")
-    print("Generated three transparent Ivan pixel-art poses.")
+    print("Generated detailed Ivan idle/walk pixel-art poses.")
+
 if __name__ == "__main__":
     main()
