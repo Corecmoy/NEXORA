@@ -353,8 +353,141 @@ def character_human(name, female=False):
         add_part(rig,cube,"Supervisor tie",(0,-0.19,1.36),(0.075,0.025,0.31),RED,0.018,bone="Spine")
     else:
         add_part(rig,cube,"Collar",(0,-0.17,1.55),(0.28,0.035,0.09),WHITE,0.018,bone="Spine")
+    # Adult human proportions and restrained facial planes; avoid mascot-like faces.
+    for side, suffix in ((1, "L"), (-1, "R")):
+        add_part(rig, loft, "Natural cheekbone " + suffix, [
+            (1.86, 0.045, 0.035, side * 0.105, -0.16),
+            (1.91, 0.075, 0.045, side * 0.105, -0.16),
+            (1.96, 0.05, 0.035, side * 0.105, -0.15)
+        ], SKIN_LIGHT, bone="Head")
+        add_part(rig, capsule, "Brow ridge " + suffix,
+                 (side * 0.035, -0.183, 2.005), (side * 0.13, -0.17, 2.015),
+                 0.022, hair, bone="Head")
+    add_part(rig, loft, "Nose bridge", [
+        (1.86, 0.022, 0.025, 0, -0.205),
+        (1.91, 0.027, 0.035, 0, -0.22),
+        (1.96, 0.018, 0.022, 0, -0.19)
+    ], SKIN, bone="Head")
+    add_part(rig, capsule, "Jawline", (-0.13, -0.105, 1.82), (0.13, -0.105, 1.82),
+             0.045, SKIN, bone="Head")
     animate_rig(rig,name)
     export_selected(os.path.join(OUT,"characters",name.lower()+".glb"))
+
+def add_production_horror_details(rig, name, shell):
+    """Add a restrained, production-style horror pass to every mascot.
+    Avoid toy-like eye proportions: recessed sockets, heavy brows, asymmetry,
+    damaged seams, exposed fasteners and species-specific facial structure.
+    """
+    soot = mat(name + " | soot and cavity", (0.012, 0.016, 0.017), 0.08, 0.96)
+    scar = mat(name + " | chipped undercoat", (0.19, 0.16, 0.13), 0.16, 0.88)
+    worn_metal = mat(name + " | oxidized exposed metal", (0.22, 0.25, 0.24), 0.82, 0.48)
+    eye_glass = mat(name + " | smoked eye glass", (0.025, 0.045, 0.044), 0.3, 0.16)
+    # Deep brow planes visually hood the eyes. The asymmetric heights prevent
+    # the face from reading as a friendly, symmetrical plush toy.
+    for side, suffix in ((1, "L"), (-1, "R")):
+        brow = add_part(rig, loft, "Heavy brow " + suffix, [
+            (1.99, 0.105, 0.075, side * 0.145, -0.286),
+            (2.075, 0.13, 0.07, side * 0.145, -0.275),
+            (2.12, 0.095, 0.06, side * 0.145, -0.25)
+        ], shell, bone="Head")
+        # Narrow recessed eye lens, deliberately much smaller than the socket.
+        add_part(rig, sphere, "Recessed eye lens " + suffix,
+                 (side * 0.145, -0.318, 2.035 + (0.012 if side > 0 else -0.018)),
+                 (0.031, 0.012, 0.044), eye_glass, bone="Head", seg=20, rings=12)
+        add_part(rig, sphere, "Eye catchlight " + suffix,
+                 (side * 0.151, -0.331, 2.049),
+                 (0.006, 0.004, 0.008), IVORY, bone="Head", seg=12, rings=8)
+        # Exposed cheek fasteners and recessed seams.
+        add_part(rig, cyl, "Cheek fastener " + suffix,
+                 (side * 0.285, -0.263, 1.91), 0.026, 0.018,
+                 worn_metal, (math.pi / 2, 0, 0), bone="Head", vertices=12)
+    # A segmented jaw with a shadow gap and sparse, irregular teeth.
+    add_part(rig, cube, "Jaw shadow cavity", (0, -0.322, 1.765),
+             (0.29, 0.018, 0.075), soot, 0.012, bone="Head")
+    for i, x in enumerate((-0.105, -0.035, 0.045, 0.118)):
+        height = (0.045, 0.028, 0.052, 0.035)[i]
+        add_part(rig, cube, "Uneven worn tooth %02d" % i,
+                 (x, -0.337, 1.775 - height * 0.24),
+                 (0.026, 0.012, height), IVORY, 0.004, bone="Head")
+    # Broken paint is modelled as small irregular chips, not bright decorative dots.
+    for side in (-1, 1):
+        for i in range(3):
+            z = 1.15 + i * 0.16 + (0.035 if side > 0 else 0.0)
+            x = side * (0.29 + (i % 2) * 0.055)
+            chip = add_part(rig, cube, "Paint loss %s %d" % (side, i),
+                            (x, -0.232, z), (0.055, 0.012, 0.018),
+                            scar, 0.004, bone="Spine")
+            chip.rotation.z = side * (0.12 + i * 0.045)
+    # Species-specific silhouette and facial treatment.
+    if name == "Hopper":
+        # A human is inside this rabbit costume. Reveal skin through a torn
+        # neck seam and glove split; do not turn him into a robotic rabbit.
+        add_part(rig, loft, "Human throat visible through torn costume", [
+            (1.66, 0.075, 0.055, 0, -0.09),
+            (1.76, 0.085, 0.06, 0, -0.085),
+            (1.84, 0.07, 0.055, 0, -0.075)
+        ], SKIN, bone="Neck")
+        add_part(rig, cube, "Torn throat fabric left", (-0.11, -0.15, 1.72),
+                 (0.12, 0.035, 0.20), shell, 0.012, bone="Neck")
+        add_part(rig, cube, "Torn throat fabric right", (0.12, -0.15, 1.72),
+                 (0.10, 0.035, 0.16), scar, 0.008, bone="Neck")
+        # One ear is partly collapsed; the other is rigid and unnaturally straight.
+        add_part(rig, capsule, "Collapsed rabbit ear inner strut",
+                 (0.18, 0.015, 2.36), (0.40, 0.035, 2.67),
+                 0.035, worn_metal, bone="Head")
+        add_part(rig, cube, "Rabbit face torn seam", (0.21, -0.355, 1.96),
+                 (0.025, 0.014, 0.29), scar, 0.006, bone="Head")
+        # Human fingers are visible through damaged costume gloves.
+        for side, suffix in ((1, "L"), (-1, "R")):
+            add_part(rig, sphere, "Human knuckle through glove " + suffix,
+                     (side * 0.54, -0.09, 0.79), (0.048, 0.025, 0.035),
+                     SKIN, bone="Hand." + suffix)
+        # No cute glowing red pupils: the eye cavities stay almost black.
+    elif name == "Miss Murr":
+        # Long angular feline cheek plates and one damaged ear.
+        for side in (-1, 1):
+            add_part(rig, loft, "Feline cheek plate %s" % side, [
+                (1.78, 0.10, 0.075, side * 0.22, -0.22),
+                (1.90, 0.16, 0.08, side * 0.22, -0.23),
+                (2.00, 0.10, 0.065, side * 0.20, -0.20)
+            ], shell, bone="Head")
+        add_part(rig, capsule, "Exposed whisker root cable",
+                 (-0.08, -0.31, 1.88), (-0.42, -0.30, 1.84),
+                 0.012, worn_metal, bone="Head")
+    elif name == "Bublik":
+        # Sagging cheek pouches and a heavy lower jaw make the hamster shape
+        # unsettling rather than cute; one pouch is visibly collapsed.
+        add_part(rig, loft, "Sagging left cheek", [
+            (1.73, 0.10, 0.07, 0.20, -0.24),
+            (1.84, 0.17, 0.09, 0.21, -0.23),
+            (1.94, 0.13, 0.08, 0.20, -0.21)
+        ], scar, bone="Head")
+        add_part(rig, cube, "Broken incisor shadow", (0, -0.33, 1.80),
+                 (0.10, 0.02, 0.075), soot, 0.006, bone="Head")
+    elif name == "Madam Saldo":
+        # Narrow avian eye ridge, hooked beak tip and layered feather plates.
+        add_part(rig, loft, "Hooked upper beak", [
+            (1.82, 0.10, 0.08, 0, -0.30),
+            (1.94, 0.13, 0.10, 0, -0.34),
+            (2.02, 0.085, 0.07, 0, -0.34)
+        ], GOLD, bone="Head")
+        for i in range(4):
+            side = -1 if i % 2 == 0 else 1
+            add_part(rig, capsule, "Ragged feather barb %d" % i,
+                     (side * (0.22 + i * 0.025), 0.02, 2.25),
+                     (side * (0.34 + i * 0.025), 0.015, 2.53 - i * 0.045),
+                     0.025, scar if i == 2 else shell, bone="Head")
+    elif name == "Ping":
+        # The display is recessed behind a thick hood; the beak is a hard
+        # industrial wedge and the belly plating is split by a service seam.
+        add_part(rig, cube, "Display hood", (0, -0.285, 2.04),
+                 (0.70, 0.09, 0.57), DARK_METAL, 0.075, bone="Head")
+        add_part(rig, cube, "Display black glass", (0, -0.338, 2.04),
+                 (0.55, 0.018, 0.40), soot, 0.035, bone="Head")
+        add_part(rig, cube, "Display scan fault", (0.08, -0.352, 1.99),
+                 (0.24, 0.006, 0.012), RED, 0.002, bone="Head")
+        add_part(rig, cube, "Chest split seam", (0, -0.274, 1.12),
+                 (0.018, 0.012, 0.48), DARK_METAL, 0.002, bone="Spine")
 
 def mascot(name, kind):
     clear_scene()
@@ -442,6 +575,7 @@ def mascot(name, kind):
         add_part(rig,cube,"White belly",(0,-0.23,1.13),(0.48,0.055,0.52),WHITE,0.12,bone="Spine")
         for side,suffix in ((1,"L"),(-1,"R")):
             add_part(rig,capsule,"Penguin flipper "+suffix,(side*0.49,0,1.35),(side*0.60,0,0.95),0.10,DARK_METAL,bone="UpperArm."+suffix)
+    add_production_horror_details(rig, name, shell)
     animate_rig(rig,name)
     export_selected(os.path.join(OUT,"characters",name.lower().replace(" ","_")+".glb"))
 
