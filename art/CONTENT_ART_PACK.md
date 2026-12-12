@@ -8,6 +8,7 @@ This branch contains original additions for the HOPPER facility and mascot cast.
 - `patches/pererabotka_hide_lockers.py`: replaces the six east-wing locker props with interactable hide spots, adds a mobile-friendly exit overlay and makes nearby mascots search a locker before catching the player.
 - `patches/pererabotka_wall_art_gallery.py` and `art/posters/`: five framed original HOPPER recruitment, safety, park and shift posters.
 - `patches/pererabotka_facility_dressing.py`: reception CRT/phone/keyboard, office desk details, mugs, paper, wall clock, noticeboard, workshop tool wall, emergency cabinet, plants and waste bins.
+- `patches/pererabotka_facility_dressing.py`: reception CRT/phone/keyboard, office desk details, mugs, paper, wall clock, noticeboard, workshop tool wall, emergency cabinet, plants and waste bins.
 
 ## Intended application order
 
