@@ -14,3 +14,12 @@ for material in ['plaster.svg', 'concrete.svg', 'steel.svg', 'paint.svg', 'fabri
 """
 validator.write_text(s, encoding="utf-8")
 print("Updated project validator for in-project resources and new material maps.")
+
+
+# Validate the complete material set, including the paired PBR detail maps.
+pbr_names = ["plaster", "concrete", "steel", "paint", "fabric", "wood", "porcelain",
+             "rust", "stained_tile", "peeling_paint", "grease", "scratched_metal"]
+for material in pbr_names:
+    for suffix in ["_normal.svg", "_roughness.svg"]:
+        require((ROOT / "art" / "materials" / (material + suffix)).exists(),
+                f"Missing PBR texture: {material + suffix}")
