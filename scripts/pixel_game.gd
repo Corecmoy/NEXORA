@@ -125,7 +125,6 @@ func _make_touch_button(label_text: String, pos: Vector2, action: String) -> voi
     ui.add_child(b)
     match action:
         "left": b.button_down.connect(func(): Input.action_press("move_left"))
-        "left": b.button_up.connect(func(): Input.action_release("move_left"))
         "right": b.button_down.connect(func(): Input.action_press("move_right"))
         "right": b.button_up.connect(func(): Input.action_release("move_right"))
         "interact": b.pressed.connect(_interact)
