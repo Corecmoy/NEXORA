@@ -321,7 +321,9 @@ def build(index, name):
         room_labels=["ОФИС","КОРИДОР A","МАСТЕРСКАЯ","САНУЗЕЛ","ПАРК","ГЕНЕРАТОРНАЯ","РЕСЕПШЕН","АРХИВ","ОХРАНА","СТОЛОВАЯ","РАЗДЕВАЛКА","МЕДПУНКТ","ПОГРУЗКА","СКЛАД","ТЕХ. ТОННЕЛЬ","КРЫША"]
         a += wayfinding_sign(9,34,room_labels[index],index+1,accent,"right" if index%2==0 else "left")
         a += wayfinding_sign(206,34,"HOPPER INC.", "13", "#9d8060","left" if index%2==0 else "right")
-        if index in (0,1,2,5,6,7,8,9,10,11,12,13,14,15):
+        # Keep wall art on clear wall sections; the office's right wall is
+        # reserved for the physical floor-plan board below.
+        if index in (1,2,5,6,7,8,9,10,11,12,13,14,15):
             if index%2==0:
                 a += mascot_wall_poster(263,52,index%5)
             else:
@@ -337,12 +339,16 @@ def build(index, name):
     elif index == 6:
         a += floor_guide_board(10,58)
         a += [rect(12,42,49,9,"#283330","#9d8964",1),wall_text(16,49,"ИНФОЦЕНТР",4,"#e1d0ad")]
-    # Repeated floor arrows guide navigation without replacing the actual map.
+    # Floor-level directional paint appears in every interior room; the park
+    # gets municipal trail markers instead of company wayfinding.
+    if index == 4:
+        a += [poly([(276,148),(288,143),(288,146),(300,146),(300,150),(288,150),(288,153)],"#8e9b69","#17231e",1)]
+    else:
         arrow_x=18 if index%2==0 else 302
         if index%2==0:
-            a += [poly([(arrow_x,112),(arrow_x+9,106),(arrow_x+9,110),(arrow_x+17,110),(arrow_x+17,114),(arrow_x+9,114),(arrow_x+9,118)],"#b79b6e","#111819",1)]
+            a += [poly([(arrow_x,147),(arrow_x+8,142),(arrow_x+8,145),(arrow_x+17,145),(arrow_x+17,149),(arrow_x+8,149),(arrow_x+8,152)],"#b79b6e","#111819",1)]
         else:
-            a += [poly([(arrow_x,112),(arrow_x-9,106),(arrow_x-9,110),(arrow_x-17,110),(arrow_x-17,114),(arrow_x-9,114),(arrow_x-9,118)],"#b79b6e","#111819",1)]
+            a += [poly([(arrow_x,147),(arrow_x-8,142),(arrow_x-8,145),(arrow_x-17,145),(arrow_x-17,149),(arrow_x-8,149),(arrow_x-8,152)],"#b79b6e","#111819",1)]
 
     # Flatten nested helper output (shelves, desks, monitors) before SVG serialization.
     def flatten(items):
