@@ -27,8 +27,12 @@ for index, name in enumerate(module.NAMES):
                 errors.append(f"public park missing municipal wayfinding: {label}")
         if "HOPPER INC." in svg:
             errors.append("public park incorrectly carries company branding")
+        if "#8e9b69" not in svg or "276,148" not in svg:
+            errors.append("public park missing its ground-level trail marker")
         continue
     company_rooms += 1
+    if "#b79b6e" not in svg or "147" not in svg:
+        errors.append(f"{name} missing floor-level directional paint")
     for label in ("HOPPER INC.", module.ROOM_NAMES[index] if hasattr(module, "ROOM_NAMES") else ("ОФИС","КОРИДОР A","МАСТЕРСКАЯ","САНУЗЕЛ","","ГЕНЕРАТОРНАЯ","РЕСЕПШЕН","АРХИВ","ОХРАНА","СТОЛОВАЯ","РАЗДЕВАЛКА","МЕДПУНКТ","ПОГРУЗКА","СКЛАД","ТЕХ. ТОННЕЛЬ","КРЫША")[index]):
         if label and label not in svg:
             errors.append(f"{name} missing wall label: {label}")
