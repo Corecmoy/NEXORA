@@ -42,6 +42,8 @@ var canister_pickups := [false, false]
 var left_shutter := false
 var right_shutter := false
 var flashlight := false
+var flashlight_owned := false
+var tablet_owned := false
 var camera_mode := false
 var watch_open := false
 var paused := false
@@ -339,6 +341,9 @@ func _start_new_game() -> void:
     generator_on = false
     canisters = 0
     canister_pickups = [false, false]
+    flashlight_owned = false
+    tablet_owned = false
+    flashlight = false
     clues = 0
     evidence_collected = false
     park_clue_collected = false
@@ -387,11 +392,11 @@ func _make_touch_button(label_text: String, pos: Vector2, action: String) -> voi
     elif action == "interact":
         b.pressed.connect(_interact)
     elif action == "flash":
-        b.pressed.connect(func(): flashlight = not flashlight)
+        b.pressed.connect(func(): _toggle_flashlight())
     elif action == "camera":
-        b.pressed.connect(func(): camera_mode = not camera_mode)
+        b.pressed.connect(func(): _toggle_tablet_camera())
     elif action == "map":
-        b.pressed.connect(func(): map_open = not map_open)
+        b.pressed.connect(func(): _toggle_tablet_map())
     elif action == "inventory":
         b.pressed.connect(func(): inventory_open = not inventory_open)
     elif action == "watch":
@@ -513,7 +518,7 @@ func _unhandled_input(event: InputEvent) -> void:
             get_viewport().set_input_as_handled()
             return
         if event.keycode == KEY_M and started:
-            map_open = not map_open
+            _toggle_tablet_map()
             get_viewport().set_input_as_handled()
             return
         if event.keycode == KEY_TAB and started:
@@ -521,7 +526,7 @@ func _unhandled_input(event: InputEvent) -> void:
             get_viewport().set_input_as_handled()
             return
         if event.keycode == KEY_C and started:
-            camera_mode = not camera_mode
+            _toggle_tablet_camera()
             get_viewport().set_input_as_handled()
             return
         if event.keycode == KEY_Q and started and not intro_active and not story_active:
@@ -596,7 +601,7 @@ func _tick_game(delta: float) -> void:
     if Input.is_action_just_pressed("interact"):
         _interact()
     if Input.is_action_just_pressed("flashlight"):
-        flashlight = not flashlight
+        _toggle_flashlight()
     if Input.is_action_just_pressed("ui_cancel"):
         paused = not paused
     if Input.is_action_just_pressed("ui_accept"):
@@ -730,6 +735,44 @@ func _complete_location_objective(location_id: int) -> void:
     _save_progress()
     _say(discoveries[objective_index], 4.0)
 
+func _collect_office_equipment() -> void:
+    if flashlight_owned and tablet_owned:
+        _say("ШКАФЧИК ИВАНА. СНАРЯЖЕНИЕ УЖЕ ПРИ ВАС.", 2.5)
+        return
+    flashlight_owned = true
+    tablet_owned = true
+    flashlight = false
+    _play_sound("pickup.wav")
+    _save_progress()
+    _say("СНАРЯЖЕНИЕ ПОЛУЧЕНО: ФОНАРИК И СЛУЖЕБНЫЙ ПЛАНШЕТ. F — СВЕТ, M — КАРТА, C — КАМЕРЫ.", 5.0)
+
+func _toggle_flashlight() -> void:
+    if not flashlight_owned:
+        _say("ФОНАРЯ НЕТ. ЗАБЕРИТЕ ЕГО ИЗ СВОЕГО ШКАФЧИКА В ОФИСЕ.", 3.0)
+        return
+    flashlight = not flashlight
+    _play_sound("switch.wav")
+
+func _toggle_tablet_camera() -> void:
+    if not tablet_owned:
+        _say("НУЖЕН СЛУЖЕБНЫЙ ПЛАНШЕТ ИЗ ШКАФЧИКА В ОФИСЕ.", 3.0)
+        return
+    camera_mode = not camera_mode
+    if camera_mode:
+        map_open = false
+        inventory_open = false
+        _play_sound("camera.wav")
+
+func _toggle_tablet_map() -> void:
+    if not tablet_owned:
+        _say("КАРТА ДОСТУПНА НА ПЛАНШЕТЕ. ЗАБЕРИТЕ ЕГО В ОФИСЕ.", 3.0)
+        return
+    map_open = not map_open
+    if map_open:
+        camera_mode = false
+        inventory_open = false
+        _play_sound("tablet.wav")
+
 func _interact() -> void:
     if intro_active:
         _advance_intro()
@@ -759,7 +802,9 @@ func _interact() -> void:
             return
     match room:
         0:
-            if player_x < 66.0:
+            if player_x >= 202.0 and player_x <= 246.0:
+                _collect_office_equipment()
+            elif player_x < 66.0:
                 left_shutter = not left_shutter
                 _play_sound("door_rattle.wav")
                 _say("ЛЕВАЯ ДВЕРЬ: " + ("ЗАКРЫТА" if left_shutter else "ОТКРЫТА"), 2.0)
@@ -768,8 +813,11 @@ func _interact() -> void:
                 _play_sound("door_rattle.wav")
                 _say("ПРАВАЯ ДВЕРЬ: " + ("ЗАКРЫТА" if right_shutter else "ОТКРЫТА"), 2.0)
             elif player_x > 125.0 and player_x < 194.0:
-                camera_mode = true
-                _play_sound("camera.wav")
+                if tablet_owned:
+                    camera_mode = true
+                    _play_sound("camera.wav")
+                else:
+                    _say("СИСТЕМА НАБЛЮДЕНИЯ НЕДОСТУПНА. ЗАБЕРИТЕ ПЛАНШЕТ ИЗ ШКАФЧИКА.", 3.0)
             elif player_x >= 90.0 and player_x < 116.0:
                 _change_room(1)
             else:
@@ -986,7 +1034,9 @@ func _save_progress() -> void:
         "evidence_collected": evidence_collected,
         "park_clue_collected": park_clue_collected,
         "location_objectives": location_objectives,
-        "power": power
+        "power": power,
+        "flashlight_owned": flashlight_owned,
+        "tablet_owned": tablet_owned
     }
     var file := FileAccess.open("user://pererabotka_save.json", FileAccess.WRITE)
     if file != null:
@@ -1015,6 +1065,8 @@ func _load_progress() -> void:
     for objective_index in range(10):
         location_objectives.append(bool(saved_objectives[objective_index]) if objective_index < saved_objectives.size() else false)
     power = clampf(float(data.get("power", 100.0)), 0.0, 100.0)
+    flashlight_owned = bool(data.get("flashlight_owned", false))
+    tablet_owned = bool(data.get("tablet_owned", false))
 
 func _restart_or_next() -> void:
     if won:
@@ -1026,6 +1078,9 @@ func _restart_or_next() -> void:
         evidence_collected = false
         park_clue_collected = false
         location_objectives = [false, false, false, false, false, false, false, false, false, false]
+        flashlight_owned = false
+        tablet_owned = false
+        flashlight = false
         _save_progress()
     dead = false
     won = false
@@ -1088,6 +1143,8 @@ func _update_labels() -> void:
         prompt_label.text = "ПАУЗА — E: ПРОДОЛЖИТЬ"
     elif camera_mode:
         prompt_label.text = "КАМЕРЫ 1-15: ТАП ЛЕВО/ПРАВО / C: ВЫЙТИ"
+    elif room == 0 and not (flashlight_owned and tablet_owned):
+        prompt_label.text = "НАЙДИТЕ СВОЙ ШКАФЧИК СПРАВА И ЗАБЕРИТЕ СНАРЯЖЕНИЕ"
     elif room == 0:
         prompt_label.text = "A/D — ДВИЖЕНИЕ  E — ДЕЙСТВИЕ  F — ФОНАРЬ  Q/⌚ — ЧАСЫ"
     else:
@@ -1947,6 +2004,19 @@ func _draw_room_details() -> void:
 
 func _draw_office() -> void:
     # Office architecture, desk and CCTV wall are baked into the detailed room plate.
+    # Ivan's assigned locker visibly holds the starter field equipment until collected.
+    if not (flashlight_owned and tablet_owned):
+        draw_rect(Rect2(204, 65, 43, 61), Color("#252c2a"))
+        draw_rect(Rect2(204, 65, 43, 61), Color("#9b896c"), false, 1)
+        draw_rect(Rect2(208, 69, 35, 53), Color("#111819"))
+        draw_line(Vector2(225, 70), Vector2(225, 121), Color("#59635b"), 1)
+        draw_rect(Rect2(237, 91, 3, 7), Color("#b7a17b"))
+        draw_rect(Rect2(211, 76, 11, 5), Color("#a8a08b"))
+        draw_rect(Rect2(228, 77, 9, 3), Color("#8d9c99"))
+        draw_rect(Rect2(211, 91, 14, 2), Color("#59635b"))
+        _pixel_text("ИВАН / 13F", 207, 117, Color("#c2b79e"))
+        if absf(player_x - 224.0) < 27.0:
+            _pixel_text("E: СНАРЯЖЕНИЕ", 188, 58, Color("#e0c69a"))
     if left_shutter:
         draw_rect(Rect2(4, 48, 58, 76), Color("#3d4543"))
         draw_rect(Rect2(4, 48, 58, 76), Color("#12191a"), false, 1)
@@ -2520,7 +2590,7 @@ func _draw_jumpscare() -> void:
 
 func _draw_vignette() -> void:
     var darkness := 0.20 + (1.0 - power / 100.0) * 0.18
-    if flashlight:
+    if flashlight and flashlight_owned:
         darkness *= 0.72
     draw_rect(Rect2(0,0,W,5),Color(0,0,0,0.45))
     draw_rect(Rect2(0,H-8,W,8),Color(0,0,0,0.42))
