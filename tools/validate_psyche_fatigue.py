@@ -13,7 +13,7 @@ checks = {
     "cafeteria restores fatigue": "fatigue = maxf(0.0, fatigue - 42.0)" in source,
     "infirmary restores psyche": "psyche = minf(100.0, psyche + 38.0)" in source,
     "recovery limited once per shift": "meal_used_this_night" in source and "medicine_used_this_night" in source,
-    "meters visible in HUD": "_meter_text(psyche)" in source and "_meter_text(100.0 - fatigue)" in source,
+    "meters visible in HUD": "_meter_text(psyche)" in source and "_meter_text(fatigue)" in source,
     "meters saved and loaded": '"psyche": psyche' in source and '"fatigue": fatigue' in source and 'data.get("psyche", 100.0)' in source and 'data.get("fatigue", 0.0)' in source,
     "dawn recovery": "psyche = minf(100.0, psyche + 22.0)" in source and "fatigue = maxf(0.0, fatigue - 28.0)" in source,
     "new campaign resets meters": "func _start_new_game() -> void:" in source and source.split("func _start_new_game() -> void:", 1)[1].split("func _show_credits()", 1)[0].count("psyche = 100.0") == 1,
