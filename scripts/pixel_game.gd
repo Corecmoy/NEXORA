@@ -89,8 +89,12 @@ var mascot_sprite_textures: Array = []
 var mascot_side_textures: Array = []
 var player_sprite_textures: Array = []
 var player_side_textures: Array = []
+var player_back_textures: Array = []
+var player_front_textures: Array = []
 var human_sprite_textures: Array = []
 var human_side_textures: Array = []
+var human_back_textures: Array = []
+var human_front_textures: Array = []
 var room_background_textures: Array = []
 var jumpscare_time := 0.0
 var jumpscare_variant := 0.0
@@ -104,6 +108,8 @@ var inventory_open := false
 var map_open := false
 var ambience_clock := 0.0
 var player_move_axis: float = 0.0
+var player_depth_axis: float = 0.0
+var depth_facing := 0
 var ambience_event_clock := 0.0
 var ambience_event_room := -1
 var flicker := 0.0
@@ -149,21 +155,33 @@ func _load_mascot_sprites() -> void:
 func _load_player_sprites() -> void:
     player_sprite_textures.clear()
     player_side_textures.clear()
+    player_back_textures.clear()
+    player_front_textures.clear()
     for sprite_name in ["ivan_idle", "ivan_walk_a", "ivan_walk_b"]:
         var sprite_path: String = "res://art/player_sprites/" + sprite_name + ".svg"
         var side_path: String = "res://art/player_sprites/" + sprite_name + "_side.svg"
+        var back_path: String = "res://art/player_sprites/" + sprite_name + "_back.svg"
+        var front_path: String = "res://art/player_sprites/" + sprite_name + "_front.svg"
         player_sprite_textures.append(load(sprite_path) if ResourceLoader.exists(sprite_path) else null)
         player_side_textures.append(load(side_path) if ResourceLoader.exists(side_path) else null)
+        player_back_textures.append(load(back_path) if ResourceLoader.exists(back_path) else null)
+        player_front_textures.append(load(front_path) if ResourceLoader.exists(front_path) else null)
 
 func _load_human_sprites() -> void:
     human_sprite_textures.clear()
     human_side_textures.clear()
+    human_back_textures.clear()
+    human_front_textures.clear()
     var sprite_names := ["asya_idle", "asya_walk_a", "asya_walk_b", "boris_idle", "boris_walk_a", "boris_walk_b", "unknown_employee_body"]
     for sprite_name in sprite_names:
         var sprite_path: String = "res://art/human_sprites/" + sprite_name + ".svg"
         var side_path: String = "res://art/human_sprites/" + sprite_name + "_side.svg"
+        var back_path: String = "res://art/human_sprites/" + sprite_name + "_back.svg"
+        var front_path: String = "res://art/human_sprites/" + sprite_name + "_front.svg"
         human_sprite_textures.append(load(sprite_path) if ResourceLoader.exists(sprite_path) else null)
         human_side_textures.append(load(side_path) if ResourceLoader.exists(side_path) else null)
+        human_back_textures.append(load(back_path) if ResourceLoader.exists(back_path) else null)
+        human_front_textures.append(load(front_path) if ResourceLoader.exists(front_path) else null)
 
 func _load_room_backgrounds() -> void:
     room_background_textures.clear()
@@ -247,6 +265,8 @@ func _build_ui() -> void:
     ui.add_child(prompt_label)
     _make_touch_button("◀", Vector2(8, 126), "left")
     _make_touch_button("▶", Vector2(42, 126), "right")
+    _make_touch_button("▲", Vector2(8, 94), "up")
+    _make_touch_button("▼", Vector2(42, 94), "down")
     _make_touch_button("E", Vector2(270, 126), "interact")
     _make_touch_button("⌚", Vector2(168, 126), "watch")
     _make_touch_button("F", Vector2(270, 94), "flash")
@@ -484,6 +504,12 @@ func _make_touch_button(label_text: String, pos: Vector2, action: String) -> voi
     elif action == "right":
         b.button_down.connect(func(): Input.action_press("move_right"))
         b.button_up.connect(func(): Input.action_release("move_right"))
+    elif action == "up":
+        b.button_down.connect(func(): player_depth_axis = -1.0)
+        b.button_up.connect(func(): player_depth_axis = 0.0)
+    elif action == "down":
+        b.button_down.connect(func(): player_depth_axis = 1.0)
+        b.button_up.connect(func(): player_depth_axis = 0.0)
     elif action == "interact":
         b.pressed.connect(_interact)
     elif action == "flash":
@@ -761,14 +787,23 @@ func _process(delta: float) -> void:
 
 func _tick_game(delta: float) -> void:
     var axis: float = Input.get_axis("move_left", "move_right")
-    # Full-screen overlays are modal: prevent accidental walking while reading the map,
-    # inventory, or wristwatch. The night clock and enemy simulation continue below.
+    var depth_axis := player_depth_axis
+    if Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_W):
+        depth_axis = -1.0
+    elif Input.is_key_pressed(KEY_DOWN) or Input.is_key_pressed(KEY_S):
+        depth_axis = 1.0
+    # Four-way movement supports real front/back/side sprite orientation.
     var movement_locked := camera_mode or in_locker or watch_open or map_open or inventory_open
     player_move_axis = 0.0 if movement_locked else axis
+    player_depth_axis = 0.0 if movement_locked else depth_axis
     if not movement_locked:
         player_x = clampf(player_x + player_move_axis * move_speed * delta, 13.0, 307.0)
+        player_y = clampf(player_y + player_depth_axis * move_speed * 0.62 * delta, 105.0, 143.0)
         if absf(player_move_axis) > 0.01:
             facing = 1 if player_move_axis > 0.0 else -1
+            depth_facing = 0
+        elif absf(player_depth_axis) > 0.01:
+            depth_facing = -1 if player_depth_axis < 0.0 else 1
     if Input.is_action_just_pressed("interact"):
         _interact()
     if Input.is_action_just_pressed("flashlight"):
@@ -1122,6 +1157,8 @@ func _change_room(next_room: int) -> void:
     _set_room_ambience()
     player_x = 160.0
     player_y = 143.0
+    depth_facing = 0
+    player_depth_axis = 0.0
     flashlight = false
     camera_mode = false
     _say(ROOM_NAMES[room] + " — " + ROOM_HINTS[room], 3.0)
@@ -2391,10 +2428,15 @@ func _draw_player() -> void:
         frame_index = 1 if int(ambience_clock * 8.0) % 2 == 0 else 2
     if player_sprite_textures.size() > frame_index and player_sprite_textures[frame_index] is Texture2D:
         var sprite: Texture2D = player_side_textures[frame_index] if player_side_textures.size() > frame_index and player_side_textures[frame_index] is Texture2D else player_sprite_textures[frame_index]
-        var bob := absf(sin(ambience_clock * 8.0)) * 1.0 if moving else sin(ambience_clock * 1.6) * 0.45
-        draw_rect(Rect2(player_x - 12, 143, 24, 3), Color("#05090a", 0.55))
-        # Mirror the complete sprite so Ivan visibly faces the direction of travel.
-        draw_set_transform(Vector2(player_x, 119.0 + bob), 0.0, Vector2(float(facing), 1.0))
+        if depth_facing < 0 and player_back_textures.size() > frame_index and player_back_textures[frame_index] is Texture2D:
+            sprite = player_back_textures[frame_index]
+        elif depth_facing > 0 and player_front_textures.size() > frame_index and player_front_textures[frame_index] is Texture2D:
+            sprite = player_front_textures[frame_index]
+        var depth_scale := lerpf(0.82, 1.0, inverse_lerp(105.0, 143.0, player_y))
+        var bob := absf(sin(ambience_clock * 8.0)) * 1.0 if moving or absf(player_depth_axis) > 0.01 else sin(ambience_clock * 1.6) * 0.45
+        draw_rect(Rect2(player_x - 12.0 * depth_scale, player_y, 24.0 * depth_scale, 3), Color("#05090a", 0.55))
+        # Horizontal motion uses the side view; depth motion selects front or rear view.
+        draw_set_transform(Vector2(player_x, player_y - 24.0 * depth_scale + bob), 0.0, Vector2(float(facing) if depth_facing == 0 else 1.0, depth_scale))
         draw_texture_rect(sprite, Rect2(-16, -24, 32, 48), false)
         draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
         if flashlight:
@@ -2419,7 +2461,7 @@ func _draw_player() -> void:
         return
     # Fallback silhouette if SVG import is unavailable.
     var breath := sin(ambience_clock * 1.6) * 0.65
-    draw_rect(Rect2(player_x - 10, 143, 20, 3), Color("#05090a", 0.55))
+    draw_rect(Rect2(player_x - 10, player_y, 20, 3), Color("#05090a", 0.55))
     _draw_pixel_box(Rect2(player_x - 7, 133, 6, 10), Color("#151b1d"))
     _draw_pixel_box(Rect2(player_x + 2, 133, 6, 10), Color("#252d2d"))
     _draw_pixel_box(Rect2(player_x - 8, 115 + breath, 16, 20), Color("#1b2426"))
