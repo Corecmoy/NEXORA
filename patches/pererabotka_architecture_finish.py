@@ -122,6 +122,20 @@ else:
         raise SystemExit("Architecture pass: no _mat insertion anchor.")
     s = s[:insert_at+1] + sign_body + s[insert_at+1:]
 
+
+# Keep exactly one sign helper: the first definition is the original helper
+# whose body was upgraded above. A legacy duplicate later in game.gd must go.
+sign_functions = list(re.finditer(r"(?m)^func _add_sign\\([^\\n]*\\):\\n", s))
+for duplicate in reversed(sign_functions[1:]):
+    following = re.search(r"(?m)^func ", s[duplicate.end():])
+    if not following:
+        raise SystemExit("Architecture pass: cannot safely find end of duplicate _add_sign.")
+    end = duplicate.end() + following.start()
+    s = s[:duplicate.start()] + s[end:]
+if len(list(re.finditer(r"(?m)^func _add_sign\\([^\\n]*\\):", s))) != 1:
+    raise SystemExit("Architecture pass: expected exactly one _add_sign after deduplication.")
+
+
 helpers = r'''
 # HOPPER_ARCHITECTURE_FINISH_V1
 var architecture_doors: Dictionary = {}
