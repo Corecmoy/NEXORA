@@ -237,7 +237,7 @@ jobs:
           python3 patches/pererabotka_first_person_hands.py "$PROJECT_DIR"
 
 
-      - name: Build original physical room 404
+      - name: Build original physical room 404 (terminal interaction aligned)
         shell: bash
         run: |
           set -euo pipefail
