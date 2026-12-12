@@ -27,7 +27,7 @@ checks = {
     "keyboard shortcut toggles the watch": "event.keycode == KEY_Q" in input_code and "watch_open = not watch_open" in input_code,
     "touchscreen has a dedicated watch control": '_make_touch_button("⌚"' in source,
     "ordinary status text does not print the remaining time": not any(re.search(r"(?:remaining|%02d:%02d|до 06:00)", line, re.I) for line in labels.splitlines() if "status_label.text" in line),
-    "ordinary status text contains no clock-like time formatting": not re.search(r"status_label\.text\s*=.*\b(?:time|clock|remaining)\b", labels, re.I | re.S),
+    "ordinary status text contains no clock-like time formatting": not any(re.search(r"\b(?:time|clock|remaining)\b", line, re.I) for line in labels.splitlines() if "status_label.text" in line),
 }
 failed = [name for name, ok in checks.items() if not ok]
 for name, ok in checks.items():
