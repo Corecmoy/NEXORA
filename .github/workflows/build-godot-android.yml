@@ -559,6 +559,13 @@ jobs:
           grep -q 'run/main_scene="res://scenes/pixel_game.tscn"' "$PROJECT_DIR/project.godot"
           echo "Native 2D pixel horror scene installed as the Android game entry point."
 
+      - name: Verify the night timer is visible only on Ivan's wristwatch
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/validate_wristwatch_only.py
+          python3 tools/validate_wristwatch_only.py scripts/pixel_game.gd
+
       - name: Repair resource lifetime before final validation
         shell: bash
         run: |
