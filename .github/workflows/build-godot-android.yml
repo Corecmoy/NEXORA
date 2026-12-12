@@ -155,7 +155,7 @@ jobs:
 
           project_path = root / "project.godot"
           config = project_path.read_text(encoding="utf-8")
-          setting = "rendering/textures/vram_compression/import_etc2_astc=true"
+          setting = "textures/vram_compression/import_etc2_astc=true"
           if setting not in config:
               if "[rendering]" in config:
                   config = config.replace("[rendering]", "[rendering]\n" + setting, 1)
