@@ -1676,13 +1676,25 @@ func _draw_mascot(index: int, x: float, y: float) -> void:
     var c: Color = MASCOT_COLORS[index]
     if index < mascot_sprite_textures.size() and mascot_sprite_textures[index] is Texture2D:
         var sprite_phase := sin(ambience_clock * (1.7 + index * 0.13) + index)
-        var sprite_bob := sprite_phase * (1.15 if index == 4 else 0.55)
-        var sprite_sway := sprite_phase * (1.1 if index == 4 else 0.7)
+        var sprite_bob := sprite_phase * [1.35, 0.65, 0.8, 0.45, 1.0][index]
+        var sprite_sway := sprite_phase * [1.8, 0.7, 0.9, 0.35, 0.45][index]
+        var sprite_rotation := sprite_phase * [0.035, 0.018, 0.025, 0.012, 0.008][index]
         var sprite_width := 58.0 if index != 4 else 64.0
         var sprite_height := 100.0 if index != 4 else 108.0
-        draw_set_transform(Vector2(x + sprite_sway, y + sprite_bob), 0.0, Vector2.ONE)
+        if index == 4 and hopper_was_watched:
+            sprite_bob = 0.0
+            sprite_sway = 0.0
+            sprite_rotation = 0.0
+        # Ground shadow and subtle squash/stretch make the idle cycles readable at phone scale.
+        draw_rect(Rect2(x - sprite_width * 0.22, y - 2.0, sprite_width * 0.44, 3.0), Color("#05090a", 0.48))
+        var stretch := 1.0 + absf(sprite_phase) * 0.012
+        draw_set_transform(Vector2(x + sprite_sway, y + sprite_bob), sprite_rotation, Vector2(1.0 / stretch, stretch))
         draw_texture_rect(mascot_sprite_textures[index], Rect2(-sprite_width * 0.5, -sprite_height, sprite_width, sprite_height), false)
         draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+        if index == 4 and threat > 0.35:
+            var eye_glow := 0.08 + 0.12 * absf(sin(ambience_clock * 5.0))
+            draw_circle(Vector2(x - 7.0, y - 78.0), 2.0, Color(0.82, 0.12, 0.08, eye_glow))
+            draw_circle(Vector2(x + 7.0, y - 78.0), 2.0, Color(0.82, 0.12, 0.08, eye_glow))
         return
     var phase := sin(ambience_clock * (1.7 + index * 0.13) + index) * 0.8
     var px := x + phase
