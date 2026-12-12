@@ -60,16 +60,16 @@ mascot_path = root / "scripts/mascot.gd"
 mascot = mascot_path.read_text(encoding="utf-8")
 # Declare the AnimationPlayer reference at class scope. The previous substring
 # guard could be satisfied by a comment and silently skip the actual declaration.
-if not re.search(r"(?m)^var blender_animation_player\\s*:", mascot):
-    class_line = re.search(r"(?m)^class_name\\s+[^\\n]+", mascot)
+if not re.search(r"(?m)^var blender_animation_player\s*:", mascot):
+    class_line = re.search(r"(?m)^class_name\s+[^\n]+", mascot)
     if class_line:
         insert_at = class_line.end()
     else:
-        extends_line = re.search(r"(?m)^extends\\s+[^\\n]+", mascot)
+        extends_line = re.search(r"(?m)^extends\s+[^\n]+", mascot)
         if not extends_line:
             raise SystemExit("Cannot find GDScript class header for Blender animation field")
         insert_at = extends_line.end()
-    mascot = mascot[:insert_at] + "\\n\\nvar blender_animation_player: AnimationPlayer" + mascot[insert_at:]
+    mascot = mascot[:insert_at] + "\n\nvar blender_animation_player: AnimationPlayer" + mascot[insert_at:]
 
 build = r'''func _build_character() -> void:
 	root_visual = Node3D.new()
