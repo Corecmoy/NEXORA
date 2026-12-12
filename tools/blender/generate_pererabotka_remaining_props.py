@@ -6,7 +6,14 @@ os.makedirs(out,exist_ok=True)
 def reset():
     bpy.ops.object.select_all(action="SELECT"); bpy.ops.object.delete(use_global=False)
 def mat(n,c,metal=0,rough=.8):
-    m=bpy.data.materials.new(n); m.diffuse_color=(*c,1); m.use_nodes=True; p=m.node_tree.nodes.get("Principled BSDF"); p.inputs["Base Color"].default_value=(*c,1); p.inputs["Metallic"].default_value=metal; p.inputs["Roughness"].default_value=rough; return m
+    m=bpy.data.materials.new(n); m.diffuse_color=(*c,1); m.use_nodes=True
+    nodes=m.node_tree.nodes; links=m.node_tree.links
+    p=nodes.get("Principled BSDF"); p.inputs["Metallic"].default_value=metal; p.inputs["Roughness"].default_value=rough
+    noise=nodes.new("ShaderNodeTexNoise"); noise.inputs["Scale"].default_value=7.5; noise.inputs["Detail"].default_value=5.0; noise.inputs["Roughness"].default_value=.78
+    ramp=nodes.new("ShaderNodeValToRGB"); ramp.color_ramp.elements[0].position=.20; ramp.color_ramp.elements[0].color=(*[v*.48 for v in c],1); ramp.color_ramp.elements[1].position=.82; ramp.color_ramp.elements[1].color=(*[min(1,v*1.16+.025) for v in c],1)
+    links.new(noise.outputs["Fac"],ramp.inputs["Fac"]); links.new(ramp.outputs["Color"],p.inputs["Base Color"])
+    bump=nodes.new("ShaderNodeBump"); bump.inputs["Strength"].default_value=.22; bump.inputs["Distance"].default_value=.035; links.new(noise.outputs["Fac"],bump.inputs["Height"]); links.new(bump.outputs["Normal"],p.inputs["Normal"])
+    return m
 steel=mat("Worn graphite steel",(.055,.067,.07),.72); metal=mat("Aged steel",(.30,.34,.33),.8); ivory=mat("Dirty porcelain",(.68,.65,.56)); white=mat("Chipped enamel",(.78,.76,.68)); red=mat("Faded warning red",(.40,.075,.05),.1); wood=mat("Old varnished wood",(.19,.115,.065)); glass=mat("Smoked glass",(.025,.09,.10),.3,.2); gold=mat("Tarnished brass",(.42,.29,.12),.7)
 def finish(o,n,m,b=.015):
     o.name=n
@@ -66,5 +73,128 @@ def stool():
 def bin():
     bpy.ops.mesh.primitive_cone_add(vertices=32,radius1=.35,radius2=.28,depth=.75,location=(0,0,.38)); finish(bpy.context.object,"Waste bin",steel); cyl("Rim",(0,0,.76),.30,.07,metal)
 assets=[("toilet",toilet),("sink",sink),("mirror",mirror),("coffee_mug",mug),("glass_bottle",bottle),("fire_extinguisher",extinguisher),("toolbox",toolbox),("wall_clock",clock),("park_lamp",lamp),("park_fence_section",fence),("wall_switch",switch),("floor_grate",grate),("curtain",curtain),("stool",stool),("waste_bin_detailed",bin)]
+
+# Additional production set: every asset receives layered procedural wear through
+# the shared PBR material graph above (micro-roughness, grime breakup and bump).
+cabinet_mat=mat("Paint | flaked institutional blue",(.075,.105,.12),.28,.88)
+fabric=mat("Upholstery | damp stained charcoal",(.105,.095,.082),0,.98)
+wood_dark=mat("Wood | swollen water-damaged veneer",(.105,.067,.041),0,.93)
+plastic=mat("Plastic | nicotine-yellowed",(.39,.36,.28),.05,.86)
+screen=mat("CRT | phosphor black glass",(.008,.025,.026),.18,.19)
+rust=mat("Iron | orange oxidation",(.24,.075,.035),.62,.92)
+def locker():
+    box("Locker carcass",(0,0,1.05),(.86,.62,2.1),cabinet_mat,.045)
+    box("Recessed door",(0,-.325,1.05),(.77,.035,1.96),steel,.025)
+    for z in (.22,.34,.46,.58,.70,1.40,1.52,1.64,1.76):
+        box("Ventilation slot",(0,-.348,z),(.34,.012,.018),rust,.004)
+    box("Number plate",(0,-.35,1.90),(.24,.012,.10),ivory,.006)
+    cyl("Lock barrel",(.28,-.36,1.05),.035,.035,gold,(math.pi/2,0,0))
+    sphere("Handle",(.28,-.39,.94),(.045,.025,.12),metal)
+def desk():
+    box("Desk top",(0,0,1.02),(1.9,.92,.13),wood_dark,.045)
+    for x in (-.82,.82):
+        box("Pedestal",(x,.10,.49),(.42,.70,.92),cabinet_mat,.025)
+        for z in (.22,.46,.70):
+            box("Drawer front",(x,-.26,z),(.39,.025,.20),wood_dark,.012)
+            box("Drawer pull",(x,-.29,z),(.12,.035,.025),gold,.008)
+    box("Cable tray",(0,.28,.84),(1.25,.12,.08),steel,.012)
+def office_chair():
+    box("Seat",(0,0,.60),(.58,.55,.13),fabric,.07)
+    box("Backrest",(0,.24,1.03),(.58,.15,.78),fabric,.08)
+    cyl("Gas lift",(0,0,.31),.055,.50,metal)
+    for i in range(5):
+        a=math.tau*i/5
+        capsule_a=(math.cos(a)*.34,math.sin(a)*.34,.08)
+        cyl("Caster support",capsule_a,.035,.62,steel,(0,math.pi/2,0))
+        sphere("Caster",(math.cos(a)*.39,math.sin(a)*.39,.055),(.09,.055,.055),rubber)
+def capsule(a,b,r,m):
+    av=Vector3(a); bv=Vector3(b)
+    d=bv-av; mid=(av+bv)*.5
+    o=sphere("Cable segment",mid,(r,r,d.length*.5+r),m)
+    o.rotation_euler[0]=math.atan2(d.y,d.z)
+    return o
+def fuel_can():
+    box("Pressed steel can",(0,0,.42),(.52,.25,.78),red,.055)
+    box("Shoulder",(0,0,.83),(.40,.23,.13),red,.035)
+    box("Handle bridge",(.0,0,.96),(.27,.20,.09),steel,.025)
+    box("Grip opening",(.0,-.13,.97),(.14,.012,.05),screen,.006)
+    cyl("Cap",(.17,-.02,.91),.07,.05,gold)
+    box("Hazard label",(.0,-.132,.40),(.29,.012,.23),ivory,.004)
+def generator():
+    box("Generator chassis",(0,0,.65),(1.35,.72,1.05),steel,.07)
+    for x in (-.48,.48):
+        cyl("Cooling fan hub",(x,-.38,.68),.075,.05,gold,(math.pi/2,0,0))
+        for i in range(8):
+            a=math.tau*i/8
+            box("Fan grille blade",(x+math.cos(a)*.16,-.415,.68+math.sin(a)*.16),(.025,.025,.28),metal,.008)
+    box("Control panel",(0,-.38,.93),(.43,.035,.25),cabinet_mat,.012)
+    for x,m in ((-.13,red),(0,gold),(.13,plastic)):
+        sphere("Status lamp",(x,-.412,.97),(.035,.018,.035),m)
+    box("Fuel inlet",(0,.39,.62),(.22,.08,.22),gold,.02)
+    for x in (-.52,.52):
+        box("Rubber foot",(x,0,.08),(.24,.38,.12),rubber,.025)
+def crt_monitor():
+    box("CRT shell",(0,0,.55),(1.0,.62,.80),cabinet_mat,.09)
+    box("Convex display",(0,-.325,.58),(.79,.035,.58),screen,.08)
+    box("Lower bezel",(0,-.35,.19),(.9,.06,.12),steel,.02)
+    for x in (-.34,-.20):
+        sphere("Control button",(x,-.39,.19),(.025,.018,.025),gold)
+    box("Vent bank",(0,.32,.56),(.65,.025,.32),steel,.012)
+def cctv_camera():
+    box("Camera housing",(0,0,.10),(.48,.30,.22),steel,.05)
+    cyl("Lens barrel",(0,-.18,.11),.105,.22,metal,(math.pi/2,0,0))
+    sphere("Lens glass",(0,-.30,.11),(.075,.018,.075),screen)
+    box("Mount bracket",(0,.10,-.12),(.12,.13,.30),rust,.02)
+def filing_cabinet():
+    box("Cabinet body",(0,0,.78),(.82,.62,1.56),cabinet_mat,.035)
+    for z in (.26,.62,.98,1.34):
+        box("Drawer",(0,-.325,z),(.75,.025,.31),steel,.012)
+        box("Label holder",(0,-.35,z+.07),(.20,.012,.055),ivory,.004)
+        box("Pull handle",(0,-.36,z-.03),(.16,.025,.035),gold,.01)
+def wall_vent():
+    box("Vent frame",(0,0,0),(1.0,.10,.72),steel,.025)
+    for z in [i*.075-.26 for i in range(8)]:
+        box("Angled louvre",(0,-.07,z),(.88,.045,.025),cabinet_mat,.008)
+def wall_pipe():
+    for x in (-.22,.22):
+        cyl("Vertical pipe",(x,0,0),.055,2.8,rust)
+        for z in (-1.0,0,1.0):
+            torus("Pipe coupling",(x,0,z),.061,.012,metal)
+    cyl("Cross pipe",(0,0,.45),.055,.50,rust,(0,math.pi/2,0))
+def security_door():
+    box("Door slab",(0,0,1.15),(1.05,.16,2.3),cabinet_mat,.035)
+    for z in (.18,.42,.66,.90,1.14,1.38,1.62,1.86,2.10):
+        box("Reinforcement rib",(0,-.095,z),(.96,.025,.035),steel,.008)
+    box("Inspection window",(0,-.12,1.77),(.26,.025,.38),screen,.018)
+    box("Handle plate",(.38,-.13,1.03),(.12,.035,.28),gold,.012)
+    cyl("Handle",(.38,-.17,1.03),.045,.18,metal,(math.pi/2,0,0))
+def bench():
+    box("Bench seat",(0,0,.55),(1.8,.48,.12),wood_dark,.035)
+    box("Bench back",(0,.22,.91),(1.8,.09,.62),wood_dark,.035)
+    for x in (-.72,.72):
+        box("Cast iron leg",(x,0,.28),(.10,.42,.55),rust,.018)
+def park_swing():
+    for x in (-.85,.85):
+        cyl("Swing upright",(x,0,1.45),.065,2.9,steel)
+        cyl("Top crossbar",(0,0,2.88),.065,1.82,steel,(0,math.pi/2,0))
+    for x in (-.22,.22):
+        cyl("Chain",(x,0,1.75),.012,1.8,rust)
+    box("Swing seat",(0,0,.78),(.65,.35,.10),wood_dark,.035)
+def wall_poster():
+    box("Poster backing",(0,0,0),(.82,.045,1.15),wood_dark,.015)
+    box("Yellowed paper",(0,-.03,0),(.74,.018,1.07),ivory,.006)
+    box("Header stripe",(0,-.045,.37),(.68,.012,.12),red,.003)
+    for z in (.18,.08,-.02,-.12,-.22):
+        box("Printed line",(0,-.047,z),(.54,.008,.012),steel,.002)
+    box("Graphic silhouette",(0,-.05,-.34),(.23,.012,.15),cabinet_mat,.004)
+def workbench():
+    box("Workbench top",(0,0,.92),(1.8,.82,.16),wood_dark,.04)
+    for x in (-.72,.72):
+        box("Steel leg",(x,0,.44),(.10,.72,.88),rust,.018)
+    box("Lower shelf",(0,.12,.18),(1.55,.62,.08),steel,.015)
+    for x in (-.52,-.17,.18,.53):
+        cyl("Tool shaft",(x,-.15,1.08),.018,.35,metal,(math.pi/2,0,0))
+assets += [("staff_locker",locker),("security_desk",desk),("office_chair",office_chair),("petrol_canister",fuel_can),("petrol_generator",generator),("security_crt_monitor",crt_monitor),("cctv_camera",cctv_camera),("filing_cabinet",filing_cabinet),("wall_vent",wall_vent),("industrial_pipe_cluster",wall_pipe),("reinforced_office_door",security_door),("park_bench",bench),("park_swing",park_swing),("staff_poster_frame",wall_poster),("maintenance_workbench",workbench)]
+
 for n,fn in assets:export(n,fn)
 print("Generated remaining prop GLBs:",len(assets))
