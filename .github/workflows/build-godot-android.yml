@@ -86,6 +86,8 @@ jobs:
           good = "\n\t\t\t\t\tblade.rotation.z = float(i) * PI * 0.5"
           if bad in text:
               text = text.replace(bad, good, 1)
+          if "blade.rotation.z = float(i) * PI * 0.5" not in text:
+              raise SystemExit("Could not locate/fix the misplaced fan-blade rotation line.")
           game.write_text(text, encoding="utf-8")
           mascot = root / "scripts/mascot.gd"
           text = mascot.read_text(encoding="utf-8")
@@ -93,8 +95,12 @@ jobs:
           text = text.replace("ear_tip.radius = 0.20", "ear_tip.top_radius = 0.0\n\t\t\t\t\tear_tip.bottom_radius = 0.20")
           text = text.replace("var beak := ConeMesh.new()", "var beak := CylinderMesh.new()")
           text = text.replace("beak.radius = 0.14", "beak.top_radius = 0.0\n\t\t\t\tbeak.bottom_radius = 0.14")
+          if "ConeMesh" in text:
+              raise SystemExit("Unsupported ConeMesh reference remains.")
+          if "ear_tip.top_radius = 0.0" not in text or "beak.top_radius = 0.0" not in text:
+              raise SystemExit("Cone-to-cylinder mesh conversion was incomplete.")
           mascot.write_text(text, encoding="utf-8")
-          print("Applied Godot 4 source compatibility fixes.")
+          print("Applied and verified Godot 4 source compatibility fixes.")
           PY
           echo "Checking remaining unsupported ConeMesh references:"
           if grep -R -n "ConeMesh" "$PROJECT_DIR/scripts"; then
