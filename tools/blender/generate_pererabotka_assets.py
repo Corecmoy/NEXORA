@@ -283,17 +283,24 @@ def export_selected(path):
     if "export_animation_mode" not in available and "export_nla_strips" in available:
         # Blender 3.0's bundled exporter predates ACTIONS mode. Convert each
         # authored action into its own NLA strip so all four clips survive GLB.
-        for rig in rigs:
-            if rig.animation_data is None:
+        for obj in selected:
+            if obj.animation_data is None:
                 continue
-            rig.animation_data.action = None
-            for action_name in ("idle", "walk", "chase", "jumpscare"):
-                action = bpy.data.actions.get(action_name)
-                if action is None:
-                    continue
-                track = rig.animation_data.nla_tracks.new()
-                track.name = action_name
-                track.strips.new(action_name, int(action.frame_range[0]), action)
+            active_action = obj.animation_data.action
+            if obj.type == "ARMATURE":
+                obj.animation_data.action = None
+                for action_name in ("idle", "walk", "chase", "jumpscare"):
+                    action = bpy.data.actions.get(action_name)
+                    if action is None:
+                        continue
+                    track = obj.animation_data.nla_tracks.new()
+                    track.name = action_name
+                    track.strips.new(action_name, int(action.frame_range[0]), action)
+            elif active_action is not None:
+                track = obj.animation_data.nla_tracks.new()
+                track.name = active_action.name
+                track.strips.new(active_action.name, int(active_action.frame_range[0]), active_action)
+                obj.animation_data.action = None
         options["export_nla_strips"] = True
     bpy.ops.export_scene.gltf(**options)
     bpy.ops.object.select_all(action="DESELECT")
@@ -565,7 +572,17 @@ def props():
             sphere("Generator | indicator",(x,-0.47,1.23),(0.035,0.018,0.035),RED if x==0 else GOLD)
         cyl("Generator | exhaust",(0.36,0.20,1.62),0.09,0.48,METAL)
         torus("Generator | exhaust rim",(0.36,0.20,1.86),0.09,0.018,GOLD)
-        cyl("Generator | flywheel",(-0.88,0,0.96),0.35,0.12,GOLD,(0,math.pi/2,0))
+        wheel = cyl("Generator | flywheel",(-0.88,0,0.96),0.35,0.12,GOLD,(0,math.pi/2,0))
+        wheel.rotation_mode = "XYZ"
+        wheel.animation_data_create()
+        wheel.animation_data.action = bpy.data.actions.new(name="generator_running")
+        wheel.rotation_euler[0] = 0.0
+        wheel.keyframe_insert(data_path="rotation_euler", frame=1, group="Flywheel")
+        wheel.rotation_euler[0] = math.tau
+        wheel.keyframe_insert(data_path="rotation_euler", frame=25, group="Flywheel")
+        for curve in wheel.animation_data.action.fcurves:
+            for point in curve.keyframe_points:
+                point.interpolation = "LINEAR"
         for a in range(8):
             angle=math.tau*a/8
             cube("Generator | flywheel spoke",(-0.96,math.cos(angle)*0.20,0.96+math.sin(angle)*0.20),(0.035,0.42,0.045),METAL,0.008)
