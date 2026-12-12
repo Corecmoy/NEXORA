@@ -396,6 +396,78 @@ def character_human(name, female=False):
     animate_rig(rig,name)
     export_selected(os.path.join(OUT,"characters",name.lower()+".glb"))
 
+
+def hopper_human_costume():
+    """Hopper: an adult human trapped inside a damaged rabbit mascot suit.
+    This is deliberately a human silhouette, not an animatronic rabbit.
+    """
+    clear_scene()
+    rig = create_rig("Hopper")
+    suit = mat("Hopper | filthy ash-grey mascot fabric", (0.31, 0.29, 0.25), 0.0, 0.98)
+    suit_dark = mat("Hopper | damp fabric shadow", (0.105, 0.095, 0.082), 0.0, 1.0)
+    seam = mat("Hopper | exposed torn backing", (0.16, 0.105, 0.085), 0.0, 0.95)
+    bone = mat("Hopper | old costume hardware", (0.20, 0.22, 0.21), 0.78, 0.58)
+    mask = mat("Hopper | cracked rabbit mask", (0.39, 0.36, 0.30), 0.03, 0.93)
+    inner = mat("Hopper | stained ear lining", (0.20, 0.105, 0.09), 0.0, 0.96)
+    skin = mat("Hopper | human skin beneath mask", (0.35, 0.22, 0.17), 0.0, 0.9)
+    void = mat("Hopper | empty eye cavities", (0.004, 0.006, 0.006), 0.0, 0.98)
+    # Human torso, waist and limbs retain ordinary adult proportions.
+    add_part(rig, loft, "Hopper | padded human torso", [
+        (0.91,0.25,0.16,0,0),(1.10,0.32,0.18,0,0),
+        (1.40,0.36,0.18,0,0),(1.55,0.29,0.15,0,0)
+    ], suit, bone="Spine")
+    add_part(rig, loft, "Hopper | worn trousers", [
+        (0.76,0.23,0.15,0,0),(0.96,0.25,0.16,0,0)
+    ], suit_dark, bone="Pelvis")
+    for side, suf in ((1,"L"),(-1,"R")):
+        add_part(rig, capsule, "Hopper | human thigh "+suf,(side*.15,0,.86),(side*.16,0,.49),.125,suit_dark,bone="Thigh."+suf)
+        add_part(rig, capsule, "Hopper | human shin "+suf,(side*.16,0,.49),(side*.16,0,.13),.095,suit,bone="Shin."+suf)
+        add_part(rig, cube, "Hopper | oversized worn shoe "+suf,(side*.16,-.13,.09),(.25,.42,.17),suit_dark,.05,bone="Foot."+suf)
+        add_part(rig, capsule, "Hopper | padded upper sleeve "+suf,(side*.30,0,1.48),(side*.52,0,1.18),.13,suit,bone="UpperArm."+suf)
+        add_part(rig, capsule, "Hopper | padded forearm "+suf,(side*.52,0,1.18),(side*.49,-.01,.90),.095,suit,bone="Forearm."+suf)
+        add_part(rig, sphere, "Hopper | split glove "+suf,(side*.49,-.02,.82),(.085,.065,.09),suit_dark,bone="Hand."+suf)
+        for j in range(4):
+            x=side*(.45+j*.024)
+            add_part(rig,capsule,"Hopper | exposed human finger %s %d"%(suf,j),(x,-.06,.80),(x,-.075,.735),.014,skin,bone="Hand."+suf)
+        add_part(rig, sphere, "Hopper | shoulder seam "+suf,(side*.31,0,1.48),(.16,.16,.16),suit,bone="Spine")
+    add_part(rig, capsule, "Hopper | exposed human neck",(0,0,1.53),(0,0,1.78),.085,skin,bone="Neck")
+    # Human head remains behind the broken mascot face; one cheek and jaw show through.
+    add_part(rig, sphere, "Hopper | human head inside mask",(0,-.015,1.92),(.205,.18,.25),skin,bone="Head")
+    add_part(rig, loft, "Hopper | torn rabbit hood shell",[
+        (1.78,.24,.20,0,-.015),(1.91,.29,.23,0,-.015),
+        (2.12,.28,.22,0,-.005),(2.20,.20,.18,0,0)
+    ],mask,bone="Head")
+    # Deep, asymmetrical sockets with no cute glowing pupils.
+    for side,suf in ((1,"L"),(-1,"R")):
+        add_part(rig, sphere, "Hopper | black recessed eye "+suf,(side*.115,-.218,1.99),(.052,.018,.064),void,bone="Head")
+        add_part(rig, loft, "Hopper | heavy broken brow "+suf,[
+            (2.02,.08,.05,side*.12,-.22),(2.10,.12,.06,side*.12,-.20),(2.15,.08,.05,side*.12,-.17)
+        ],suit_dark,bone="Head")
+        add_part(rig, capsule, "Hopper | cheek crack "+suf,(side*.22,-.20,1.91),(side*.30,-.18,1.80),.012,seam,bone="Head")
+        add_part(rig, cube, "Hopper | glove tear "+suf,(side*.52,-.082,.82),(.055,.014,.10),seam,.004,bone="Hand."+suf)
+    # Broken muzzle hangs unevenly, exposing the human mouth and cheek.
+    add_part(rig, cube, "Hopper | split muzzle left",(.085,-.245,1.84),(.17,.075,.105),mask,.025,bone="Head")
+    add_part(rig, cube, "Hopper | missing muzzle backing",(-.10,-.248,1.83),(.13,.035,.075),seam,.012,bone="Head")
+    add_part(rig, capsule, "Hopper | visible human jaw",(-.10,-.20,1.78),(.10,-.20,1.78),.045,skin,bone="Head")
+    # One ear is torn and folded; the other rises too straight and tall.
+    add_part(rig, loft, "Hopper | rigid right rabbit ear",[
+        (2.12,.105,.07,-.17,.01),(2.35,.085,.055,-.18,.01),(2.62,.055,.04,-.20,.01),(2.76,.018,.025,-.22,.01)
+    ],mask,bone="Head")
+    add_part(rig, loft, "Hopper | stained inner ear",[
+        (2.20,.045,.018,-.17,-.045),(2.42,.035,.018,-.18,-.045),(2.65,.018,.012,-.20,-.03)
+    ],inner,bone="Head")
+    add_part(rig, capsule, "Hopper | collapsed left ear strut",(.17,.01,2.20),(.42,.015,2.48),.045,bone,bone="Head")
+    add_part(rig, cube, "Hopper | torn ear flap",(.34,-.025,2.34),(.13,.035,.28),suit,.025,bone="Head")
+    # Hanging costume seams, repair stitches, buckles and old fabric patches.
+    for side in (-1,1):
+        for j in range(4):
+            z=1.08+j*.13
+            add_part(rig,cube,"Hopper | torn torso seam %s %d"%(side,j),(side*.30,-.165,z),(.045,.018,.012),seam,.003,bone="Spine")
+    add_part(rig,cube,"Hopper | cracked employee tag",(.20,-.192,1.31),(.10,.018,.14),bone,.008,bone="Spine")
+    add_part(rig,cube,"Hopper | dark chest stain",(0,-.184,1.18),(.16,.012,.22),suit_dark,.015,bone="Spine")
+    animate_rig(rig,"Hopper")
+    export_selected(os.path.join(OUT,"characters","hopper.glb"))
+
 def add_production_horror_details(rig, name, shell):
     """Add a restrained, production-style horror pass to every mascot.
     Avoid toy-like eye proportions: recessed sockets, heavy brows, asymmetry,
@@ -792,8 +864,9 @@ def main():
     character_human("Player",False)
     character_human("Boris",False)
     character_human("Asya",True)
-    for n,k in [("Bublik","hamster"),("Miss Murr","cat"),("Madam Saldo","bird"),("Ping","penguin"),("Hopper","rabbit_suit")]:
+    for n,k in [("Bublik","hamster"),("Miss Murr","cat"),("Madam Saldo","bird"),("Ping","penguin")]:
         mascot(n,k)
+    hopper_human_costume()
     props()
     print("PERERABOTKA Blender asset library generated:", OUT)
 
