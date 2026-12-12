@@ -16,6 +16,7 @@ script = ExtResource("1")
     config = project / "project.godot"
     text = config.read_text(encoding="utf-8")
     text = text.replace('run/main_scene="res://scenes/main.tscn"', 'run/main_scene="res://scenes/pixel_game.tscn"')
+    text = text.replace('PixelArtStyle="*res://scripts/pixel_art_style.gd"\\n', '')
     text = text.replace('config/description="HOPPER Inc. — оригинальная 3D-игра в жанре корпоративного хоррора."', 'config/description="HOPPER Inc. — пиксельный хоррор о ночных сменах и пяти маскотах."')
     text = text.replace('window/size/viewport_width=1280', 'window/size/viewport_width=320')
     text = text.replace('window/size/viewport_height=720', 'window/size/viewport_height=180')
