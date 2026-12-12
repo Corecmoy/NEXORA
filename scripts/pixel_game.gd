@@ -682,7 +682,12 @@ func _update_labels() -> void:
     var hour := int(12.0 + (NIGHT_LENGTH - remaining) / NIGHT_LENGTH * 6.0) % 12
     if hour == 0: hour = 12
     status_label.text = "СМЕНА %d/6  %02d:00   ЭНЕРГИЯ %02d%%   %s" % [mini(night, 6), hour, int(power), ROOM_NAMES[room]]
-    if not started:
+    status_label.visible = not intro_active
+    message_label.visible = not intro_active
+    prompt_label.visible = true
+    if intro_active:
+        prompt_label.text = "E / КАСАНИЕ — ПРОДОЛЖИТЬ"
+    elif not started:
         prompt_label.text = "НАЖМИТЕ НАЧАТЬ СМЕНУ"
     elif story_active:
         prompt_label.text = "E / ENTER — ПРОДОЛЖИТЬ"
@@ -822,6 +827,12 @@ func _draw_intro_exterior() -> void:
     draw_rect(Rect2(0,0,W,H),Color(0.01,0.02,0.03,0.18))
 
 func _draw_intro_lobby() -> void:
+    if intro_clock >= 14.0:
+        _draw_intro_office_tour()
+        return
+    if intro_clock >= 7.0:
+        _draw_intro_corridor_tour()
+        return
     draw_rect(Rect2(0,0,W,H),Color("#1b2222"))
     draw_rect(Rect2(0,121,W,59),Color("#33352f"))
     draw_rect(Rect2(12,34,296,88),Color("#242d2d"))
@@ -846,6 +857,62 @@ func _draw_intro_lobby() -> void:
     draw_rect(Rect2(134,93,6,3),Color("#b6a17b"))
     draw_rect(Rect2(179,93,6,3),Color("#b6a17b"))
     draw_rect(Rect2(0,0,W,H),Color(0.01,0.02,0.025,0.15))
+
+func _draw_intro_corridor_tour() -> void:
+    draw_rect(Rect2(0,0,W,H),Color("#171e20"))
+    draw_rect(Rect2(0,0,W,132),Color("#303936"))
+    draw_rect(Rect2(0,132,W,48),Color("#282b27"))
+    for x in range(-20,360,40):
+        draw_line(Vector2(x,0),Vector2(x+34,132),Color("#202827"),2)
+    draw_rect(Rect2(18,43,44,82),Color("#111819"))
+    draw_rect(Rect2(22,47,36,74),Color("#495149"))
+    draw_rect(Rect2(258,43,44,82),Color("#111819"))
+    draw_rect(Rect2(262,47,36,74),Color("#495149"))
+    draw_rect(Rect2(118,37,84,86),Color("#0d1416"))
+    draw_rect(Rect2(124,43,72,80),Color("#39433e"))
+    draw_rect(Rect2(144,51,32,72),Color("#171f20"))
+    draw_rect(Rect2(0,26,W,3),Color("#8b8068"))
+    draw_rect(Rect2(150,28,20,3),Color("#d0b181"))
+    # Boris leads the way down the corridor.
+    var bx := 145.0 + minf(intro_clock-7.0,6.0)*3.0
+    draw_rect(Rect2(bx-8,86,16,34),Color("#4d5b55"))
+    draw_rect(Rect2(bx-9,70,18,17),Color("#a98d72"))
+    draw_rect(Rect2(bx-10,66,20,7),Color("#242322"))
+    draw_rect(Rect2(bx-5,76,3,2),Color("#17191a"))
+    draw_rect(Rect2(bx+3,76,3,2),Color("#17191a"))
+    draw_rect(Rect2(bx-7,119,5,13),Color("#171d1e"))
+    draw_rect(Rect2(bx+3,119,5,13),Color("#171d1e"))
+    _pixel_text("СЛУЖЕБНЫЙ КОРИДОР",104,22,Color("#b7aa8c"))
+
+func _draw_intro_office_tour() -> void:
+    draw_rect(Rect2(0,0,W,H),Color("#202829"))
+    draw_rect(Rect2(0,0,W,130),Color("#303936"))
+    draw_rect(Rect2(0,130,W,50),Color("#34352f"))
+    draw_rect(Rect2(18,43,84,52),Color("#0c1416"))
+    draw_rect(Rect2(22,47,76,44),Color("#536058"))
+    draw_rect(Rect2(28,52,64,32),Color("#182223"))
+    draw_rect(Rect2(117,84,92,42),Color("#282722"))
+    draw_rect(Rect2(121,79,84,9),Color("#70604a"))
+    draw_rect(Rect2(130,53,60,26),Color("#11191b"))
+    for n in range(3):
+        draw_rect(Rect2(134+n*17,57,13,17),Color("#334b4b"))
+        draw_rect(Rect2(136+n*17,59,9,12),Color("#8b927e") if n==0 else Color("#40504a"))
+    draw_rect(Rect2(231,46,68,76),Color("#151c1d"))
+    draw_rect(Rect2(237,52,56,64),Color("#404943"))
+    draw_rect(Rect2(243,59,44,3),Color("#9a8b6c"))
+    draw_rect(Rect2(243,70,44,3),Color("#9a8b6c"))
+    draw_rect(Rect2(243,81,44,3),Color("#9a8b6c"))
+    # Boris points toward the CCTV desk while explaining the night shift.
+    var bx := 92.0 + sin(intro_clock*1.1)*2.0
+    draw_rect(Rect2(bx-8,87,16,34),Color("#4d5b55"))
+    draw_rect(Rect2(bx-9,71,18,17),Color("#a98d72"))
+    draw_rect(Rect2(bx-10,67,20,7),Color("#242322"))
+    draw_rect(Rect2(bx-5,77,3,2),Color("#17191a"))
+    draw_rect(Rect2(bx+3,77,3,2),Color("#17191a"))
+    draw_line(Vector2(bx+8,94),Vector2(130,78),Color("#a98d72"),2)
+    draw_rect(Rect2(bx-7,120,5,13),Color("#171d1e"))
+    draw_rect(Rect2(bx+3,120,5,13),Color("#171d1e"))
+    _pixel_text("ПОСТ ОХРАНЫ / КАМЕРЫ",91,22,Color("#b7aa8c"))
 
 func _draw_intro_night() -> void:
     draw_rect(Rect2(0,0,W,H),Color("#030609"))
