@@ -13,37 +13,48 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.4.1
     steps:
       - name: Checkout NEXORA
         uses: actions/checkout@v4
 
-      - name: Extract Godot project
+      - name: Extract and inspect Godot project
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p work
+          mkdir -p work build
           unzip -q pererabotka_godot_godot_project.zip -d work
           PROJECT_FILE="$(find work -name project.godot -type f -print -quit)"
           if [ -z "$PROJECT_FILE" ]; then
-            echo "project.godot was not found in the archive"
-            find work -maxdepth 4 -type f | head -200
+            echo "ERROR: project.godot was not found in the archive"
+            find work -maxdepth 5 -type f | head -250
             exit 1
           fi
-          echo "PROJECT_DIR=$(dirname "$PROJECT_FILE")" >> "$GITHUB_ENV"
+          PROJECT_DIR="$(dirname "$PROJECT_FILE")"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
           echo "Found project: $PROJECT_FILE"
-          sed -n '1,160p' "$PROJECT_FILE"
+          sed -n '1,180p' "$PROJECT_FILE"
           echo "Export presets:"
-          find "$(dirname "$PROJECT_FILE")" -maxdepth 2 -iname 'export_presets.cfg' -o -iname '*.godot'
+          find "$PROJECT_DIR" -maxdepth 2 -name export_presets.cfg -print
+          echo "Project files:"
+          find "$PROJECT_DIR" -maxdepth 2 -type f | head -250
 
-      - name: Build Android APK with Godot
-        uses: barichello/godot-ci:4.4.1
-        with:
-          godot_version: 4.4.1
+      - name: Import project resources
+        shell: bash
+        run: godot --headless --path "$PROJECT_DIR" --editor --quit
+
+      - name: Export Android APK
+        shell: bash
         run: |
           set -euo pipefail
-          mkdir -p build
-          godot --headless --path "$PROJECT_DIR" --editor --quit
-          godot --headless --path "$PROJECT_DIR" --export-release "Android" "$GITHUB_WORKSPACE/build/NEXORA.apk"
+          PRESET="$(grep -m1 '^name=' "$PROJECT_DIR/export_presets.cfg" | cut -d '"' -f2)"
+          if [ -z "$PRESET" ]; then
+            echo "ERROR: no export preset found"
+            exit 1
+          fi
+          echo "Using export preset: $PRESET"
+          godot --headless --path "$PROJECT_DIR" --export-release "$PRESET" "$GITHUB_WORKSPACE/build/NEXORA.apk"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
