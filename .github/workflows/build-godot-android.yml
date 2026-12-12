@@ -1,4 +1,4 @@
-name: Build Godot Android APK
+name: Build PERERABOTKA Android APK
 
 on:
   workflow_dispatch:
@@ -16,7 +16,7 @@ jobs:
     container:
       image: barichello/godot-ci:4.4.1
     steps:
-      - name: Checkout NEXORA
+      - name: Checkout game source
         uses: actions/checkout@v4
 
       - name: Extract and inspect Godot project
@@ -40,6 +40,26 @@ jobs:
           echo "Project files:"
           find "$PROJECT_DIR" -maxdepth 2 -type f | head -250
 
+      - name: Repair Android input key in extracted project
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          project = Path(os.environ["PROJECT_DIR"]) / "project.godot"
+          text = project.read_text(encoding="utf-8")
+          broken = '"physical_keycode":Shift'
+          if broken in text:
+              text = text.replace(broken, '"physical_keycode":4194325')
+              project.write_text(text, encoding="utf-8")
+              print("Fixed invalid Shift physical_keycode in extracted project.")
+          elif "physical_keycode":Shift in text:
+              raise SystemExit("Unfixed Shift syntax remains.")
+          else:
+              print("No broken Shift token found; continuing.")
+          PY
+
       - name: Import project resources
         shell: bash
         run: godot --headless --path "$PROJECT_DIR" --editor --quit
@@ -54,11 +74,11 @@ jobs:
             exit 1
           fi
           echo "Using export preset: $PRESET"
-          godot --headless --path "$PROJECT_DIR" --export-release "$PRESET" "$GITHUB_WORKSPACE/build/NEXORA.apk"
+          godot --headless --path "$PROJECT_DIR" --export-release "$PRESET" "$GITHUB_WORKSPACE/build/PERERABOTKA.apk"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: NEXORA-Android-APK
+          name: PERERABOTKA-Android-APK
           path: build/NEXORA.apk
           if-no-files-found: error
