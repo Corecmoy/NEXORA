@@ -2085,16 +2085,18 @@ func _draw_mascot(index: int, x: float, y: float) -> void:
         var sprite_phase: float = sin(ambience_clock * (1.7 + float(index) * 0.13) + float(index))
         var sharing_room := enemy_room[index] == room
         var closing_distance := sharing_room and not camera_mode and not in_locker and absf(player_x - x) > 2.0
-        var stride_rate: float = [9.5, 7.2, 6.4, 8.2, 5.2][index]
+        # The gait becomes more urgent as a mascot gets closer, giving a readable danger cue.
+        var approach_strength: float = clampf(1.0 - absf(player_x - x) / 150.0, 0.0, 1.0) if closing_distance else 0.0
+        var stride_rate: float = [9.5, 7.2, 6.4, 8.2, 5.2][index] * lerpf(0.82, 1.22, approach_strength)
         var stride := sin(ambience_clock * stride_rate + float(index) * 1.9)
         var sprite_bob: float = sprite_phase * float([1.35, 0.65, 0.8, 0.45, 1.0][index])
         var sprite_sway: float = sprite_phase * float([1.8, 0.7, 0.9, 0.35, 0.45][index])
         var sprite_rotation: float = sprite_phase * float([0.035, 0.018, 0.025, 0.012, 0.008][index])
         if closing_distance:
             # Distinct stride rhythms keep each mascot readable while it closes in.
-            sprite_bob += absf(stride) * [1.8, 1.1, 0.9, 1.4, 0.55][index]
-            sprite_sway += stride * [1.2, 0.45, 0.65, 0.8, 0.2][index]
-            sprite_rotation += stride * [0.025, 0.012, 0.018, 0.02, 0.006][index]
+            sprite_bob += absf(stride) * lerpf(0.65, [2.4, 1.55, 1.3, 1.9, 0.72][index], approach_strength)
+            sprite_sway += stride * lerpf(0.35, [1.55, 0.7, 0.95, 1.05, 0.28][index], approach_strength)
+            sprite_rotation += stride * lerpf(0.008, [0.032, 0.018, 0.024, 0.026, 0.008][index], approach_strength)
         var sprite_width := 58.0 if index != 4 else 64.0
         var sprite_height := 100.0 if index != 4 else 108.0
         if index == 4 and hopper_was_watched:
@@ -2114,7 +2116,7 @@ func _draw_mascot(index: int, x: float, y: float) -> void:
         if closing_distance:
             # Contact shadows and tiny floor ticks make the approach legible at native scale.
             var foot_phase := fposmod(ambience_clock * stride_rate + float(index) * 1.9, TAU)
-            var foot_alpha := 0.08 + 0.12 * absf(sin(foot_phase))
+            var foot_alpha := (0.06 + 0.16 * absf(sin(foot_phase))) * lerpf(0.65, 1.25, approach_strength)
             var foot_offset := 4.0 if sin(foot_phase) >= 0.0 else -4.0
             draw_line(Vector2(x + foot_offset - 2.0, y - 1.0), Vector2(x + foot_offset + 2.0, y - 1.0), Color("#c2b49a", foot_alpha), 1)
         if index == 4 and threat > 0.35:
