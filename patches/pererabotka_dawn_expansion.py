@@ -308,10 +308,15 @@ s = s.replace("""func _start_night(number: int, restore: bool = false) -> void:
 \t\tguard_remains_root.visible = number >= 3
 \tfor interactable in get_tree().get_nodes_in_group("interactable"):
 \t\tif interactable is Node3D:
-\t\t\tif interactable.get("action_id") == "guard_remains":
+\t\t\tvar action := str(interactable.get("action_id"))
+\t\t\tif action == "guard_remains":
 \t\t\t\tinteractable.visible = number >= 3
-\t\t\telif interactable.get("action_id") in ["badge_return", "day_exit"]:
+\t\t\t\tinteractable.collision_layer = 1 if number >= 3 else 0
+\t\t\t\tinteractable.collision_mask = 1 if number >= 3 else 0
+\t\t\telif action in ["badge_return", "day_exit"]:
 \t\t\t\tinteractable.visible = false
+\t\t\t\tinteractable.collision_layer = 0
+\t\t\t\tinteractable.collision_mask = 0
 """, 1)
 
 # New campaign resets discovery.
@@ -428,9 +433,19 @@ s = s.replace("""func _begin_day_interlude() -> void:
 \tday_time_left = 0.0
 \tbadge_returned = false
 \t_set_dawn_lighting(true)
+\tif guard_remains_root != null:
+\t\tguard_remains_root.visible = false
 \tfor interactable in get_tree().get_nodes_in_group("interactable"):
-\t\tif interactable is Node3D and interactable.get("action_id") in ["badge_return", "day_exit"]:
-\t\t\tinteractable.visible = true
+\t\tif interactable is Node3D:
+\t\t\tvar action := str(interactable.get("action_id"))
+\t\t\tif action in ["badge_return", "day_exit"]:
+\t\t\t\tinteractable.visible = true
+\t\t\t\tinteractable.collision_layer = 1
+\t\t\t\tinteractable.collision_mask = 1
+\t\t\telif action == "guard_remains":
+\t\t\t\tinteractable.visible = false
+\t\t\t\tinteractable.collision_layer = 0
+\t\t\t\tinteractable.collision_mask = 0
 \tplayer.controls_locked = false
 \t_update_hud()
 \t_update_interaction_prompt()
