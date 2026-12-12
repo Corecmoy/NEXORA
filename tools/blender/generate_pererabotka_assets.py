@@ -552,7 +552,16 @@ def props():
     def security_door_leaf():
         # Heavy FNAF-style powered shutter leaf. Godot drives the same leaf
         # and collision vertically; this asset supplies authored surface detail.
-        cube("Shutter | steel slab",(0,0,1.28),(2.28,0.16,2.48),DARK_METAL,0.045)
+        leaf = cube("Shutter | steel slab",(0,0,1.28),(2.28,0.16,2.48),DARK_METAL,0.045)
+        leaf.animation_data_create()
+        leaf.animation_data.action = bpy.data.actions.new(name="door_slide")
+        leaf.location.z = 1.28
+        leaf.keyframe_insert(data_path="location", frame=1, group="Vertical shutter")
+        leaf.location.z = 4.12
+        leaf.keyframe_insert(data_path="location", frame=24, group="Vertical shutter")
+        for curve in leaf.animation_data.action.fcurves:
+            for point in curve.keyframe_points:
+                point.interpolation = "BEZIER"
         cube("Shutter | inset face",(0,-0.09,1.28),(2.05,0.025,2.24),IVORY,0.025)
         cube("Shutter | center reinforcement",(0,-0.112,1.28),(0.10,0.025,2.18),METAL,0.012)
         for z in (0.28,0.48,2.08,2.28):
