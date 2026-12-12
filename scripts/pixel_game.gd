@@ -495,9 +495,21 @@ func _camera_room_for_channel(channel: int) -> int:
 func _unhandled_input(event: InputEvent) -> void:
     if camera_mode and event is InputEventScreenTouch and event.pressed:
         camera_channel = clampi(camera_channel + (1 if event.position.x >= get_viewport_rect().size.x * 0.5 else -1), 1, 15)
+        _play_sound("camera.wav")
         get_viewport().set_input_as_handled()
         return
     if event is InputEventKey and event.pressed and not event.echo:
+        if camera_mode and (event.keycode == KEY_LEFT or event.keycode == KEY_RIGHT or event.keycode == KEY_PAGEUP or event.keycode == KEY_PAGEDOWN):
+            var step := -1 if event.keycode == KEY_LEFT or event.keycode == KEY_PAGEUP else 1
+            camera_channel = clampi(camera_channel + step, 1, 15)
+            _play_sound("camera.wav")
+            get_viewport().set_input_as_handled()
+            return
+        if camera_mode and event.keycode == KEY_0:
+            camera_channel = 10
+            _play_sound("camera.wav")
+            get_viewport().set_input_as_handled()
+            return
         if event.keycode == KEY_M and started:
             map_open = not map_open
             get_viewport().set_input_as_handled()
