@@ -305,6 +305,110 @@ def build(index, name):
         a += [rect(136,67,48,59,"#202a2b","#101719",2),rect(142,73,36,48,"#46534d","#111819",1)]
         a += [line(160,73,160,34,"#a29a7d",2),line(147,47,173,47,"#a29a7d",2)]
         a += [circle(160,34,3,"#b6a17b"),line(0,128,320,128,"#7e7b6a",2)]
+    # Secondary storytelling dressing: small, readable silhouettes and wear marks
+    # create foreground/background separation without covering the investigation hotspot.
+    if index == 0:  # Office: personal workstation clutter and a tired employee corner.
+        a += [rect(12,104,48,18,"#252b29","#111718",1),rect(16,108,40,10,"#6b604b","none",0),
+              rect(20,109,14,7,"#b7aa8d","#333a35",1),line(22,112,31,112,"#4d5148",1),
+              rect(265,104,38,19,"#202725","#0e1415",1),rect(270,99,27,6,"#8d7754","none",0),
+              circle(284,96,3,"#b18c5a"),line(284,93,284,89,"#b18c5a",1)]
+        for k in range(5):
+            a += [line(18+k*8,132,22+k*8,139,"#6b6656",1),rect(18+k*8,139,3,1,"#b39a70","none",0)]
+    elif index == 1:  # Corridor: ceiling conduit, wall lamps, floor dirt.
+        for x in (18,82,238,302):
+            a += [rect(x,30,3,10,"#7d806e","none",0),rect(x-3,39,9,2,"#b8a47c","none",0),
+                  rect(x-2,42,7,15,"#26312e","#0c1213",1),rect(x,45,3,8,"#a18a62","none",0, 'opacity=".55"')]
+        for x in range(24,310,36):
+            a += [line(x,153,x+7,155,"#81745c",1),rect(x+11,166,2,1,"#a08b69","none",0)]
+    elif index == 2:  # Workshop: hanging tools, parts bins and cable runs.
+        for k in range(5):
+            x=22+k*13
+            a += [line(x,39,x,52+(k%2)*5,"#9a8968",1),rect(x-3,51+(k%2)*5,6,3,"#687269","#111817",1)]
+        for x in (18,286):
+            a += [rect(x,111,18,12,"#4b5048","#111819",1),rect(x+3,114,12,2,"#a18a62","none",0),
+                  circle(x+9,108,2,"#b58a54")]
+        a += [line(94,59,105,66,"#a17f52",2),line(105,66,111,59,"#a17f52",2),
+              rect(205,119,24,5,"#222a28","none",0)]
+    elif index == 3:  # Restroom: cracked tiles, paper dispenser, wet floor.
+        for x in (18,102,218,302):
+            a += [rect(x,57,9,18,"#777d72","#252e2b",1),rect(x+2,60,5,12,"#c0b9a2","none",0),
+                  line(x+3,63,x+6,63,"#6a7168",1)]
+        a += [poly([(20,145),(45,141),(63,146),(49,151),(25,151)],"#6b8279","none",0),
+              line(31,148,51,145,"#a7b6a4",1),rect(275,137,19,3,"#252c29","none",0)]
+    elif index == 4:  # Public park: municipal litter bin, path stones and distant lamps.
+        a += [rect(18,105,16,29,"#4b5948","#18231e",2),rect(15,102,22,5,"#85846a","#17211d",1),
+              rect(22,112,8,2,"#b2a57f","none",0),line(22,119,30,119,"#26352b",1),
+              circle(90,119,2,"#c1aa75"),circle(99,125,1,"#b7a16d"),
+              line(0,164,320,151,"#697052",2),line(0,169,320,157,"#252f28",1)]
+        for x in (48,272):
+            a += [rect(x,74,3,35,"#272d25","none",0),rect(x-4,69,11,6,"#8c896c","#202820",1),
+                  circle(x+1,67,4,"#d4c08a","#333c2f",1)]
+    elif index == 5:  # Generator room: fuel hose, warning placards, vent slats.
+        for k in range(6):
+            a += [line(28,48+k*4,68,48+k*4,"#6e7466",1)]
+        a += [rect(18,65,35,18,"#7c3d31","#171c19",1),rect(22,69,27,10,"#252a25","none",0),
+              line(26,74,44,74,"#d1a16c",1),circle(279,58,8,"#3e4941","#111819",2),
+              line(279,58,279,48,"#a68a60",2),line(279,58,287,64,"#a68a60",2),
+              line(251,119,266,126,"#a17b4e",2),line(266,126,280,119,"#a17b4e",2)]
+    elif index == 6:  # Reception: visitor log, pen cup, queue barrier.
+        a += [rect(20,112,36,13,"#574936","#111819",1),rect(23,108,30,7,"#d0c4a4","#343a34",1),
+              line(26,111,47,111,"#57594e",1),line(26,114,43,114,"#57594e",1),
+              rect(269,93,9,18,"#333d39","#111819",1),rect(271,89,5,6,"#9c8057","none",0),
+              line(24,132,24,148,"#81775f",2),line(24,132,76,132,"#81775f",2),
+              line(76,132,76,148,"#81775f",2)]
+    elif index == 7:  # Archive: boxes, loose folders, labels and paper edges.
+        for k in range(4):
+            x=18+k*74
+            a += [rect(x,117,24,8,"#65543f","#171d1a",1),rect(x+3,119,18,2,"#b19b73","none",0),
+                  rect(x+29,109,11,15,"#8b795a","#252b27",1),line(x+31,113,x+38,113,"#d0c09c",1)]
+        a += [line(84,46,93,43,"#b6a27b",1),line(93,43,101,46,"#b6a27b",1),
+              rect(221,51,10,20,"#6e5d45","#202724",1)]
+    elif index == 8:  # Security: chair, coffee, cable bundle.
+        a += [rect(18,113,36,13,"#252c2a","#111819",1),rect(24,126,5,12,"#3a4039","none",0),
+              rect(45,126,5,12,"#3a4039","none",0),rect(275,111,17,12,"#534536","#171d1a",1),
+              rect(279,107,9,5,"#b4a07a","none",0),circle(283,106,2,"#302b25"),
+              line(70,126,92,139,"#171f1e",2),line(92,139,114,135,"#171f1e",2)]
+    elif index == 9:  # Cafeteria: tray return, vending machine glow, abandoned chair.
+        a += [rect(15,54,31,61,"#26302c","#111819",2),rect(19,59,23,36,"#11191a","#758072",1),
+              rect(22,64,17,23,"#6c795f","none",0),rect(21,101,18,7,"#8c7958","none",0),
+              rect(265,113,30,6,"#5a4937","#171d1a",1),line(271,119,271,137,"#242b27",2),
+              line(289,119,289,137,"#242b27",2),circle(275,99,3,"#c3a16b", "none",0)]
+    elif index == 10:  # Locker room: bench, shoes, scattered clothing.
+        a += [rect(18,111,94,8,"#6b5942","#171d1a",1),rect(24,119,5,16,"#302f28","none",0),
+              rect(101,119,5,16,"#302f28","none",0),rect(36,126,12,6,"#242a27","#111819",1),
+              rect(53,125,13,7,"#3b3029","#111819",1),rect(270,110,27,15,"#3c4640","#141b19",1)]
+    elif index == 11:  # Infirmary: medicine cart, hanging curtain, clinical light.
+        a += [rect(180,101,34,25,"#72786d","#1a211e",1),rect(184,105,26,6,"#d0c7ae","none",0),
+              rect(185,114,8,8,"#a58a61","#343a34",1),rect(197,114,9,8,"#7b9a88","#343a34",1),
+              line(176,126,218,126,"#252d29",2),line(181,126,181,137,"#252d29",2),
+              line(212,126,212,137,"#252d29",2),line(232,40,232,60,"#b8b39e",1),
+              rect(224,59,16,2,"#d8d1b8","none",0)]
+    elif index == 12:  # Loading bay: pallet jack, shipping labels and floor stripes.
+        a += [rect(12,118,62,7,"#6c5840","#151b19",1),rect(18,125,5,8,"#282f2b","none",0),
+              rect(64,125,5,8,"#282f2b","none",0),line(72,120,88,103,"#a38c64",2),
+              line(88,103,88,119,"#a38c64",2),rect(245,45,49,10,"#4a5149","#151b19",1),
+              line(250,49,288,49,"#c0ad85",1)]
+        for x in range(12,320,28):
+            a.append(poly([(x,174),(x+8,174),(x+17,180),(x+9,180)],"#b3945f","#111819",0))
+    elif index == 13:  # Storage: stacked cartons, labels, torn wrapping.
+        for x,y in ((18,84),(55,53),(252,84),(278,53)):
+            a += [rect(x,y,28,21,"#786347","#1b211e",1),line(x+4,y+5,x+24,y+5,"#b39a70",1),
+                  line(x+14,y+1,x+14,y+19,"#a68a60",1),rect(x+6,y+9,14,6,"#c2b18c","#3c4239",1)]
+        a += [line(104,121,117,134,"#b7ab91",1),line(117,134,127,126,"#b7ab91",1)]
+    elif index == 14:  # Tunnel: pipe joints, cable trays, emergency lamps.
+        for x in (18,42,278,302):
+            a += [line(x,35,x,123,"#7a8175",3),line(x+4,35,x+4,123,"#151e20",1),
+                  rect(x-2,61,8,3,"#a18b64","none",0),rect(x-2,98,8,3,"#a18b64","none",0)]
+        a += [rect(22,43,18,9,"#7d3e35","#151b1a",1),circle(31,47,2,"#e17c62"),
+              rect(279,43,18,9,"#334d42","#151b1a",1),circle(288,47,2,"#86b29a")]
+    elif index == 15:  # Roof: antenna cables, weathered warning lights and skyline.
+        for x in (22,66,250,296):
+            a += [line(x,38,x+10,129,"#242c2b",2),line(x+10,129,x+22,131,"#59645b",1)]
+        a += [rect(17,58,23,13,"#293633","#111819",1),circle(28,64,3,"#b84d3e"),
+              rect(277,76,24,12,"#293633","#111819",1),circle(289,82,3,"#b18d5c"),
+              line(132,133,186,133,"#1b2422",2),line(144,136,144,148,"#1b2422",2),
+              line(176,136,176,148,"#1b2422",2)]
+
     # Diegetic wall dressing: every company room gets a numbered wayfinding plaque,
     # an arrow marker, and a rotating employee/mascot poster. The public park uses
     # municipal trail signs instead of HOPPER branding.
