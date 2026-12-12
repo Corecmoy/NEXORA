@@ -38,6 +38,13 @@ var won := false
 var started := false
 var menu_panel: Panel
 var settings_panel: Panel
+var story_panel: Panel
+var story_speaker: Label
+var story_text: Label
+var story_lines: Array = []
+var story_index := 0
+var story_chapter := ""
+var story_active := false
 var clues := 0
 var evidence_collected := false
 var camera_channel := 1
@@ -165,6 +172,25 @@ func _build_ui() -> void:
     close_settings.add_theme_font_size_override("font_size", 7)
     close_settings.pressed.connect(func(): settings_panel.visible = false)
     settings_panel.add_child(close_settings)
+    story_panel = Panel.new()
+    story_panel.position = Vector2(30, 101)
+    story_panel.size = Vector2(260, 48)
+    story_panel.visible = false
+    story_panel.add_theme_stylebox_override("panel", _style(Color("#080d10ee"), Color("#9b8768")))
+    ui.add_child(story_panel)
+    story_speaker = Label.new()
+    story_speaker.position = Vector2(7, 3)
+    story_speaker.size = Vector2(245, 11)
+    story_speaker.add_theme_font_size_override("font_size", 8)
+    story_speaker.add_theme_color_override("font_color", Color("#d7b98c"))
+    story_panel.add_child(story_speaker)
+    story_text = Label.new()
+    story_text.position = Vector2(7, 15)
+    story_text.size = Vector2(245, 28)
+    story_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    story_text.add_theme_font_size_override("font_size", 7)
+    story_text.add_theme_color_override("font_color", Color("#d1d0c4"))
+    story_panel.add_child(story_text)
 
 func _style(bg: Color, border: Color) -> StyleBoxFlat:
     var s := StyleBoxFlat.new()
@@ -206,7 +232,51 @@ func _start_game() -> void:
     paused = false
     night_clock = 0.0
     menu_panel.visible = false
-    _say("СМЕНА 1. НЕ ДОВЕРЯЙТЕ ТИШИНЕ.", 4.0)
+    _begin_story("prologue")
+
+func _begin_story(chapter_id: String) -> void:
+    var file := FileAccess.open("res://data/story.json", FileAccess.READ)
+    if file == null:
+        story_active = false
+        _say("СМЕНА %d. НЕ ДОВЕРЯЙТЕ ТИШИНЕ." % night, 4.0)
+        return
+    var parser := JSON.new()
+    if parser.parse(file.get_as_text()) != OK:
+        story_active = false
+        _say("СМЕНА %d. НЕ ДОВЕРЯЙТЕ ТИШИНЕ." % night, 4.0)
+        return
+    var data: Dictionary = parser.data
+    var chapters: Array = data.get("chapters", [])
+    var selected: Dictionary = {}
+    for chapter in chapters:
+        if str(chapter.get("id", "")) == chapter_id:
+            selected = chapter
+            break
+    if selected.is_empty():
+        story_active = false
+        return
+    story_chapter = chapter_id
+    story_lines = selected.get("lines", [])
+    story_index = 0
+    story_active = true
+    story_panel.visible = true
+    _advance_story()
+
+func _advance_story() -> void:
+    if story_index >= story_lines.size():
+        story_active = false
+        story_panel.visible = false
+        if story_chapter == "prologue":
+            _begin_story("night_1")
+        elif story_chapter.begins_with("day_"):
+            _begin_story("night_%d" % night)
+        elif story_chapter.begins_with("night_"):
+            _say("СМЕНА %d НАЧАЛАСЬ. ПРОВЕРЯЙТЕ КАМЕРЫ." % night, 4.0)
+        return
+    var line: Dictionary = story_lines[story_index]
+    story_speaker.text = str(line.get("speaker", ""))
+    story_text.text = str(line.get("text", ""))
+    story_index += 1
 
 func _toggle_settings() -> void:
     settings_panel.visible = not settings_panel.visible
@@ -229,7 +299,10 @@ func _unhandled_input(event: InputEvent) -> void:
             camera_channel = event.keycode - KEY_0
             get_viewport().set_input_as_handled()
             return
-    if event.is_action_pressed("interact") and started and (dead or won):
+    if story_active and (event.is_action_pressed("interact") or event.is_action_pressed("ui_accept")):
+        _advance_story()
+        get_viewport().set_input_as_handled()
+    elif event.is_action_pressed("interact") and started and (dead or won):
         _restart_or_next()
         get_viewport().set_input_as_handled()
     elif event.is_action_pressed("ui_cancel") and started:
@@ -249,7 +322,7 @@ func _process(delta: float) -> void:
         message_time -= delta
         if message_time <= 0.0:
             message_label.text = ""
-    if started and not paused and not dead and not won and night_clock >= 0.0:
+    if started and not story_active and not paused and not dead and not won and night_clock >= 0.0:
         _tick_game(delta)
     _update_labels()
     queue_redraw()
@@ -401,6 +474,7 @@ func _change_room(next_room: int) -> void:
 
 func _finish_night() -> void:
     night_clock = 0.0
+    var completed_night := night
     night += 1
     power = 100.0
     left_shutter = false
@@ -411,8 +485,9 @@ func _finish_night() -> void:
         won = true
         _say("СМЕНЫ ЗАВЕРШЕНЫ. НО ГОРОД НЕ СПИТ.", 999.0)
     else:
-        _say("РАССВЕТ. СМЕНА %d ПЕРЕЖИТА." % (night - 1), 5.0)
+        _say("РАССВЕТ. СМЕНА %d ПЕРЕЖИТА." % completed_night, 5.0)
         room = 0
+        _begin_story("day_%d" % completed_night)
         for i in range(5):
             enemy_room[i] = (i + 1) % 5
             enemy_cooldown[i] = randf_range(8.0, 18.0)
@@ -447,6 +522,8 @@ func _update_labels() -> void:
     status_label.text = "СМЕНА %d/6  %02d:00   ЭНЕРГИЯ %02d%%   %s" % [mini(night, 6), hour, int(power), ROOM_NAMES[room]]
     if not started:
         prompt_label.text = "НАЖМИТЕ НАЧАТЬ СМЕНУ"
+    elif story_active:
+        prompt_label.text = "E / ENTER — ПРОДОЛЖИТЬ"
     elif dead:
         prompt_label.text = "НАЖМИТЕ E ДЛЯ ПОВТОРА"
     elif won:
