@@ -308,8 +308,12 @@ def export_selected(path):
 def character_human(name, female=False):
     clear_scene()
     rig = create_rig(name)
-    coat = BLUE if not female else GREEN
-    trousers = FABRIC if not female else WOOD
+    if name == "Player":
+        coat = FABRIC
+        trousers = DARK_METAL
+    else:
+        coat = BLUE if not female else GREEN
+        trousers = FABRIC if not female else WOOD
     # Tailored torso and waist with anatomical taper.
     add_part(rig, loft, "Jacket torso", [(0.92,0.24,0.15,0,0),(1.12,0.31,0.17,0,0),(1.42,0.37,0.17,0,0),(1.56,0.30,0.14,0,0)], coat, bone="Spine")
     add_part(rig, loft, "Trouser waist", [(0.78,0.23,0.15,0,0),(0.98,0.25,0.16,0,0)], trousers, bone="Pelvis")
@@ -337,6 +341,25 @@ def character_human(name, female=False):
             add_part(rig,capsule,"Hair lock "+str(side),(side*0.17,0.005,2.02),(side*0.19,0.02,1.78),0.06,hair,bone="Head")
     else:
         add_part(rig,cube,"Side-part hair",(0.04,0.01,2.13),(0.25,0.18,0.06),hair,0.035,bone="Head")
+    if name == "Player":
+        # Distinct night-shift protagonist: worn charcoal hooded work jacket,
+        # reinforced cuffs, utility belt and a practical shoulder strap.
+        add_part(rig, capsule, "Raised hood rear",
+                 (-0.01, 0.075, 1.57), (-0.01, 0.12, 1.98),
+                 0.19, DARK_METAL, bone="Head")
+        add_part(rig, cube, "Hood opening shadow", (0, -0.145, 1.91),
+                 (0.28, 0.025, 0.22), HAIR_DARK, 0.025, bone="Head")
+        add_part(rig, capsule, "Diagonal utility strap",
+                 (-0.22, -0.17, 1.48), (0.22, -0.17, 1.08),
+                 0.035, GOLD, bone="Spine")
+        add_part(rig, cube, "Utility belt", (0, -0.015, 0.91),
+                 (0.50, 0.34, 0.075), DARK_METAL, 0.025, bone="Pelvis")
+        add_part(rig, cube, "Shift ID badge", (0.19, -0.205, 1.31),
+                 (0.105, 0.025, 0.14), IVORY, 0.012, bone="Spine")
+        for side in (-1, 1):
+            add_part(rig, cube, "Reinforced cuff " + str(side),
+                     (side * 0.49, -0.015, 0.92), (0.18, 0.17, 0.075),
+                     DARK_METAL, 0.018, bone="Forearm." + ("L" if side > 0 else "R"))
     for side,suffix in ((1,"L"),(-1,"R")):
         add_part(rig,sphere,"Eye white "+suffix,(side*0.078,-0.177,1.95),(0.043,0.025,0.025),EYE_WHITE,bone="Head")
         add_part(rig,sphere,"Eye pupil "+suffix,(side*0.078,-0.2,1.95),(0.018,0.012,0.019),EYE_DARK,bone="Head")
@@ -766,6 +789,7 @@ def props():
         prop(n,b)
 
 def main():
+    character_human("Player",False)
     character_human("Boris",False)
     character_human("Asya",True)
     for n,k in [("Bublik","hamster"),("Miss Murr","cat"),("Madam Saldo","bird"),("Ping","penguin"),("Hopper","rabbit_suit")]:
