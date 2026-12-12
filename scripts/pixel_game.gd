@@ -102,6 +102,7 @@ var jumpscare_time := 0.0
 var jumpscare_variant := 0.0
 var enemy_room: Array[int] = [1, 2, 4, 5, 1]
 var enemy_x: Array[float] = [25.0, 280.0, 145.0, 70.0, 250.0]
+var enemy_y: Array[float] = [125.0, 117.0, 133.0, 121.0, 128.0]
 var enemy_facing: Array[int] = [1, -1, 1, -1, 1]
 var enemy_cooldown: Array[float] = [5.0, 9.0, 13.0, 17.0, 22.0]
 var hide_progress := 0.0
@@ -476,6 +477,7 @@ func _start_new_game() -> void:
     location_objectives = [false, false, false, false, false, false, false, false, false, false]
     enemy_room = [1, 2, 4, 3, 5]
     enemy_x = [25.0, 280.0, 145.0, 70.0, 250.0]
+    enemy_y = [125.0, 117.0, 133.0, 121.0, 128.0]
     enemy_facing = [1, -1, 1, -1, 1]
     enemy_cooldown = [5.0, 9.0, 13.0, 17.0, 22.0]
     started = false
@@ -902,6 +904,7 @@ func _update_enemies(delta: float) -> void:
 
             enemy_room[i] = next_room
             enemy_x[i] = 35.0 if next_room == 0 else 285.0 if next_room == 5 else 160.0
+            enemy_y[i] = [112.0, 120.0, 130.0, 138.0, 125.0][i]
 
             if i == 3 and next_room == 5 and generator_on:
                 fuel = maxf(0.0, fuel - 18.0)
@@ -923,7 +926,8 @@ func _update_enemies(delta: float) -> void:
             if absf(player_x - enemy_x[i]) > 1.0:
                 enemy_facing[i] = -1 if player_x < enemy_x[i] else 1
             enemy_x[i] = move_toward(enemy_x[i], player_x, pursuit_speed * delta)
-            var distance := absf(enemy_x[i] - player_x)
+            enemy_y[i] = move_toward(enemy_y[i], player_y, pursuit_speed * 0.52 * delta)
+            var distance := Vector2(enemy_x[i] - player_x, (enemy_y[i] - player_y) * 1.15).length()
             var danger_radius := 13.0 if i == 4 else 10.0
             if distance < danger_radius:
                 _die(i)
@@ -1972,7 +1976,7 @@ func _draw_room() -> void:
         _draw_canister_props()
     for i in range(5):
         if enemy_room[i] == room and not dead and not camera_mode:
-            _draw_mascot(i, enemy_x[i], 125.0)
+            _draw_mascot(i, enemy_x[i], enemy_y[i])
     if not in_locker and not camera_mode:
         _draw_player()
     _draw_room_lighting()
@@ -2740,7 +2744,7 @@ func _draw_camera_feed() -> void:
     # Every visible mascot is drawn at its current position in the surveyed room.
     for enemy in range(5):
         if enemy_room[enemy] == view_room and not dead:
-            _draw_mascot(enemy, enemy_x[enemy], 125.0)
+            _draw_mascot(enemy, enemy_x[enemy], enemy_y[enemy])
 
     # CCTV shows the whole room, including Ivan when he is inside the selected camera zone.
     # A hidden player remains hidden; the surveillance feed never reveals locker occupants.
