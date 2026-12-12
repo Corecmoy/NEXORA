@@ -2356,6 +2356,20 @@ func _draw_camera_feed() -> void:
         draw_rect(Rect2(12, tear_y, 54, 1), Color("#d0dfcf", 0.16))
         draw_rect(Rect2(247, tear_y + 1.0, 61, 1), Color("#d0dfcf", 0.10))
 
+    # The CCTV signal degrades with the building's remaining power.
+    # At zero power the feed is lost, so the player must restore the generator.
+    var signal_loss := clampf((24.0 - power) / 24.0, 0.0, 1.0)
+    if signal_loss > 0.0:
+        var interference := 0.10 + signal_loss * 0.34
+        for band in range(5):
+            var band_y := fposmod(ambience_clock * (19.0 + band * 3.0) + float(band * 31), 142.0) + 18.0
+            draw_rect(Rect2(0, band_y, W, 1.0 + signal_loss), Color("#c2d0c4", interference * (0.45 + 0.1 * float(band))))
+        draw_rect(Rect2(0, 17, W, H - 36), Color("#071014", signal_loss * 0.34))
+    if power <= 0.5:
+        draw_rect(Rect2(0, 17, W, H - 36), Color("#020506", 0.96))
+        _pixel_text("НЕТ ПИТАНИЯ", 119, 88, Color("#d28a78"))
+        _pixel_text("ВОССТАНОВИТЕ ГЕНЕРАТОР", 92, 101, Color("#a7aaa0"))
+
     # Motion detection is a separate hardware overlay, not a night timer.
     var detected_mascots: Array[String] = []
     for enemy in range(5):
