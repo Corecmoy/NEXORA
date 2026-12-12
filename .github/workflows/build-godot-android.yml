@@ -222,6 +222,13 @@ jobs:
           set -euo pipefail
           python3 patches/pererabotka_mascot_design.py "$PROJECT_DIR"
 
+
+      - name: Expand original six-night dialogue
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 patches/pererabotka_story_dialogue.py "$PROJECT_DIR"
+
       - name: Show source around reported GDScript errors
         if: always()
         shell: bash
