@@ -566,6 +566,13 @@ jobs:
           python3 -m py_compile tools/validate_wristwatch_only.py
           python3 tools/validate_wristwatch_only.py scripts/pixel_game.gd
 
+      - name: Verify office starter equipment pickup and access gates
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/validate_office_equipment.py
+          python3 tools/validate_office_equipment.py scripts/pixel_game.gd
+
       - name: Verify clean retry state after death or ending
         shell: bash
         run: |
