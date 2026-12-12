@@ -13,6 +13,12 @@ checks = {
     "depth-dependent sprite scale": "var depth_scale := lerpf(0.82, 1.0" in source,
     "mascots face player at close range": "if closing_distance and mascot_front_textures.size() > index" in source,
     "mascot side views loaded": "mascot_side_textures.append(load(side_path)" in source,
+    "mascots have independent depth coordinates": "var enemy_y: Array[float]" in source,
+    "mascot pursuit follows player depth": "enemy_y[i] = move_toward(enemy_y[i], player_y" in source,
+    "mascot collision checks both axes": "Vector2(enemy_x[i] - player_x, (enemy_y[i] - player_y) * 1.15).length()" in source,
+    "mascot views switch by relative depth": "if depth_delta < -3.0 and mascot_front_textures.size() > index" in source and "elif depth_delta > 3.0 and mascot_back_textures.size() > index" in source,
+    "mascot depth affects rendered scale": "var depth_scale: float = lerpf(0.82, 1.0, inverse_lerp(105.0, 143.0, y))" in source,
+    "night reset restores mascot depth positions": "enemy_y[i] = [125.0, 117.0, 133.0, 121.0, 128.0][i]" in source,
 }
 for name, ok in checks.items():
     print(("PASS" if ok else "FAIL") + ": " + name)
