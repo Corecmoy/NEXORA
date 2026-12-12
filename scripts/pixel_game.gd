@@ -501,6 +501,9 @@ func _update_enemies(delta: float) -> void:
                 _die(i)
 
 func _interact() -> void:
+    if intro_active:
+        _advance_intro()
+        return
     if story_active:
         _advance_story()
         return
