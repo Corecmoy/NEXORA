@@ -214,6 +214,25 @@ jobs:
           cat "$HOME/.config/godot/editor_settings-4.4.tres"
 
 
+      - name: Inspect game story, scenes, models and assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "===== PROJECT FILE TREE ====="
+          find "$PROJECT_DIR" -type f | sed "s#^$PROJECT_DIR/##" | sort | head -1800
+          echo "===== STORY / DIALOGUE / NIGHT / TASK REFERENCES ====="
+          grep -RniE --include='*.gd' --include='*.tscn' --include='*.tres' --include='*.json' --include='*.txt' --include='*.md' 'сюжет|истори|диалог|ночь|глава|персонаж|story|dialog|chapter|ending|objective|task|mission|night' "$PROJECT_DIR" | head -1800 || true
+          echo "===== SCENE AND ASSET COUNTS ====="
+          printf "Scenes: "; find "$PROJECT_DIR" -type f -name '*.tscn' | wc -l
+          printf "Scripts: "; find "$PROJECT_DIR" -type f -name '*.gd' | wc -l
+          printf "Images: "; find "$PROJECT_DIR" -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.webp' -o -iname '*.svg' \) | wc -l
+          printf "Audio: "; find "$PROJECT_DIR" -type f \( -iname '*.wav' -o -iname '*.ogg' -o -iname '*.mp3' \) | wc -l
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pererabotka-extracted-source
+          path: ${{ env.PROJECT_DIR }}/
+          retention-days: 7
+
       - name: Import project resources and validate scripts
         shell: bash
         run: |
