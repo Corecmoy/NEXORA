@@ -1608,6 +1608,16 @@ func _draw_room_lighting() -> void:
     if power < 18.0:
         var pulse := 0.025 + 0.035 * absf(sin(ambience_clock * 13.0))
         draw_rect(Rect2(0, 0, W, H), Color("#4b100b", pulse))
+    # Restrained 2D lens falloff gives the room edges depth without shaders or blur.
+    var edge_breathe := 0.012 + 0.008 * absf(sin(ambience_clock * 0.42))
+    draw_rect(Rect2(0, 0, W, 5), Color("#020608", edge_breathe + 0.025))
+    draw_rect(Rect2(0, H - 5, W, 5), Color("#020608", edge_breathe + 0.035))
+    draw_rect(Rect2(0, 5, 4, H - 10), Color("#020608", edge_breathe))
+    draw_rect(Rect2(W - 4, 5, 4, H - 10), Color("#020608", edge_breathe))
+    # Occasional faint horizontal phosphor bands are strongest around powered screens.
+    if room == 8 or room == 11:
+        var band_y := fposmod(ambience_clock * 9.0, float(H))
+        draw_rect(Rect2(0, band_y, W, 1), Color("#b6c9b8", 0.025))
 
 func _draw_canister_props() -> void:
     for i in range(2):
