@@ -6,8 +6,9 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/build-godot-android.yml'
-      - 'patches/pererabotka_procedural_pbr.py'
-      - 'patches/pererabotka_separate_park_location.py'
+      - 'patches/**'
+      - 'tools/**'
+      - 'pererabotka_godot_godot_project.zip'
 
 permissions:
   contents: read
