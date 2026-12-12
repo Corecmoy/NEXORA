@@ -25,6 +25,20 @@ if "mirror_surface = mirror_mesh" not in game:
     indent = match.group(1)
     game = game[:match.end()] + "\n" + indent + "mirror_surface = mirror_mesh" + game[match.end():]
 
+if "var mirror_material: StandardMaterial3D" not in game:
+    game = game.replace(
+        "var mirror_surface: MeshInstance3D",
+        "var mirror_surface: MeshInstance3D\nvar mirror_material: StandardMaterial3D",
+        1
+    )
+
+if "mirror_material = glass" not in game:
+    match = re.search(r"(?m)^(\s*)var glass := StandardMaterial3D\.new\(\)\s*$", game)
+    if not match:
+        raise SystemExit("Cannot locate mirror material creation safely.")
+    indent = match.group(1)
+    game = game[:match.end()] + "\n" + indent + "mirror_material = glass" + game[match.end():]
+
 cleanup = """\tif is_instance_valid(mirror_viewport):
 \t\tmirror_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 \t\tif is_instance_valid(mirror_surface):
@@ -67,6 +81,7 @@ if marker not in validator:
 
 # PERERABOTKA_RESOURCE_LIFETIME_VALIDATION
 require('var mirror_surface: MeshInstance3D' in game, 'Mirror surface must be tracked for shutdown cleanup')
+require('var mirror_material: StandardMaterial3D' in game, 'Mirror material must be tracked for shutdown cleanup')
 require('mirror_surface.material_override = null' in game, 'Mirror SubViewportTexture cycle must be broken before shutdown')
 require('mirror_material.albedo_texture = null' in game, 'Mirror render texture must be released before shutdown')
 require('ambient_player.finished.connect(_on_ambient_finished)' in game, 'Ambient loop must use a named signal handler')
