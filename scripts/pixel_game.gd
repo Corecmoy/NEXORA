@@ -35,6 +35,9 @@ var camera_mode := false
 var paused := false
 var dead := false
 var won := false
+var started := false
+var menu_panel: Panel
+var settings_panel: Panel
 var clues := 0
 var tasks_done := 0
 var task_total := 3
@@ -103,6 +106,62 @@ func _build_ui() -> void:
     _make_touch_button("F", Vector2(270, 94), "flash")
     _make_touch_button("C", Vector2(236, 126), "camera")
     _make_touch_button("Ⅱ", Vector2(304, 126), "menu")
+    menu_panel = Panel.new()
+    menu_panel.position = Vector2(76, 48)
+    menu_panel.size = Vector2(168, 91)
+    menu_panel.add_theme_stylebox_override("panel", _style(Color("#080d10ee"), Color("#8a7860")))
+    ui.add_child(menu_panel)
+    var title := Label.new()
+    title.text = "П Е Р Е Р А Б О Т К А"
+    title.position = Vector2(9, 8)
+    title.size = Vector2(150, 16)
+    title.add_theme_font_size_override("font_size", 10)
+    title.add_theme_color_override("font_color", Color("#d5c6a9"))
+    menu_panel.add_child(title)
+    var subtitle := Label.new()
+    subtitle.text = "HOPPER INC. / NIGHT SHIFT"
+    subtitle.position = Vector2(20, 27)
+    subtitle.size = Vector2(130, 12)
+    subtitle.add_theme_font_size_override("font_size", 7)
+    subtitle.add_theme_color_override("font_color", Color("#87918b"))
+    menu_panel.add_child(subtitle)
+    var start := Button.new()
+    start.text = "НАЧАТЬ СМЕНУ"
+    start.position = Vector2(32, 46)
+    start.size = Vector2(104, 18)
+    start.add_theme_font_size_override("font_size", 8)
+    start.add_theme_stylebox_override("normal", _style(Color("#303a37"), Color("#9b8a6c")))
+    start.add_theme_stylebox_override("pressed", _style(Color("#6b382e"), Color("#d0a17b")))
+    start.pressed.connect(_start_game)
+    menu_panel.add_child(start)
+    var settings := Button.new()
+    settings.text = "НАСТРОЙКИ"
+    settings.position = Vector2(32, 67)
+    settings.size = Vector2(104, 16)
+    settings.add_theme_font_size_override("font_size", 8)
+    settings.add_theme_stylebox_override("normal", _style(Color("#202a2b"), Color("#68736e")))
+    settings.pressed.connect(_toggle_settings)
+    menu_panel.add_child(settings)
+    settings_panel = Panel.new()
+    settings_panel.position = Vector2(82, 52)
+    settings_panel.size = Vector2(156, 76)
+    settings_panel.visible = false
+    settings_panel.add_theme_stylebox_override("panel", _style(Color("#090e11f2"), Color("#9a8569")))
+    ui.add_child(settings_panel)
+    var settings_text := Label.new()
+    settings_text.text = "УПРАВЛЕНИЕ\nA/D ИЛИ ◀ ▶ — ДВИЖЕНИЕ\nE — ДЕЙСТВИЕ / ДВЕРИ\nF — ФОНАРЬ   C — КАМЕРЫ"
+    settings_text.position = Vector2(8, 8)
+    settings_text.size = Vector2(140, 50)
+    settings_text.add_theme_font_size_override("font_size", 8)
+    settings_text.add_theme_color_override("font_color", Color("#c7c0ad"))
+    settings_panel.add_child(settings_text)
+    var close_settings := Button.new()
+    close_settings.text = "НАЗАД"
+    close_settings.position = Vector2(51, 56)
+    close_settings.size = Vector2(54, 15)
+    close_settings.add_theme_font_size_override("font_size", 7)
+    close_settings.pressed.connect(func(): settings_panel.visible = false)
+    settings_panel.add_child(close_settings)
 
 func _style(bg: Color, border: Color) -> StyleBoxFlat:
     var s := StyleBoxFlat.new()
@@ -132,6 +191,27 @@ func _make_touch_button(label_text: String, pos: Vector2, action: String) -> voi
         "camera": b.pressed.connect(func(): camera_mode = not camera_mode)
         "menu": b.pressed.connect(func(): paused = not paused)
 
+func _start_game() -> void:
+    started = true
+    paused = false
+    night_clock = 0.0
+    menu_panel.visible = false
+    _say("СМЕНА 1. НЕ ДОВЕРЯЙТЕ ТИШИНЕ.", 4.0)
+
+func _toggle_settings() -> void:
+    settings_panel.visible = not settings_panel.visible
+
+func _unhandled_input(event: InputEvent) -> void:
+    if event.is_action_pressed("ui_cancel") and started:
+        paused = not paused
+        get_viewport().set_input_as_handled()
+    elif event.is_action_pressed("interact") and paused and started:
+        paused = false
+        get_viewport().set_input_as_handled()
+    elif event.is_action_pressed("ui_accept") and not started:
+        _start_game()
+        get_viewport().set_input_as_handled()
+
 func _process(delta: float) -> void:
     ambience_clock += delta
     flicker = 0.92 + 0.08 * sin(ambience_clock * 3.1)
@@ -139,7 +219,7 @@ func _process(delta: float) -> void:
         message_time -= delta
         if message_time <= 0.0:
             message_label.text = ""
-    if not paused and not dead and not won and night_clock >= 0.0:
+    if started and not paused and not dead and not won and night_clock >= 0.0:
         _tick_game(delta)
     _update_labels()
     queue_redraw()
@@ -327,7 +407,9 @@ func _update_labels() -> void:
     var hour := int(12.0 + (NIGHT_LENGTH - remaining) / NIGHT_LENGTH * 6.0) % 12
     if hour == 0: hour = 12
     status_label.text = "СМЕНА %d/6  %02d:00   ЭНЕРГИЯ %02d%%   %s" % [mini(night, 6), hour, int(power), ROOM_NAMES[room]]
-    if dead:
+    if not started:
+        prompt_label.text = "НАЖМИТЕ НАЧАТЬ СМЕНУ"
+    elif dead:
         prompt_label.text = "НАЖМИТЕ E ДЛЯ ПОВТОРА"
     elif won:
         prompt_label.text = "ИСТОРИЯ ПРОДОЛЖАЕТСЯ... НАЖМИТЕ E"
@@ -341,6 +423,9 @@ func _update_labels() -> void:
         prompt_label.text = "A/D — ИДТИ  E — ВЗАИМОДЕЙСТВИЕ  ESC — ПАУЗА"
 
 func _draw() -> void:
+    if not started:
+        _draw_menu_backdrop()
+        return
     _draw_room()
     if camera_mode:
         _draw_camera_feed()
@@ -358,6 +443,32 @@ func _draw() -> void:
     if won:
         draw_rect(Rect2(0, 0, W, H), Color("#071014e8"))
         _pixel_text("КОНЕЦ СМЕН. НАЧАЛО ИСТОРИИ.", 67, 83, Color("#d2c4aa"))
+
+func _draw_menu_backdrop() -> void:
+    draw_rect(Rect2(0,0,W,H), Color("#101719"))
+    for y in range(0,H,12):
+        draw_line(Vector2(0,y),Vector2(W,y),Color("#1a2425"),1)
+    draw_rect(Rect2(0,118,W,62),Color("#1a201f"))
+    draw_rect(Rect2(22,58,50,62),Color("#090f11"))
+    draw_rect(Rect2(26,62,42,54),Color("#252a27"))
+    draw_rect(Rect2(247,50,48,70),Color("#090f11"))
+    draw_rect(Rect2(251,54,40,62),Color("#292c28"))
+    # Hopper silhouette: a human in a damaged rabbit mascot suit.
+    draw_rect(Rect2(142,74,36,53),Color("#171c1b"))
+    draw_rect(Rect2(146,83,28,40, Color("#514038")))
+    draw_rect(Rect2(145,59,30,25),Color("#57443a"))
+    draw_rect(Rect2(148,39,9,25),Color("#49382f"))
+    draw_rect(Rect2(163,39,9,25),Color("#49382f"))
+    draw_rect(Rect2(151,68,4,4),Color("#d5c18d"))
+    draw_rect(Rect2(165,68,4,4),Color("#d5c18d"))
+    draw_rect(Rect2(154,79,10,3),Color("#1a1715"))
+    draw_rect(Rect2(151,127,10,22),Color("#171b1b"))
+    draw_rect(Rect2(164,127,10,22),Color("#171b1b"))
+    for i in range(18):
+        var sx := float((i*47+13)%W)
+        var sy := float((i*29+17)%H)
+        draw_rect(Rect2(sx,sy,1,1),Color(0.75,0.72,0.62,0.15))
+    draw_rect(Rect2(0,0,W,H),Color(0,0,0,0.22))
 
 func _draw_room() -> void:
     var wall := Color("#252b2c")
