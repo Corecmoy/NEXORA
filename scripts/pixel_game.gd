@@ -87,6 +87,8 @@ var in_locker := false
 var inventory_open := false
 var map_open := false
 var ambience_clock := 0.0
+var ambience_event_clock := 0.0
+var ambience_event_room := -1
 var flicker := 0.0
 var font: Font
 var ambience_player: AudioStreamPlayer
@@ -154,13 +156,15 @@ func _setup_audio() -> void:
 func _set_room_ambience() -> void:
     if ambience_player == null:
         return
-    var path := "res://audio/park_ambience.wav" if room == 4 else "res://audio/room404_hum.wav" if room == 5 else "res://audio/hum.wav"
+    var path := "res://audio/park_ambience.wav" if room == 4 or room == 15 else "res://audio/room404_hum.wav" if room == 5 or room == 14 else "res://audio/hum.wav"
     if not audio_cache.has(path):
         var stream = load(path)
         if stream is AudioStreamWAV:
             stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
         audio_cache[path] = stream
     ambience_player.stream = audio_cache[path]
+    ambience_event_clock = 0.0
+    ambience_event_room = room
     if ambience_player.stream != null:
         ambience_player.play()
 
@@ -517,6 +521,16 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
     ambience_clock += delta
     flicker = 0.92 + 0.08 * sin(ambience_clock * 3.1)
+    if started and not paused and not dead and not won and not camera_mode and room in [3, 8, 10, 14]:
+        ambience_event_clock += delta
+        if ambience_event_clock >= 10.0 + float((room * 7) % 6):
+            ambience_event_clock = 0.0
+            if room == 3:
+                _play_sound("restroom_drip.wav")
+            elif room == 8:
+                _play_sound("crt_tone.wav")
+            else:
+                _play_sound("door_rattle.wav")
     if jumpscare_time > 0.0:
         jumpscare_time = maxf(0.0, jumpscare_time - delta)
     if finale_active:
