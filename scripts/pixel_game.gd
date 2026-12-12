@@ -43,6 +43,7 @@ var left_shutter := false
 var right_shutter := false
 var flashlight := false
 var camera_mode := false
+var watch_open := false
 var paused := false
 var dead := false
 var won := false
@@ -217,6 +218,7 @@ func _build_ui() -> void:
     _make_touch_button("◀", Vector2(8, 126), "left")
     _make_touch_button("▶", Vector2(42, 126), "right")
     _make_touch_button("E", Vector2(270, 126), "interact")
+    _make_touch_button("⌚", Vector2(168, 126), "watch")
     _make_touch_button("F", Vector2(270, 94), "flash")
     _make_touch_button("I", Vector2(202, 94), "inventory")
     _make_touch_button("M", Vector2(236, 94), "map")
@@ -390,6 +392,8 @@ func _make_touch_button(label_text: String, pos: Vector2, action: String) -> voi
         b.pressed.connect(func(): map_open = not map_open)
     elif action == "inventory":
         b.pressed.connect(func(): inventory_open = not inventory_open)
+    elif action == "watch":
+        b.pressed.connect(func(): watch_open = not watch_open)
     elif action == "menu":
         b.pressed.connect(func(): paused = not paused)
 
@@ -504,6 +508,10 @@ func _unhandled_input(event: InputEvent) -> void:
             return
         if event.keycode == KEY_C and started:
             camera_mode = not camera_mode
+            get_viewport().set_input_as_handled()
+            return
+        if event.keycode == KEY_Q and started and not intro_active and not story_active:
+            watch_open = not watch_open
             get_viewport().set_input_as_handled()
             return
         if event.keycode >= KEY_1 and event.keycode <= KEY_9 and camera_mode:
@@ -984,7 +992,7 @@ func _update_labels() -> void:
     var remaining := maxf(0.0, NIGHT_LENGTH - night_clock)
     var hour := int(12.0 + (NIGHT_LENGTH - remaining) / NIGHT_LENGTH * 6.0) % 12
     if hour == 0: hour = 12
-    status_label.text = ("CCTV  CAM %02d  %s" % [camera_channel, ROOM_NAMES[_camera_room_for_channel(camera_channel)]]) if camera_mode else "СМЕНА %d/6  %02d:00   ЭНЕРГИЯ %02d%%   %s" % [mini(night, 6), hour, int(power), ROOM_NAMES[room]]
+    status_label.text = ("CCTV  CAM %02d  %s" % [camera_channel, ROOM_NAMES[_camera_room_for_channel(camera_channel)]]) if camera_mode else "СМЕНА %d/6   ЭНЕРГИЯ %02d%%   %s" % [mini(night, 6), int(power), ROOM_NAMES[room]]
     status_label.visible = not intro_active
     message_label.visible = not intro_active
     prompt_label.visible = true
@@ -1003,9 +1011,9 @@ func _update_labels() -> void:
     elif camera_mode:
         prompt_label.text = "КАМЕРЫ 1-15: ТАП ЛЕВО/ПРАВО / C: ВЫЙТИ"
     elif room == 0:
-        prompt_label.text = "A/D — ДВИЖЕНИЕ  E — ДВЕРИ / КАМЕРЫ / ШКАФ  F — ФОНАРЬ"
+        prompt_label.text = "A/D — ДВИЖЕНИЕ  E — ДЕЙСТВИЕ  F — ФОНАРЬ  Q/⌚ — ЧАСЫ"
     else:
-        prompt_label.text = "A/D — ИДТИ  E — ВЗАИМОДЕЙСТВИЕ  ESC — ПАУЗА"
+        prompt_label.text = "A/D — ИДТИ  E — ДЕЙСТВИЕ  Q/⌚ — ЧАСЫ  ESC — ПАУЗА"
 
 func _draw() -> void:
     if not started:
@@ -1027,6 +1035,8 @@ func _draw() -> void:
     if in_locker:
         draw_rect(Rect2(0, 0, W, H), Color("#05090bdc"))
         _pixel_text("ВНУТРИ ШКАФА", 118, 88, Color("#b8b2a1"))
+    if watch_open and started and not intro_active and not story_active and not dead and not won:
+        _draw_wristwatch()
     if paused:
         draw_rect(Rect2(0, 0, W, H), Color("#030608e8"))
         _pixel_text("ПАУЗА", 140, 78, Color("#e1d5bd"))
@@ -1038,6 +1048,34 @@ func _draw() -> void:
     if won:
         draw_rect(Rect2(0, 0, W, H), Color("#071014e8"))
         _pixel_text("КОНЦОВКА: " + ("СЕКРЕТНАЯ" if ending_kind == "secret" else "СТАНДАРТНАЯ" if ending_kind == "standard" else "ПЛОХАЯ"), 78, 83, Color("#d2c4aa"))
+
+func _draw_wristwatch() -> void:
+    # Time is deliberately hidden everywhere else: Ivan must raise his wrist to check it.
+    var remaining := maxf(0.0, NIGHT_LENGTH - night_clock)
+    var total_seconds := ceili(remaining)
+    var minutes := int(total_seconds / 60)
+    var seconds := total_seconds % 60
+    var urgency := clampf(1.0 - remaining / NIGHT_LENGTH, 0.0, 1.0)
+    var glow := 0.10 + 0.06 * absf(sin(ambience_clock * 2.2))
+    draw_rect(Rect2(0, 0, W, H), Color("#030609", 0.68))
+    # Forearm enters from the lower edge; watch face is the only readable clock.
+    draw_polygon(PackedVector2Array([Vector2(70, 180), Vector2(105, 180), Vector2(184, 70), Vector2(164, 54)]), PackedColorArray([Color("#272a28"), Color("#37342e"), Color("#a1876c"), Color("#806953")]))
+    draw_polygon(PackedVector2Array([Vector2(79, 180), Vector2(101, 180), Vector2(177, 72), Vector2(163, 63)]), PackedColorArray([Color("#4a4036"), Color("#554638"), Color("#b09072"), Color("#94785f")]))
+    # Dark worn strap and metal case.
+    draw_polygon(PackedVector2Array([Vector2(130, 111), Vector2(165, 133), Vector2(193, 91), Vector2(162, 68)]), PackedColorArray([Color("#171d1d"), Color("#252b29"), Color("#171d1d"), Color("#111719")]))
+    draw_polygon(PackedVector2Array([Vector2(136, 99), Vector2(165, 119), Vector2(187, 87), Vector2(159, 68)]), PackedColorArray([Color("#6b604e"), Color("#85765e"), Color("#5b5143"), Color("#75664f")]))
+    draw_rect(Rect2(148, 77, 34, 29), Color("#090f11"), Color("#b2a17e"), 2)
+    draw_rect(Rect2(152, 81, 26, 21), Color("#172a2b"))
+    draw_rect(Rect2(155, 84, 20, 15), Color("#071315"))
+    draw_rect(Rect2(157, 86, 16, 2), Color("#668d7e", 0.55))
+    var digits := "%02d:%02d" % [minutes, seconds]
+    _pixel_text(digits, 155, 96, Color("#d7e4c9") if urgency < 0.82 else Color("#e08a70"))
+    draw_circle(Vector2(179, 91), 1.5, Color("#a9c8a4", 0.65 + glow))
+    draw_line(Vector2(140, 111), Vector2(190, 75), Color("#c2a77e", 0.28), 1)
+    _pixel_text("ОСТАЛОСЬ ДО 06:00", 106, 34, Color("#b8b6a8"))
+    _pixel_text("Q / ⌚ — ОПУСТИТЬ РУКУ", 91, 151, Color("#a7aaa0"))
+    if remaining <= 60.0:
+        draw_rect(Rect2(104, 41, 112, 2), Color("#8f332d", 0.45 + glow))
 
 func _draw_finale_scene() -> void:
     # A dedicated pixel-art service-bay sequence for Arkady Hopper's springlock failure.
