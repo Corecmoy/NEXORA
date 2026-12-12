@@ -17,9 +17,12 @@ camera = section("func _camera_room_for_channel(", "func _unhandled_input(")
 feed = section("func _draw_camera_feed(", "func _draw_park(")
 map_code = section("func _draw_map(", "func _draw_inventory(")
 
+feed_match = re.search(r"var feeds := \[([^]]+)\]", camera)
+feed_ids = [value.strip() for value in feed_match.group(1).split(",")] if feed_match else []
+
 checks = {
-    "CCTV has exactly fifteen company camera channels": bool(re.search(r"var feeds := \[0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15\]", camera)),
-    "public park is excluded from company CCTV": "public park is excluded" in camera.lower() and "4" not in re.search(r"var feeds := \[([^]]+)\]", camera).group(1).split(","),
+    "CCTV has exactly fifteen company camera channels": feed_ids == ["0", "1", "2", "3", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15"],
+    "public park is excluded from company CCTV": "public park is excluded" in camera.lower() and "4" not in feed_ids,
     "CCTV draws the full room background plate": "_draw_room_plate(view_room)" in feed,
     "CCTV draws room foreground props": "_draw_room_foreground()" in feed,
     "CCTV displays every mascot in the selected room": "if enemy_room[enemy] == view_room" in feed,
