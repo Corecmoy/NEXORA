@@ -144,6 +144,23 @@ def safety_wall_poster(x,y,variant):
               wall_text(x+6,y+44,"ДОСТУП",3,"#e4d5b6")]
     return a
 
+def floor_guide_board(x,y):
+    a=[rect(x+2,y+2,53,55,"#080d0e","none",0, 'opacity=".55"'),
+       rect(x,y,53,55,"#b8aa85","#111819",2),
+       rect(x+3,y+3,47,49,"#27332f","#687261",1),
+       wall_text(x+7,y+11,"ПЛАН 13",5,"#e2d3b3"),
+       line(x+8,y+15,x+44,y+15,"#9c8b68",1)]
+    # Simplified floor plan: central corridor and six marked rooms.
+    a += [rect(x+21,y+20,10,26,"#59645a","#101817",1),
+          rect(x+8,y+21,10,8,"#9a815c","#101817",1),
+          rect(x+36,y+21,9,8,"#9a815c","#101817",1),
+          rect(x+8,y+36,10,8,"#9a815c","#101817",1),
+          rect(x+36,y+36,9,8,"#9a815c","#101817",1),
+          rect(x+23,y+24,6,5,"#bd4c3e","#111819",1),
+          circle(x+26,y+32,2,"#e2d3b3","none",0),
+          wall_text(x+6,y+51,"ВЫ ЗДЕСЬ",3,"#e2d3b3")]
+    return a
+
 def build(index, name):
     palettes=[
       ("#2c3433","#353b36","#6e6759","#a48d69"),("#252e30","#303431","#777363","#a18d6a"),
@@ -312,7 +329,15 @@ def build(index, name):
         if index in (1,3,5,7,8,10,11,12,13,14):
             px=258 if index%2==0 else 12
             a += safety_wall_poster(px,83,index)
-        # Repeated floor arrows guide navigation without replacing the actual map.
+        # The reception and office carry physical floor-guide boards, matching the
+    # tablet map while remaining readable as world props.
+    if index == 0:
+        a += floor_guide_board(260,58)
+        a += [rect(262,42,46,9,"#283330","#9d8964",1),wall_text(266,49,"СЕКТОР A",4,"#e1d0ad")]
+    elif index == 6:
+        a += floor_guide_board(10,58)
+        a += [rect(12,42,49,9,"#283330","#9d8964",1),wall_text(16,49,"ИНФОЦЕНТР",4,"#e1d0ad")]
+    # Repeated floor arrows guide navigation without replacing the actual map.
         arrow_x=18 if index%2==0 else 302
         if index%2==0:
             a += [poly([(arrow_x,112),(arrow_x+9,106),(arrow_x+9,110),(arrow_x+17,110),(arrow_x+17,114),(arrow_x+9,114),(arrow_x+9,118)],"#b79b6e","#111819",1)]
