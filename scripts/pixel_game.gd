@@ -1232,26 +1232,69 @@ func _draw_intro_drive() -> void:
     draw_circle(Vector2(160, 91), 2, Color("#e2c18a"))
 
 func _draw_intro_exterior() -> void:
+    # Night arrival at the company: layered facade, wet pavement and restrained rain.
+    var sign_pulse := 0.72 + 0.18 * absf(sin(intro_clock * 1.15))
+    var distant_haze := 0.035 + 0.025 * absf(sin(intro_clock * 0.42))
     draw_rect(Rect2(0,0,W,H),Color("#080f14"))
+    # Distant skyline silhouettes establish scale beyond the property.
+    for i in range(8):
+        var bx := float(i * 47 - 12)
+        var bh := float(23 + (i * 19) % 38)
+        draw_rect(Rect2(bx, 105.0 - bh, 31.0, bh), Color("#111b20"))
+        for wy in range(2):
+            var window_y := 76.0 - float(wy * 13) - float((i * 7) % 17)
+            draw_rect(Rect2(bx + 7.0 + float(wy * 8), window_y, 2, 3), Color("#8f8061", 0.22))
+    # Clouded sky and a low fog band behind the building.
+    draw_rect(Rect2(0,82,W,58),Color("#172126",distant_haze))
     for i in range(22):
-        var x := float((i*61)%W)
-        draw_rect(Rect2(x, float((i*29)%80), 1, 1),Color("#a9a58e",0.35))
+        var star_x := float((i*61)%W)
+        draw_rect(Rect2(star_x, float((i*29)%80), 1, 1),Color("#a9a58e",0.35))
     draw_rect(Rect2(0,137,W,43),Color("#171c1b"))
-    draw_rect(Rect2(65,30,190,110),Color("#252b2a"))
-    draw_rect(Rect2(72,37,176,96),Color("#343a36"))
+    # Building silhouette with recessed facade layers and structural seams.
+    draw_rect(Rect2(65,30,190,110),Color("#171e1e"))
+    draw_rect(Rect2(69,33,182,104),Color("#252b2a"))
+    draw_rect(Rect2(75,39,170,95),Color("#343a36"))
     draw_rect(Rect2(82,47,156,84),Color("#171f20"))
+    draw_rect(Rect2(78,42,5,92),Color("#59605a",0.28))
+    draw_rect(Rect2(237,42,5,92),Color("#59605a",0.22))
     for row in range(3):
         for col in range(6):
             var wx := 91+col*23
             var wy := 53+row*23
             var lit := (row*7+col*3+2)%5 != 0
-            draw_rect(Rect2(wx,wy,13,13),Color("#a38c64",0.75) if lit else Color("#10191b"))
-    draw_rect(Rect2(139,92,42,48),Color("#090f11"))
-    draw_rect(Rect2(145,98,30,42),Color("#4b5048"))
-    draw_rect(Rect2(151,103,18,37),Color("#171d1d"))
-    draw_rect(Rect2(150,19,20,7),Color("#b18d5c"))
-    _pixel_text("HOPPER", 139, 24, Color("#c9b18a"))
-    draw_rect(Rect2(0,0,W,H),Color(0.01,0.02,0.03,0.18))
+            var window_glow := 0.58 + 0.17 * absf(sin(intro_clock * 0.7 + float(row * 4 + col)))
+            draw_rect(Rect2(wx-2,wy-2,17,17),Color("#0c1416"))
+            draw_rect(Rect2(wx,wy,13,13),Color("#a38c64",window_glow) if lit else Color("#10191b"))
+            if lit:
+                draw_rect(Rect2(wx+2,wy+2,2,9),Color("#e0c99a",0.12))
+    # Main entrance and its lit canopy.
+    draw_rect(Rect2(132,88,56,52),Color("#080e10"))
+    draw_rect(Rect2(137,94,46,46),Color("#4b5048"))
+    draw_rect(Rect2(143,99,34,41),Color("#171d1d"))
+    draw_rect(Rect2(145,101,14,39),Color("#303a38"))
+    draw_rect(Rect2(161,101,14,39),Color("#11191a"))
+    draw_line(Vector2(160,101),Vector2(160,139),Color("#8d907e",0.42),1)
+    draw_circle(Vector2(171,119),1.5,Color("#d6b77f",0.7))
+    draw_rect(Rect2(130,87,60,3),Color("#b18d5c",0.55))
+    draw_rect(Rect2(139,17,42,12),Color("#171d1c"))
+    draw_rect(Rect2(143,19,34,7),Color("#b18d5c",sign_pulse))
+    _pixel_text("HOPPER", 146, 25, Color("#171b1a"))
+    # Rain streaks pass in front of the facade; each follows a different loop.
+    for i in range(24):
+        var rain_x := fposmod(float(i * 47) + intro_clock * (18.0 + float(i % 5) * 3.0), 336.0) - 8.0
+        var rain_y := fposmod(float(i * 31) + intro_clock * (37.0 + float(i % 4) * 5.0), 150.0)
+        draw_line(Vector2(rain_x, rain_y), Vector2(rain_x - 2.0, rain_y + 5.0), Color("#9baeb0",0.10 + float(i % 3) * 0.025), 1)
+    # Wet ground catches broken vertical reflections from the sign and entrance.
+    draw_rect(Rect2(0,140,W,40),Color("#0c1113",0.48))
+    for i in range(7):
+        var reflection_x := 112.0 + float(i) * 16.0 + sin(intro_clock * 0.8 + float(i)) * 2.0
+        var reflection_alpha := 0.045 + 0.025 * absf(sin(intro_clock * 1.4 + float(i)))
+        draw_rect(Rect2(reflection_x,143.0 + float(i % 3) * 5.0,2.0 + float(i % 2),18.0 - float(i % 3) * 3.0),Color("#b69a6b",reflection_alpha))
+    draw_line(Vector2(0,139),Vector2(W,139),Color("#5c665e",0.22),1)
+    # A passing headlight briefly washes the lower edge of the scene.
+    var headlight := pow(maxf(0.0, sin(intro_clock * 0.55 + 0.8)), 14.0)
+    draw_rect(Rect2(0,132,W,8),Color("#d4c39a",headlight * 0.10))
+    draw_rect(Rect2(0,0,W,H),Color(0.01,0.02,0.03,0.12))
 
 func _draw_intro_lobby() -> void:
     if intro_clock >= 14.0:
