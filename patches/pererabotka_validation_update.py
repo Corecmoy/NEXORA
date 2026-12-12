@@ -84,7 +84,7 @@ if "PERERABOTKA_COMPLETE_CONTENT_PACK_VALIDATION" not in source:
 # Move the error gate to the very end so PBR/resource/content checks all affect
 # the final exit code rather than running after a premature success message.
 import re
-gate_pattern = re.compile(r"(?ms)^if errors:\n(?:[ \t].*\n)*?^print\(f'VALIDATION OK.*\)\n?")
+gate_pattern = re.compile(r"(?m)^if errors:\n(?:[ \t][^\n]*\n)*?^print\(f'VALIDATION OK[^\n]*\)\n?")
 gate_match = gate_pattern.search(source)
 if gate_match:
     validation_gate = gate_match.group(0)
