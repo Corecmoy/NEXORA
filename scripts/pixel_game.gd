@@ -2422,7 +2422,7 @@ func _draw_pixel_box(rect: Rect2, fill: Color, outline: Color = Color("#080d0e")
         draw_rect(rect, outline, false, outline_width)
 
 func _draw_player() -> void:
-    var moving: bool = absf(player_move_axis) > 0.01
+    var moving: bool = absf(player_move_axis) > 0.01 or absf(player_depth_axis) > 0.01
     var frame_index := 0
     if moving:
         frame_index = 1 if int(ambience_clock * 8.0) % 2 == 0 else 2
@@ -2441,8 +2441,9 @@ func _draw_player() -> void:
         draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
         if flashlight:
             var hand_x := player_x + facing * 10.0
-            draw_rect(Rect2(hand_x - 1, 123, 3, 5), Color("#d0b38b"))
-            draw_line(Vector2(hand_x, 124), Vector2(hand_x + facing * 42.0, 111), Color(0.98, 0.88, 0.66, 0.12), 9)
+            var hand_y := player_y - 19.0
+            draw_rect(Rect2(hand_x - 1, hand_y, 3, 5), Color("#d0b38b"))
+            draw_line(Vector2(hand_x, hand_y + 1.0), Vector2(hand_x + facing * 42.0, hand_y - 12.0), Color(0.98, 0.88, 0.66, 0.12), 9)
         if moving:
             # Tiny contact scuffs and dust kicks sell the footfall without costly particles.
             var step_phase := fposmod(ambience_clock * 8.0, 1.0)
