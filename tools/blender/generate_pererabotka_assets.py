@@ -261,11 +261,23 @@ def export_selected(path):
     selected = bpy.context.selected_objects
     rigs = [obj for obj in selected if obj.type == "ARMATURE"]
     bpy.context.view_layer.objects.active = rigs[0] if rigs else selected[0]
-    bpy.ops.export_scene.gltf(
-        filepath=path, export_format="GLB", use_selection=True,
-        export_animations=True, export_skins=True, export_materials="EXPORT",
-        export_animation_mode="ACTIONS", export_apply=True
-    )
+    # Blender's bundled glTF exporter API differs between distro releases.
+    # Build kwargs from the operator's registered RNA properties so CI does not
+    # fail when an optional newer flag is unavailable.
+    available = set(bpy.ops.export_scene.gltf.get_rna_type().properties.keys())
+    options = {
+        "filepath": path,
+        "export_format": "GLB",
+        "use_selection": True,
+        "export_animations": True,
+        "export_skins": True,
+        "export_materials": "EXPORT",
+    }
+    if "export_animation_mode" in available:
+        options["export_animation_mode"] = "ACTIONS"
+    if "export_apply" in available:
+        options["export_apply"] = True
+    bpy.ops.export_scene.gltf(**options)
     bpy.ops.object.select_all(action="DESELECT")
 
 def character_human(name, female=False):
