@@ -447,12 +447,13 @@ func _toggle_settings() -> void:
     settings_panel.visible = not settings_panel.visible
 
 func _camera_room_for_channel(channel: int) -> int:
-    # Channels 1-4 cover the HOPPER building; channel 5 covers its remote generator room.
-    return [0, 1, 2, 3, 5][clampi(channel - 1, 0, 4)]
+    # Fifteen fixed CCTV feeds cover company interiors and rooftop; the public park is excluded.
+    var feeds := [0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    return feeds[clampi(channel - 1, 0, feeds.size() - 1)]
 
 func _unhandled_input(event: InputEvent) -> void:
     if camera_mode and event is InputEventScreenTouch and event.pressed:
-        camera_channel = clampi(camera_channel + (1 if event.position.x >= get_viewport_rect().size.x * 0.5 else -1), 1, 5)
+        camera_channel = clampi(camera_channel + (1 if event.position.x >= get_viewport_rect().size.x * 0.5 else -1), 1, 15)
         get_viewport().set_input_as_handled()
         return
     if event is InputEventKey and event.pressed and not event.echo:
@@ -468,8 +469,8 @@ func _unhandled_input(event: InputEvent) -> void:
             camera_mode = not camera_mode
             get_viewport().set_input_as_handled()
             return
-        if event.keycode >= KEY_1 and event.keycode <= KEY_5 and camera_mode:
-            camera_channel = clampi(event.keycode - KEY_0, 1, 5)
+        if event.keycode >= KEY_1 and event.keycode <= KEY_9 and camera_mode:
+            camera_channel = clampi(event.keycode - KEY_0, 1, 15)
             get_viewport().set_input_as_handled()
             return
     if intro_active and (event.is_action_pressed("interact") or event.is_action_pressed("ui_accept")):
@@ -959,7 +960,7 @@ func _update_labels() -> void:
     elif paused:
         prompt_label.text = "ПАУЗА — E: ПРОДОЛЖИТЬ"
     elif camera_mode:
-        prompt_label.text = "КАМЕРЫ 1-5: ТАП ЛЕВО/ПРАВО / C: ВЫЙТИ"
+        prompt_label.text = "КАМЕРЫ 1-15: ТАП ЛЕВО/ПРАВО / C: ВЫЙТИ"
     elif room == 0:
         prompt_label.text = "A/D — ДВИЖЕНИЕ  E — ДВЕРИ / КАМЕРЫ / ШКАФ  F — ФОНАРЬ"
     else:
@@ -1729,10 +1730,10 @@ func _draw_mascot(index: int, x: float, y: float) -> void:
 
 func _draw_map() -> void:
     var map_nodes := [
-        Rect2(24,58,58,22), Rect2(92,58,58,22), Rect2(160,58,58,22), Rect2(228,58,66,22),
-        Rect2(24,91,58,22), Rect2(92,91,58,22), Rect2(160,91,58,22), Rect2(228,91,66,22),
-        Rect2(24,124,58,22), Rect2(92,124,58,22), Rect2(160,124,58,22), Rect2(228,124,66,22),
-        Rect2(24,157,58,18), Rect2(92,157,58,18), Rect2(160,157,58,18), Rect2(228,157,66,18)
+        Rect2(24,55,58,22), Rect2(92,55,58,22), Rect2(160,55,58,22), Rect2(228,55,66,22),
+        Rect2(24,82,58,22), Rect2(92,82,58,22), Rect2(160,82,58,22), Rect2(228,82,66,22),
+        Rect2(24,109,58,22), Rect2(92,109,58,22), Rect2(160,109,58,22), Rect2(228,109,66,22),
+        Rect2(24,136,58,22), Rect2(92,136,58,22), Rect2(160,136,58,22), Rect2(228,136,66,22)
     ]
     draw_rect(Rect2(18,28,284,148),Color("#080e10ee"))
     draw_rect(Rect2(18,28,284,148),Color("#718079"),false,1)
@@ -1746,7 +1747,7 @@ func _draw_map() -> void:
         if i == room:
             draw_circle(map_nodes[i].position + Vector2(7,7), 3, Color("#f0d7a4"))
     _pixel_text("* ПАРК — ВНЕ HOPPER INC.", 28, 174, Color("#b8a88b"))
-    _pixel_text("ВАША ПОЗИЦИЯ: "+ROOM_NAMES[room], 28, 168, Color("#c7b99b"))
+    _pixel_text("ВАША ПОЗИЦИЯ: "+ROOM_NAMES[room], 28, 164, Color("#c7b99b"))
 
 func _draw_inventory() -> void:
     draw_rect(Rect2(48,43,224,91),Color("#090f11ee"))
@@ -1822,7 +1823,7 @@ func _draw_camera_feed() -> void:
         draw_rect(Rect2(0, noise_y, W, 1), Color(0.78, 0.88, 0.8, 0.12))
     _pixel_text("HOPPER INC. / CCTV     CAM %02d" % camera_channel, 8, 12, Color("#b6c4b5"))
     _pixel_text(ROOM_NAMES[view_room] + "  |  ОБЗОР ВСЕЙ КОМНАТЫ", 8, 174, Color("#b6c4b5"))
-    _pixel_text("‹ ЛЕВО / ПРАВО ›  •  1–5 / C", 194, 174, Color("#91a295"))
+    _pixel_text("‹ ЛЕВО / ПРАВО ›  •  C / ВЫХОД", 194, 174, Color("#91a295"))
 
 func _draw_jumpscare() -> void:
     var i := last_death_index
