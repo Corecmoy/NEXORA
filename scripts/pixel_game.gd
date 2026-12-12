@@ -2030,12 +2030,12 @@ func _draw_room_foreground() -> void:
 func _draw_bathroom_body() -> void:
     # Non-graphic body sprite, revealed from the third night onward.
     var light_pulse := 0.72 + 0.28 * absf(sin(ambience_clock * 1.7))
-    draw_rect(Rect2(108, 121, 93, 5), Color("#080b0c", 0.72))
+    draw_rect(Rect2(202, 121, 96, 5), Color("#080b0c", 0.72))
     if human_sprite_textures.size() > 6 and human_sprite_textures[6] is Texture2D:
-        draw_texture_rect(human_sprite_textures[6], Rect2(108, 83, 96, 48), false)
+        draw_texture_rect(human_sprite_textures[6], Rect2(202, 83, 96, 48), false)
     # The access badge catches the unstable ceiling light.
-    draw_rect(Rect2(157, 111, 9, 6), Color("#c2b493", light_pulse * 0.88))
-    draw_rect(Rect2(159, 113, 5, 1), Color("#4c5a54", light_pulse))
+    draw_rect(Rect2(251, 111, 9, 6), Color("#c2b493", light_pulse * 0.88))
+    draw_rect(Rect2(253, 113, 5, 1), Color("#4c5a54", light_pulse))
     if not bathroom_body_found:
         _pixel_text("E: ОСМОТРЕТЬ", 126, 91, Color("#c7b38f", light_pulse))
 
