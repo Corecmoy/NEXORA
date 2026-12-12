@@ -86,6 +86,7 @@ var intro_fade := 0.0
 var hopper_was_watched := false
 var mascot_sprite_textures: Array = []
 var player_sprite_textures: Array = []
+var human_sprite_textures: Array = []
 var room_background_textures: Array = []
 var jumpscare_time := 0.0
 var jumpscare_variant := 0.0
@@ -124,6 +125,7 @@ func _ready() -> void:
     _build_ui()
     _load_mascot_sprites()
     _load_player_sprites()
+    _load_human_sprites()
     _load_room_backgrounds()
     _setup_audio()
     _load_progress()
@@ -142,6 +144,13 @@ func _load_player_sprites() -> void:
     for sprite_name in ["ivan_idle", "ivan_walk_a", "ivan_walk_b"]:
         var sprite_path: String = "res://art/player_sprites/" + sprite_name + ".svg"
         player_sprite_textures.append(load(sprite_path) if ResourceLoader.exists(sprite_path) else null)
+
+func _load_human_sprites() -> void:
+    human_sprite_textures.clear()
+    var sprite_names := ["asya_idle", "asya_walk_a", "asya_walk_b", "boris_idle", "boris_walk_a", "boris_walk_b"]
+    for sprite_name in sprite_names:
+        var sprite_path: String = "res://art/human_sprites/" + sprite_name + ".svg"
+        human_sprite_textures.append(load(sprite_path) if ResourceLoader.exists(sprite_path) else null)
 
 func _load_room_backgrounds() -> void:
     room_background_textures.clear()
@@ -534,31 +543,21 @@ func _draw_character_gallery_art() -> void:
         draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
         var blink := pow(maxf(0.0, sin(t * 0.65 + 1.2)), 18.0)
         draw_rect(Rect2(x - 4, y - 59, 2, 1), Color("#e4d3b8", blink * 0.55))
+    elif (gallery_selected == 1 or gallery_selected == 2) and human_sprite_textures.size() >= 6:
+        var human_offset := 0 if gallery_selected == 1 else 3
+        var pose := 0
+        if fposmod(t * 2.2, 1.0) > 0.5:
+            pose = 1 if int(t * 5.0) % 2 == 0 else 2
+        var human_texture = human_sprite_textures[human_offset + pose]
+        var breath := sin(t * (1.35 if gallery_selected == 1 else 0.9)) * 0.5
+        draw_set_transform(Vector2(x, y + breath), sin(t * 0.8) * 0.006, Vector2.ONE)
+        if human_texture is Texture2D:
+            draw_texture_rect(human_texture, Rect2(-34, -108, 68, 108), false)
+        draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+        draw_rect(Rect2(x - 27, y - 3, 54, 3), Color("#090d0e", 0.65))
     else:
-        # Distinct hand-drawn pixel silhouettes for the two human supporting characters.
-        var pulse := sin(t * (1.25 if gallery_selected == 1 else 0.82)) * (0.55 if gallery_selected == 1 else 0.28)
-        if gallery_selected == 1:
-            # Asya: tied-back hair, lighter blouse and a narrow staff jacket.
-            draw_rect(Rect2(x - 19, y - 49 + pulse, 38, 48), Color("#242d30"))
-            draw_rect(Rect2(x - 14, y - 72 + pulse, 28, 27), Color("#8b705a"))
-            draw_rect(Rect2(x - 18, y - 75 + pulse, 32, 12), Color("#342b28"))
-            draw_rect(Rect2(x + 11, y - 65 + pulse, 10, 15), Color("#342b28"))
-            draw_rect(Rect2(x - 8, y - 64 + pulse, 3, 3), Color("#171717"))
-            draw_rect(Rect2(x + 6, y - 64 + pulse, 3, 3), Color("#171717"))
-            draw_rect(Rect2(x - 9, y - 47 + pulse, 18, 24), Color("#a5a096"))
-            draw_rect(Rect2(x - 2, y - 46 + pulse, 4, 17), Color("#59666a"))
-            draw_rect(Rect2(x - 24, y - 4, 48, 3), Color("#090d0e", 0.65))
-        else:
-            # Boris: broad work jacket, short hair, visible ID lanyard and heavier stance.
-            draw_rect(Rect2(x - 24, y - 52 + pulse, 48, 51), Color("#343b3a"))
-            draw_rect(Rect2(x - 16, y - 74 + pulse, 32, 27), Color("#9a8066"))
-            draw_rect(Rect2(x - 18, y - 79 + pulse, 36, 11), Color("#292725"))
-            draw_rect(Rect2(x - 10, y - 66 + pulse, 3, 3), Color("#171717"))
-            draw_rect(Rect2(x + 7, y - 66 + pulse, 3, 3), Color("#171717"))
-            draw_rect(Rect2(x - 8, y - 51 + pulse, 16, 23), Color("#b2aa95"))
-            draw_line(Vector2(x - 7, y - 49 + pulse), Vector2(x + 8, y - 30 + pulse), Color("#8b3930"), 2)
-            draw_rect(Rect2(x + 5, y - 33 + pulse, 7, 9), Color("#c4b58f"))
-            draw_rect(Rect2(x - 28, y - 4, 56, 3), Color("#090d0e", 0.65))
+        draw_rect(Rect2(x - 20, y - 50, 40, 48), Color("#242d30"))
+        draw_rect(Rect2(x - 14, y - 74, 28, 27), Color("#8b705a"))
     draw_rect(Rect2(96, 19, 195, 140), Color("#0c1315", 0.16), false, 1)
     draw_rect(Rect2(99, 24, 58, 112), Color("#101719", 0.55), false, 1)
 
