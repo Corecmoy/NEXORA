@@ -320,7 +320,7 @@ func _build_ui() -> void:
     gallery_panel.position = Vector2(12, 10)
     gallery_panel.size = Vector2(296, 160)
     gallery_panel.visible = false
-    gallery_panel.add_theme_stylebox_override("panel", _style(Color("#080d10f5"), Color("#9a8569")))
+    gallery_panel.add_theme_stylebox_override("panel", _style(Color("#080d10", 0.34), Color("#9a8569")) )
     ui.add_child(gallery_panel)
     var gallery_title := Label.new()
     gallery_title.text = "АРХИВ ПЕРСОНАЖЕЙ"
@@ -348,22 +348,22 @@ func _build_ui() -> void:
         character_button.pressed.connect(_select_gallery_character.bind(i))
         gallery_panel.add_child(character_button)
     gallery_name_label = Label.new()
-    gallery_name_label.position = Vector2(98, 23)
-    gallery_name_label.size = Vector2(185, 15)
+    gallery_name_label.position = Vector2(163, 23)
+    gallery_name_label.size = Vector2(123, 15)
     gallery_name_label.add_theme_font_size_override("font_size", 10)
     gallery_name_label.add_theme_color_override("font_color", Color("#e2c99e"))
     gallery_panel.add_child(gallery_name_label)
     gallery_description_label = Label.new()
-    gallery_description_label.position = Vector2(98, 39)
-    gallery_description_label.size = Vector2(188, 78)
+    gallery_description_label.position = Vector2(163, 39)
+    gallery_description_label.size = Vector2(123, 78)
     gallery_description_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     gallery_description_label.add_theme_font_size_override("font_size", 8)
     gallery_description_label.add_theme_color_override("font_color", Color("#c2c0b5"))
     gallery_panel.add_child(gallery_description_label)
     var gallery_motion := Label.new()
     gallery_motion.text = "АНИМАЦИЯ: ОЖИДАНИЕ / МИКРОДВИЖЕНИЯ"
-    gallery_motion.position = Vector2(98, 122)
-    gallery_motion.size = Vector2(185, 11)
+    gallery_motion.position = Vector2(163, 122)
+    gallery_motion.size = Vector2(123, 11)
     gallery_motion.add_theme_font_size_override("font_size", 6)
     gallery_motion.add_theme_color_override("font_color", Color("#8b9b91"))
     gallery_panel.add_child(gallery_motion)
@@ -506,8 +506,8 @@ func _select_gallery_character(index: int) -> void:
 
 func _draw_character_gallery_art() -> void:
     var t := ambience_clock
-    var x := 191.0
-    var y := 119.0
+    var x := 132.0
+    var y := 133.0
     var idx := gallery_selected - 4
     if gallery_selected >= 4 and idx < mascot_sprite_textures.size() and mascot_sprite_textures[idx] is Texture2D:
         var bob := sin(t * [1.4, 1.0, 1.2, 0.8, 0.9][idx]) * [1.2, 0.55, 0.8, 0.4, 0.25][idx]
@@ -537,7 +537,8 @@ func _draw_character_gallery_art() -> void:
         draw_rect(Rect2(x + 7, y - 62 + pulse, 3, 3), Color("#d8c6a6"))
         draw_line(Vector2(x - 8, y - 50 + pulse), Vector2(x + 8, y - 50 + pulse), Color("#1b1715"), 2)
         draw_rect(Rect2(x - 25, y - 2, 50, 2), Color("#090d0e", 0.65))
-    draw_rect(Rect2(101, 19, 185, 140), Color("#0c1315", 0.16), false, 1)
+    draw_rect(Rect2(96, 19, 195, 140), Color("#0c1315", 0.16), false, 1)
+    draw_rect(Rect2(99, 24, 58, 112), Color("#101719", 0.55), false, 1)
 
 func _start_game() -> void:
     started = true
