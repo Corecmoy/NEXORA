@@ -436,9 +436,13 @@ func _advance_story() -> void:
 func _toggle_settings() -> void:
     settings_panel.visible = not settings_panel.visible
 
+func _camera_room_for_channel(channel: int) -> int:
+    # Channels 1-4 cover the HOPPER building; channel 5 covers its remote generator room.
+    return 5 if channel == 5 else clampi(channel - 1, 0, 3)
+
 func _unhandled_input(event: InputEvent) -> void:
     if camera_mode and event is InputEventScreenTouch and event.pressed:
-        camera_channel = clampi(camera_channel + (1 if event.position.x >= get_viewport_rect().size.x * 0.5 else -1), 1, 6)
+        camera_channel = clampi(camera_channel + (1 if event.position.x >= get_viewport_rect().size.x * 0.5 else -1), 1, 5)
         get_viewport().set_input_as_handled()
         return
     if event is InputEventKey and event.pressed and not event.echo:
@@ -455,7 +459,7 @@ func _unhandled_input(event: InputEvent) -> void:
             get_viewport().set_input_as_handled()
             return
         if event.keycode >= KEY_1 and event.keycode <= KEY_5 and camera_mode:
-            camera_channel = clampi(event.keycode - KEY_0, 1, 6)
+            camera_channel = clampi(event.keycode - KEY_0, 1, 5)
             get_viewport().set_input_as_handled()
             return
     if intro_active and (event.is_action_pressed("interact") or event.is_action_pressed("ui_accept")):
@@ -538,7 +542,7 @@ func _tick_game(delta: float) -> void:
 func _hopper_is_observed() -> bool:
     if enemy_room[4] != room:
         return false
-    if camera_mode and camera_channel - 1 == enemy_room[4]:
+    if camera_mode and _camera_room_for_channel(camera_channel) == enemy_room[4]:
         return true
     if in_locker:
         return false
@@ -875,7 +879,7 @@ func _update_labels() -> void:
     var remaining := maxf(0.0, NIGHT_LENGTH - night_clock)
     var hour := int(12.0 + (NIGHT_LENGTH - remaining) / NIGHT_LENGTH * 6.0) % 12
     if hour == 0: hour = 12
-    status_label.text = ("CCTV  CAM %02d  %s" % [camera_channel, ROOM_NAMES[clampi(camera_channel - 1, 0, 4)]]) if camera_mode else "СМЕНА %d/6  %02d:00   ЭНЕРГИЯ %02d%%   %s" % [mini(night, 6), hour, int(power), ROOM_NAMES[room]]
+    status_label.text = ("CCTV  CAM %02d  %s" % [camera_channel, ROOM_NAMES[_camera_room_for_channel(camera_channel)]]) if camera_mode else "СМЕНА %d/6  %02d:00   ЭНЕРГИЯ %02d%%   %s" % [mini(night, 6), hour, int(power), ROOM_NAMES[room]]
     status_label.visible = not intro_active
     message_label.visible = not intro_active
     prompt_label.visible = true
@@ -1604,7 +1608,7 @@ func _draw_inventory() -> void:
 func _draw_camera_feed() -> void:
     # CCTV covers five HOPPER Inc. interior rooms only; the public park is off-site.
     # The player is intentionally omitted: CCTV is a room-security view, not a player close-up.
-    var view_room := clampi(camera_channel - 1, 0, 4)
+    var view_room := _camera_room_for_channel(camera_channel)
     var wall := Color("#252b2c")
     var floor := Color("#393a35")
     match view_room:
