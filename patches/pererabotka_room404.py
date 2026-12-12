@@ -28,7 +28,7 @@ s = s.replace(old_wall, new_wall, 1)
 
 s = s.replace('''\t_add_interactable("hidden_room", "ДВЕРЬ 404", Vector3(0, 0.9, -13.1), Color("a83d35"))''',
               '''\t_add_interactable("hidden_room", "ДВЕРЬ 404", Vector3(-1.95, 0.9, -13.1), Color("a83d35"))
-\t_add_interactable("protocol_terminal", "ТЕРМИНАЛ ИСХОДНОГО ПРОТОКОЛА", Vector3(0, 0.9, -20.1), Color("9d493d"))''', 1)
+\t_add_interactable("protocol_terminal", "ТЕРМИНАЛ ИСХОДНОГО ПРОТОКОЛА", Vector3(0, 0.9, -18.2), Color("9d493d"))''', 1)
 s = s.replace('''\t_add_room_furniture()
 \t_build_restroom()''','''\t_add_room_furniture()
 \t_build_restroom()
