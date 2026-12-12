@@ -28,7 +28,9 @@ game = ensure_once(
     "\tvar mirror_mesh := MeshInstance3D.new()\n\tmirror_surface = mirror_mesh\n",
     "mirror surface ownership"
 )
-cleanup = """\tif is_instance_valid(mirror_viewport):
+# Existing game variants may declare _exit_tree with or without a return annotation,
+# or may not have one yet. Insert cleanup by function boundary, not exact text.
+cleanup_block = """\tif is_instance_valid(mirror_viewport):
 \t\tmirror_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 \t\tif is_instance_valid(mirror_surface):
 \t\t\tmirror_surface.material_override = null
@@ -36,31 +38,14 @@ cleanup = """\tif is_instance_valid(mirror_viewport):
 \t\t\tmirror_material.albedo_texture = null
 \t\tmirror_viewport.world_3d = null
 """
-safe_cleanup = """\tif is_instance_valid(mirror_viewport):
-\t\tmirror_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
-\t\tif is_instance_valid(mirror_surface):
-\t\t\tmirror_surface.material_override = null
-\t\tif is_instance_valid(mirror_material):
-\t\t\tmirror_material.albedo_texture = null
-\t\tmirror_viewport.world_3d = null
-"""
-if safe_cleanup not in game:
-    if cleanup in game:
-        game = game.replace(cleanup, safe_cleanup, 1)
+if "mirror_viewport.world_3d = null" not in game:
+    import re
+    match = re.search(r"(?m)^func _exit_tree\\s*\\([^)]*\\)(?:\\s*->\\s*[^:]+)?\\s*:\\s*$", game)
+    if match:
+        insert_at = match.end()
+        game = game[:insert_at] + "\\n" + cleanup_block + game[insert_at:]
     else:
-        exit_anchor = "func _exit_tree() -> void:\n"
-        if game.count(exit_anchor) != 1:
-            raise SystemExit("Cannot locate unique _exit_tree cleanup function.")
-        insertion = """func _exit_tree() -> void:
-\tif is_instance_valid(mirror_viewport):
-\t\tmirror_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
-\t\tif is_instance_valid(mirror_surface):
-\t\t\tmirror_surface.material_override = null
-\t\tif is_instance_valid(mirror_material):
-\t\t\tmirror_material.albedo_texture = null
-\t\tmirror_viewport.world_3d = null
-"""
-        game = game.replace(exit_anchor, insertion, 1)
+        game = game.rstrip() + "\\n\\nfunc _exit_tree() -> void:\\n" + cleanup_block
 
 # Use a named callback for the looping ambience; never retain an anonymous
 # closure that captures the player node during scene teardown.
