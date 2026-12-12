@@ -39,10 +39,10 @@ for filename, bounds in regions.items():
 game_path = root / "scripts" / "game.gd"
 game = game_path.read_text(encoding="utf-8")
 replacements = {
-    'load("res://art/materials/scratched_metal.svg")': 'load("res://art/materials/fal_steel.png")',
-    'load("res://art/materials/stained_tile.svg")': 'load("res://art/materials/fal_linoleum.png")',
-    'load("res://art/materials/peeling_paint.svg")': 'load("res://art/materials/fal_plaster.png")',
-    'load("res://art/materials/grease.svg")': 'load("res://art/materials/fal_concrete.png")',
+    'load("res://art/materials/scratched_metal.png")': 'load("res://art/materials/fal_steel.png")',
+    'load("res://art/materials/stained_tile.png")': 'load("res://art/materials/fal_linoleum.png")',
+    'load("res://art/materials/peeling_paint.png")': 'load("res://art/materials/fal_plaster.png")',
+    'load("res://art/materials/grease.png")': 'load("res://art/materials/fal_concrete.png")',
 }
 for old, new in replacements.items():
     game = game.replace(old, new)
@@ -51,10 +51,10 @@ game_path.write_text(game, encoding="utf-8")
 mascot_path = root / "scripts" / "mascot.gd"
 mascot = mascot_path.read_text(encoding="utf-8")
 mascot = mascot.replace(
-    'load("res://art/materials/steel.svg")',
+    'load("res://art/materials/steel.png")',
     'load("res://art/materials/fal_steel.png")'
 ).replace(
-    'load("res://art/materials/paint.svg")',
+    'load("res://art/materials/paint.png")',
     'load("res://art/materials/fal_plaster.png")'
 )
 mascot_path.write_text(mascot, encoding="utf-8")
