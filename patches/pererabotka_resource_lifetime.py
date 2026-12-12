@@ -81,6 +81,7 @@ if marker not in validator:
 
 # PERERABOTKA_RESOURCE_LIFETIME_VALIDATION
 require('var mirror_surface: MeshInstance3D' in game, 'Mirror surface must be tracked for shutdown cleanup')
+require('var mirror_material: StandardMaterial3D' in game, 'Mirror material must be tracked for shutdown cleanup')
 require('mirror_surface.material_override = null' in game, 'Mirror SubViewportTexture cycle must be broken before shutdown')
 require('mirror_material.albedo_texture = null' in game, 'Mirror render texture must be released before shutdown')
 require('ambient_player.finished.connect(_on_ambient_finished)' in game, 'Ambient loop must use a named signal handler')
