@@ -162,6 +162,18 @@ jobs:
           test -s "$PROJECT_DIR/models/props/generator_shed.glb"
           echo "Blender character and prop library exported successfully."
 
+      - name: Render detailed mascot sprites from Blender models
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/blender/render_mascot_sprites.py
+          mkdir -p "$PROJECT_DIR/art/mascot_sprites"
+          blender --background --factory-startup --python tools/blender/render_mascot_sprites.py -- --models "$PROJECT_DIR/models" --output "$PROJECT_DIR/art/mascot_sprites"
+          for mascot in bublik miss_murr madam_saldo ping hopper; do
+            test -s "$PROJECT_DIR/art/mascot_sprites/$mascot.png"
+          done
+          echo "Rendered five original mascot sprites for the native 2D game."
+
       - name: Preserve Blender diagnostics on failure
         if: always()
         uses: actions/upload-artifact@v4
