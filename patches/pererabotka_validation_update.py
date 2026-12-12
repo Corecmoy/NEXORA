@@ -42,7 +42,8 @@ else:
     source = source.replace(old_check, new_check, 1)
 
 
-source += """\n    # PERERABOTKA_COMPLETE_CONTENT_PACK_VALIDATION
+content_validation = """
+# PERERABOTKA_COMPLETE_CONTENT_PACK_VALIDATION
 game = (ROOT / "scripts" / "game.gd").read_text(encoding="utf-8")
 mascot = (ROOT / "scripts" / "mascot.gd").read_text(encoding="utf-8")
 player = (ROOT / "scripts" / "player.gd").read_text(encoding="utf-8")
@@ -71,9 +72,15 @@ for asset in [
     "audio/park_ambience.wav",
     "audio/locker_inside.wav",
 ]:
-    path = ROOT / asset
-    require(path.exists() and path.stat().st_size > 1000, f"Missing generated content asset: {asset}")
+    asset_path = ROOT / asset
+    require(asset_path.exists() and asset_path.stat().st_size > 1000, f"Missing generated content asset: {asset}")
 """
+if "PERERABOTKA_COMPLETE_CONTENT_PACK_VALIDATION" not in source:
+    if "if errors:\n" not in source:
+        raise SystemExit("Could not locate validator error gate")
+    source = source.replace("if errors:\n", content_validation + "\nif errors:\n", 1)
+
+
 
 validator.write_text(source, encoding="utf-8")
 print("Updated project validator without rewriting story manifests.")
