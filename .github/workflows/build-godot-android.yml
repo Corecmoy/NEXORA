@@ -231,6 +231,12 @@ jobs:
           python3 patches/pererabotka_mascot_design.py "$PROJECT_DIR"
 
 
+      - name: Finish distinct mascot costume silhouettes and details
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 patches/pererabotka_mascot_model_finish.py "$PROJECT_DIR"
+
       - name: Add distinct mascot idle, walk and chase animations
         shell: bash
         run: |
