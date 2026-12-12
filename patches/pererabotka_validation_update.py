@@ -43,9 +43,9 @@ else:
 
 
 # PERERABOTKA_COMPLETE_CONTENT_PACK_VALIDATION
-game = (root / "scripts" / "game.gd").read_text(encoding="utf-8")
-mascot = (root / "scripts" / "mascot.gd").read_text(encoding="utf-8")
-player = (root / "scripts" / "player.gd").read_text(encoding="utf-8")
+game = (ROOT / "scripts" / "game.gd").read_text(encoding="utf-8")
+mascot = (ROOT / "scripts" / "mascot.gd").read_text(encoding="utf-8")
+player = (ROOT / "scripts" / "player.gd").read_text(encoding="utf-8")
 for marker in [
     "HOPPER_FACILITY_DRESSING_V1",
     "FUNCTIONAL_LOCKERS_V1",
@@ -71,7 +71,7 @@ for asset in [
     "audio/park_ambience.wav",
     "audio/locker_inside.wav",
 ]:
-    path = root / asset
+    path = ROOT / asset
     require(path.exists() and path.stat().st_size > 1000, f"Missing generated content asset: {asset}")
 
 validator.write_text(source, encoding="utf-8")
