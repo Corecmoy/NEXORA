@@ -32,6 +32,10 @@ for root in roots:
                 errors.append(f"front view must preserve approved base art: {target}")
             if direction in ("back", "side") and rendered == base:
                 errors.append(f"{direction} view duplicates the front: {target}")
+            if direction == "back" and 'id="rear-face-mask"' not in rendered:
+                errors.append(f"rear view does not mask the frontal face: {target}")
+            if direction == "side" and 'id="profile-face-mask"' not in rendered:
+                errors.append(f"side view does not mask the frontal face: {target}")
             checked += 1
 if errors:
     for error in errors:
