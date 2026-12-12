@@ -236,8 +236,7 @@ func _toggle_security_light(side: String) -> void:
 \t_play_sfx("power")
 
 func _power_failure_open_all() -> void:
-\tgenerator_running = false
-\t_set_generator_animation(false)
+\t# The backup generator must keep running even when office battery reaches zero.
 \tfor side in security_shutters.keys():
 \t\tvar state: Dictionary = security_shutters[side]
 \t\tif bool(state.get("closed", false)):
