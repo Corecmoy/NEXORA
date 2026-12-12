@@ -73,6 +73,8 @@ for asset in [
 ]:
     path = ROOT / asset
     require(path.exists() and path.stat().st_size > 1000, f"Missing generated content asset: {asset}")
-"""\n\nvalidator.write_text(source, encoding="utf-8")
+"""
+
+validator.write_text(source, encoding="utf-8")
 print("Updated project validator without rewriting story manifests.")
 print("Dialogue IDs remain unique; day/prologue narrative IDs are mapped only for runtime validation.")
