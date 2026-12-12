@@ -1342,6 +1342,7 @@ func _restart_or_next() -> void:
     for i in range(5):
         enemy_room[i] = route_starts[i]
         enemy_x[i] = [25.0, 280.0, 145.0, 70.0, 250.0][i]
+        enemy_y[i] = [125.0, 117.0, 133.0, 121.0, 128.0][i]
         enemy_facing[i] = [1, -1, 1, -1, 1][i]
         enemy_cooldown[i] = 12.0 + float(i) * 3.0
     _set_room_ambience()
