@@ -35,6 +35,10 @@ var move_speed := 62.0
 var night := 1
 var night_clock := 0.0
 var power := 100.0
+var psyche := 100.0
+var fatigue := 0.0
+var meal_used_this_night := false
+var medicine_used_this_night := false
 var fuel := 0.0
 var generator_on := false
 var canisters := 0
@@ -262,17 +266,17 @@ func _build_ui() -> void:
     add_child(ui)
     var panel := Panel.new()
     panel.position = Vector2(4, 4)
-    panel.size = Vector2(312, 22)
+    panel.size = Vector2(312, 35)
     panel.add_theme_stylebox_override("panel", _style(Color("#080d10dd"), Color("#657077")))
     ui.add_child(panel)
     status_label = Label.new()
-    status_label.position = Vector2(8, 5)
-    status_label.size = Vector2(304, 18)
+    status_label.position = Vector2(8, 4)
+    status_label.size = Vector2(304, 29)
     status_label.add_theme_color_override("font_color", Color("#d5d0bd"))
     status_label.add_theme_font_size_override("font_size", 9)
     panel.add_child(status_label)
     message_label = Label.new()
-    message_label.position = Vector2(8, 29)
+    message_label.position = Vector2(8, 40)
     message_label.size = Vector2(304, 20)
     message_label.add_theme_color_override("font_color", Color("#e6d9b8"))
     message_label.add_theme_font_size_override("font_size", 10)
@@ -820,8 +824,10 @@ func _tick_game(delta: float) -> void:
     player_move_axis = 0.0 if movement_locked else axis
     player_depth_axis = 0.0 if movement_locked else depth_axis
     if not movement_locked:
-        player_x = clampf(player_x + player_move_axis * move_speed * delta, 13.0, 307.0)
-        player_y = clampf(player_y + player_depth_axis * move_speed * 0.62 * delta, 105.0, 143.0)
+        var fatigue_speed_factor := 0.68 if fatigue >= 85.0 else 0.82 if fatigue >= 65.0 else 1.0
+        var actual_move_speed := move_speed * fatigue_speed_factor
+        player_x = clampf(player_x + player_move_axis * actual_move_speed * delta, 13.0, 307.0)
+        player_y = clampf(player_y + player_depth_axis * actual_move_speed * 0.62 * delta, 105.0, 143.0)
         if absf(player_move_axis) > 0.01:
             facing = 1 if player_move_axis > 0.0 else -1
             depth_facing = 0
@@ -848,6 +854,19 @@ func _tick_game(delta: float) -> void:
             generator_on = false
             _say("ГЕНЕРАТОР ОСТАНОВИЛСЯ.", 3.0)
     power = clampf(power, 0.0, 100.0)
+    var is_moving := absf(player_move_axis) > 0.01 or absf(player_depth_axis) > 0.01
+    fatigue = clampf(fatigue + delta * (0.075 + (0.045 if is_moving else 0.0)), 0.0, 100.0)
+    var psyche_drain := 0.012
+    if power < 25.0: psyche_drain += 0.045
+    if room == 14: psyche_drain += 0.055
+    if room == 4 and night_clock < 90.0: psyche_drain -= 0.006
+    for enemy_index in range(5):
+        if enemy_room[enemy_index] == room and not in_locker and not camera_mode:
+            var enemy_distance := Vector2(enemy_x[enemy_index] - player_x, (enemy_y[enemy_index] - player_y) * 1.15).length()
+            if enemy_distance < 105.0:
+                psyche_drain += (105.0 - enemy_distance) * 0.0009
+    if in_locker: psyche_drain = maxf(0.0, psyche_drain - 0.018)
+    psyche = clampf(psyche - delta * psyche_drain, 0.0, 100.0)
     night_clock += delta
     _tick_office_cleanup(delta)
     _update_enemies(delta)
@@ -1100,6 +1119,25 @@ func _interact() -> void:
         in_locker = false
         _say("ВЫ ВЫШЛИ ИЗ ШКАФА.", 2.0)
         return
+    # Recovery stations: the cafeteria restores stamina; the infirmary steadies Ivan's nerves.
+    if room == 9 and player_x >= 245.0:
+        if meal_used_this_night:
+            _say("ПОДНОС ПУСТ. ДО СЛЕДУЮЩЕЙ СМЕНЫ ЗАПАСОВ НЕ БУДЕТ.", 2.5)
+        else:
+            meal_used_this_night = true
+            fatigue = maxf(0.0, fatigue - 42.0)
+            _play_sound("pickup.wav")
+            _say("ИВАН ПЕРЕКУСИЛ. УСТАЛОСТЬ -42%.", 3.0)
+        return
+    if room == 11 and player_x >= 200.0 and player_x <= 250.0:
+        if medicine_used_this_night:
+            _say("АПТЕЧКА ПУСТА. ЛЕКАРСТВ БОЛЬШЕ НЕТ.", 2.5)
+        else:
+            medicine_used_this_night = true
+            psyche = minf(100.0, psyche + 38.0)
+            _play_sound("pickup.wav")
+            _say("ИВАН НАШЁЛ УСПОКОИТЕЛЬНОЕ. ПСИХИКА +38%.", 3.0)
+        return
     # Each major company room contains one persistent piece of evidence.
     # The central interaction point is reserved for inspection; exits remain at the sides.
     if room == 0 and cleanup_active:
@@ -1272,6 +1310,10 @@ func _finish_night() -> void:
     var completed_night := night
     night += 1
     power = 100.0
+    psyche = minf(100.0, psyche + 22.0)
+    fatigue = maxf(0.0, fatigue - 28.0)
+    meal_used_this_night = false
+    medicine_used_this_night = false
     left_shutter = false
     right_shutter = false
     generator_on = false
@@ -1362,6 +1404,10 @@ func _save_progress() -> void:
         "cleanup_spots_total": cleanup_spots_total,
         "cleanup_event_due": cleanup_event_due,
         "power": power,
+        "psyche": psyche,
+        "fatigue": fatigue,
+        "meal_used_this_night": meal_used_this_night,
+        "medicine_used_this_night": medicine_used_this_night,
         "flashlight_owned": flashlight_owned,
         "tablet_owned": tablet_owned
     }
@@ -1403,6 +1449,10 @@ func _load_progress() -> void:
         cleanup_spots.append(bool(saved_cleanup[spot_index]) if spot_index < saved_cleanup.size() else false)
     cleanup_spots_total = clampi(int(data.get("cleanup_spots_total", 0)), 0, 3)
     power = clampf(float(data.get("power", 100.0)), 0.0, 100.0)
+    psyche = clampf(float(data.get("psyche", 100.0)), 0.0, 100.0)
+    fatigue = clampf(float(data.get("fatigue", 0.0)), 0.0, 100.0)
+    meal_used_this_night = bool(data.get("meal_used_this_night", false))
+    medicine_used_this_night = bool(data.get("medicine_used_this_night", false))
     flashlight_owned = bool(data.get("flashlight_owned", false))
     tablet_owned = bool(data.get("tablet_owned", false))
     if not data.has("cleanup_event_due"):
@@ -1432,6 +1482,10 @@ func _restart_or_next() -> void:
     story_text.size = Vector2(245, 28)
     night_clock = 0.0
     power = 100.0
+    psyche = 100.0
+    fatigue = 0.0
+    meal_used_this_night = false
+    medicine_used_this_night = false
     fuel = 0.0
     generator_on = false
     left_shutter = false
@@ -1458,6 +1512,10 @@ func _restart_or_next() -> void:
     _save_progress()
     _say("СМЕНА %d. ДЕРЖИТЕСЬ." % night, 4.0)
 
+func _meter_text(value: float) -> String:
+    var filled := clampi(int(round(value / 10.0)), 0, 10)
+    return "[" + "|".repeat(filled) + "·".repeat(10 - filled) + "]"
+
 func _say(text: String, duration: float) -> void:
     message = text
     message_time = duration
@@ -1467,7 +1525,7 @@ func _say(text: String, duration: float) -> void:
 func _update_labels() -> void:
     if status_label == null:
         return
-    status_label.text = ("CCTV  CAM %02d  %s" % [camera_channel, ROOM_NAMES[_camera_room_for_channel(camera_channel)]]) if camera_mode else "СМЕНА %d/6   ЭНЕРГИЯ %02d%%   %s" % [mini(night, 6), int(power), ROOM_NAMES[room]]
+    status_label.text = ("CCTV  CAM %02d  %s" % [camera_channel, ROOM_NAMES[_camera_room_for_channel(camera_channel)]]) if camera_mode else "СМЕНА %d/6  ЭНЕРГИЯ %02d%%  %s\nПСИХИКА %s %02d%%   УСТАЛОСТЬ %s %02d%%" % [mini(night, 6), int(power), ROOM_NAMES[room], _meter_text(psyche), int(psyche), _meter_text(100.0 - fatigue), int(fatigue)]
     status_label.visible = not intro_active
     message_label.visible = not intro_active
     prompt_label.visible = true
@@ -1491,6 +1549,10 @@ func _update_labels() -> void:
         prompt_label.text = "УБОРКА: НАЖМИТЕ E У МУСОРА  (%d/%d)  %02dС" % [cleanup_spots_total - _cleanup_remaining(), cleanup_spots_total, ceili(cleanup_deadline)]
     elif room == 0:
         prompt_label.text = "A/D — ДВИЖЕНИЕ  E — ДЕЙСТВИЕ  F — ФОНАРЬ  Q/⌚ — ЧАСЫ"
+    elif room == 9:
+        prompt_label.text = "СТОЛОВАЯ: E У СТОЙКИ — ПЕРЕКУСИТЬ / ВОССТАНОВИТЬ СИЛЫ"
+    elif room == 11:
+        prompt_label.text = "МЕДПУНКТ: E У ШКАФЧИКА — ВОССТАНОВИТЬ ПСИХИКУ"
     else:
         prompt_label.text = "A/D — ИДТИ  E — ДЕЙСТВИЕ  Q/⌚ — ЧАСЫ  ESC — ПАУЗА"
 
