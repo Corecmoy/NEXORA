@@ -17,7 +17,7 @@ camera = section("func _camera_room_for_channel(", "func _unhandled_input(")
 feed = section("func _draw_camera_feed(", "func _draw_park(")
 map_code = section("func _draw_map(", "func _draw_inventory(")
 interact = section("func _interact(", "func _change_room(")
-roof = interact[interact.find("        15:\\n"):interact.find("        5:\\n")]
+roof = interact[interact.find("        15:\n"):interact.find("        5:\n")]
 
 feed_match = re.search(r"var feeds := \[([^]]+)\]", camera)
 feed_ids = [value.strip() for value in feed_match.group(1).split(",")] if feed_match else []
