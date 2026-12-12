@@ -40,19 +40,19 @@ new = """func _mat(color: Color, rough := 0.86, metallic := 0.0, emission := Col
 	# Original tileable PBR-style surfaces. The existing concrete/plaster/steel maps
 	# remain on the main architecture; these add distinct finishes to props and annexes.
 	if metallic >= 0.62:
-		m.albedo_texture = load("res://art/materials/steel.svg")
+		m.albedo_texture = load("res://art/materials/scratched_metal.svg")
 		m.uv1_scale = Vector3(3.0, 3.0, 1.0)
 	elif rough <= 0.28:
-		m.albedo_texture = load("res://art/materials/porcelain.svg")
+		m.albedo_texture = load("res://art/materials/stained_tile.svg")
 		m.uv1_scale = Vector3(2.0, 2.0, 1.0)
 	elif rough >= 0.9 and color.r < 0.72 and color.g < 0.72:
-		m.albedo_texture = load("res://art/materials/wood.svg")
+		m.albedo_texture = load("res://art/materials/rust.svg")
 		m.uv1_scale = Vector3(2.0, 2.0, 1.0)
 	elif rough >= 0.78:
-		m.albedo_texture = load("res://art/materials/plaster.svg")
+		m.albedo_texture = load("res://art/materials/peeling_paint.svg")
 		m.uv1_scale = Vector3(2.0, 2.0, 1.0)
 	else:
-		m.albedo_texture = load("res://art/materials/paint.svg")
+		m.albedo_texture = load("res://art/materials/grease.svg")
 		m.uv1_scale = Vector3(2.0, 2.0, 1.0)
 	if emission != Color.BLACK:
 		m.emission_enabled = true
