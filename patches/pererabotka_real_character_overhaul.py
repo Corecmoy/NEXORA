@@ -102,8 +102,12 @@ if "BLENDER_GLTF_ANIMATION_DRIVER" not in mascot:
 				if candidate.to_lower().ends_with(wanted):
 					clip = candidate
 					break
-		if clip != "" and blender_animation_player.current_animation != clip:
-			blender_animation_player.play(clip)
+		if clip != "":
+			var authored_animation := blender_animation_player.get_animation(clip)
+			if wanted != "jumpscare":
+				authored_animation.loop_mode = Animation.LOOP_LINEAR
+			if blender_animation_player.current_animation != clip:
+				blender_animation_player.play(clip)
 '''
     mascot = mascot.replace(signature, driver, 1)
 mascot_path.write_text(mascot, encoding="utf-8")
