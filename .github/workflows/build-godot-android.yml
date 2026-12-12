@@ -212,6 +212,12 @@ jobs:
           python3 patches/pererabotka_environment_expansion.py "$PROJECT_DIR"
 
 
+      - name: Add realistic original surface texture overhaul
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 patches/pererabotka_texture_overhaul.py "$PROJECT_DIR"
+
       - name: Apply original HOPPER mascot designs
         shell: bash
         run: |
