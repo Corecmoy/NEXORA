@@ -276,6 +276,12 @@ jobs:
           set -euo pipefail
           python3 patches/pererabotka_controls_evidence.py "$PROJECT_DIR"
 
+      - name: Add cinematic park prologue and newspaper fire epilogue
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 patches/pererabotka_cinematic_prologue_newspaper.py "$PROJECT_DIR"
+
       - name: Show source around reported GDScript errors
         if: always()
         shell: bash
