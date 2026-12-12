@@ -2193,7 +2193,30 @@ func _draw_camera_feed() -> void:
     if int(ambience_clock * 2.0) % 11 == 0:
         var noise_y := float(int(ambience_clock * 37.0) % 150) + 17.0
         draw_rect(Rect2(0, noise_y, W, 1), Color(0.78, 0.88, 0.8, 0.12))
+    # Rolling tape damage is brief and restrained, so the room remains readable.
+    var signal_phase := fposmod(ambience_clock * 31.0, 173.0)
+    if signal_phase < 3.0:
+        var band_y := 17.0 + signal_phase
+        draw_rect(Rect2(0, band_y, W, 2), Color("#c7d6c6", 0.13))
+        draw_rect(Rect2(0, band_y + 3.0, W, 1), Color("#172421", 0.30))
+    if int(ambience_clock * 1.7) % 17 == 0:
+        var tear_y := 24.0 + float(int(ambience_clock * 19.0) % 112)
+        draw_rect(Rect2(12, tear_y, 54, 1), Color("#d0dfcf", 0.16))
+        draw_rect(Rect2(247, tear_y + 1.0, 61, 1), Color("#d0dfcf", 0.10))
+
+    # Lens brackets and recording indicator make the camera feel like physical hardware.
+    var rec_blink := 0.55 + 0.45 * absf(sin(ambience_clock * 3.8))
+    draw_circle(Vector2(294, 9), 2.0, Color("#d34b3f", rec_blink))
+    _pixel_text("REC", 278, 12, Color("#d78a79", rec_blink))
     _pixel_text("HOPPER INC. / CCTV     CAM %02d / 15" % camera_channel, 8, 12, Color("#b6c4b5"))
+    draw_line(Vector2(7, 23), Vector2(17, 23), Color("#aab9aa", 0.30), 1)
+    draw_line(Vector2(7, 23), Vector2(7, 33), Color("#aab9aa", 0.30), 1)
+    draw_line(Vector2(313, 23), Vector2(303, 23), Color("#aab9aa", 0.30), 1)
+    draw_line(Vector2(313, 23), Vector2(313, 33), Color("#aab9aa", 0.30), 1)
+    draw_line(Vector2(7, 155), Vector2(17, 155), Color("#aab9aa", 0.24), 1)
+    draw_line(Vector2(7, 155), Vector2(7, 145), Color("#aab9aa", 0.24), 1)
+    draw_line(Vector2(313, 155), Vector2(303, 155), Color("#aab9aa", 0.24), 1)
+    draw_line(Vector2(313, 155), Vector2(313, 145), Color("#aab9aa", 0.24), 1)
     _pixel_text(ROOM_NAMES[view_room] + "  |  ОБЗОР ВСЕЙ ЛОКАЦИИ", 8, 174, Color("#b6c4b5"))
     _pixel_text("‹ ЛЕВО / ПРАВО ›  •  C / ВЫХОД", 194, 174, Color("#91a295"))
 
