@@ -676,14 +676,18 @@ func _interact() -> void:
         1:
             if player_x < 55.0:
                 _change_room(0)
-            elif player_x > 265.0:
-                _change_room(2)
-            elif player_x > 125.0 and player_x < 190.0:
+            elif player_x < 95.0:
+                _change_room(6)
+            elif player_x < 125.0:
+                _change_room(7)
+            elif player_x < 190.0:
                 _change_room(3)
-            elif player_x >= 205.0 and player_x < 265.0:
+            elif player_x < 205.0:
+                _change_room(9)
+            elif player_x < 265.0:
                 _change_room(4)
             else:
-                _say("СЛЫШНО, КАК ГДЕ-ТО РАБОТАЕТ МЕХАНИЗМ.", 2.5)
+                _change_room(2)
         2:
             if player_x < 38.0:
                 _change_room(1)
@@ -722,9 +726,58 @@ func _interact() -> void:
                 _say("НАЙДЕНА УЛИКА: СЛЕДЫ В ПЕСКЕ ВЕДУТ К ЗАКРЫТОМУ ВХОДУ.", 3.0)
             else:
                 _say("СЛЕДЫ УЖЕ ЗАНЕСЕНЫ В ДОСЬЕ. ДАЛЬШЕ ИДТИ ОПАСНО.", 2.5)
+        6:
+            if player_x < 55.0: _change_room(1)
+            elif player_x < 125.0: _change_room(7)
+            elif player_x > 245.0: _change_room(8)
+            else: _change_room(9)
+        7:
+            if player_x < 55.0: _change_room(6)
+            elif player_x > 250.0: _change_room(10)
+            else: _change_room(12)
+        8:
+            if player_x < 55.0: _change_room(6)
+            elif player_x > 250.0: _change_room(9)
+            else: _change_room(13)
+        9:
+            if player_x < 55.0: _change_room(6)
+            elif player_x < 125.0: _change_room(10)
+            elif player_x > 250.0: _change_room(11)
+            else: _say("В СТОЛОВОЙ ОСТАЛИСЬ ХОЛОДНЫЕ ПОДНОСЫ.", 2.0)
+        10:
+            if player_x < 55.0: _change_room(7)
+            elif player_x < 125.0: _change_room(9)
+            elif player_x > 250.0: _change_room(12)
+            else: _change_room(11)
+        11:
+            if player_x < 55.0: _change_room(3)
+            elif player_x < 125.0: _change_room(9)
+            elif player_x < 250.0: _change_room(10)
+            else: _change_room(13)
+        12:
+            if player_x < 55.0: _change_room(7)
+            elif player_x < 125.0: _change_room(10)
+            elif player_x < 250.0: _change_room(13)
+            else: _change_room(14)
+        13:
+            if player_x < 55.0: _change_room(8)
+            elif player_x < 125.0: _change_room(11)
+            elif player_x < 250.0: _change_room(12)
+            else: _change_room(14)
+        14:
+            if player_x < 55.0: _change_room(5)
+            elif player_x < 125.0: _change_room(12)
+            elif player_x < 250.0: _change_room(13)
+            else: _change_room(15)
+        15:
+            if player_x < 55.0: _change_room(4)
+            elif player_x > 250.0: _change_room(14)
+            else: _say("ВЕТЕР ГУЛЯЕТ МЕЖДУ АНТЕННАМИ.", 2.0)
         5:
             if player_x < 40.0:
                 _change_room(2)
+            elif player_x > 260.0:
+                _change_room(14)
             elif canisters > 0 and not generator_on:
                 canisters -= 1
                 fuel += 150.0
