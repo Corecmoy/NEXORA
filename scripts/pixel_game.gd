@@ -624,11 +624,11 @@ func _tick_game(delta: float) -> void:
         _finish_night()
 
 func _hopper_is_observed() -> bool:
-    if enemy_room[4] != room:
-        return false
-    if camera_mode and _camera_room_for_channel(camera_channel) == enemy_room[4]:
-        return true
-    if in_locker:
+    # CCTV observation is independent of Ivan's current room: watching Hopper
+    # on any powered camera freezes him, even while the player is elsewhere.
+    if camera_mode:
+        return power > 0.5 and _camera_room_for_channel(camera_channel) == enemy_room[4]
+    if enemy_room[4] != room or in_locker:
         return false
     var dx := enemy_x[4] - player_x
     var in_front := (dx >= 0.0 and facing > 0) or (dx <= 0.0 and facing < 0)
