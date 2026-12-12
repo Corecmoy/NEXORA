@@ -547,16 +547,16 @@ func _next_mascot_room(index: int, current: int) -> int:
     match index:
         0: # Bublik: corridor <-> left office entrance.
             return 0 if current == 1 else 1
-        1: # Miss Murr: workshop -> corridor -> restroom detour -> office.
-            if current == 2: return 1
+        1: # Miss Murr: workshop -> restroom -> corridor -> office.
+            if current == 2: return 3
             if current == 3: return 1
-            if current == 0: return 2
-            return 3 if night >= 2 else 2
-        2: # Madam Saldo: park -> corridor -> restroom -> corridor -> office.
-            if current == 4: return 1
+            if current == 1: return 0
+            return 2
+        2: # Madam Saldo: park -> restroom -> corridor -> office.
+            if current == 4: return 3
             if current == 3: return 1
-            if current == 0: return 4
-            return 3 if current == 1 and night >= 3 else 4
+            if current == 1: return 0
+            return 4
         3: # Ping: generator -> workshop -> corridor -> office, then sabotages the generator.
             if current == 5: return 2
             if current == 2: return 1
