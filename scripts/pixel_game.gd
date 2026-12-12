@@ -80,6 +80,7 @@ func _ready() -> void:
     get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
     get_viewport().canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
     _build_ui()
+    _load_progress()
     _say("СМЕНА %d. НЕ ДОВЕРЯЙТЕ ТИШИНЕ." % night, 4.0)
     set_process(true)
 
@@ -136,7 +137,7 @@ func _build_ui() -> void:
     subtitle.add_theme_color_override("font_color", Color("#87918b"))
     menu_panel.add_child(subtitle)
     var start := Button.new()
-    start.text = "НАЧАТЬ СМЕНУ"
+    start.text = "ПРОДОЛЖИТЬ / НАЧАТЬ"
     start.position = Vector2(32, 46)
     start.size = Vector2(104, 18)
     start.add_theme_font_size_override("font_size", 8)
@@ -232,7 +233,10 @@ func _start_game() -> void:
     paused = false
     night_clock = 0.0
     menu_panel.visible = false
-    _begin_story("prologue")
+    if night == 1 and clues == 0 and tasks_done == 0:
+        _begin_story("prologue")
+    else:
+        _begin_story("night_%d" % night)
 
 func _begin_story(chapter_id: String) -> void:
     var file := FileAccess.open("res://data/story.json", FileAccess.READ)
@@ -436,6 +440,7 @@ func _interact() -> void:
             elif canisters < 2:
                 canisters += 1
                 tasks_done += 1
+                _save_progress()
                 _say("НАЙДЕНА КАНИСТРА. (%d/2)" % canisters, 2.5)
         3:
             if player_x < 45.0:
@@ -444,6 +449,7 @@ func _interact() -> void:
                 clues += 1
                 tasks_done += 1
                 evidence_collected = true
+                _save_progress()
                 _say("ЗАПИСЬ НА ЗЕРКАЛЕ: «ОН ВСЁ ЕЩЁ ЗДЕСЬ».", 3.0)
             else:
                 _say("НА ЗЕРКАЛЕ БОЛЬШЕ НИЧЕГО НЕТ.", 2.0)
@@ -481,6 +487,7 @@ func _finish_night() -> void:
     right_shutter = false
     generator_on = false
     fuel = 0.0
+    _save_progress()
     if night > 6:
         won = true
         _say("СМЕНЫ ЗАВЕРШЕНЫ. НО ГОРОД НЕ СПИТ.", 999.0)
@@ -495,6 +502,36 @@ func _finish_night() -> void:
 func _die(index: int) -> void:
     dead = true
     _say("%s НАШЁЛ ВАС." % MASCOTS[index], 999.0)
+
+func _save_progress() -> void:
+    var data := {
+        "night": night,
+        "clues": clues,
+        "tasks_done": tasks_done,
+        "canisters": canisters,
+        "evidence_collected": evidence_collected,
+        "power": power
+    }
+    var file := FileAccess.open("user://pererabotka_save.json", FileAccess.WRITE)
+    if file != null:
+        file.store_string(JSON.stringify(data))
+
+func _load_progress() -> void:
+    if not FileAccess.file_exists("user://pererabotka_save.json"):
+        return
+    var file := FileAccess.open("user://pererabotka_save.json", FileAccess.READ)
+    if file == null:
+        return
+    var parser := JSON.new()
+    if parser.parse(file.get_as_text()) != OK or not (parser.data is Dictionary):
+        return
+    var data: Dictionary = parser.data
+    night = clampi(int(data.get("night", 1)), 1, 6)
+    clues = maxi(0, int(data.get("clues", 0)))
+    tasks_done = maxi(0, int(data.get("tasks_done", 0)))
+    canisters = clampi(int(data.get("canisters", 0)), 0, 2)
+    evidence_collected = bool(data.get("evidence_collected", false))
+    power = clampf(float(data.get("power", 100.0)), 0.0, 100.0)
 
 func _restart_or_next() -> void:
     if won:
