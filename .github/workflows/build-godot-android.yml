@@ -18,6 +18,9 @@ on:
       - '.github/workflows/build-godot-android.yml'
       - 'patches/**'
       - 'tools/**'
+      - 'scripts/**'
+      - 'data/**'
+      - 'assets/**'
       - 'pererabotka_godot_godot_project.zip'
 
 permissions:
