@@ -54,10 +54,12 @@ func _build_restroom() -> void:
 	var chrome := _mat(Color("aeb7b4"), 0.18, 0.82)
 	var mirror := _mat(Color("7f8988"), 0.08, 0.88)
 	var wood := _mat(Color("51483e"), 0.72, 0.0)
+	var paper_mat := _mat(Color("d9d0b9"))
 	var warning := _mat(Color("8b3e34"), 0.55, 0.1, Color("35100d"))
 
 	# Enclosed annex with a visible open doorway facing the corridor.
-	_box_mesh(self, Vector3(8.0, 3.0, 0.18), Vector3(12.5, 1.35, 6.05), tile_dark)
+	_box_mesh(self, Vector3(3.1, 3.0, 0.18), Vector3(10.95, 1.35, 6.05), tile_dark)
+	_box_mesh(self, Vector3(3.1, 3.0, 0.18), Vector3(14.05, 1.35, 6.05), tile_dark)
 	_box_mesh(self, Vector3(0.18, 3.0, 7.3), Vector3(8.55, 1.35, 9.7), tile_dark)
 	_box_mesh(self, Vector3(0.18, 3.0, 7.3), Vector3(16.45, 1.35, 9.7), tile_dark)
 	_box_mesh(self, Vector3(8.0, 3.0, 0.18), Vector3(12.5, 1.35, 13.35), tile_dark)
@@ -122,7 +124,7 @@ func _build_restroom() -> void:
 	_box_mesh(self, Vector3(0.46, 0.72, 0.25), Vector3(15.72, 1.48, 9.05), porcelain_shadow)
 	_box_mesh(self, Vector3(0.24, 0.10, 0.08), Vector3(15.72, 1.62, 8.90), chrome, false)
 	_box_mesh(self, Vector3(0.34, 0.48, 0.20), Vector3(8.95, 1.42, 7.45), tile_dark)
-	_box_mesh(self, Vector3(0.22, 0.035, 0.04), Vector3(8.95, 1.56, 7.32), paper := _mat(Color("d9d0b9")), false)
+	_box_mesh(self, Vector3(0.22, 0.035, 0.04), Vector3(8.95, 1.56, 7.32), paper_mat, false)
 	_cylinder(self, 0.23, 0.52, Vector3(15.55, 0.34, 12.35), tile_dark)
 	_box_mesh(self, Vector3(1.1, 0.52, 0.08), Vector3(12.5, 2.48, 13.20), tile_dark, false)
 	for i in range(8):
