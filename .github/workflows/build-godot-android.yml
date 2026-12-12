@@ -50,7 +50,7 @@ jobs:
           echo "Python and asset-validation dependencies installed."
 
       - name: Install Android build environment and Godot export templates
-        if: github.event_name == 'release'
+        if: github.event_name == 'release' || (github.event_name == 'push' && github.ref == 'refs/heads/rework/real-art-world-overhaul')
         shell: bash
         run: |
           set -euo pipefail
@@ -776,7 +776,7 @@ jobs:
           echo "Headless startup smoke test completed."
 
       - name: Export Android APK
-        if: github.event_name == 'release'
+        if: github.event_name == 'release' || (github.event_name == 'push' && github.ref == 'refs/heads/rework/real-art-world-overhaul')
         shell: bash
         run: |
           set -euo pipefail
@@ -790,7 +790,7 @@ jobs:
           test -s "$GITHUB_WORKSPACE/build/PERERABOTKA.apk"
 
       - name: Upload APK
-        if: github.event_name == 'release'
+        if: github.event_name == 'release' || (github.event_name == 'push' && github.ref == 'refs/heads/rework/real-art-world-overhaul')
         uses: actions/upload-artifact@v4
         with:
           name: PERERABOTKA-Android-APK
