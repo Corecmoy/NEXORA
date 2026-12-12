@@ -50,6 +50,13 @@ def apply(root: Path) -> None:
         '_park_material(Color("d4b77a"), 0.45)': '_park_material(Color("d4b77a"), 0.45, "paint")',
         '_park_material(Color("171c1d"))': '_park_material(Color("171c1d"), 0.9, "paint")',
         '_park_material(Color("d8d0b8"))': '_park_material(Color("d8d0b8"), 0.96, "plaster")',
+        '_park_material(Color("252c30"))': '_park_material(Color("252c30"), 0.94, "fabric")',
+        '_park_material(Color("202326"))': '_park_material(Color("202326"), 0.94, "fabric")',
+        '_park_material(Color("a98269"))': '_park_material(Color("a98269"), 0.92, "")',
+        '_park_material(Color("242322"))': '_park_material(Color("242322"), 0.94, "fabric")',
+        '_park_material(Color("9b3d32"), 0.34)': '_park_material(Color("9b3d32"), 0.34, "paint")',
+        '_park_material(Color("b8b8ad"), 0.28)': '_park_material(Color("b8b8ad"), 0.28, "steel")',
+        '_park_material(Color("777b76"), 0.4)': '_park_material(Color("777b76"), 0.4, "steel")',
     }
     for old, new in park_material_replacements.items():
         game = game.replace(old, new)
