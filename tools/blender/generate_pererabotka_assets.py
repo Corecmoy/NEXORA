@@ -550,8 +550,8 @@ def props():
         finish(bpy.context.object,"Waste bin",DARK_METAL,0.025)
         cyl("Bin rim",(0,0,0.76),0.30,0.07,METAL)
     def security_door_leaf():
-        # Heavy FNAF-style powered shutter leaf. Godot drives the same leaf
-        # and collision vertically; this asset supplies authored surface detail.
+        # Keep every trim piece parented to the animated slab so the whole door moves.
+        before = set(bpy.data.objects)
         leaf = cube("Shutter | steel slab",(0,0,1.28),(2.28,0.16,2.48),DARK_METAL,0.045)
         leaf.animation_data_create()
         leaf.animation_data.action = bpy.data.actions.new(name="door_slide")
@@ -572,6 +572,9 @@ def props():
         for x in (-0.82,0.82):
             for z in (0.22,2.34):
                 cyl("Shutter | bolt",(x,-0.14,z),0.035,0.018,GOLD,(math.pi/2,0,0),vertices=12)
+        for obj in [obj for obj in bpy.data.objects if obj not in before and obj != leaf]:
+            obj.parent = leaf
+            obj.matrix_parent_inverse = leaf.matrix_world.inverted()
     def generator():
         cube("Generator | base",(0,0,0.18),(2.1,1.15,0.30),DARK_METAL,0.08)
         cube("Generator | engine block",(0,0,0.92),(1.32,0.82,1.12),METAL,0.08)
@@ -592,9 +595,13 @@ def props():
         for curve in wheel.animation_data.action.fcurves:
             for point in curve.keyframe_points:
                 point.interpolation = "LINEAR"
+        spoke_start = set(bpy.data.objects)
         for a in range(8):
             angle=math.tau*a/8
             cube("Generator | flywheel spoke",(-0.96,math.cos(angle)*0.20,0.96+math.sin(angle)*0.20),(0.035,0.42,0.045),METAL,0.008)
+        for obj in [obj for obj in bpy.data.objects if obj not in spoke_start]:
+            obj.parent = wheel
+            obj.matrix_parent_inverse = wheel.matrix_world.inverted()
         cube("Generator | handle",(0.0,0.55,0.80),(0.07,0.40,0.07),GOLD,0.02)
         for x in (-0.75,0.75):
             for y in (-0.42,0.42):
