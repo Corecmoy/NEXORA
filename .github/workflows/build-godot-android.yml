@@ -35,7 +35,7 @@ jobs:
           mkdir -p "$ANDROID_HOME/cmdline-tools/latest"
           cp -a /tmp/android-tools/cmdline-tools/. "$ANDROID_HOME/cmdline-tools/latest/"
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" --licenses >/dev/null || true
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-35" "build-tools;35.0.0" "cmdline-tools;latest"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-34" "platforms;android-35" "platforms;android-36" "build-tools;34.0.0" "build-tools;35.0.0" "build-tools;36.0.0" "cmdline-tools;latest"
           mkdir -p "$HOME/.local/share/godot/export_templates/4.4.1.stable"
           wget -q https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz -O /tmp/godot-templates.tpz
           unzip -q /tmp/godot-templates.tpz -d /tmp/godot-templates
@@ -220,7 +220,7 @@ jobs:
             exit 1
           fi
           echo "Using export preset: $PRESET"
-          godot --headless --path "$PROJECT_DIR" --export-debug "$PRESET" "$GITHUB_WORKSPACE/build/PERERABOTKA.apk"
+          godot --headless --verbose --path "$PROJECT_DIR" --export-debug "$PRESET" "$GITHUB_WORKSPACE/build/PERERABOTKA.apk"
           test -s "$GITHUB_WORKSPACE/build/PERERABOTKA.apk"
 
       - name: Upload APK
