@@ -837,9 +837,10 @@ func _interact() -> void:
             elif player_x < 250.0: _change_room(13)
             else: _change_room(15)
         15:
-            if player_x < 55.0: _change_room(4)
-            elif player_x > 250.0: _change_room(14)
-            else: _say("ВЕТЕР ГУЛЯЕТ МЕЖДУ АНТЕННАМИ.", 2.0)
+            if player_x < 55.0 or player_x > 250.0:
+                _change_room(14)
+            else:
+                _say("ВЕТЕР ГУЛЯЕТ МЕЖДУ АНТЕННАМИ. ЛЕСТНИЦА ВЕДЁТ В СЛУЖЕБНЫЙ ТУННЕЛЬ.", 2.0)
         5:
             if player_x < 40.0:
                 _change_room(2)
