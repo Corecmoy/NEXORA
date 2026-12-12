@@ -875,7 +875,7 @@ func _update_labels() -> void:
     var remaining := maxf(0.0, NIGHT_LENGTH - night_clock)
     var hour := int(12.0 + (NIGHT_LENGTH - remaining) / NIGHT_LENGTH * 6.0) % 12
     if hour == 0: hour = 12
-    status_label.text = "СМЕНА %d/6  %02d:00   ЭНЕРГИЯ %02d%%   %s" % [mini(night, 6), hour, int(power), ROOM_NAMES[room]]
+    status_label.text = ("CCTV  CAM %02d  %s" % [camera_channel, ROOM_NAMES[clampi(camera_channel - 1, 0, 5)]]) if camera_mode else "СМЕНА %d/6  %02d:00   ЭНЕРГИЯ %02d%%   %s" % [mini(night, 6), hour, int(power), ROOM_NAMES[room]]
     status_label.visible = not intro_active
     message_label.visible = not intro_active
     prompt_label.visible = true
@@ -1664,7 +1664,7 @@ func _draw_camera_feed() -> void:
         var noise_y := float(int(ambience_clock * 37.0) % 150) + 17.0
         draw_rect(Rect2(0, noise_y, W, 1), Color(0.78, 0.88, 0.8, 0.12))
     _pixel_text("HOPPER INC. / CCTV     CAM %02d" % camera_channel, 8, 12, Color("#b6c4b5"))
-    _pixel_text(ROOM_NAMES[view_room] + "  |  WIDE SECURITY VIEW", 8, 174, Color("#b6c4b5"))
+    _pixel_text(ROOM_NAMES[view_room] + "  |  ОБЗОР ВСЕЙ КОМНАТЫ", 8, 174, Color("#b6c4b5"))
     _pixel_text("‹ ЛЕВО / ПРАВО ›  •  1–6 / C", 194, 174, Color("#91a295"))
 
 func _draw_jumpscare() -> void:
