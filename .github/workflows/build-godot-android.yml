@@ -87,10 +87,14 @@ jobs:
         shell: bash
         run: |
           if [ -n "${PROJECT_DIR:-}" ] && [ -d "$PROJECT_DIR" ]; then
-            echo "===== scripts/game.gd: 405-440 ====="
-            nl -ba "$PROJECT_DIR/scripts/game.gd" | sed -n '405,440p' || true
-            echo "===== scripts/mascot.gd: 100-140 ====="
-            nl -ba "$PROJECT_DIR/scripts/mascot.gd" | sed -n '100,140p' || true
+            echo "===== FULL scripts/game.gd ====="
+            nl -ba "$PROJECT_DIR/scripts/game.gd" || true
+            echo "===== FULL scripts/mascot.gd ====="
+            nl -ba "$PROJECT_DIR/scripts/mascot.gd" || true
+            echo "===== PROJECT CONFIG ====="
+            cat "$PROJECT_DIR/project.godot" || true
+            echo "===== EXPORT PRESET ====="
+            cat "$PROJECT_DIR/export_presets.cfg" || true
           fi
 
       - name: Import project resources and validate scripts
