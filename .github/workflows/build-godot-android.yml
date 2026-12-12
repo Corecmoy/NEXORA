@@ -8,6 +8,9 @@ on:
       - '.github/workflows/build-godot-android.yml'
       - 'patches/**'
       - 'tools/**'
+      - 'scripts/**'
+      - 'data/**'
+      - 'assets/**'
       - 'pererabotka_godot_godot_project.zip'
   push:
     branches: [main, content/full-game-art-pass, content/pererabotka-final, rework/real-art-world-overhaul]
