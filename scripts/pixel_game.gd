@@ -58,6 +58,7 @@ var message_time := 0.0
 var threat := 0.0
 var last_death_index := 4
 var finale_active := false
+var finale_clock := 0.0
 var ending_kind := ""
 var intro_active := false
 var intro_phase := 0
@@ -477,6 +478,8 @@ func _process(delta: float) -> void:
     flicker = 0.92 + 0.08 * sin(ambience_clock * 3.1)
     if jumpscare_time > 0.0:
         jumpscare_time = maxf(0.0, jumpscare_time - delta)
+    if finale_active:
+        finale_clock += delta
     if intro_active:
         intro_clock += delta
         intro_fade = maxf(0.0, intro_fade - delta * 0.75)
@@ -703,6 +706,11 @@ func _finish_night() -> void:
 
 func _start_hopper_finale() -> void:
     finale_active = true
+    finale_clock = 0.0
+    story_panel.position = Vector2(18, 129)
+    story_panel.size = Vector2(284, 47)
+    story_speaker.size = Vector2(270, 11)
+    story_text.size = Vector2(270, 28)
     story_chapter = "hopper_finale"
     story_lines = [
         {"speaker":"АРКАДИЙ ХОППЕР","text":"Шесть ночей. И ты всё ещё думаешь, что выбрался из моей компании?"},
@@ -797,6 +805,11 @@ func _restart_or_next() -> void:
         _save_progress()
     dead = false
     won = false
+    finale_active = false
+    story_panel.position = Vector2(30, 101)
+    story_panel.size = Vector2(260, 48)
+    story_speaker.size = Vector2(245, 11)
+    story_text.size = Vector2(245, 28)
     night_clock = 0.0
     power = 100.0
     room = 0
@@ -842,7 +855,10 @@ func _draw() -> void:
     if not started:
         _draw_menu_backdrop()
         return
-    _draw_room()
+    if finale_active:
+        _draw_finale_scene()
+    else:
+        _draw_room()
     if intro_active:
         _draw_intro_sequence()
         return
@@ -866,6 +882,103 @@ func _draw() -> void:
     if won:
         draw_rect(Rect2(0, 0, W, H), Color("#071014e8"))
         _pixel_text("КОНЦОВКА: " + ("СЕКРЕТНАЯ" if ending_kind == "secret" else "СТАНДАРТНАЯ" if ending_kind == "standard" else "ПЛОХАЯ"), 78, 83, Color("#d2c4aa"))
+
+func _draw_finale_scene() -> void:
+    # A dedicated pixel-art service-bay sequence for Arkady Hopper's springlock failure.
+    var stage := clampi(story_index - 1, 0, 7)
+    var pulse := 0.5 + 0.5 * sin(finale_clock * 5.2)
+    draw_rect(Rect2(0, 0, W, H), Color("#101619"))
+    draw_rect(Rect2(0, 0, W, 18), Color("#080d10"))
+    draw_rect(Rect2(0, 136, W, 44), Color("#252522"))
+    for x in range(0, W, 20):
+        draw_line(Vector2(x, 137), Vector2(x + 12, 180), Color("#35352e"), 1)
+    for x in [22, 58, 264, 298]:
+        draw_rect(Rect2(x, 20, 5, 116), Color("#343a38"))
+        draw_rect(Rect2(x + 1, 20, 2, 116), Color("#59615b"))
+    draw_rect(Rect2(20, 31, 76, 91), Color("#171f20"))
+    draw_rect(Rect2(24, 35, 68, 83), Color("#242d2b"))
+    draw_rect(Rect2(29, 40, 58, 73), Color("#111719"))
+    _pixel_text("SERVICE BAY", 32, 52, Color("#9b9d8e"))
+    _pixel_text("EXIT LOCKED", 31, 105, Color("#9c4a40"))
+    draw_rect(Rect2(240, 42, 68, 82), Color("#202827"))
+    draw_rect(Rect2(245, 48, 58, 48), Color("#071313"))
+    draw_rect(Rect2(249, 52, 50, 39), Color("#243b37"))
+    draw_rect(Rect2(249, 52, 50, 2), Color("#7d9a85"))
+    if stage >= 6:
+        _pixel_text("EMPLOYEE", 253, 65, Color("#c4d2bd"))
+        _pixel_text("NOT FOUND", 251, 77, Color("#e17c69"))
+        _pixel_text("SHIFT CLOSED", 251, 88, Color("#c4d2bd"))
+    else:
+        _pixel_text("SPRINGLOCK", 251, 67, Color("#d0bd91"))
+        _pixel_text("FAULT 07", 256, 80, Color("#df6658"))
+    draw_rect(Rect2(149, 24, 22, 5), Color("#6a6250"))
+    draw_rect(Rect2(156, 29, 8, 8), Color("#b38d59"))
+    draw_colored_polygon(PackedVector2Array([Vector2(130, 35), Vector2(190, 35), Vector2(225, 133), Vector2(95, 133)]), Color(0.86, 0.68, 0.42, 0.055))
+    # Red emergency beacon and its slow pulse.
+    draw_rect(Rect2(108, 27, 14, 8), Color("#4b2824"))
+    draw_circle(Vector2(115, 25), 5, Color("#e45d4d", 0.55 + pulse * 0.4))
+    if stage >= 3 and stage <= 5 and int(finale_clock * 9.0) % 3 == 0:
+        draw_rect(Rect2(0, 18, W, 118), Color(0.42, 0.025, 0.02, 0.12 + pulse * 0.12))
+    var shake := sin(finale_clock * 31.0) * (1.8 if stage >= 3 and stage <= 5 else 0.35)
+    var hx := 164.0 + shake
+    if stage < 5:
+        var head_y := 61.0 if stage < 4 else 83.0
+        var torso_y := 83.0 if stage < 4 else 105.0
+        draw_rect(Rect2(hx - 13, torso_y, 26, 34), Color("#514943"))
+        draw_rect(Rect2(hx - 17, torso_y + 4, 8, 25), Color("#332e2b"))
+        draw_rect(Rect2(hx + 9, torso_y + 4, 8, 25), Color("#332e2b"))
+        draw_rect(Rect2(hx - 11, torso_y + 31, 9, 25), Color("#292725"))
+        draw_rect(Rect2(hx + 2, torso_y + 31, 9, 25), Color("#292725"))
+        draw_rect(Rect2(hx - 15, head_y, 30, 27), Color("#3d3833"))
+        draw_rect(Rect2(hx - 12, head_y + 3, 24, 21), Color("#62564c"))
+        draw_rect(Rect2(hx - 10, head_y + 8, 7, 8), Color("#080a0b"))
+        draw_rect(Rect2(hx + 3, head_y + 8, 7, 8), Color("#080a0b"))
+        draw_rect(Rect2(hx - 8, head_y + 10, 2, 2), Color("#e5dfcc"))
+        draw_rect(Rect2(hx + 5, head_y + 10, 2, 2), Color("#e5dfcc"))
+        draw_rect(Rect2(hx - 12, head_y - 19, 8, 22), Color("#37312e"))
+        draw_rect(Rect2(hx + 4, head_y - 24, 8, 27), Color("#37312e"))
+        draw_rect(Rect2(hx - 10, head_y - 17, 4, 17), Color("#79675a"))
+        draw_rect(Rect2(hx + 6, head_y - 21, 4, 20), Color("#79675a"))
+        draw_rect(Rect2(hx - 5, torso_y + 3, 10, 5), Color("#8f2829"))
+        draw_rect(Rect2(hx - 2, torso_y + 3, 4, 5), Color("#d6aa8c"))
+        draw_rect(Rect2(hx + 7, torso_y + 14, 8, 10), Color("#a89b7b"))
+        draw_rect(Rect2(hx + 8, torso_y + 15, 6, 8), Color("#34302a"))
+        draw_line(Vector2(hx - 10, torso_y + 12), Vector2(hx - 4, torso_y + 27), Color("#a49b85"), 2)
+        draw_line(Vector2(hx + 10, torso_y + 12), Vector2(hx + 5, torso_y + 27), Color("#a49b85"), 2)
+        if stage >= 3:
+            for spark in range(5):
+                var sx := hx - 17.0 + float((spark * 13 + int(finale_clock * 17.0)) % 35)
+                var sy := torso_y + 12.0 + float((spark * 7) % 19)
+                draw_line(Vector2(sx, sy), Vector2(sx + sin(finale_clock * 18.0 + spark) * 5.0, sy - 5.0), Color("#e7ad62"), 1)
+            draw_rect(Rect2(hx - 5, torso_y + 13, 10, 4), Color("#b5a68b"))
+            draw_rect(Rect2(hx - 2, torso_y + 11, 4, 8), Color("#292a27"))
+    else:
+        # The suit collapses onto the floor; no gore, only the empty costume and broken hardware.
+        draw_set_transform(Vector2(hx, 130), -0.12, Vector2(1.0, 0.72))
+        draw_rect(Rect2(-31, -13, 57, 25), Color("#4a4039"))
+        draw_rect(Rect2(17, -25, 28, 27), Color("#51483f"))
+        draw_rect(Rect2(21, -19, 18, 14), Color("#171a1a"))
+        draw_rect(Rect2(-26, -8, 12, 8), Color("#2a2825"))
+        draw_rect(Rect2(-7, -17, 10, 5), Color("#8f2829"))
+        draw_rect(Rect2(-34, -26, 9, 28), Color("#36312e"))
+        draw_rect(Rect2(-39, -25, 5, 18), Color("#77665a"))
+        draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+        draw_line(Vector2(hx - 8, 116), Vector2(hx - 20, 107), Color("#a79c83"), 2)
+        draw_line(Vector2(hx + 1, 117), Vector2(hx + 15, 108), Color("#a79c83"), 2)
+        draw_rect(Rect2(hx + 8, 111, 8, 5), Color("#b7a987"))
+        if stage >= 6:
+            draw_rect(Rect2(hx + 16, 105, 8, 4), Color("#111617"))
+            _pixel_text("ARKADY HOPPER", 130, 151, Color("#b8aa8e"))
+    if stage >= 2 and stage <= 5:
+        _pixel_text("SPRINGLOCK FAILURE", 105, 42, Color("#e27b68"))
+        _pixel_text("LEAVE THE SUIT", 118, 54, Color("#c6b99f"))
+    elif stage >= 6:
+        _pixel_text("SUIT EMPTY", 135, 42, Color("#d1c4a8"))
+    else:
+        _pixel_text("ARKADY HOPPER", 126, 42, Color("#c4b79e"))
+    _pixel_text("HOPPER INC. / SERVICE LEVEL", 8, 12, Color("#9c9b8b"))
+    if stage >= 5:
+        _pixel_text("MECHANICAL FAILURE", 111, 93, Color("#d86a5b"))
 
 func _draw_intro_sequence() -> void:
     var fade := clampf(intro_fade, 0.0, 1.0)
