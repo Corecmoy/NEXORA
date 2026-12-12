@@ -4,7 +4,7 @@ from pathlib import Path
 import re, sys
 
 def variant(source: str, direction: str) -> str:
-    match = re.search(r'<svg\\b([^>]*)>', source)
+    match = re.search(r'<svg\b([^>]*)>', source)
     if not match:
         raise ValueError("Invalid SVG")
     attrs = match.group(1)
