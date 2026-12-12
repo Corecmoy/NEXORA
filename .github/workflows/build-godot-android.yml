@@ -97,7 +97,16 @@ jobs:
           python3 -m py_compile tools/blender/generate_pererabotka_assets.py
           blender --version | head -2
           export PYTHONPATH="/usr/lib/python3/dist-packages:${PYTHONPATH:-}"
-          blender --background --factory-startup --python tools/blender/generate_pererabotka_assets.py -- --output "$PROJECT_DIR/models"
+          set +e
+          blender --background --factory-startup --python tools/blender/generate_pererabotka_assets.py -- --output "$PROJECT_DIR/models" 2>&1 | tee "$RUNNER_TEMP/blender-generation.log"
+          blender_status=${PIPESTATUS[0]}
+          set -e
+          if [ "$blender_status" -ne 0 ]; then
+            echo "Blender exited with status $blender_status"
+            tail -250 "$RUNNER_TEMP/blender-generation.log"
+            exit "$blender_status"
+          fi
+          test -s "$PROJECT_DIR/models/characters/player.glb"
           test -s "$PROJECT_DIR/models/characters/boris.glb"
           test -s "$PROJECT_DIR/models/characters/asya.glb"
           test -s "$PROJECT_DIR/models/characters/bublik.glb"
@@ -125,6 +134,14 @@ jobs:
           test -s "$PROJECT_DIR/models/props/fuel_canister.glb"
           test -s "$PROJECT_DIR/models/props/generator_shed.glb"
           echo "Blender character and prop library exported successfully."
+
+      - name: Preserve Blender diagnostics on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: blender-generation-diagnostics
+          path: ${{ runner.temp }}/blender-generation.log
+          if-no-files-found: ignore
 
       - name: Repair known Godot 4 GDScript source errors
         shell: bash
