@@ -302,7 +302,7 @@ func _advance_intro() -> void:
     intro_phase += 1
     intro_clock = 0.0
     intro_fade = 1.0
-    if intro_phase >= 4:
+    if intro_phase >= 5:
         intro_active = false
         room = 0
         player_x = 160.0
@@ -407,14 +407,14 @@ func _process(delta: float) -> void:
     if intro_active:
         intro_clock += delta
         intro_fade = maxf(0.0, intro_fade - delta * 0.75)
-        var phase_lengths := [9.0, 13.0, 8.0, 22.0]
+        var phase_lengths := [9.0, 13.0, 8.0, 22.0, 9.0]
         if intro_phase < phase_lengths.size() and intro_clock >= phase_lengths[intro_phase]:
             _advance_intro()
     if message_time > 0.0:
         message_time -= delta
         if message_time <= 0.0:
             message_label.text = ""
-    if started and not story_active and not paused and not dead and not won and night_clock >= 0.0:
+    if started and not intro_active and not story_active and not paused and not dead and not won and night_clock >= 0.0:
         _tick_game(delta)
     _update_labels()
     queue_redraw()
@@ -739,6 +739,8 @@ func _draw_intro_sequence() -> void:
             _draw_intro_exterior()
         3:
             _draw_intro_lobby()
+        4:
+            _draw_intro_night()
     if fade > 0.0:
         draw_rect(Rect2(0, 0, W, H), Color(0.0, 0.0, 0.0, fade * 0.92))
     draw_rect(Rect2(0, 0, W, 17), Color(0.015, 0.025, 0.027, 0.76))
@@ -747,7 +749,8 @@ func _draw_intro_sequence() -> void:
         ["ПРЕДЫСТОРИЯ / 18:42", "ИВАН: «Здравствуйте. Я звоню по поводу вакансии ночного техника.»"],
         ["ГОРОД / 19:16", "После короткого разговора Иван направляется к зданию HOPPER INC."],
         ["HOPPER INC. / 19:38", "На фасаде горит только часть окон. Вход уже открыт."],
-        ["ПЕРВЫЙ ЭТАЖ / 19:41", "БОРИС: «Иван? Отлично. Я Борис. Пойдёмте, покажу ваше рабочее место.»"]
+        ["ПЕРВЫЙ ЭТАЖ / 19:41", "БОРИС: «Иван? Отлично. Я Борис. Пойдёмте, покажу ваше рабочее место.»"],
+        ["13-Й ЭТАЖ / 23:59", "Борис заканчивает инструктаж. За дверью остаётся только гул вентиляции."]
     ]
     var cap: Array = captions[clampi(intro_phase, 0, captions.size()-1)]
     _pixel_text(str(cap[0]), 10, 12, Color("#c4ad87"))
@@ -843,6 +846,23 @@ func _draw_intro_lobby() -> void:
     draw_rect(Rect2(134,93,6,3),Color("#b6a17b"))
     draw_rect(Rect2(179,93,6,3),Color("#b6a17b"))
     draw_rect(Rect2(0,0,W,H),Color(0.01,0.02,0.025,0.15))
+
+func _draw_intro_night() -> void:
+    draw_rect(Rect2(0,0,W,H),Color("#030609"))
+    draw_rect(Rect2(0,0,W,132),Color("#101719"))
+    draw_rect(Rect2(14,32,292,96),Color("#202827"))
+    draw_rect(Rect2(22,40,276,88),Color("#111819"))
+    draw_rect(Rect2(40,55,70,54),Color("#05090b"))
+    draw_rect(Rect2(210,50,74,60),Color("#05090b"))
+    draw_rect(Rect2(130,61,60,67),Color("#0a1012"))
+    draw_rect(Rect2(137,68,46,60),Color("#313a35"))
+    draw_rect(Rect2(0,130,W,50),Color("#101313"))
+    var pulse := 0.10 + 0.08 * absf(sin(intro_clock*2.2))
+    draw_rect(Rect2(0,0,W,H),Color(0.0,0.0,0.0,0.42+pulse))
+    if intro_clock > 5.2:
+        draw_rect(Rect2(0,0,W,H),Color(0.0,0.0,0.0,clampf((intro_clock-5.2)/2.0,0.0,0.88)))
+    _pixel_text("HOPPER INC. / 13F", 119, 88, Color("#8f988c"))
+    _pixel_text("00:00", 146, 104, Color("#b78b66"))
 
 func _draw_menu_backdrop() -> void:
     draw_rect(Rect2(0,0,W,H), Color("#101719"))
