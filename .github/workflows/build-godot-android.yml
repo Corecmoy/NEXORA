@@ -1,4 +1,4 @@
-name: Build PERERABOTKA 2D Android APK
+name: Validate PERERABOTKA 2D; export Android APK on release
 
 on:
   workflow_dispatch:
@@ -41,7 +41,16 @@ jobs:
       - name: Checkout game source
         uses: actions/checkout@v4
 
+      - name: Install lightweight validation dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3 python3-numpy python3-pil wget unzip ca-certificates
+          echo "Python and asset-validation dependencies installed."
+
       - name: Install Android build environment and Godot export templates
+        if: github.event_name == 'release'
         shell: bash
         run: |
           set -euo pipefail
