@@ -512,7 +512,7 @@ def add_production_horror_details(rig, name, shell):
             chip = add_part(rig, cube, "Paint loss %s %d" % (side, i),
                             (x, -0.232, z), (0.055, 0.012, 0.018),
                             scar, 0.004, bone="Spine")
-            chip.rotation.z = side * (0.12 + i * 0.045)
+            chip.rotation_euler.z = side * (0.12 + i * 0.045)
     # Species-specific silhouette and facial treatment.
     if name == "Hopper":
         # A human is inside this rabbit costume. Reveal skin through a torn
