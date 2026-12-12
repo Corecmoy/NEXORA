@@ -87,6 +87,8 @@ var intro_fade := 0.0
 var hopper_was_watched := false
 var mascot_sprite_textures: Array = []
 var mascot_side_textures: Array = []
+var mascot_front_textures: Array = []
+var mascot_back_textures: Array = []
 var player_sprite_textures: Array = []
 var player_side_textures: Array = []
 var player_back_textures: Array = []
@@ -145,12 +147,18 @@ func _ready() -> void:
 func _load_mascot_sprites() -> void:
     mascot_sprite_textures.clear()
     mascot_side_textures.clear()
+    mascot_front_textures.clear()
+    mascot_back_textures.clear()
     var sprite_names := ["bublik", "miss_murr", "madam_saldo", "ping", "hopper"]
     for sprite_name in sprite_names:
         var sprite_path: String = "res://art/mascot_sprites/" + sprite_name + ".svg"
         var side_path: String = "res://art/mascot_sprites/" + sprite_name + "_side.svg"
+        var front_path: String = "res://art/mascot_sprites/" + sprite_name + "_front.svg"
+        var back_path: String = "res://art/mascot_sprites/" + sprite_name + "_back.svg"
         mascot_sprite_textures.append(load(sprite_path) if ResourceLoader.exists(sprite_path) else null)
         mascot_side_textures.append(load(side_path) if ResourceLoader.exists(side_path) else null)
+        mascot_front_textures.append(load(front_path) if ResourceLoader.exists(front_path) else null)
+        mascot_back_textures.append(load(back_path) if ResourceLoader.exists(back_path) else null)
 
 func _load_player_sprites() -> void:
     player_sprite_textures.clear()
@@ -2550,6 +2558,10 @@ func _draw_mascot(index: int, x: float, y: float) -> void:
             sprite_facing = -1.0 if player_x < x else 1.0
         draw_set_transform(Vector2(x + sprite_sway, y + sprite_bob), sprite_rotation, Vector2(sprite_facing / stretch, stretch))
         var directional_texture = mascot_side_textures[index] if mascot_side_textures.size() > index and mascot_side_textures[index] is Texture2D else mascot_sprite_textures[index]
+        if closing_distance and mascot_front_textures.size() > index and mascot_front_textures[index] is Texture2D:
+            directional_texture = mascot_front_textures[index]
+        elif not closing_distance and enemy_facing[index] < 0 and mascot_back_textures.size() > index and mascot_back_textures[index] is Texture2D:
+            directional_texture = mascot_back_textures[index]
         draw_texture_rect(directional_texture, Rect2(-sprite_width * 0.5, -sprite_height, sprite_width, sprite_height), false)
         draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
         _draw_mascot_animation_overlay(index, x + sprite_sway, y + sprite_bob)
