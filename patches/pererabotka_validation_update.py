@@ -41,6 +41,59 @@ if old_check not in source:
 else:
     source = source.replace(old_check, new_check, 1)
 
+
+content_validation = """
+# PERERABOTKA_COMPLETE_CONTENT_PACK_VALIDATION
+game = (ROOT / "scripts" / "game.gd").read_text(encoding="utf-8")
+mascot = (ROOT / "scripts" / "mascot.gd").read_text(encoding="utf-8")
+player = (ROOT / "scripts" / "player.gd").read_text(encoding="utf-8")
+for marker in [
+    "HOPPER_FACILITY_DRESSING_V1",
+    "FUNCTIONAL_LOCKERS_V1",
+    "HOPPER_WALL_ART_GALLERY_V1",
+    "HOPPER_PARK_DRESSING_V1",
+    "HOPPER_SOUNDSCAPE_EXPANSION_V1",
+]:
+    require(marker in game, f"Content pack integration missing: {marker}")
+require("CHARACTER_ART_PASS_V1" in mascot, "Mascot surface-art pass is missing")
+require("hidden_in_locker" in player, "Player locker state is missing")
+require("locker_search_clock" in mascot, "Mascot locker-search behavior is missing")
+for asset in [
+    "art/characters/fabric_weave.png",
+    "art/characters/fabric_weave_normal.png",
+    "art/characters/fabric_weave_roughness.png",
+    "art/characters/worn_enamel.png",
+    "art/characters/worn_enamel_normal.png",
+    "art/characters/worn_enamel_roughness.png",
+    "art/posters/hopper_recruitment.svg",
+    "art/posters/safety_404.svg",
+    "art/posters/employee_park.svg",
+    "art/posters/shift_roster.svg",
+    "art/posters/employee_of_month.svg",
+    "audio/park_ambience.wav",
+    "audio/locker_inside.wav",
+]:
+    asset_path = ROOT / asset
+    require(asset_path.exists() and asset_path.stat().st_size > 1000, f"Missing generated content asset: {asset}")
+"""
+if "PERERABOTKA_COMPLETE_CONTENT_PACK_VALIDATION" not in source:
+    if "if errors:\n" not in source:
+        raise SystemExit("Could not locate validator error gate")
+    source = source.replace("if errors:\n", content_validation + "\nif errors:\n", 1)
+
+# Move the error gate to the very end so PBR/resource/content checks all affect
+# the final exit code rather than running after a premature success message.
+import re
+gate_pattern = re.compile(r"(?m)^if errors:\n(?:[ \t][^\n]*\n)*?^print\(f'VALIDATION OK[^\n]*\)\n?")
+gate_match = gate_pattern.search(source)
+if gate_match:
+    validation_gate = gate_match.group(0)
+    source = source[:gate_match.start()] + source[gate_match.end():]
+    source = source.rstrip() + "\n\n" + validation_gate
+elif "VALIDATION_GATE_MOVED_TO_END" not in source:
+    raise SystemExit("Could not safely move validator error gate to end")
+source += "\n# VALIDATION_GATE_MOVED_TO_END\n"
+
 validator.write_text(source, encoding="utf-8")
 print("Updated project validator without rewriting story manifests.")
 print("Dialogue IDs remain unique; day/prologue narrative IDs are mapped only for runtime validation.")
