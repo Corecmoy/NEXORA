@@ -3043,14 +3043,25 @@ func _draw_map() -> void:
     var y_positions := [51.0, 70.0, 89.0, 108.0, 127.0]
     draw_rect(Rect2(23, 48, 274, 98), Color("#182322"))
     draw_rect(Rect2(23, 48, 274, 98), Color("#53635b"), false, 1)
-    # Subtle links imply the navigable internal corridor network.
-    for row in range(4):
-        for col in range(3):
-            var px: float = float(x_positions[col]) + node_w * 0.5
-            var py: float = float(y_positions[row]) + node_h
-            var nx: float = float(x_positions[col]) + node_w * 0.5
-            var ny: float = float(y_positions[row + 1])
-            draw_line(Vector2(px, py), Vector2(nx, ny), Color("#65746a", 0.45), 1)
+    # Draw real corridor connections, not decorative grid lines.
+    for source_room in room_ids:
+        for target_room in _room_neighbors(source_room):
+            if target_room <= source_room:
+                continue
+            var source_index := room_ids.find(source_room)
+            if source_index < 0:
+                continue
+            var source_center := Vector2(x_positions[source_index % 3] + node_w * 0.5, y_positions[int(source_index / 3)] + node_h * 0.5)
+            var target_center: Vector2
+            if target_room == 4:
+                target_center = Vector2(252, 157)
+            else:
+                var target_index := room_ids.find(target_room)
+                if target_index < 0:
+                    continue
+                target_center = Vector2(x_positions[target_index % 3] + node_w * 0.5, y_positions[int(target_index / 3)] + node_h * 0.5)
+            draw_line(source_center, target_center, Color("#9b9b7c", 0.72), 2)
+            draw_circle(source_center, 1.5, Color("#c7b58d", 0.8))
     for i in range(room_ids.size()):
         var col := i % 3
         var row := int(i / 3)
