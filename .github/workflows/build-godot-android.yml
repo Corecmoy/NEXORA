@@ -44,19 +44,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 - <<'PY'
-          import os
-          from pathlib import Path
-          project = Path(os.environ["PROJECT_DIR"]) / "project.godot"
-          text = project.read_text(encoding="utf-8")
-          broken = '"physical_keycode":Shift'
-          if broken in text:
-              text = text.replace(broken, '"physical_keycode":4194325')
-              project.write_text(text, encoding="utf-8")
-              print("Fixed invalid Shift physical_keycode in extracted project.")
-          else:
-              print("No broken Shift token found; continuing.")
-          PY
+          sed -i 's/"physical_keycode":Shift/"physical_keycode":4194325/g' "$PROJECT_DIR/project.godot"
+          echo "Checked and repaired invalid Shift physical_keycode if present."
 
       - name: Import project resources
         shell: bash
