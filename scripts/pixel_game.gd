@@ -343,23 +343,24 @@ func _build_ui() -> void:
         menu_button.pressed.connect(menu_specs[i][1])
         menu_panel.add_child(menu_button)
     settings_panel = Panel.new()
-    settings_panel.position = Vector2(82, 52)
-    settings_panel.size = Vector2(156, 82)
+    settings_panel.position = Vector2(40, 30)
+    settings_panel.size = Vector2(240, 120)
     settings_panel.visible = false
     settings_panel.add_theme_stylebox_override("panel", _style(Color("#090e11f2"), Color("#9a8569")))
     ui.add_child(settings_panel)
     var settings_text := Label.new()
     settings_text.text = "УПРАВЛЕНИЕ\nA/D ИЛИ ◀ ▶ — ВЛЕВО/ВПРАВО\nW/S ИЛИ ↑/↓ — В ГЛУБИНУ\nE — ДЕЙСТВИЕ / ДВЕРИ\nF — ФОНАРЬ   C — КАМЕРЫ\nНА ЭКРАНЕ: ▲ ▼ — ГЛУБИНА"
-    settings_text.position = Vector2(8, 8)
-    settings_text.size = Vector2(140, 58)
-    settings_text.add_theme_font_size_override("font_size", 8)
+    settings_text.position = Vector2(10, 8)
+    settings_text.size = Vector2(220, 82)
+    settings_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    settings_text.add_theme_font_size_override("font_size", 10)
     settings_text.add_theme_color_override("font_color", Color("#c7c0ad"))
     settings_panel.add_child(settings_text)
     var close_settings := Button.new()
     close_settings.text = "НАЗАД"
-    close_settings.position = Vector2(51, 63)
-    close_settings.size = Vector2(54, 15)
-    close_settings.add_theme_font_size_override("font_size", 7)
+    close_settings.position = Vector2(84, 94)
+    close_settings.size = Vector2(72, 19)
+    close_settings.add_theme_font_size_override("font_size", 10)
     close_settings.pressed.connect(func(): settings_panel.visible = false)
     settings_panel.add_child(close_settings)
     gallery_panel = Panel.new()
@@ -372,22 +373,23 @@ func _build_ui() -> void:
     gallery_title.text = "АРХИВ ПЕРСОНАЖЕЙ"
     gallery_title.position = Vector2(9, 4)
     gallery_title.size = Vector2(180, 13)
-    gallery_title.add_theme_font_size_override("font_size", 10)
+    gallery_title.add_theme_font_size_override("font_size", 12)
     gallery_title.add_theme_color_override("font_color", Color("#e0d3bd"))
     gallery_panel.add_child(gallery_title)
     var gallery_subtitle := Label.new()
     gallery_subtitle.text = "ДОСЬЕ / НАБЛЮДЕНИЕ"
     gallery_subtitle.position = Vector2(190, 6)
     gallery_subtitle.size = Vector2(95, 10)
-    gallery_subtitle.add_theme_font_size_override("font_size", 6)
+    gallery_subtitle.add_theme_font_size_override("font_size", 8)
     gallery_subtitle.add_theme_color_override("font_color", Color("#8c9a91"))
     gallery_panel.add_child(gallery_subtitle)
     for i in range(8):
         var character_button := Button.new()
         character_button.text = ["ИВАН", "АСЯ", "БОРИС", "Б. ХОППЕР", "БУЛЬБИК", "МИСС МУРР", "МАДАМ САЛЬДО", "ПИНГ"][i]
-        character_button.position = Vector2(7, 22 + i * 14)
-        character_button.size = Vector2(83, 12)
-        character_button.add_theme_font_size_override("font_size", 7)
+        character_button.position = Vector2(7, 22 + i * 16)
+        character_button.size = Vector2(91, 15)
+        character_button.add_theme_font_size_override("font_size", 9)
+        character_button.focus_mode = Control.FOCUS_NONE
         character_button.add_theme_color_override("font_color", Color("#d0c7b5"))
         character_button.add_theme_stylebox_override("normal", _style(Color("#11191b"), Color("#46514e")))
         character_button.add_theme_stylebox_override("hover", _style(Color("#29312f"), Color("#b09a76")))
@@ -395,29 +397,30 @@ func _build_ui() -> void:
         gallery_panel.add_child(character_button)
     gallery_name_label = Label.new()
     gallery_name_label.position = Vector2(163, 23)
-    gallery_name_label.size = Vector2(123, 15)
+    gallery_name_label.size = Vector2(123, 25)
+    gallery_name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     gallery_name_label.add_theme_font_size_override("font_size", 10)
     gallery_name_label.add_theme_color_override("font_color", Color("#e2c99e"))
     gallery_panel.add_child(gallery_name_label)
     gallery_description_label = Label.new()
-    gallery_description_label.position = Vector2(163, 39)
-    gallery_description_label.size = Vector2(123, 78)
+    gallery_description_label.position = Vector2(163, 52)
+    gallery_description_label.size = Vector2(123, 72)
     gallery_description_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    gallery_description_label.add_theme_font_size_override("font_size", 8)
+    gallery_description_label.add_theme_font_size_override("font_size", 9)
     gallery_description_label.add_theme_color_override("font_color", Color("#c2c0b5"))
     gallery_panel.add_child(gallery_description_label)
     var gallery_motion := Label.new()
     gallery_motion.text = "АНИМАЦИЯ: ОЖИДАНИЕ / МИКРОДВИЖЕНИЯ"
     gallery_motion.position = Vector2(163, 122)
     gallery_motion.size = Vector2(123, 11)
-    gallery_motion.add_theme_font_size_override("font_size", 6)
+    gallery_motion.add_theme_font_size_override("font_size", 8)
     gallery_motion.add_theme_color_override("font_color", Color("#8b9b91"))
     gallery_panel.add_child(gallery_motion)
     var gallery_back := Button.new()
     gallery_back.text = "НАЗАД"
-    gallery_back.position = Vector2(220, 140)
-    gallery_back.size = Vector2(65, 14)
-    gallery_back.add_theme_font_size_override("font_size", 7)
+    gallery_back.position = Vector2(216, 139)
+    gallery_back.size = Vector2(69, 17)
+    gallery_back.add_theme_font_size_override("font_size", 9)
     gallery_back.pressed.connect(_close_character_gallery)
     gallery_panel.add_child(gallery_back)
     _select_gallery_character(0)
@@ -431,14 +434,14 @@ func _build_ui() -> void:
     story_speaker = Label.new()
     story_speaker.position = Vector2(7, 3)
     story_speaker.size = Vector2(245, 11)
-    story_speaker.add_theme_font_size_override("font_size", 8)
+    story_speaker.add_theme_font_size_override("font_size", 10)
     story_speaker.add_theme_color_override("font_color", Color("#d7b98c"))
     story_panel.add_child(story_speaker)
     story_text = Label.new()
     story_text.position = Vector2(7, 15)
     story_text.size = Vector2(245, 28)
     story_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    story_text.add_theme_font_size_override("font_size", 7)
+    story_text.add_theme_font_size_override("font_size", 9)
     story_text.add_theme_color_override("font_color", Color("#d1d0c4"))
     story_panel.add_child(story_text)
 
@@ -3024,7 +3027,7 @@ func _draw_map() -> void:
         draw_rect(node, Color("#783e34") if is_current else Color("#303d39"))
         draw_rect(node, Color("#a18d6a") if is_current else Color("#65736a"), false, 1)
         draw_rect(Rect2(node.position.x + 2, node.position.y + 2, 3, node_h - 4), Color("#d0b181") if is_current else Color("#708278"))
-        _pixel_text(labels[i], int(node.position.x + 8), int(node.position.y + 12), Color("#eee3cd") if is_current else Color("#c6c4b4"))
+        _pixel_text(labels[i], int(node.position.x + 6), int(node.position.y + 12), Color("#eee3cd") if is_current else Color("#d4d0c3"))
         if is_current:
             var marker_x := node.position.x + 5.0 + clampf(player_x / 320.0, 0.0, 1.0) * (node.size.x - 10.0)
             draw_circle(Vector2(marker_x, node.position.y + 8.0), 2.5, Color("#f4d7a1"))
@@ -3222,4 +3225,24 @@ func _draw_vignette() -> void:
             draw_rect(Rect2(false_shadow_x, 104, 2, 22), Color("#090d0d", hallucination_alpha * 1.8))
 
 func _pixel_text(text: String, x: int, y: int, color: Color) -> void:
-    draw_string(ThemeDB.fallback_font, Vector2(x,y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, color)
+    # Larger high-contrast type is essential on phone screens; wrap long Russian captions.
+    var font_ref := ThemeDB.fallback_font
+    var font_size := 10
+    var lines: Array[String] = []
+    for paragraph in text.split("\n"):
+        var current := ""
+        for word in paragraph.split(" "):
+            var candidate := word if current.is_empty() else current + " " + word
+            if not current.is_empty() and font_ref.get_string_size(candidate, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > 300.0:
+                lines.append(current)
+                current = word
+            else:
+                current = candidate
+        lines.append(current)
+    if lines.size() > 3:
+        lines = lines.slice(0, 3)
+    var first_y := y - (lines.size() - 1) * 11
+    for line_index in range(lines.size()):
+        var baseline := first_y + line_index * 11
+        draw_string(font_ref, Vector2(x + 1, baseline + 1), lines[line_index], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(0.0, 0.0, 0.0, 0.9))
+        draw_string(font_ref, Vector2(x, baseline), lines[line_index], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
