@@ -164,41 +164,62 @@ func _build_ui() -> void:
     _make_touch_button("C", Vector2(236, 126), "camera")
     _make_touch_button("Ⅱ", Vector2(304, 126), "menu")
     menu_panel = Panel.new()
-    menu_panel.position = Vector2(76, 48)
-    menu_panel.size = Vector2(168, 91)
-    menu_panel.add_theme_stylebox_override("panel", _style(Color("#080d10ee"), Color("#8a7860")))
+    menu_panel.position = Vector2.ZERO
+    menu_panel.size = Vector2(W, H)
+    var menu_clear := StyleBoxFlat.new()
+    menu_clear.bg_color = Color(0, 0, 0, 0)
+    menu_clear.set_border_width_all(0)
+    menu_panel.add_theme_stylebox_override("panel", menu_clear)
     ui.add_child(menu_panel)
     var title := Label.new()
-    title.text = "П Е Р Е Р А Б О Т К А"
-    title.position = Vector2(9, 8)
-    title.size = Vector2(150, 16)
-    title.add_theme_font_size_override("font_size", 10)
-    title.add_theme_color_override("font_color", Color("#d5c6a9"))
+    title.text = "ПЕРЕРАБОТКА"
+    title.position = Vector2(10, 7)
+    title.size = Vector2(178, 25)
+    title.add_theme_font_size_override("font_size", 22)
+    title.add_theme_color_override("font_color", Color("#e6ddd0"))
     menu_panel.add_child(title)
     var subtitle := Label.new()
-    subtitle.text = "HOPPER INC. / NIGHT SHIFT"
-    subtitle.position = Vector2(20, 27)
-    subtitle.size = Vector2(130, 12)
+    subtitle.text = "ТВОЯ СМЕНА НИКОГДА НЕ ЗАКОНЧИТСЯ..."
+    subtitle.position = Vector2(14, 33)
+    subtitle.size = Vector2(190, 13)
     subtitle.add_theme_font_size_override("font_size", 7)
-    subtitle.add_theme_color_override("font_color", Color("#87918b"))
+    subtitle.add_theme_color_override("font_color", Color("#d0c5b5"))
     menu_panel.add_child(subtitle)
     var start := Button.new()
-    start.text = "ПРОДОЛЖИТЬ / НАЧАТЬ"
-    start.position = Vector2(32, 46)
-    start.size = Vector2(104, 18)
-    start.add_theme_font_size_override("font_size", 8)
-    start.add_theme_stylebox_override("normal", _style(Color("#303a37"), Color("#9b8a6c")))
-    start.add_theme_stylebox_override("pressed", _style(Color("#6b382e"), Color("#d0a17b")))
-    start.pressed.connect(_start_game)
+    start.text = "НОВАЯ ИГРА"
+    start.position = Vector2(17, 76)
+    start.size = Vector2(91, 16)
+    _style_menu_button(start, true)
+    start.pressed.connect(_start_new_game)
     menu_panel.add_child(start)
+    var resume := Button.new()
+    resume.text = "ПРОДОЛЖИТЬ"
+    resume.position = Vector2(17, 96)
+    resume.size = Vector2(91, 15)
+    _style_menu_button(resume, false)
+    resume.pressed.connect(_start_game)
+    menu_panel.add_child(resume)
     var settings := Button.new()
     settings.text = "НАСТРОЙКИ"
-    settings.position = Vector2(32, 67)
-    settings.size = Vector2(104, 16)
-    settings.add_theme_font_size_override("font_size", 8)
-    settings.add_theme_stylebox_override("normal", _style(Color("#202a2b"), Color("#68736e")))
+    settings.position = Vector2(17, 115)
+    settings.size = Vector2(91, 15)
+    _style_menu_button(settings, false)
     settings.pressed.connect(_toggle_settings)
     menu_panel.add_child(settings)
+    var credits := Button.new()
+    credits.text = "АВТОРЫ"
+    credits.position = Vector2(17, 134)
+    credits.size = Vector2(91, 15)
+    _style_menu_button(credits, false)
+    credits.pressed.connect(_show_credits)
+    menu_panel.add_child(credits)
+    var exit := Button.new()
+    exit.text = "ВЫХОД"
+    exit.position = Vector2(17, 153)
+    exit.size = Vector2(91, 15)
+    _style_menu_button(exit, false)
+    exit.pressed.connect(func(): get_tree().quit())
+    menu_panel.add_child(exit)
     settings_panel = Panel.new()
     settings_panel.position = Vector2(82, 52)
     settings_panel.size = Vector2(156, 76)
@@ -238,6 +259,39 @@ func _build_ui() -> void:
     story_text.add_theme_font_size_override("font_size", 7)
     story_text.add_theme_color_override("font_color", Color("#d1d0c4"))
     story_panel.add_child(story_text)
+
+func _style_menu_button(button: Button, highlighted: bool) -> void:
+    button.add_theme_font_size_override("font_size", 8)
+    button.add_theme_color_override("font_color", Color("#f0e9df"))
+    button.add_theme_color_override("font_hover_color", Color("#ffddd0"))
+    button.add_theme_color_override("font_pressed_color", Color("#ffffff"))
+    button.add_theme_stylebox_override("normal", _style(Color("#08090ab8"), Color("#8d2826") if highlighted else Color("#4c4540")))
+    button.add_theme_stylebox_override("hover", _style(Color("#32100fcf"), Color("#d64a3f")))
+    button.add_theme_stylebox_override("pressed", _style(Color("#681b18"), Color("#ef7868")))
+
+func _start_new_game() -> void:
+    night = 1
+    night_clock = 0.0
+    power = 100.0
+    fuel = 0.0
+    generator_on = false
+    canisters = 0
+    clues = 0
+    evidence_collected = false
+    tasks_done = 0
+    enemy_room = [1, 2, 4, 3, 5]
+    enemy_x = [25.0, 280.0, 145.0, 70.0, 250.0]
+    enemy_cooldown = [5.0, 9.0, 13.0, 17.0, 22.0]
+    started = false
+    _save_progress()
+    _start_game()
+
+func _show_credits() -> void:
+    story_active = true
+    story_panel.visible = true
+    story_speaker.text = "HOPPER INC. / АВТОРЫ"
+    story_text.text = "ПЕРЕРАБОТКА\nИгра и история: команда проекта.\nСпасибо, что вышли на смену."
+    story_index = -1
 
 func _style(bg: Color, border: Color) -> StyleBoxFlat:
     var s := StyleBoxFlat.new()
@@ -955,30 +1009,94 @@ func _draw_intro_night() -> void:
     _pixel_text("00:00", 146, 104, Color("#b78b66"))
 
 func _draw_menu_backdrop() -> void:
-    draw_rect(Rect2(0,0,W,H), Color("#101719"))
-    for y in range(0,H,12):
-        draw_line(Vector2(0,y),Vector2(W,y),Color("#1a2425"),1)
-    draw_rect(Rect2(0,118,W,62),Color("#1a201f"))
-    draw_rect(Rect2(22,58,50,62),Color("#090f11"))
-    draw_rect(Rect2(26,62,42,54),Color("#252a27"))
-    draw_rect(Rect2(247,50,48,70),Color("#090f11"))
-    draw_rect(Rect2(251,54,40,62),Color("#292c28"))
-    # Hopper silhouette: a human in a damaged rabbit mascot suit.
-    draw_rect(Rect2(142,74,36,53),Color("#171c1b"))
-    draw_rect(Rect2(146,83,28,40), Color("#514038"))
-    draw_rect(Rect2(145,59,30,25),Color("#57443a"))
-    draw_rect(Rect2(148,39,9,25),Color("#49382f"))
-    draw_rect(Rect2(163,39,9,25),Color("#49382f"))
-    draw_rect(Rect2(151,68,4,4),Color("#d5c18d"))
-    draw_rect(Rect2(165,68,4,4),Color("#d5c18d"))
-    draw_rect(Rect2(154,79,10,3),Color("#1a1715"))
-    draw_rect(Rect2(151,127,10,22),Color("#171b1b"))
-    draw_rect(Rect2(164,127,10,22),Color("#171b1b"))
-    for i in range(18):
+    # Main menu: after-hours HOPPER Inc. reception, with a looming springlock suit.
+    var breath := sin(ambience_clock * 1.35)
+    var sway := sin(ambience_clock * 0.62)
+    var pulse := 0.5 + 0.5 * sin(ambience_clock * 2.4)
+    draw_rect(Rect2(0, 0, W, H), Color("#080a0c"))
+    draw_rect(Rect2(0, 0, W, 118), Color("#111719"))
+    for y in range(8, 118, 12):
+        draw_line(Vector2(0, y), Vector2(W, y), Color("#1b2425"), 1)
+    draw_rect(Rect2(116, 22, 190, 98), Color("#202725"))
+    draw_rect(Rect2(122, 28, 178, 86), Color("#151c1c"))
+    draw_rect(Rect2(130, 36, 70, 65), Color("#0a1012"))
+    draw_rect(Rect2(205, 35, 83, 66), Color("#0b1113"))
+    for i in range(3):
+        var wx := 137 + i * 19
+        draw_rect(Rect2(wx, 43, 10, 19), Color("#343d3a"))
+        draw_rect(Rect2(wx, 66, 10, 28), Color("#202a29"))
+    draw_rect(Rect2(174, 13, 30, 5), Color("#a49a80", 0.8))
+    draw_rect(Rect2(179, 18, 20, 2), Color("#d6c9a7", 0.42))
+    # Reception wall and Hopper Inc. sign.
+    draw_rect(Rect2(105, 48, 107, 67), Color("#4a4b40"))
+    draw_rect(Rect2(110, 53, 97, 57), Color("#777568"))
+    draw_rect(Rect2(114, 57, 89, 49), Color("#5d5e53"))
+    draw_circle(Vector2(158, 70), 8, Color("#171b1b"))
+    draw_circle(Vector2(154, 68), 2, Color("#e3d8bf"))
+    draw_circle(Vector2(162, 68), 2, Color("#e3d8bf"))
+    draw_rect(Rect2(152, 74, 12, 3), Color("#9d3a32"))
+    _pixel_text("HOPPER INC.", 125, 92, Color("#171a19"))
+    # Reception desk, monitor and mug.
+    draw_rect(Rect2(0, 128, W, 52), Color("#101313"))
+    draw_rect(Rect2(82, 119, 165, 34), Color("#211d1c"))
+    draw_rect(Rect2(87, 123, 155, 27), Color("#342c28"))
+    draw_rect(Rect2(122, 100, 54, 25), Color("#090d0e"))
+    draw_rect(Rect2(126, 104, 46, 17), Color("#20292a"))
+    draw_rect(Rect2(144, 122, 10, 4), Color("#111516"))
+    draw_rect(Rect2(27, 140, 27, 23), Color("#343c40"))
+    draw_rect(Rect2(31, 136, 19, 5), Color("#687078"))
+    draw_rect(Rect2(53, 145, 7, 11), Color("#55504a"), false, 1)
+    draw_line(Vector2(58, 148), Vector2(64, 151), Color("#6a5a4d"), 2)
+    draw_rect(Rect2(189, 145, 38, 2), Color("#8d8170"))
+    draw_rect(Rect2(195, 149, 30, 1), Color("#b1a28a"))
+    # Hopper: a human inside the old rabbit springlock suit.
+    var hx := 249.0 + sway * 1.3
+    var torso_y := 75.0 + breath * 1.2
+    var head_y := 39.0 + breath * 0.7
+    draw_rect(Rect2(216, torso_y + 7, 63, 74), Color("#090b0c"))
+    draw_rect(Rect2(hx - 24, torso_y + 12, 52, 65), Color("#292523"))
+    draw_rect(Rect2(hx - 21, torso_y + 15, 46, 57), Color("#51443d"))
+    draw_rect(Rect2(hx - 17, torso_y + 17, 38, 49), Color("#68574e"))
+    draw_rect(Rect2(hx - 29, torso_y + 13, 13, 54), Color("#292321"))
+    draw_rect(Rect2(hx + 16, torso_y + 13, 13, 54), Color("#302724"))
+    draw_polygon(PackedVector2Array([Vector2(hx-9, torso_y+23),Vector2(hx-2, torso_y+20),Vector2(hx-3, torso_y+29)]), PackedColorArray([Color("#7e201d"),Color("#7e201d"),Color("#7e201d")]))
+    draw_polygon(PackedVector2Array([Vector2(hx+9, torso_y+23),Vector2(hx+2, torso_y+20),Vector2(hx+3, torso_y+29)]), PackedColorArray([Color("#7e201d"),Color("#7e201d"),Color("#7e201d")]))
+    draw_rect(Rect2(hx+8, torso_y+39, 18, 10), Color("#9a8664"))
+    draw_rect(Rect2(hx+10, torso_y+41, 14, 6), Color("#c1b18d"))
+    # Head, muzzle and ears move independently with the breathing cycle.
+    var head_x := hx - 3.0 + sway * 0.7
+    draw_rect(Rect2(head_x-21, head_y+12, 43, 37), Color("#211d1c"))
+    draw_rect(Rect2(head_x-18, head_y+15, 37, 30), Color("#66554c"))
+    draw_rect(Rect2(head_x-15, head_y+18, 31, 23), Color("#75635a"))
+    draw_polygon(PackedVector2Array([Vector2(head_x-18,head_y+18),Vector2(head_x-24,head_y-21+breath),Vector2(head_x-8,head_y+9)]),PackedColorArray([Color("#3a302d"),Color("#5b4941"),Color("#51413a")]))
+    draw_polygon(PackedVector2Array([Vector2(head_x+3,head_y+9),Vector2(head_x+15,head_y-24-breath),Vector2(head_x+20,head_y+17)]),PackedColorArray([Color("#302725"),Color("#5a4941"),Color("#4a3a34")]))
+    draw_rect(Rect2(head_x-18, head_y+22, 10, 12), Color("#08090b"))
+    draw_rect(Rect2(head_x+7, head_y+21, 10, 12), Color("#08090b"))
+    draw_circle(Vector2(head_x-13, head_y+27), 2.2, Color("#f2eee5"))
+    draw_circle(Vector2(head_x+12, head_y+26), 2.2, Color("#f2eee5"))
+    draw_rect(Rect2(head_x-8, head_y+34, 18, 9), Color("#b5a393"))
+    draw_rect(Rect2(head_x-1, head_y+32, 5, 3), Color("#171415"))
+    draw_line(Vector2(head_x-6,head_y+42),Vector2(head_x+8,head_y+42),Color("#171415"),2)
+    # Arm reaches toward the camera; hand subtly rises and falls.
+    draw_polygon(PackedVector2Array([Vector2(hx+12,torso_y+47),Vector2(316,139+breath*1.6),Vector2(307,177),Vector2(hx+2,torso_y+70)]),PackedColorArray([Color("#332a27"),Color("#1a1717"),Color("#29211f"),Color("#594940")]))
+    draw_circle(Vector2(298, 161+breath*1.6), 13, Color("#514139"))
+    for i in range(4):
+        draw_line(Vector2(286+i*7,158+breath*1.5),Vector2(292+i*6,174+breath*1.4),Color("#746055"),2)
+    # Camera LED and distant emergency glow.
+    draw_rect(Rect2(289, 37, 23, 12), Color("#24282a"))
+    draw_rect(Rect2(293, 34, 19, 5), Color("#3d4242"))
+    draw_circle(Vector2(300, 43), 2, Color("#ff342a", 0.7 + pulse*0.3))
+    draw_rect(Rect2(0, 105, 76, 65), Color("#130b0c"))
+    draw_rect(Rect2(9, 112, 52, 54), Color("#260d0f"))
+    draw_rect(Rect2(14, 118, 42, 44), Color("#090d0e"))
+    draw_rect(Rect2(19, 122, 32, 36), Color("#4a1718", 0.25 + pulse*0.12))
+    draw_rect(Rect2(0,0,W,H), Color(0,0,0,0.27))
+    for i in range(36):
         var sx := float((i*47+13)%W)
         var sy := float((i*29+17)%H)
-        draw_rect(Rect2(sx,sy,1,1),Color(0.75,0.72,0.62,0.15))
-    draw_rect(Rect2(0,0,W,H),Color(0,0,0,0.22))
+        draw_rect(Rect2(sx,sy,1,1),Color(0.82,0.78,0.68,0.11))
+    draw_rect(Rect2(0,0,W,4),Color("#030405",0.6))
+    draw_rect(Rect2(0,H-4,W,4),Color("#030405",0.7))
 
 func _draw_room() -> void:
     var wall := Color("#252b2c")
