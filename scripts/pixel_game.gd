@@ -817,7 +817,7 @@ func _draw_intro_drive() -> void:
         draw_rect(Rect2(x,90.0-h,18.0,h),Color("#17242b"))
         draw_rect(Rect2(x+4,96.0-h,3,4),Color("#b18a58") if i%3==0 else Color("#34464a"))
     draw_rect(Rect2(0,111,W,69),Color("#11191c"))
-    draw_polygon(PackedVector2Array([Vector2(0,180),Vector2(104,116),Vector2(216,116),Vector2(320,180)]),Color("#242b2c"))
+    draw_polygon(PackedVector2Array([Vector2(0,180),Vector2(104,116),Vector2(216,116),Vector2(320,180)]),PackedColorArray([Color("#242b2c"),Color("#242b2c"),Color("#242b2c"),Color("#242b2c")]))
     draw_line(Vector2(160,123),Vector2(160,180),Color("#b69b6b",0.7),2)
     draw_line(Vector2(72,139),Vector2(0,180),Color("#59605a"),2)
     draw_line(Vector2(248,139),Vector2(320,180),Color("#59605a"),2)
