@@ -1894,6 +1894,22 @@ func _draw_office() -> void:
         _pixel_text("ЗАСЛОНКИ ЗАКРЫТЫ / РАСХОД ЭНЕРГИИ", 68, 72, Color("#d19b69"))
 
 func _draw_generator() -> void:
+    # Compact mechanical status panel: readable at phone scale, no heavy effects.
+    var fuel_ratio := clampf(fuel / 150.0, 0.0, 1.0)
+    var running_pulse := 0.5 + 0.5 * sin(ambience_clock * 8.0)
+    draw_rect(Rect2(113, 51, 94, 14), Color("#101718", 0.88))
+    draw_rect(Rect2(113, 51, 94, 14), Color("#68736b", 0.72), false, 1.0)
+    if generator_on:
+        draw_circle(Vector2(121, 58), 2.0, Color("#8fc18a", 0.65 + running_pulse * 0.3))
+        _pixel_text("РАБОТАЕТ", 129, 61, Color("#a9c49b"))
+    else:
+        draw_circle(Vector2(121, 58), 2.0, Color("#b65d4b", 0.75))
+        _pixel_text("ОСТАНОВЛЕН", 129, 61, Color("#c58b77"))
+    draw_rect(Rect2(113, 68, 94, 8), Color("#080e10"))
+    draw_rect(Rect2(114, 69, 92, 6), Color("#26302d"))
+    if fuel_ratio > 0.0:
+        var fuel_color := Color("#c18d4e") if fuel_ratio > 0.25 else Color("#d46c51")
+        draw_rect(Rect2(114, 69, 92.0 * fuel_ratio, 6), fuel_color)
     if generator_on:
         var rotor_angle := ambience_clock * 7.0
         for i in range(4):
@@ -1901,8 +1917,19 @@ func _draw_generator() -> void:
             var end := Vector2(160, 99) + Vector2(cos(angle), sin(angle)) * 14.0
             draw_line(Vector2(160, 99), end, Color("#d89a50"), 3)
         draw_circle(Vector2(160, 99), 4, Color("#f0c47e"))
+        var vibration := 0.35 + running_pulse * 0.65
+        draw_line(Vector2(136, 117), Vector2(184, 117), Color("#b18a57", 0.22 + vibration * 0.18), 1)
     else:
         draw_circle(Vector2(160, 99), 5, Color("#353d38"))
+        draw_circle(Vector2(160, 99), 2, Color("#69766b", 0.45))
+    if generator_on and fuel <= 25.0:
+        var warning := 0.45 + running_pulse * 0.45
+        draw_rect(Rect2(111, 82, 98, 12), Color("#351711", 0.55 + warning * 0.2))
+        _pixel_text("МАЛО ТОПЛИВА", 126, 91, Color("#e08a70", warning))
+    elif not generator_on and canisters > 0:
+        _pixel_text("E — УСТАНОВИТЬ КАНИСТРУ", 92, 128, Color("#d4c39f"))
+    elif not generator_on:
+        _pixel_text("НУЖНА КАНИСТРА", 119, 128, Color("#b98c73"))
     _pixel_text("ТОПЛИВО %03d СЕК." % int(fuel), 112, 145, Color("#d4c39f"))
 
 func _draw_park() -> void:
