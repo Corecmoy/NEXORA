@@ -583,7 +583,6 @@ func _process(delta: float) -> void:
 
 func _tick_game(delta: float) -> void:
     var axis: float = Input.get_axis("move_left", "move_right")
-    player_move_axis = axis if not camera_mode and not in_locker else 0.0
     # Full-screen overlays are modal: prevent accidental walking while reading the map,
     # inventory, or wristwatch. The night clock and enemy simulation continue below.
     var movement_locked := camera_mode or in_locker or watch_open or map_open or inventory_open
