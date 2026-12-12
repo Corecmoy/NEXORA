@@ -64,8 +64,8 @@ def apply(root: Path):
       'load("res://art/materials/paint_normal.png")':'load("res://art/characters/worn_enamel_normal.png")',
       'load("res://art/materials/paint_roughness.png")':'load("res://art/characters/worn_enamel_roughness.png")'}
     for old,new in replacements.items(): source=source.replace(old,new)
-    old_surface = 'm.normal_enabled = true\\n\\tm.normal_texture = load("res://art/materials/" + surface_key + "_normal.png")\\n\\tm.roughness_texture = load("res://art/materials/" + surface_key + "_roughness.png")'
-    new_surface = 'm.normal_enabled = true\\n\\tvar art_surface_key = "fabric_weave" if surface_key == "fabric" else ("worn_enamel" if surface_key == "paint" else "steel")\\n\\tvar art_surface_root = "res://art/characters/" if surface_key in ["fabric", "paint"] else "res://art/materials/"\\n\\tm.normal_texture = load(art_surface_root + art_surface_key + "_normal.png")\\n\\tm.roughness_texture = load(art_surface_root + art_surface_key + "_roughness.png")'
+    old_surface = 'm.normal_enabled = true\n\tm.normal_texture = load("res://art/materials/" + surface_key + "_normal.png")\n\tm.roughness_texture = load("res://art/materials/" + surface_key + "_roughness.png")'
+    new_surface = 'm.normal_enabled = true\n\tvar art_surface_key = "fabric_weave" if surface_key == "fabric" else ("worn_enamel" if surface_key == "paint" else "steel")\n\tvar art_surface_root = "res://art/characters/" if surface_key in ["fabric", "paint"] else "res://art/materials/"\n\tm.normal_texture = load(art_surface_root + art_surface_key + "_normal.png")\n\tm.roughness_texture = load(art_surface_root + art_surface_key + "_roughness.png")'
     if old_surface in source:
         source = source.replace(old_surface, new_surface, 1)
     else:
