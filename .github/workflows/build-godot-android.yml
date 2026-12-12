@@ -108,6 +108,11 @@ jobs:
           fi
           test -s "$PROJECT_DIR/models/characters/player.glb"
           test -s "$PROJECT_DIR/models/characters/boris.glb"
+          blender --background --factory-startup --python tools/blender/generate_pererabotka_remaining_props.py -- --output "$PROJECT_DIR/models/props"
+          test -s "$PROJECT_DIR/models/props/toilet.glb"
+          test -s "$PROJECT_DIR/models/props/sink.glb"
+          test -s "$PROJECT_DIR/models/props/mirror.glb"
+          test -s "$PROJECT_DIR/models/props/fire_extinguisher.glb"
           test -s "$PROJECT_DIR/models/characters/asya.glb"
           test -s "$PROJECT_DIR/models/characters/bublik.glb"
           test -s "$PROJECT_DIR/models/characters/miss_murr.glb"
