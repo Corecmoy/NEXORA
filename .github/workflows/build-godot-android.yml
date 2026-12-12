@@ -1,0 +1,53 @@
+name: Build Godot Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "pererabotka_godot_godot_project.zip"
+      - ".github/workflows/build-godot-android.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout NEXORA
+        uses: actions/checkout@v4
+
+      - name: Extract Godot project
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p work
+          unzip -q pererabotka_godot_godot_project.zip -d work
+          PROJECT_FILE="$(find work -name project.godot -type f -print -quit)"
+          if [ -z "$PROJECT_FILE" ]; then
+            echo "project.godot was not found in the archive"
+            find work -maxdepth 4 -type f | head -200
+            exit 1
+          fi
+          echo "PROJECT_DIR=$(dirname "$PROJECT_FILE")" >> "$GITHUB_ENV"
+          echo "Found project: $PROJECT_FILE"
+          sed -n '1,160p' "$PROJECT_FILE"
+          echo "Export presets:"
+          find "$(dirname "$PROJECT_FILE")" -maxdepth 2 -iname 'export_presets.cfg' -o -iname '*.godot'
+
+      - name: Build Android APK with Godot
+        uses: barichello/godot-ci:4.4.1
+        with:
+          godot_version: 4.4.1
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          godot --headless --path "$PROJECT_DIR" --editor --quit
+          godot --headless --path "$PROJECT_DIR" --export-release "Android" "$GITHUB_WORKSPACE/build/NEXORA.apk"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: NEXORA-Android-APK
+          path: build/NEXORA.apk
+          if-no-files-found: error
