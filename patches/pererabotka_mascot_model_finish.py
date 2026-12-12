@@ -101,6 +101,7 @@ detail = r'''
 				feather.height = 0.48
 				var feather_node := _part(root_visual, feather, Vector3(-0.22 + float(i) * 0.11, 2.48 + absf(2.0 - float(i)) * 0.035, -0.02), _mat([Color("9b493c"), Color("c28a42"), Color("4c7760"), Color("a64e43"), Color("c28a42")][i], 0.88))
 				feather_node.rotation.z = (float(i) - 2.0) * 0.20
+			for side in [-1.0, 1.0]:
 				var wing := SphereMesh.new()
 				wing.radius = 0.27
 				_part(root_visual, wing, Vector3(side * 0.57, 1.30, 0.0), _mat(Color("9a5142"), 0.93), Vector3(0.55, 1.2, 0.35))
