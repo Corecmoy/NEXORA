@@ -1779,27 +1779,45 @@ func _draw_mascot(index: int, x: float, y: float) -> void:
         draw_rect(Rect2(px+2, y-34, 3, 3), Color("#171a19"))
 
 func _draw_map() -> void:
-    var map_nodes := [
-        Rect2(24,55,58,22), Rect2(92,55,58,22), Rect2(160,55,58,22), Rect2(228,55,66,22),
-        Rect2(24,82,58,22), Rect2(92,82,58,22), Rect2(160,82,58,22), Rect2(228,82,66,22),
-        Rect2(24,109,58,22), Rect2(92,109,58,22), Rect2(160,109,58,22), Rect2(228,109,66,22),
-        Rect2(24,136,58,22), Rect2(92,136,58,22), Rect2(160,136,58,22), Rect2(228,136,66,22)
-    ]
-    draw_rect(Rect2(18,28,284,148),Color("#080e10ee"))
-    draw_rect(Rect2(18,28,284,148),Color("#718079"),false,1)
-    _pixel_text("ПЛАН 13F / ВЫ — МЕТКА ИВАНА", 66, 42, Color("#c8c0ab"))
-    var short_names := ["ОФИС","КОРИДОР","ЦЕХ","ТУАЛЕТ","ПАРК*","ГЕН.","ХОЛЛ","АРХИВ","ОХРАНА","СТОЛОВАЯ","ШКАФЧИКИ","МЕДПУНКТ","ПОГРУЗКА","СКЛАД","ТОННЕЛЬ","КРЫША"]
-    for i in range(map_nodes.size()):
-        var col := Color("#8b4b3e") if i == room else Color("#303c3a")
-        draw_rect(map_nodes[i], col)
-        draw_rect(map_nodes[i], Color("#a1a18c"), false, 1)
-        _pixel_text(short_names[i], int(map_nodes[i].position.x+3), int(map_nodes[i].position.y+14), Color("#e0d7c2"))
-        if i == room:
-            var marker_x := map_nodes[i].position.x + 5.0 + clampf(player_x / 320.0, 0.0, 1.0) * (map_nodes[i].size.x - 10.0)
-            draw_circle(Vector2(marker_x, map_nodes[i].position.y + 7.0), 3, Color("#f0d7a4"))
-            draw_circle(Vector2(marker_x, map_nodes[i].position.y + 7.0), 5, Color("#f0d7a4", 0.22))
-    _pixel_text("* ПАРК — ВНЕ HOPPER INC.", 28, 174, Color("#b8a88b"))
-    _pixel_text("ВАША ПОЗИЦИЯ: "+ROOM_NAMES[room], 28, 164, Color("#c7b99b"))
+    # Tablet casing and screen.
+    draw_rect(Rect2(14, 24, 292, 152), Color("#080b0c"), Color("#a18e6b"), 2)
+    draw_rect(Rect2(19, 29, 282, 142), Color("#10191b"), Color("#59635e"), 1)
+    draw_rect(Rect2(24, 34, 272, 13), Color("#202b2b"), Color("#394642"), 1)
+    _pixel_text("HOPPER INC. / ПЛАН 13F", 33, 44, Color("#c8c0ab"))
+    draw_circle(Vector2(287, 40), 2, Color("#8da28a"))
+    # Fifteen rooms physically belonging to the company.
+    var room_ids := [0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    var labels := ["ОФИС", "КОРИДОР", "ЦЕХ", "ТУАЛЕТ", "ГЕНЕР.", "РЕСЕПШЕН", "АРХИВ", "ОХРАНА", "СТОЛОВАЯ", "РАЗДЕВАЛКА", "МЕДПУНКТ", "ПОГРУЗКА", "СКЛАД", "ТУННЕЛЬ", "КРЫША"]
+    var node_w := 82.0
+    var node_h := 16.0
+    var x_positions := [27.0, 119.0, 211.0]
+    var y_positions := [51.0, 70.0, 89.0, 108.0, 127.0]
+    draw_rect(Rect2(23, 48, 274, 98), Color("#182322"), Color("#53635b"), 1, false)
+    # Subtle links imply the navigable internal corridor network.
+    for row in range(4):
+        for col in range(3):
+            var px := x_positions[col] + node_w * 0.5
+            var py := y_positions[row] + node_h
+            var nx := x_positions[col] + node_w * 0.5
+            var ny := y_positions[row + 1]
+            draw_line(Vector2(px, py), Vector2(nx, ny), Color("#65746a", 0.45), 1)
+    for i in range(room_ids.size()):
+        var col := i % 3
+        var row := int(i / 3)
+        var node := Rect2(x_positions[col], y_positions[row], node_w, node_h)
+        var is_current := room_ids[i] == room
+        draw_rect(node, Color("#783e34") if is_current else Color("#303d39"), Color("#a18d6a") if is_current else Color("#65736a"), 1)
+        draw_rect(Rect2(node.position.x + 2, node.position.y + 2, 3, node_h - 4), Color("#d0b181") if is_current else Color("#708278"))
+        _pixel_text(labels[i], int(node.position.x + 8), int(node.position.y + 12), Color("#eee3cd") if is_current else Color("#c6c4b4"))
+        if is_current:
+            var marker_x := node.position.x + 5.0 + clampf(player_x / 320.0, 0.0, 1.0) * (node.size.x - 10.0)
+            draw_circle(Vector2(marker_x, node.position.y + 8.0), 2.5, Color("#f4d7a1"))
+    # Public park is a separate outdoor destination, deliberately outside the company boundary.
+    draw_rect(Rect2(211, 149, 82, 16), Color("#1d3028") if room != 4 else Color("#783e34"), Color("#77907b"), 1)
+    _pixel_text("ПАРК / ВНЕ", 220, 160, Color("#d3d9bd"))
+    if room == 4:
+        draw_circle(Vector2(215.0 + clampf(player_x / 320.0, 0.0, 1.0) * 72.0, 157.0), 2.5, Color("#f4d7a1"))
+    _pixel_text("ИВАН: " + ROOM_NAMES[room], 29, 169, Color("#c7b99b"))
 
 func _draw_inventory() -> void:
     draw_rect(Rect2(48,43,224,91),Color("#090f11ee"))
