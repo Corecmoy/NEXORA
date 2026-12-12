@@ -669,6 +669,13 @@ jobs:
           python3 -m py_compile tools/validate_hopper_cctv.py
           python3 tools/validate_hopper_cctv.py scripts/pixel_game.gd
 
+      - name: Verify random office cleanup side objective
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/validate_office_cleanup.py
+          python3 tools/validate_office_cleanup.py scripts/pixel_game.gd
+
       - name: Verify persistent investigation objectives
         shell: bash
         run: |
