@@ -154,14 +154,17 @@ func _build_security_shutter(side: String, position: Vector3) -> void:
 \tpanel_collision.shape = panel_shape
 \tpanel_body.add_child(panel_collision)
 \tpanel_root.add_child(panel_body)
+\tvar visual_root := Node3D.new()
+\tvisual_root.name = "BlenderShutterVisual"
+\tpanel_root.add_child(visual_root)
 \tvar visual_scene := load("res://models/props/security_door_leaf.glb") as PackedScene
 \tif visual_scene != null:
 \t\tvar visual := visual_scene.instantiate() as Node3D
 \t\tif visual != null:
 \t\t\tvisual.rotation.y = PI * 0.5
-\t\t\tpanel_root.add_child(visual)
+\t\t\tvisual_root.add_child(visual)
 \telse:
-\t\t_box_mesh(panel_root, Vector3(0.18, 2.42, 2.28), Vector3.ZERO, _mat(Color("77766b"), 0.72, 0.45), false)
+\t\t_box_mesh(visual_root, Vector3(0.18, 2.42, 2.28), Vector3.ZERO, _mat(Color("77766b"), 0.72, 0.45), false)
 \tvar indicator := OmniLight3D.new()
 \tindicator.name = "DoorStatusLight"
 \tindicator.position = Vector3(0.35, 2.45, 0)
@@ -170,7 +173,7 @@ func _build_security_shutter(side: String, position: Vector3) -> void:
 \tindicator.omni_range = 1.8
 \tindicator.shadow_enabled = false
 \troot.add_child(indicator)
-\tsecurity_shutters[side] = {"root": panel_root, "closed": false, "indicator": indicator}
+\tsecurity_shutters[side] = {"root": panel_root, "panel": panel_body, "visual": visual_root, "closed": false, "indicator": indicator}
 \tvar control_pos := Vector3(-3.9, 0.95, -5.8) if side == "left" else Vector3(0.8, 0.95, -5.8)
 \t_add_interactable("security_door_" + side, "ОПУСТИТЬ / ПОДНЯТЬ ДВЕРЬ " + ("ЛЕВАЯ" if side == "left" else "ПРАВАЯ"), control_pos, Color("9a5940"))
 \t_add_interactable("security_light_" + side, "ВКЛЮЧИТЬ СВЕТ " + ("СЛЕВА" if side == "left" else "СПРАВА"), control_pos + Vector3(0, 0, 0.72), Color("b49b58"))
@@ -182,7 +185,8 @@ func _toggle_security_shutter(side: String) -> void:
 \t\tshow_dialogue([{"speaker":"ИВАН","text":"Нет питания. Электропривод двери не отвечает."}])
 \t\treturn
 \tvar state: Dictionary = security_shutters[side]
-\tvar panel := state["root"] as Node3D
+\tvar panel := state["panel"] as Node3D
+\tvar visual := state["visual"] as Node3D
 \tvar closed := not bool(state["closed"])
 \tstate["closed"] = closed
 \tsecurity_shutters[side] = state
@@ -193,14 +197,19 @@ func _toggle_security_shutter(side: String) -> void:
 \tindicator.light_color = Color("d05b42") if closed else Color("5d9878")
 \tindicator.light_energy = 0.5
 \t_play_sfx("door_rattle")
-\tvar players := panel.find_children("*", "AnimationPlayer", true, false)
+\tvar players := visual.find_children("*", "AnimationPlayer", true, false)
+\tvar used_blender_animation := false
 \tif not players.is_empty():
 \t\tvar anim := players[0] as AnimationPlayer
 \t\tif anim.has_animation("door_slide"):
+\t\t\tused_blender_animation = true
 \t\t\tif closed:
 \t\t\t\tanim.play_backwards("door_slide")
 \t\t\telse:
 \t\t\t\tanim.play("door_slide")
+\tif not used_blender_animation:
+\t\tvar visual_tween := create_tween()
+\t\tvisual_tween.tween_property(visual, "position:y", target_y, 0.62).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 
 func _toggle_security_light(side: String) -> void:
 \tif not security_shutters.has(side) or power <= 0.0:
@@ -221,9 +230,16 @@ func _power_failure_open_all() -> void:
 \t\tvar state: Dictionary = security_shutters[side]
 \t\tif bool(state.get("closed", false)):
 \t\t\tstate["closed"] = false
-\t\t\tvar panel := state["root"] as Node3D
+\t\t\tvar panel := state["panel"] as Node3D
+\t\t\tvar visual := state["visual"] as Node3D
 \t\t\tvar tween := create_tween()
 \t\t\ttween.tween_property(panel, "position:y", 2.85, 0.35)
+\t\t\tvar visual_players := visual.find_children("*", "AnimationPlayer", true, false)
+\t\t\tif not visual_players.is_empty() and (visual_players[0] as AnimationPlayer).has_animation("door_slide"):
+\t\t\t\t(visual_players[0] as AnimationPlayer).play("door_slide")
+\t\t\telse:
+\t\t\t\tvar visual_tween := create_tween()
+\t\t\t\tvisual_tween.tween_property(visual, "position:y", 2.85, 0.35)
 \t\t\tsecurity_shutters[side] = state
 \t\t\tvar indicator := state["indicator"] as OmniLight3D
 \t\t\tindicator.light_energy = 0.0
