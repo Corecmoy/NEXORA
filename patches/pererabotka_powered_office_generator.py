@@ -47,6 +47,7 @@ new = """\t\tvar power_drain := 0.055 + (0.025 if player.flashlight_on else 0.0)
 \t\t\tpower = clampf(power + delta * 0.30 - delta * power_drain, 0.0, 100.0)
 \t\t\tif generator_fuel_seconds <= 0.0:
 \t\t\t\tgenerator_running = false
+\t\t\t\t_set_generator_animation(false)
 \t\t\t\t_play_sfx("power")
 \t\telse:
 \t\t\tpower = maxf(0.0, power - delta * power_drain)
@@ -85,16 +86,18 @@ handlers = """\tif action_id == "security_door_left" or action_id == "security_d
 \tif action_id == "generator_control":
 \t\tif generator_fuel_seconds <= 1.0 and fuel_canisters_held > 0:
 \t\t\tfuel_canisters_held -= 1
-\t\t\tgenerator_fuel_seconds += 120.0
+\t\t\tgenerator_fuel_seconds += 180.0
 \t\t\t_refresh_inventory()
 \t\tif generator_fuel_seconds <= 1.0:
 \t\t\tshow_dialogue([{"speaker":"ИВАН","text":"Бензин закончился. Нужна канистра из запаса."}])
 \t\telif generator_running:
 \t\t\tgenerator_running = false
+\t\t\t_set_generator_animation(false)
 \t\t\t_play_sfx("power")
 \t\t\tshow_dialogue([{"speaker":"ИВАН","text":"Генератор заглушен. Топливо сохранится до следующего запуска."}])
 \t\telse:
 \t\t\tgenerator_running = true
+\t\t\t_set_generator_animation(true)
 \t\t\t_play_sfx("power")
 \t\t\tshow_dialogue([{"speaker":"ИВАН","text":"Генератор запущен. Он подаёт питание на щит офиса, но бензин быстро расходуется."}])
 \t\t_update_hud()
@@ -105,7 +108,7 @@ if marker not in game:
 game = game.replace(marker, handlers + marker, 1)
 
 old = '\tlines.append("СОБРАНО УЛИК: %d / 4" % clues.size())\n'
-new = '\tlines.append("КАНИСТРЫ БЕНЗИНА: %d" % fuel_canisters_held)\n\tlines.append("СОБРАНО УЛИК: %d / 4" % clues.size())\n'
+new = '\tlines.append("КАНИСТРЫ БЕНЗИНА: %d" % fuel_canisters_held)\n\tlines.append("ТОПЛИВО В ГЕНЕРАТОРЕ: %d с" % int(generator_fuel_seconds))\n\tlines.append("СОБРАНО УЛИК: %d / 4" % clues.size())\n'
 if old not in game:
     raise SystemExit("Inventory summary insertion point not found")
 game = game.replace(old, new, 1)
@@ -234,6 +237,7 @@ func _toggle_security_light(side: String) -> void:
 
 func _power_failure_open_all() -> void:
 \tgenerator_running = false
+\t_set_generator_animation(false)
 \tfor side in security_shutters.keys():
 \t\tvar state: Dictionary = security_shutters[side]
 \t\tif bool(state.get("closed", false)):
@@ -258,6 +262,21 @@ func _power_failure_open_all() -> void:
 \t\t\tvar light := root.get_node_or_null("DoorStatusLight") as OmniLight3D
 \t\t\tif light != null:
 \t\t\t\tlight.light_energy = 0.0
+
+func _set_generator_animation(running: bool) -> void:
+\tif generator_visual == null:
+\t\treturn
+\tvar players := generator_visual.find_children("*", "AnimationPlayer", true, false)
+\tif players.is_empty():
+\t\treturn
+\tvar anim := players[0] as AnimationPlayer
+\tif not anim.has_animation("generator_running"):
+\t\treturn
+\tanim.get_animation("generator_running").loop_mode = Animation.LOOP_LINEAR
+\tif running:
+\t\tanim.play("generator_running")
+\telse:
+\t\tanim.stop()
 
 func _build_powered_office_and_generator() -> void:
 \t# Two independently powered FNAF-style shutters protect the security office.
@@ -322,9 +341,18 @@ func _build_powered_office_and_generator() -> void:
 \t\tif generator_visual != null:
 \t\t\tgen_body.add_child(generator_visual)
 \tadd_child(gen_body)
-\t_spawn_power_interactable("fuel_canister", "ВЗЯТЬ КАНИСТРУ БЕНЗИНА", Vector3(-4.4, 0.0, 55.8), "res://models/props/fuel_canister.glb", Vector3(0.9, 1.1, 0.7))
-\t_spawn_power_interactable("fuel_canister", "ВЗЯТЬ КАНИСТРУ БЕНЗИНА", Vector3(4.4, 0.0, 55.8), "res://models/props/fuel_canister.glb", Vector3(0.9, 1.1, 0.7))
-\t_spawn_power_interactable("fuel_canister", "ВЗЯТЬ КАНИСТРУ БЕНЗИНА", Vector3(4.4, 0.0, 61.0), "res://models/props/fuel_canister.glb", Vector3(0.9, 1.1, 0.7))
+\t_spawn_power_interactable("fuel_canister", "ВЗЯТЬ КАНИСТРУ БЕНЗИНА", Vector3(-5.45, 0.0, 53.8), "res://models/props/fuel_canister.glb", Vector3(0.9, 1.1, 0.7))
+\t_spawn_power_interactable("fuel_canister", "ВЗЯТЬ КАНИСТРУ БЕНЗИНА", Vector3(-5.45, 0.0, 55.4), "res://models/props/fuel_canister.glb", Vector3(0.9, 1.1, 0.7))
+\t_spawn_power_interactable("fuel_canister", "ВЗЯТЬ КАНИСТРУ БЕНЗИНА", Vector3(-5.45, 0.0, 57.0), "res://models/props/fuel_canister.glb", Vector3(0.9, 1.1, 0.7))
+\t_spawn_power_interactable("fuel_canister", "ВЗЯТЬ КАНИСТРУ БЕНЗИНА", Vector3(-5.45, 0.0, 58.6), "res://models/props/fuel_canister.glb", Vector3(0.9, 1.1, 0.7))
+\t_spawn_power_interactable("fuel_canister", "ВЗЯТЬ КАНИСТРУ БЕНЗИНА", Vector3(-5.45, 0.0, 60.2), "res://models/props/fuel_canister.glb", Vector3(0.9, 1.1, 0.7))
+\t_spawn_power_interactable("fuel_canister", "ВЗЯТЬ КАНИСТРУ БЕНЗИНА", Vector3(-5.45, 0.0, 61.8), "res://models/props/fuel_canister.glb", Vector3(0.9, 1.1, 0.7))
+\t_spawn_power_interactable("fuel_canister", "ВЗЯТЬ КАНИСТРУ БЕНЗИНА", Vector3(5.45, 0.0, 53.8), "res://models/props/fuel_canister.glb", Vector3(0.9, 1.1, 0.7))
+\t_spawn_power_interactable("fuel_canister", "ВЗЯТЬ КАНИСТРУ БЕНЗИНА", Vector3(5.45, 0.0, 55.4), "res://models/props/fuel_canister.glb", Vector3(0.9, 1.1, 0.7))
+\t_spawn_power_interactable("fuel_canister", "ВЗЯТЬ КАНИСТРУ БЕНЗИНА", Vector3(5.45, 0.0, 57.0), "res://models/props/fuel_canister.glb", Vector3(0.9, 1.1, 0.7))
+\t_spawn_power_interactable("fuel_canister", "ВЗЯТЬ КАНИСТРУ БЕНЗИНА", Vector3(5.45, 0.0, 58.6), "res://models/props/fuel_canister.glb", Vector3(0.9, 1.1, 0.7))
+\t_spawn_power_interactable("fuel_canister", "ВЗЯТЬ КАНИСТРУ БЕНЗИНА", Vector3(5.45, 0.0, 60.2), "res://models/props/fuel_canister.glb", Vector3(0.9, 1.1, 0.7))
+\t_spawn_power_interactable("fuel_canister", "ВЗЯТЬ КАНИСТРУ БЕНЗИНА", Vector3(5.45, 0.0, 61.8), "res://models/props/fuel_canister.glb", Vector3(0.9, 1.1, 0.7))
 \t_add_sign("БЕНЗОГЕНЕРАТОР  /  ТОЛЬКО ДЛЯ ПЕРСОНАЛА", Vector3(0, 3.15, 52.75))
 
 '''
