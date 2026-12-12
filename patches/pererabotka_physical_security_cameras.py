@@ -47,7 +47,8 @@ func _build_security_camera_nodes() -> void:
 \t\t{"name":"CAM-07 Storage", "position":Vector3(15.0, 2.45, 7.0), "target":Vector3(12.0, 1.0, 3.0)},
 \t\t{"name":"CAM-08 Corridor", "position":Vector3(0.0, 2.45, 1.0), "target":Vector3(0.0, 1.0, -5.0)},
 \t\t{"name":"CAM-09 Elevator", "position":Vector3(0.0, 2.45, 12.5), "target":Vector3(0.0, 1.0, 7.0)},
-\t\t{"name":"CAM-10 Room 404", "position":Vector3(0.0, 2.45, -12.5), "target":Vector3(0.0, 1.0, -7.0)}
+\t\t{"name":"CAM-10 Room 404", "position":Vector3(0.0, 2.45, -12.5), "target":Vector3(0.0, 1.0, -7.0)},
+\t\t{"name":"CAM-11 Generator Shed", "position":Vector3(0.0, 3.35, 52.8), "target":Vector3(0.0, 1.0, 58.5)}
 \t]
 \tvar camera_scene: PackedScene = load("res://models/props/security_camera.glb") as PackedScene
 \tfor spec in specs:
