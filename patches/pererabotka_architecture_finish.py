@@ -12,7 +12,7 @@ if sentinel in s:
     raise SystemExit(0)
 
 def replace_function_body(source, name, body):
-    match = re.search(r"(?m)^func " + re.escape(name) + r"\([^\n]*\):\n", source)
+    match = re.search(r"(?m)^func " + re.escape(name) + r"\([^\n]*\)(?:\s*->\s*[^\n]+)?:\n", source)
     if not match:
         raise SystemExit("Architecture pass: function " + name + " was not found.")
     next_match = re.search(r"(?m)^func ", source[match.end():])
@@ -20,7 +20,7 @@ def replace_function_body(source, name, body):
     return source[:match.end()] + body.rstrip() + "\n\n" + source[end:]
 
 # Replace the floating white Label3D signs with physical, wall-mounted enamel plaques.
-sign_match = re.search(r"(?m)^func _add_sign\(([^\n]*)\):\n", s)
+sign_match = re.search(r"(?m)^func _add_sign\(([^\n]*)\)(?:\s*->\s*[^\n]+)?:\n", s)
 if sign_match:
     signature = sign_match.group(1)
     args = re.search(r"(\w+)\s*:\s*String\s*,\s*(\w+)\s*:\s*Vector3", signature)
@@ -125,14 +125,14 @@ else:
 
 # Keep exactly one sign helper: the first definition is the original helper
 # whose body was upgraded above. A legacy duplicate later in game.gd must go.
-sign_functions = list(re.finditer(r"(?m)^func _add_sign\\([^\\n]*\\):\\n", s))
+sign_functions = list(re.finditer(r"(?m)^func _add_sign\([^\n]*\)(?:\s*->\s*[^\n]+)?:\n", s))
 for duplicate in reversed(sign_functions[1:]):
     following = re.search(r"(?m)^func ", s[duplicate.end():])
     if not following:
         raise SystemExit("Architecture pass: cannot safely find end of duplicate _add_sign.")
     end = duplicate.end() + following.start()
     s = s[:duplicate.start()] + s[end:]
-if len(list(re.finditer(r"(?m)^func _add_sign\\([^\\n]*\\):", s))) != 1:
+if len(list(re.finditer(r"(?m)^func _add_sign\([^\n]*\)(?:\s*->\s*[^\n]+)?:", s))) != 1:
     raise SystemExit("Architecture pass: expected exactly one _add_sign after deduplication.")
 
 
