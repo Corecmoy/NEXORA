@@ -1,0 +1,492 @@
+"""Build original PERERABOTKA production meshes in Blender and export GLB assets.
+Run with: blender --background --python tools/blender/generate_pererabotka_assets.py -- --output PROJECT_DIR/models
+"""
+import bpy
+import math
+import os
+import sys
+from mathutils import Vector
+
+def arg_after(flag, default):
+    args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    return args[args.index(flag) + 1] if flag in args else default
+
+OUT = os.path.abspath(arg_after("--output", "models"))
+os.makedirs(os.path.join(OUT, "characters"), exist_ok=True)
+os.makedirs(os.path.join(OUT, "props"), exist_ok=True)
+
+def clear_scene():
+    bpy.ops.object.select_all(action="SELECT")
+    bpy.ops.object.delete(use_global=False)
+    for datablocks in (bpy.data.meshes, bpy.data.curves, bpy.data.materials, bpy.data.armatures, bpy.data.actions):
+        for block in list(datablocks):
+            if block.users == 0:
+                datablocks.remove(block)
+
+def mat(name, color, metallic=0.0, rough=0.65):
+    m = bpy.data.materials.get(name) or bpy.data.materials.new(name)
+    m.diffuse_color = (*color, 1)
+    m.use_nodes = True
+    p = m.node_tree.nodes.get("Principled BSDF")
+    p.inputs["Base Color"].default_value = (*color, 1)
+    p.inputs["Metallic"].default_value = metallic
+    p.inputs["Roughness"].default_value = rough
+    return m
+
+SKIN = mat("Skin | warm natural", (0.53, 0.34, 0.25), 0.0, 0.78)
+SKIN_LIGHT = mat("Skin | highlights", (0.67, 0.47, 0.36), 0.0, 0.74)
+HAIR_DARK = mat("Hair | deep brown", (0.075, 0.047, 0.034), 0.0, 0.92)
+HAIR_LIGHT = mat("Hair | chestnut", (0.19, 0.105, 0.055), 0.0, 0.86)
+EYE_WHITE = mat("Eyes | ivory", (0.82, 0.78, 0.68), 0.0, 0.34)
+EYE_DARK = mat("Eyes | dark glass", (0.018, 0.025, 0.028), 0.12, 0.18)
+METAL = mat("Endoskeleton | aged steel", (0.31, 0.35, 0.34), 0.82, 0.32)
+DARK_METAL = mat("Endoskeleton | graphite", (0.045, 0.055, 0.057), 0.72, 0.44)
+RUBBER = mat("Rubber | matte black", (0.018, 0.022, 0.023), 0.0, 0.96)
+IVORY = mat("Paint | aged ivory", (0.66, 0.61, 0.51), 0.04, 0.82)
+RED = mat("Paint | faded warning red", (0.38, 0.075, 0.052), 0.08, 0.76)
+GOLD = mat("Hardware | tarnished brass", (0.42, 0.29, 0.12), 0.7, 0.42)
+BLUE = mat("Uniform | faded blue", (0.075, 0.13, 0.17), 0.0, 0.9)
+GREEN = mat("Uniform | service green", (0.16, 0.20, 0.16), 0.0, 0.9)
+FABRIC = mat("Fabric | dusty charcoal", (0.12, 0.12, 0.105), 0.0, 0.96)
+WHITE = mat("Paint | dirty cream", (0.72, 0.69, 0.59), 0.0, 0.86)
+GLASS = mat("Glass | smoked", (0.035, 0.085, 0.09), 0.35, 0.18)
+WOOD = mat("Wood | old varnish", (0.20, 0.12, 0.07), 0.0, 0.82)
+
+def finish(obj, name, material, bevel=0.0, smooth=True):
+    obj.name = name
+    if material:
+        obj.data.materials.append(material)
+    if obj.type == "MESH":
+        if smooth:
+            for poly in obj.data.polygons:
+                poly.use_smooth = True
+        if bevel:
+            mod = obj.modifiers.new("Soft manufactured edges", "BEVEL")
+            mod.width = bevel
+            mod.segments = 3
+            mod.limit_method = "ANGLE"
+            mod2 = obj.modifiers.new("Weighted corner normals", "WEIGHTED_NORMAL")
+    return obj
+
+def sphere(name, loc, scale, material, bone=None, seg=24, rings=16):
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=seg, ring_count=rings, location=loc)
+    o = bpy.context.object
+    o.scale = scale
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    return finish(o, name, material)
+
+def cube(name, loc, scale, material, bevel=0.035, bone=None):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=loc)
+    o = bpy.context.object
+    o.dimensions = scale
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    return finish(o, name, material, bevel, False)
+
+def cyl(name, loc, radius, depth, material, rotation=(0,0,0), bone=None, vertices=24):
+    bpy.ops.mesh.primitive_cylinder_add(vertices=vertices, radius=radius, depth=depth, location=loc, rotation=rotation)
+    return finish(bpy.context.object, name, material, 0.012)
+
+def torus(name, loc, major, minor, material, rotation=(0,0,0)):
+    bpy.ops.mesh.primitive_torus_add(major_radius=major, minor_radius=minor, major_segments=32, minor_segments=10, location=loc, rotation=rotation)
+    return finish(bpy.context.object, name, material)
+
+def capsule(name, a, b, radius, material):
+    av, bv = Vector(a), Vector(b)
+    mid = (av + bv) * 0.5
+    direction = bv - av
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=12, location=mid)
+    o = bpy.context.object
+    o.scale = (radius, radius, direction.length * 0.5 + radius)
+    o.rotation_mode = "QUATERNION"
+    o.rotation_quaternion = direction.to_track_quat("Z", "Y")
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    return finish(o, name, material)
+
+def loft(name, rings, material, bevel=0.015):
+    # Each ring: (z, rx, ry, center_x, center_y). Creates a closed quad loft.
+    verts, faces = [], []
+    n = 20
+    for z, rx, ry, cx, cy in rings:
+        for i in range(n):
+            a = 2 * math.pi * i / n
+            verts.append((cx + math.cos(a)*rx, cy + math.sin(a)*ry, z))
+    for r in range(len(rings)-1):
+        for i in range(n):
+            a = r*n+i
+            b = r*n+(i+1)%n
+            faces.append((a,b,b+n,a+n))
+    faces.append(tuple(range(n-1,-1,-1)))
+    faces.append(tuple((len(rings)-1)*n+i for i in range(n)))
+    mesh = bpy.data.meshes.new(name+"Mesh")
+    mesh.from_pydata(verts, [], faces)
+    mesh.materials.append(material)
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.collection.objects.link(obj)
+    return finish(obj, name, material, bevel)
+
+def create_rig(prefix):
+    arm_data = bpy.data.armatures.new(prefix+" | skeleton")
+    rig = bpy.data.objects.new(prefix+" | rig", arm_data)
+    bpy.context.collection.objects.link(rig)
+    bpy.context.view_layer.objects.active = rig
+    rig.select_set(True)
+    bpy.ops.object.mode_set(mode="EDIT")
+    bones = {
+        "Root": ((0,0,0.05),(0,0,0.35),None),
+        "Pelvis": ((0,0,0.78),(0,0,1.02),"Root"),
+        "Spine": ((0,0,1.02),(0,0,1.52),"Pelvis"),
+        "Neck": ((0,0,1.52),(0,0,1.72),"Spine"),
+        "Head": ((0,0,1.72),(0,0,2.12),"Neck"),
+        "UpperArm.L": ((0.28,0,1.48),(0.52,0,1.18),"Spine"),
+        "Forearm.L": ((0.52,0,1.18),(0.49,0,0.90),"UpperArm.L"),
+        "Hand.L": ((0.49,0,0.90),(0.49,-0.02,0.76),"Forearm.L"),
+        "UpperArm.R": ((-0.28,0,1.48),(-0.52,0,1.18),"Spine"),
+        "Forearm.R": ((-0.52,0,1.18),(-0.49,0,0.90),"UpperArm.R"),
+        "Hand.R": ((-0.49,0,0.90),(-0.49,-0.02,0.76),"Forearm.R"),
+        "Thigh.L": ((0.15,0,0.88),(0.16,0,0.48),"Pelvis"),
+        "Shin.L": ((0.16,0,0.48),(0.16,0,0.12),"Thigh.L"),
+        "Foot.L": ((0.16,0,0.12),(0.16,-0.22,0.08),"Shin.L"),
+        "Thigh.R": ((-0.15,0,0.88),(-0.16,0,0.48),"Pelvis"),
+        "Shin.R": ((-0.16,0,0.48),(-0.16,0,0.12),"Thigh.R"),
+        "Foot.R": ((-0.16,0,0.12),(-0.16,-0.22,0.08),"Shin.R"),
+    }
+    for name,(head,tail,parent) in bones.items():
+        b = arm_data.edit_bones.new(name)
+        b.head, b.tail = head, tail
+        if parent:
+            b.parent = arm_data.edit_bones[parent]
+            b.use_connect = False
+    bpy.ops.object.mode_set(mode="OBJECT")
+    rig.show_in_front = True
+    rig.select_set(False)
+    return rig
+
+def bind(obj, rig, bone):
+    if not bone or obj.type != "MESH":
+        return obj
+    group = obj.vertex_groups.new(name=bone)
+    group.add(list(range(len(obj.data.vertices))), 1.0, "REPLACE")
+    mod = obj.modifiers.new("Character skeleton", "ARMATURE")
+    mod.object = rig
+    obj.parent = rig
+    return obj
+
+def add_part(rig, fn, *args, bone=None, **kwargs):
+    obj = fn(*args, **kwargs)
+    if bone:
+        bind(obj, rig, bone)
+    return obj
+
+def animate_rig(rig, prefix):
+    specs = {
+      "idle": ([(1,0.0),(12,0.035),(24,0.0),(36,-0.025),(48,0.0)], 48),
+      "walk": ([(1,-0.36),(7,0.0),(13,0.36),(19,0.0),(25,-0.36)], 25),
+      "chase": ([(1,-0.62),(6,0.0),(11,0.62),(16,0.0),(21,-0.62)], 21),
+      "jumpscare": ([(1,0.0),(5,-0.32),(10,0.18),(16,-0.08)], 16),
+    }
+    for action_name,(keys,end_frame) in specs.items():
+        bpy.ops.object.select_all(action="DESELECT")
+        rig.select_set(True)
+        bpy.context.view_layer.objects.active = rig
+        bpy.ops.object.mode_set(mode="POSE")
+        for p in rig.pose.bones:
+            p.rotation_mode = "XYZ"
+        for frame, swing in keys:
+            bpy.context.scene.frame_set(frame)
+            for name in ("Spine","Head"):
+                p = rig.pose.bones.get(name)
+                if p:
+                    p.rotation_euler[0] = swing * (0.25 if name == "Head" else 0.18)
+                    p.rotation_euler[2] = math.sin(frame*0.22) * (0.05 if name=="Head" else 0.025)
+                    p.keyframe_insert(data_path="rotation_euler", frame=frame, group=name)
+            for side, sign in (("L",1),("R",-1)):
+                arm = rig.pose.bones.get("UpperArm."+side)
+                fore = rig.pose.bones.get("Forearm."+side)
+                thigh = rig.pose.bones.get("Thigh."+side)
+                shin = rig.pose.bones.get("Shin."+side)
+                if arm:
+                    arm.rotation_euler[0] = (0.15 if action_name=="idle" else swing*sign)
+                    arm.rotation_euler[1] = 0.0
+                    arm.rotation_euler[2] = (0.10 if action_name=="jumpscare" else 0.0)
+                    arm.keyframe_insert(data_path="rotation_euler", frame=frame, group=arm.name)
+                if fore:
+                    fore.rotation_euler[0] = -0.12 if action_name=="idle" else abs(swing)*0.45
+                    fore.keyframe_insert(data_path="rotation_euler", frame=frame, group=fore.name)
+                if thigh:
+                    thigh.rotation_euler[0] = 0.0 if action_name=="idle" else -swing*sign*0.75
+                    thigh.keyframe_insert(data_path="rotation_euler", frame=frame, group=thigh.name)
+                if shin:
+                    shin.rotation_euler[0] = max(0.0, swing*sign)*0.55
+                    shin.keyframe_insert(data_path="rotation_euler", frame=frame, group=shin.name)
+        bpy.ops.object.mode_set(mode="OBJECT")
+        action = rig.animation_data.action
+        if action:
+            action.name = action_name
+            action.use_fake_user = True
+    bpy.context.scene.frame_set(1)
+
+def export_selected(path):
+    bpy.ops.object.select_all(action="SELECT")
+    bpy.context.view_layer.objects.active = bpy.context.selected_objects[0]
+    bpy.ops.export_scene.gltf(
+        filepath=path, export_format="GLB", use_selection=True,
+        export_animations=True, export_skins=True, export_materials="EXPORT",
+        export_animation_mode="ACTIONS", export_apply=True
+    )
+    bpy.ops.object.select_all(action="DESELECT")
+
+def character_human(name, female=False):
+    clear_scene()
+    rig = create_rig(name)
+    coat = BLUE if not female else GREEN
+    trousers = FABRIC if not female else WOOD
+    # Tailored torso and waist with anatomical taper.
+    add_part(rig, loft, "Jacket torso", [(0.92,0.24,0.15,0,0),(1.12,0.31,0.17,0,0),(1.42,0.37,0.17,0,0),(1.56,0.30,0.14,0,0)], coat, bone="Spine")
+    add_part(rig, loft, "Trouser waist", [(0.78,0.23,0.15,0,0),(0.98,0.25,0.16,0,0)], trousers, bone="Pelvis")
+    for side, suffix in ((1,"L"),(-1,"R")):
+        add_part(rig, capsule, "Upper leg "+suffix, (side*0.15,0,0.87),(side*0.16,0,0.49),0.125,trousers,bone="Thigh."+suffix)
+        add_part(rig, capsule, "Lower leg "+suffix, (side*0.16,0,0.49),(side*0.16,0,0.13),0.095,trousers,bone="Shin."+suffix)
+        add_part(rig, cube, "Leather shoe "+suffix, (side*0.16,-0.105,0.095),(0.22,0.38,0.16),RUBBER,0.055,bone="Foot."+suffix)
+        add_part(rig, sphere, "Shoe cap "+suffix,(side*0.16,-0.25,0.13),(0.105,0.12,0.065),WOOD,bone="Foot."+suffix)
+        add_part(rig, capsule, "Upper sleeve "+suffix,(side*0.30,0,1.48),(side*0.52,0,1.18),0.12,coat,bone="UpperArm."+suffix)
+        add_part(rig, sphere, "Elbow joint "+suffix,(side*0.52,0,1.18),(0.105,0.105,0.105),METAL,bone="Forearm."+suffix)
+        add_part(rig, capsule, "Lower sleeve "+suffix,(side*0.52,0,1.18),(side*0.49,-0.01,0.90),0.085,coat,bone="Forearm."+suffix)
+        add_part(rig, sphere, "Hand "+suffix,(side*0.49,-0.02,0.82),(0.075,0.055,0.095),SKIN,bone="Hand."+suffix)
+        for f in range(4):
+            x=side*(0.45+f*0.024)
+            add_part(rig,capsule,"Finger %s %d"%(suffix,f),(x,-0.035,0.80),(x,-0.045,0.735),0.014,SKIN,bone="Hand."+suffix)
+        add_part(rig, sphere, "Shoulder seam "+suffix,(side*0.31,0,1.48),(0.16,0.16,0.16),coat,bone="Spine")
+    add_part(rig, capsule, "Neck",(0,0,1.53),(0,0,1.77),0.085,SKIN,bone="Neck")
+    add_part(rig, sphere, "Head",(0,-0.015,1.91),(0.205,0.18,0.25),SKIN,bone="Head")
+    add_part(rig, sphere, "Ear_L",(0.205,0,1.91),(0.045,0.055,0.07),SKIN_LIGHT,bone="Head")
+    add_part(rig, sphere, "Ear_R",(-0.205,0,1.91),(0.045,0.055,0.07),SKIN_LIGHT,bone="Head")
+    hair = HAIR_DARK if not female else HAIR_LIGHT
+    add_part(rig, sphere, "Hair cap",(0,0.005,2.095),(0.212,0.185,0.105),hair,bone="Head")
+    if female:
+        for side in (-1,1):
+            add_part(rig,capsule,"Hair lock "+str(side),(side*0.17,0.005,2.02),(side*0.19,0.02,1.78),0.06,hair,bone="Head")
+    else:
+        add_part(rig,cube,"Side-part hair",(0.04,0.01,2.13),(0.25,0.18,0.06),hair,0.035,bone="Head")
+    for side,suffix in ((1,"L"),(-1,"R")):
+        add_part(rig,sphere,"Eye white "+suffix,(side*0.078,-0.177,1.95),(0.043,0.025,0.025),EYE_WHITE,bone="Head")
+        add_part(rig,sphere,"Eye pupil "+suffix,(side*0.078,-0.2,1.95),(0.018,0.012,0.019),EYE_DARK,bone="Head")
+        add_part(rig,capsule,"Eyebrow "+suffix,(side*0.045,-0.18,2.005),(side*0.12,-0.17,2.01),0.012,hair,bone="Head")
+    add_part(rig,sphere,"Nose",(0,-0.20,1.89),(0.028,0.035,0.04),SKIN_LIGHT,bone="Head")
+    add_part(rig,cube,"Mouth",(0,-0.194,1.835),(0.07,0.012,0.014),HAIR_DARK,0.005,bone="Head")
+    # Lapels, buttons, badge and belt make each human read as a real employee.
+    add_part(rig,cube,"Left lapel",(0.105,-0.16,1.48),(0.12,0.035,0.22),coat,0.018,bone="Spine")
+    add_part(rig,cube,"Right lapel",(-0.105,-0.16,1.48),(0.12,0.035,0.22),coat,0.018,bone="Spine")
+    for i in range(4):
+        add_part(rig,sphere,"Jacket button %d"%i,(0,-0.178,1.08+i*0.105),(0.018,0.012,0.018),GOLD,bone="Spine")
+    add_part(rig,cube,"Employee badge",(0.21,-0.18,1.34),(0.095,0.022,0.12),GOLD,0.012,bone="Spine")
+    if not female:
+        add_part(rig,cube,"Supervisor tie",(0,-0.19,1.36),(0.075,0.025,0.31),RED,0.018,bone="Spine")
+    else:
+        add_part(rig,cube,"Collar",(0,-0.17,1.55),(0.28,0.035,0.09),WHITE,0.018,bone="Spine")
+    animate_rig(rig,name)
+    export_selected(os.path.join(OUT,"characters",name.lower()+".glb"))
+
+def mascot(name, kind):
+    clear_scene()
+    rig = create_rig(name)
+    shell_colors = {
+        "Bublik": mat("Bublik | worn caramel", (0.42,0.26,0.16),0.12,0.78),
+        "Miss Murr": mat("Miss Murr | faded porcelain", (0.62,0.56,0.49),0.08,0.82),
+        "Madam Saldo": mat("Madam Saldo | oxidized plum", (0.30,0.16,0.17),0.18,0.72),
+        "Ping": mat("Ping | dark enamel", (0.12,0.20,0.22),0.45,0.42),
+        "Hopper": mat("Hopper | aged rabbit fabric", (0.34,0.30,0.25),0.04,0.95),
+    }
+    shell=shell_colors[name]
+    # Visible inner frame and pelvis; silhouette is character-specific.
+    add_part(rig,capsule,"Exposed spine",(0,0,0.78),(0,0,1.68),0.065,METAL,bone="Spine")
+    add_part(rig,sphere,"Pelvis bearing",(0,0,0.88),(0.22,0.17,0.16),DARK_METAL,bone="Pelvis")
+    add_part(rig,loft,"Torso shell",[(0.88,0.25,0.17,0,0),(1.05,0.37,0.22,0,0),(1.42,0.43,0.20,0,0),(1.58,0.31,0.16,0,0)],shell,bone="Spine")
+    add_part(rig,cube,"Chest access panel",(0,-0.205,1.25),(0.48,0.06,0.48),shell.lighten_color if False else shell,0.055,bone="Spine")
+    for side,suffix in ((1,"L"),(-1,"R")):
+        add_part(rig,cyl,"Shoulder axle",(side*0.43,0,1.49),0.13,0.20,METAL,(0,math.pi/2,0),bone="Spine")
+        add_part(rig,sphere,"Shoulder bearing "+suffix,(side*0.43,0,1.49),(0.16,0.16,0.16),DARK_METAL,bone="Spine")
+        add_part(rig,capsule,"Upper arm shell "+suffix,(side*0.45,0,1.43),(side*0.60,0,1.14),0.115,shell,bone="UpperArm."+suffix)
+        add_part(rig,cyl,"Elbow bearing "+suffix,(side*0.60,0,1.14),0.09,0.16,METAL,(0,math.pi/2,0),bone="Forearm."+suffix)
+        add_part(rig,capsule,"Forearm piston "+suffix,(side*0.60,0,1.14),(side*0.54,-0.01,0.91),0.075,DARK_METAL,bone="Forearm."+suffix)
+        add_part(rig,capsule,"Forearm shell "+suffix,(side*0.60,0,1.13),(side*0.54,-0.015,0.91),0.105,shell,bone="Forearm."+suffix)
+        add_part(rig,sphere,"Wrist bearing "+suffix,(side*0.54,-0.02,0.88),(0.09,0.09,0.09),METAL,bone="Hand."+suffix)
+        add_part(rig,cube,"Palm "+suffix,(side*0.54,-0.03,0.79),(0.14,0.08,0.15),DARK_METAL,0.025,bone="Hand."+suffix)
+        for f in range(3):
+            x=side*(0.49+f*0.05)
+            add_part(rig,capsule,"Finger %s %d"%(suffix,f),(x,-0.06,0.77),(x+side*0.01,-0.08,0.67),0.022,METAL,bone="Hand."+suffix)
+        add_part(rig,sphere,"Hip joint "+suffix,(side*0.16,0,0.84),(0.13,0.13,0.13),METAL,bone="Pelvis")
+        add_part(rig,capsule,"Thigh shell "+suffix,(side*0.16,0,0.82),(side*0.17,0,0.47),0.12,shell,bone="Thigh."+suffix)
+        add_part(rig,capsule,"Shin piston "+suffix,(side*0.17,0,0.47),(side*0.17,0,0.12),0.055,METAL,bone="Shin."+suffix)
+        add_part(rig,capsule,"Shin shell "+suffix,(side*0.17,0,0.47),(side*0.17,0,0.12),0.09,shell,bone="Shin."+suffix)
+        add_part(rig,cube,"Heavy foot "+suffix,(side*0.17,-0.12,0.09),(0.24,0.38,0.15),RUBBER,0.045,bone="Foot."+suffix)
+        for i in range(3):
+            add_part(rig,sphere,"Chest rivet %s %d"%(suffix,i),(side*(0.28+i*0.035),-0.246,1.10+i*0.13),(0.025,0.018,0.025),GOLD,bone="Spine")
+    add_part(rig,capsule,"Neck piston",(0,0,1.58),(0,0,1.82),0.085,METAL,bone="Neck")
+    head_mat=shell
+    add_part(rig,sphere,"Head",(0,0,1.99),(0.34,0.28,0.34),head_mat,bone="Head")
+    add_part(rig,cube,"Jaw hinge",(0,-0.25,1.78),(0.42,0.08,0.13),DARK_METAL,0.025,bone="Head")
+    add_part(rig,cube,"Mouth",(0,-0.295,1.78),(0.31,0.025,0.065),RUBBER,0.008,bone="Head")
+    for side,suffix in ((1,"L"),(-1,"R")):
+        add_part(rig,sphere,"Eye socket "+suffix,(side*0.145,-0.245,2.04),(0.10,0.045,0.11),DARK_METAL,bone="Head")
+        add_part(rig,sphere,"Eye "+suffix,(side*0.145,-0.282,2.04),(0.055,0.025,0.06),EYE_WHITE,bone="Head")
+        add_part(rig,sphere,"Pupil "+suffix,(side*0.145,-0.306,2.04),(0.026,0.012,0.032),RED if name in ("Hopper","Ping") else EYE_DARK,bone="Head")
+        add_part(rig,cube,"Face cheek "+suffix,(side*0.25,-0.21,1.91),(0.14,0.08,0.18),shell,0.035,bone="Head")
+    # Unique costume shapes: species identity without cartoon proportions.
+    if name=="Hopper":
+        for side,suffix in ((1,"L"),(-1,"R")):
+            add_part(rig,capsule,"Long rabbit ear "+suffix,(side*0.15,0,2.20),(side*0.19,0,2.92),0.105,shell,bone="Head")
+            add_part(rig,capsule,"Inner ear "+suffix,(side*0.15,-0.09,2.28),(side*0.19,-0.09,2.82),0.048,RED,bone="Head")
+            add_part(rig,cyl,"Jaw hinge cap "+suffix,(side*0.30,-0.27,1.79),0.052,0.07,GOLD,(math.pi/2,0,0),bone="Head")
+        add_part(rig,sphere,"Rabbit muzzle",(0,-0.30,1.91),(0.18,0.10,0.11),IVORY,bone="Head")
+        add_part(rig,sphere,"Rabbit nose",(0,-0.39,1.94),(0.045,0.025,0.035),RED,bone="Head")
+        add_part(rig,sphere,"Costume tail",(0,0.21,0.78),(0.13,0.13,0.13),IVORY,bone="Pelvis")
+        add_part(rig,cube,"Chest nameplate",(0,-0.255,1.28),(0.28,0.025,0.12),GOLD,0.015,bone="Spine")
+    elif name=="Miss Murr":
+        for side,suffix in ((1,"L"),(-1,"R")):
+            add_part(rig,capsule,"Cat ear "+suffix,(side*0.22,0,2.18),(side*0.28,0,2.52),0.10,shell,bone="Head")
+            add_part(rig,capsule,"Whisker "+suffix,(side*0.10,-0.34,1.90),(side*0.46,-0.34,1.92),0.012,IVORY,bone="Head")
+        add_part(rig,sphere,"Cat muzzle",(0,-0.29,1.91),(0.19,0.10,0.10),IVORY,bone="Head")
+        add_part(rig,sphere,"Nose",(0,-0.39,1.95),(0.04,0.025,0.03),RED,bone="Head")
+        add_part(rig,capsule,"Tail",(0,0.18,0.82),(0.05,0.38,1.12),0.07,shell,bone="Pelvis")
+    elif name=="Bublik":
+        for side,suffix in ((1,"L"),(-1,"R")):
+            add_part(rig,sphere,"Round ear "+suffix,(side*0.24,0,2.26),(0.12,0.09,0.13),shell,bone="Head")
+            add_part(rig,sphere,"Cheek pouch "+suffix,(side*0.20,-0.26,1.89),(0.15,0.10,0.13),IVORY,bone="Head")
+        add_part(rig,sphere,"Muzzle",(0,-0.34,1.90),(0.15,0.08,0.09),IVORY,bone="Head")
+        add_part(rig,sphere,"Nose",(0,-0.41,1.94),(0.045,0.025,0.03),RED,bone="Head")
+        add_part(rig,cube,"Bib",(0,-0.24,1.16),(0.46,0.035,0.34),RED,0.025,bone="Spine")
+        add_part(rig,sphere,"Bib badge",(0,-0.27,1.20),(0.075,0.025,0.075),GOLD,bone="Spine")
+    elif name=="Madam Saldo":
+        for i in range(5):
+            x=-0.22+i*0.11
+            add_part(rig,capsule,"Crest feather %d"%i,(x,0,2.23),(x+(i-2)*0.045,0,2.64+(1-abs(i-2)*0.25)*0.10),0.055,[RED,GOLD,IVORY,RED,GOLD][i],bone="Head")
+        add_part(rig,cube,"Beak",(0,-0.34,1.94),(0.18,0.16,0.18),GOLD,0.035,bone="Head")
+        add_part(rig,torus,"Neck collar",(0,0,1.48),0.32,0.045,GOLD)
+        for i in range(7):
+            a=math.pi+i*math.pi/6
+            add_part(rig,sphere,"Collar pearl %d"%i,(math.cos(a)*0.34,-0.02,1.46),(0.045,0.045,0.045),IVORY,bone="Spine")
+    elif name=="Ping":
+        add_part(rig,cube,"Screen face",(0,-0.29,2.02),(0.52,0.06,0.43),GLASS,0.055,bone="Head")
+        for i in range(4):
+            add_part(rig,cube,"Screen scanline %d"%i,(0,-0.33,1.88+i*0.085),(0.38,0.008,0.012),BLUE,0.002,bone="Head")
+        add_part(rig,cube,"White belly",(0,-0.23,1.13),(0.48,0.055,0.52),WHITE,0.12,bone="Spine")
+        for side,suffix in ((1,"L"),(-1,"R")):
+            add_part(rig,capsule,"Penguin flipper "+suffix,(side*0.49,0,1.35),(side*0.60,0,0.95),0.10,DARK_METAL,bone="UpperArm."+suffix)
+    animate_rig(rig,name)
+    export_selected(os.path.join(OUT,"characters",name.lower().replace(" ","_")+".glb"))
+
+def prop(name, build):
+    clear_scene()
+    build()
+    export_selected(os.path.join(OUT,"props",name+".glb"))
+
+def props():
+    def locker():
+        cube("Locker | steel carcass",(0,0,1.0),(0.85,0.58,2.0),DARK_METAL,0.05)
+        cube("Locker | inset door",(0,-0.31,1.0),(0.77,0.055,1.88),IVORY,0.035)
+        for x in (-0.25,0.25):
+            cube("Vent slot",(x,-0.346,1.65),(0.15,0.012,0.025),DARK_METAL,0.008)
+        cube("Handle",(0.29,-0.37,1.0),(0.035,0.04,0.22),GOLD,0.012)
+        for x in (-0.31,0.31):
+            for z in (0.18,1.82):
+                cyl("Door screw",(x,-0.35,z),0.025,0.015,METAL,(math.pi/2,0,0),vertices=12)
+    def desk():
+        cube("Desk top",(0,0,0.88),(2.0,0.95,0.12),WOOD,0.06)
+        for x in (-0.82,0.82):
+            cube("Desk pedestal",(x,0,0.43),(0.42,0.72,0.82),DARK_METAL,0.04)
+            for z in (0.25,0.48,0.71):
+                cube("Drawer",(x,-0.37,z),(0.36,0.025,0.17),IVORY,0.015)
+                sphere("Drawer pull",(x,-0.41,z),(0.035,0.025,0.025),GOLD)
+        cube("Desk modesty panel",(0,0.36,0.54),(1.45,0.07,0.50),WOOD,0.025)
+    def monitor():
+        cube("Monitor housing",(0,0,0.95),(0.92,0.28,0.65),DARK_METAL,0.08)
+        cube("CRT glass",(0,-0.15,0.98),(0.78,0.025,0.49),GLASS,0.07)
+        cyl("Stand",(0,0,0.48),0.12,0.36,METAL)
+        cube("Monitor base",(0,-0.02,0.28),(0.48,0.34,0.07),DARK_METAL,0.025)
+        for x in (-0.32,0.32):
+            sphere("Status LED",(x,-0.17,0.72),(0.025,0.015,0.025),RED)
+    def camera():
+        cube("CCTV body",(0,0,0),(0.55,0.32,0.30),IVORY,0.08)
+        cyl("Lens barrel",(0,-0.19,0),0.12,0.22,DARK_METAL,(math.pi/2,0,0))
+        sphere("Lens glass",(0,-0.31,0),(0.075,0.02,0.075),GLASS)
+        cube("Mount",(0,0.24,-0.23),(0.12,0.14,0.35),METAL,0.03)
+        for x in (-0.18,0.18):
+            sphere("Infrared diode",(x,-0.18,0.11),(0.025,0.015,0.025),RED)
+    def door():
+        cube("Door leaf",(0,0,1.1),(1.05,0.16,2.2),IVORY,0.035)
+        cube("Door inset",(0,-0.09,1.1),(0.78,0.018,1.72),WOOD,0.025)
+        for z in (0.25,1.95):
+            for x in (-0.43,0.43):
+                cyl("Hinge",(x,0,z),0.045,0.22,GOLD,(0,0,0))
+        sphere("Door knob",(0.36,-0.15,1.0),(0.055,0.05,0.055),GOLD)
+    def chair():
+        cube("Seat",(0,0,0.58),(0.62,0.58,0.12),FABRIC,0.07)
+        cube("Backrest",(0,0.24,1.02),(0.62,0.12,0.78),FABRIC,0.07)
+        for x in (-0.24,0.24):
+            cube("Leg",(x,0,0.28),(0.07,0.07,0.56),METAL,0.02)
+        cyl("Pedestal",(0,0,0.30),0.12,0.34,METAL)
+        for x in (-0.25,0.25):
+            cube("Armrest",(x,0.04,0.78),(0.08,0.46,0.08),DARK_METAL,0.025)
+    def radio():
+        cube("Radio case",(0,0,0),(0.72,0.30,0.44),WOOD,0.06)
+        cube("Speaker grille",(-0.16,-0.16,0),(0.30,0.025,0.30),DARK_METAL,0.035)
+        for i in range(7):
+            cube("Grille rib",(-0.28+i*0.04,-0.18,0),(0.012,0.012,0.25),METAL,0.004)
+        for x in (0.18,0.29):
+            cyl("Tuning knob",(x,-0.19,0.06),0.045,0.05,GOLD,(math.pi/2,0,0))
+    def bench():
+        cube("Bench seat",(0,0,0.52),(1.8,0.55,0.12),WOOD,0.04)
+        for z in (0.82,1.04):
+            cube("Bench back slat",(0,0.23,z),(1.8,0.10,0.12),WOOD,0.025)
+        for x in (-0.72,0.72):
+            cube("Bench leg",(x,0,0.25),(0.12,0.48,0.5),DARK_METAL,0.03)
+    def terminal():
+        cube("Terminal cabinet",(0,0,0.72),(0.85,0.60,1.45),DARK_METAL,0.06)
+        cube("Terminal screen",(0,-0.315,1.13),(0.65,0.035,0.40),GLASS,0.04)
+        cube("Keyboard deck",(0,-0.30,0.55),(0.72,0.34,0.06),METAL,0.025)
+        for row in range(3):
+            for col in range(10):
+                cube("Key",( -0.30+col*0.067,-0.47+row*0.08,0.60),(0.045,0.045,0.018),IVORY,0.006)
+    def vent():
+        cube("Vent frame",(0,0,0),(0.90,0.12,0.52),DARK_METAL,0.035)
+        for i in range(8):
+            cube("Vent louvre",(0,-0.07,-0.20+i*0.057),(0.80,0.035,0.025),METAL,0.008)
+    def flashlight():
+        cyl("Flashlight barrel",(0,0,0),0.09,0.62,DARK_METAL,(math.pi/2,0,0))
+        cyl("Flashlight bezel",(0,-0.32,0),0.13,0.12,GOLD,(math.pi/2,0,0))
+        cyl("Lens",(0,-0.39,0),0.09,0.02,GLASS,(math.pi/2,0,0))
+        cube("Grip",(0,0.04,-0.07),(0.11,0.26,0.12),RUBBER,0.025)
+        cube("Switch",(0,-0.02,0.10),(0.07,0.09,0.025),RED,0.01)
+    def swing():
+        cube("Swing top beam",(0,0,2.2),(1.8,0.12,0.12),DARK_METAL,0.025)
+        for x in (-0.72,0.72):
+            cube("Swing support",(x,0,1.15),(0.10,0.12,2.2),METAL,0.025)
+            capsule("Swing chain",(x,0,2.12),(x,0,0.65),0.018,METAL)
+        cube("Swing seat",(0,0,0.58),(0.72,0.28,0.09),WOOD,0.025)
+    def poster():
+        cube("Poster frame",(0,0,0),(0.86,0.06,1.18),GOLD,0.035)
+        cube("Poster print",(0,-0.04,0),(0.76,0.018,1.08),IVORY,0.012)
+        cube("Poster heading",(0,-0.055,0.36),(0.54,0.012,0.08),RED,0.005)
+        for i in range(5):
+            cube("Poster line",(0,-0.055,0.18-i*0.09),(0.54-(i%2)*0.10,0.012,0.018),DARK_METAL,0.004)
+    def pipe():
+        cyl("Industrial pipe",(0,0,0),0.075,2.0,METAL,(math.pi/2,0,0))
+        for y in (-0.72,0,0.72):
+            torus("Pipe clamp",(0,y,0),0.085,0.018,GOLD,(math.pi/2,0,0))
+    def bin():
+        bpy.ops.mesh.primitive_cone_add(vertices=32, radius1=0.35, radius2=0.28, depth=0.75, location=(0,0,0.38))
+        finish(bpy.context.object,"Waste bin",DARK_METAL,0.025)
+        cyl("Bin rim",(0,0,0.76),0.30,0.07,METAL)
+    for n,b in [("locker",locker),("desk",desk),("monitor",monitor),("security_camera",camera),("office_door",door),("office_chair",chair),("radio",radio),("park_bench",bench),("terminal",terminal),("wall_vent",vent),("flashlight",flashlight),("park_swing",swing),("poster_frame",poster),("industrial_pipe",pipe),("waste_bin",bin)]:
+        prop(n,b)
+
+def main():
+    character_human("Boris",False)
+    character_human("Asya",True)
+    for n,k in [("Bublik","hamster"),("Miss Murr","cat"),("Madam Saldo","bird"),("Ping","penguin"),("Hopper","rabbit_suit")]:
+        mascot(n,k)
+    props()
+    print("PERERABOTKA Blender asset library generated:", OUT)
+
+if __name__ == "__main__":
+    main()
