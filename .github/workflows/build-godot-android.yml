@@ -470,13 +470,6 @@ jobs:
           python3 -m py_compile patches/pererabotka_physical_security_cameras.py
           python3 patches/pererabotka_physical_security_cameras.py "$PROJECT_DIR"
 
-      - name: Build powered FNAF office shutters and remote petrol generator room
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 -m py_compile patches/pererabotka_powered_office_generator.py
-          python3 patches/pererabotka_powered_office_generator.py "$PROJECT_DIR"
-
       - name: Rebuild human NPCs and animatronic character models
         shell: bash
         run: |
@@ -490,6 +483,13 @@ jobs:
           set -euo pipefail
           python3 -m py_compile patches/pererabotka_map_integrity_atmosphere.py
           python3 patches/pererabotka_map_integrity_atmosphere.py "$PROJECT_DIR"
+
+      - name: Build powered FNAF office shutters and remote petrol generator room
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile patches/pererabotka_powered_office_generator.py
+          python3 patches/pererabotka_powered_office_generator.py "$PROJECT_DIR"
 
       - name: Diagnose duplicate dialogue IDs and archive patched project
         shell: bash
