@@ -77,10 +77,11 @@ func _build_viewmodel() -> void:
 	lens_mesh.radius = 0.054
 	lens_mesh.height = 0.035
 	lens.mesh = lens_mesh
-	lens.material_override = StandardMaterial3D.new()
-	lens.material_override.albedo_color = Color("d8d1b3")
-	lens.material_override.emission_enabled = true
-	lens.material_override.emission = Color("9b9270")
+	var lens_mat := StandardMaterial3D.new()
+	lens_mat.albedo_color = Color("d8d1b3")
+	lens_mat.emission_enabled = true
+	lens_mat.emission = Color("9b9270")
+	lens.material_override = lens_mat
 	lens.position.z = -0.19
 	flashlight_model.add_child(lens)
 	flashlight_model.visible = false
