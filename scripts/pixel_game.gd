@@ -128,6 +128,8 @@ var player_move_axis: float = 0.0
 var player_depth_axis: float = 0.0
 var depth_up_held := false
 var depth_down_held := false
+var touch_left_held := false
+var touch_right_held := false
 var depth_facing := 0
 var ambience_event_clock := 0.0
 var ambience_event_room := -1
@@ -518,11 +520,13 @@ func _make_touch_button(label_text: String, pos: Vector2, action: String) -> voi
     ui.add_child(b)
     touch_controls.append(b)
     if action == "left":
-        b.button_down.connect(func(): Input.action_press("move_left"))
-        b.button_up.connect(func(): Input.action_release("move_left"))
+        b.button_down.connect(func(): touch_left_held = true)
+        b.button_up.connect(func(): touch_left_held = false)
+        b.mouse_exited.connect(func(): touch_left_held = false)
     elif action == "right":
-        b.button_down.connect(func(): Input.action_press("move_right"))
-        b.button_up.connect(func(): Input.action_release("move_right"))
+        b.button_down.connect(func(): touch_right_held = true)
+        b.button_up.connect(func(): touch_right_held = false)
+        b.mouse_exited.connect(func(): touch_right_held = false)
     elif action == "up":
         b.button_down.connect(func(): depth_up_held = true)
         b.button_up.connect(func(): depth_up_held = false)
@@ -746,6 +750,10 @@ func _unhandled_input(event: InputEvent) -> void:
             _play_sound("camera.wav")
             get_viewport().set_input_as_handled()
             return
+        if event.keycode == KEY_F and started:
+            _toggle_flashlight()
+            get_viewport().set_input_as_handled()
+            return
         if event.keycode == KEY_M and started:
             _toggle_tablet_map()
             get_viewport().set_input_as_handled()
@@ -820,7 +828,7 @@ func _process(delta: float) -> void:
     queue_redraw()
 
 func _tick_game(delta: float) -> void:
-    var axis: float = Input.get_axis("move_left", "move_right")
+    var axis: float = (1.0 if touch_right_held else 0.0) - (1.0 if touch_left_held else 0.0)
     if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
         axis = -1.0
     elif Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
