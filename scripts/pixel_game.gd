@@ -61,6 +61,7 @@ var intro_phase := 0
 var intro_clock := 0.0
 var intro_fade := 0.0
 var hopper_was_watched := false
+var mascot_sprite_textures: Array = []
 var jumpscare_time := 0.0
 var jumpscare_variant := 0.0
 var enemy_room: Array[int] = [1, 2, 4, 3, 5]
@@ -92,10 +93,18 @@ func _ready() -> void:
     get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
     get_viewport().canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
     _build_ui()
+    _load_mascot_sprites()
     _setup_audio()
     _load_progress()
     _say("СМЕНА %d. НЕ ДОВЕРЯЙТЕ ТИШИНЕ." % night, 4.0)
     set_process(true)
+
+func _load_mascot_sprites() -> void:
+    mascot_sprite_textures.clear()
+    var sprite_names := ["bublik", "miss_murr", "madam_saldo", "ping", "hopper"]
+    for sprite_name in sprite_names:
+        var sprite_path := "res://art/mascot_sprites/" + sprite_name + ".png"
+        mascot_sprite_textures.append(load(sprite_path) if ResourceLoader.exists(sprite_path) else null)
 
 func _setup_audio() -> void:
     ambience_player = AudioStreamPlayer.new()
@@ -1259,6 +1268,16 @@ func _draw_player() -> void:
 
 func _draw_mascot(index: int, x: float, y: float) -> void:
     var c: Color = MASCOT_COLORS[index]
+    if index < mascot_sprite_textures.size() and mascot_sprite_textures[index] is Texture2D:
+        var sprite_phase := sin(ambience_clock * (1.7 + index * 0.13) + index)
+        var sprite_bob := sprite_phase * (1.15 if index == 4 else 0.55)
+        var sprite_sway := sprite_phase * (1.1 if index == 4 else 0.7)
+        var sprite_width := 58.0 if index != 4 else 64.0
+        var sprite_height := 100.0 if index != 4 else 108.0
+        draw_set_transform(Vector2(x + sprite_sway, y + sprite_bob), 0.0, Vector2.ONE)
+        draw_texture_rect(mascot_sprite_textures[index], Rect2(-sprite_width * 0.5, -sprite_height, sprite_width, sprite_height), false)
+        draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+        return
     var phase := sin(ambience_clock * (1.7 + index * 0.13) + index) * 0.8
     var px := x + phase
     if index == 4:
