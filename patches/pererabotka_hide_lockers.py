@@ -33,7 +33,7 @@ def apply(root):
 '''
     game = once(game, old, new, "locker row")
 
-    helper = r'''
+    helper = '''
 func _add_hide_locker(z: float, index: int, steel: Material, blue: Material, brass: Material) -> void:
 \t# FUNCTIONAL_LOCKERS_V1: full-height steel staff locker with ray interaction.
 \tvar locker := StaticBody3D.new()
@@ -132,7 +132,7 @@ var locker_saved_collision_mask := 1
 \tif mode == "day":
 """, "locker action")
 
-    locker_methods = r'''
+    locker_methods = '''
 func _enter_locker(source: GameInteractable) -> void:
 \tif player == null or source == null or player.hidden_in_locker:
 \t\treturn
