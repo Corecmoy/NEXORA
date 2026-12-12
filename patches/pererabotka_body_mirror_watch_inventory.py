@@ -19,55 +19,28 @@ var watch_inspecting := false
     p = p.replace("\t_build_viewmodel()\n", "\t_build_player_body()\n\t_build_viewmodel()\n", 1)
 
     body_func = r'''
-func _body_part(mesh: Mesh, pos: Vector3, material: Material, layer := 2) -> MeshInstance3D:
-	var part := MeshInstance3D.new()
-	part.mesh = mesh
-	part.position = pos
-	part.material_override = material
-	part.layers = layer
-	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	add_child(part)
-	return part
-
 func _build_player_body() -> void:
-	var jacket := StandardMaterial3D.new()
-	jacket.albedo_color = Color("292f31")
-	jacket.roughness = 0.94
-	var shirt := StandardMaterial3D.new()
-	shirt.albedo_color = Color("5b5145")
-	shirt.roughness = 0.95
+	# Full Blender-authored protagonist is visible in mirrors and reflections.
+	var packed := load("res://models/characters/player.glb") as PackedScene
+	if packed == null:
+		push_error("Missing Blender protagonist model: player.glb")
+		return
+	var body_model := packed.instantiate()
+	body_model.name = "PlayerFullBody"
+	body_model.position = Vector3(0, 0, 0)
+	add_child(body_model)
+	for node in [body_model] + body_model.find_children("*", "VisualInstance3D", true, false):
+		var visual := node as VisualInstance3D
+		if visual != null:
+			visual.layers = 2
+			visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	# Legs and boots use the first-person camera layer so the player can look down.
 	var trousers := StandardMaterial3D.new()
 	trousers.albedo_color = Color("20282b")
 	trousers.roughness = 0.98
-	var skin := StandardMaterial3D.new()
-	skin.albedo_color = Color("a98269")
-	skin.roughness = 0.92
 	var shoe_mat := StandardMaterial3D.new()
 	shoe_mat.albedo_color = Color("171b1d")
 	shoe_mat.roughness = 0.9
-
-	var torso_mesh := CapsuleMesh.new()
-	torso_mesh.radius = 0.27
-	torso_mesh.height = 0.82
-	body_torso = _body_part(torso_mesh, Vector3(0, 1.02, 0.035), jacket, 2)
-	var chest := BoxMesh.new()
-	chest.size = Vector3(0.43, 0.42, 0.18)
-	_body_part(chest, Vector3(0, 1.12, -0.16), shirt, 2)
-	var neck := CylinderMesh.new()
-	neck.top_radius = 0.105
-	neck.bottom_radius = 0.12
-	neck.height = 0.18
-	_body_part(neck, Vector3(0, 1.53, 0.0), skin, 2)
-	var head := SphereMesh.new()
-	head.radius = 0.17
-	head.height = 0.36
-	_body_part(head, Vector3(0, 1.73, 0.015), skin, 2)
-	var hair := SphereMesh.new()
-	hair.radius = 0.178
-	hair.height = 0.18
-	_body_part(hair, Vector3(0, 1.84, 0.025), jacket, 2)
-
-	# Legs and shoes stay in the first-person camera layer so looking down reveals them.
 	for side in [-1.0, 1.0]:
 		var leg_mesh := CapsuleMesh.new()
 		leg_mesh.radius = 0.115
