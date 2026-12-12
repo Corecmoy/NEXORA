@@ -607,6 +607,18 @@ jobs:
           path: build/patched-godot-source.tar.gz
           retention-days: 7
 
+      - name: Install native 2D pixel gameplay
+        shell: bash
+        run: |
+          set -euo pipefail
+          install -D scripts/pixel_game.gd "$PROJECT_DIR/scripts/pixel_game.gd"
+          python3 -m py_compile patches/pererabotka_native_pixel_game.py
+          python3 patches/pererabotka_native_pixel_game.py "$PROJECT_DIR"
+          test -s "$PROJECT_DIR/scenes/pixel_game.tscn"
+          test -s "$PROJECT_DIR/scripts/pixel_game.gd"
+          grep -q 'run/main_scene="res://scenes/pixel_game.tscn"' "$PROJECT_DIR/project.godot"
+          echo "Native 2D pixel horror scene installed as the Android game entry point."
+
       - name: Repair resource lifetime before final validation
         shell: bash
         run: |
