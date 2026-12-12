@@ -76,6 +76,7 @@ var intro_clock := 0.0
 var intro_fade := 0.0
 var hopper_was_watched := false
 var mascot_sprite_textures: Array = []
+var player_sprite_textures: Array = []
 var room_background_textures: Array = []
 var jumpscare_time := 0.0
 var jumpscare_variant := 0.0
@@ -111,6 +112,7 @@ func _ready() -> void:
     get_viewport().canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
     _build_ui()
     _load_mascot_sprites()
+    _load_player_sprites()
     _load_room_backgrounds()
     _setup_audio()
     _load_progress()
@@ -123,6 +125,12 @@ func _load_mascot_sprites() -> void:
     for sprite_name in sprite_names:
         var sprite_path: String = "res://art/mascot_sprites/" + sprite_name + ".svg"
         mascot_sprite_textures.append(load(sprite_path) if ResourceLoader.exists(sprite_path) else null)
+
+func _load_player_sprites() -> void:
+    player_sprite_textures.clear()
+    for sprite_name in ["ivan_idle", "ivan_walk_a", "ivan_walk_b"]:
+        var sprite_path := "res://art/player_sprites/" + sprite_name + ".svg"
+        player_sprite_textures.append(load(sprite_path) if ResourceLoader.exists(sprite_path) else null)
 
 func _load_room_backgrounds() -> void:
     room_background_textures.clear()
@@ -1662,39 +1670,28 @@ func _draw_pixel_box(rect: Rect2, fill: Color, outline: Color = Color("#080d0e")
         draw_rect(rect, outline, false, outline_width)
 
 func _draw_player() -> void:
-    var x := player_x
     var moving := Input.is_action_pressed("move_left") or Input.is_action_pressed("move_right")
-    var gait := sin(ambience_clock * (10.0 if moving else 1.8))
+    var frame_index := 0
+    if moving:
+        frame_index = 1 if int(ambience_clock * 8.0) % 2 == 0 else 2
+    if player_sprite_textures.size() > frame_index and player_sprite_textures[frame_index] is Texture2D:
+        var sprite: Texture2D = player_sprite_textures[frame_index]
+        var bob := absf(sin(ambience_clock * 8.0)) * 1.0 if moving else sin(ambience_clock * 1.6) * 0.45
+        draw_rect(Rect2(player_x - 12, 143, 24, 3), Color("#05090a", 0.55))
+        draw_texture_rect(sprite, Rect2(player_x - 16, 95 + bob, 32, 48), false)
+        if flashlight:
+            var hand_x := player_x + facing * 10.0
+            draw_rect(Rect2(hand_x - 1, 123, 3, 5), Color("#d0b38b"))
+            draw_line(Vector2(hand_x, 124), Vector2(hand_x + facing * 42.0, 111), Color(0.98, 0.88, 0.66, 0.12), 9)
+        return
+    # Fallback silhouette if SVG import is unavailable.
     var breath := sin(ambience_clock * 1.6) * 0.65
-    var leg_swing := gait * (3.0 if moving else 0.35)
-    var arm_swing := -gait * (2.0 if moving else 0.25)
-    draw_rect(Rect2(x-10, 143, 20, 3), Color("#05090a", 0.55))
-    _draw_pixel_box(Rect2(x-7+leg_swing, 133, 6, 10), Color("#151b1d"))
-    _draw_pixel_box(Rect2(x+2-leg_swing, 133, 6, 10), Color("#252d2d"))
-    _draw_pixel_box(Rect2(x-8+leg_swing, 141, 8, 3), Color("#252b2b"))
-    _draw_pixel_box(Rect2(x+1-leg_swing, 141, 8, 3), Color("#171d1e"))
-    _draw_pixel_box(Rect2(x-8, 115+breath, 16, 20), Color("#1b2426"))
-    _draw_pixel_box(Rect2(x-6, 117+breath, 12, 15), Color("#3c4846"), Color("#202a29"))
-    draw_colored_polygon(PackedVector2Array([Vector2(x-6,117+breath),Vector2(x,122+breath),Vector2(x+6,117+breath)]), Color("#b6a48a"))
-    draw_line(Vector2(x,122+breath), Vector2(x,132+breath), Color("#12191a"), 1)
-    _draw_pixel_box(Rect2(x-10, 119+arm_swing, 4, 13), Color("#252e30"))
-    _draw_pixel_box(Rect2(x+6, 119-arm_swing, 4, 13), Color("#20292b"))
-    _draw_pixel_box(Rect2(x-11, 130+arm_swing, 5, 4), Color("#b19a7b"), Color("#332a24"))
-    _draw_pixel_box(Rect2(x+6, 130-arm_swing, 5, 4), Color("#b19a7b"), Color("#332a24"))
-    _draw_pixel_box(Rect2(x-6, 104+breath, 12, 12), Color("#9b8067"), Color("#332820"))
-    _draw_pixel_box(Rect2(x-7, 102+breath, 14, 5), Color("#282725"), Color("#111719"))
-    draw_rect(Rect2(x-6, 107+breath, 3, 2), Color("#171a19"))
-    draw_rect(Rect2(x+3, 107+breath, 3, 2), Color("#171a19"))
-    draw_line(Vector2(x-4,112+breath), Vector2(x+3,112+breath), Color("#6c5141"), 1)
-    # Shoulder seams, jacket folds and ID badge give Ivan a readable silhouette.
-    draw_line(Vector2(x-6,120+breath), Vector2(x-2,126+breath), Color("#748078"), 1)
-    draw_line(Vector2(x+6,120+breath), Vector2(x+2,126+breath), Color("#748078"), 1)
-    _draw_pixel_box(Rect2(x-2, 124+breath, 4, 5), Color("#c2b58f"), Color("#4c4a3e"))
-    draw_line(Vector2(x,125+breath), Vector2(x,128+breath), Color("#8d8268"), 1)
-    if flashlight:
-        var hand_x := x + facing * 11.0
-        _draw_pixel_box(Rect2(hand_x-2, 126, 5, 5), Color("#b19a7b"), Color("#332a24"))
-        _draw_pixel_box(Rect2(hand_x-1, 123, 3, 4), Color("#353e3e"), Color("#0c1112"))
+    draw_rect(Rect2(player_x - 10, 143, 20, 3), Color("#05090a", 0.55))
+    _draw_pixel_box(Rect2(player_x - 7, 133, 6, 10), Color("#151b1d"))
+    _draw_pixel_box(Rect2(player_x + 2, 133, 6, 10), Color("#252d2d"))
+    _draw_pixel_box(Rect2(player_x - 8, 115 + breath, 16, 20), Color("#1b2426"))
+    _draw_pixel_box(Rect2(player_x - 6, 104 + breath, 12, 12), Color("#9b8067"), Color("#332820"))
+
 func _draw_mascot(index: int, x: float, y: float) -> void:
     var c: Color = MASCOT_COLORS[index]
     if index < mascot_sprite_textures.size() and mascot_sprite_textures[index] is Texture2D:
