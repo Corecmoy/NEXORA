@@ -1954,6 +1954,9 @@ func _exit_locker() -> void:
     _say("ВЫ ВЫШЛИ ИЗ ШКАФЧИКА.", 2.0)
 
 func _interact() -> void:
+    if boris_call_stage == 1:
+        _toggle_wristwatch()
+        return
     if boris_call_stage == 2 or intro_active or story_active or finale_active:
         return
     if dead or won:
