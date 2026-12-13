@@ -276,6 +276,10 @@ for name, (duration, gen) in ambients.items():
     write_wav(name, duration, gen, True)
 
 
+if "--assets-only" in sys.argv[2:]:
+    print(f"Generated original audio assets in {AUDIO}")
+    raise SystemExit(0)
+
 # Connect the generated assets to the existing Godot audio bus/player setup.
 game_path = ROOT / "scripts/game.gd"
 game = game_path.read_text(encoding="utf-8")
