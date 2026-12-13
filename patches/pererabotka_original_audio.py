@@ -393,4 +393,4 @@ if "func _enter_room_404() -> void:" in game:
     )
 
 game_path.write_text(game, encoding="utf-8")
-print("Generated 5 original soundtrack loops, 10 distinct footsteps, 25+ effects and 10 room ambience beds; connected menu/night/room-404 music and player footsteps.")
+print(f"Generated 5 original soundtrack loops, 10 distinct footsteps, {len(effects)} effects and {len(ambients)} location ambience beds; connected 22 room-specific ambient tracks to the native 2D game.")
