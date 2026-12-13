@@ -41,6 +41,22 @@ def motion_profile(stem: str) -> tuple[int, int, int, int, int]:
     frame = int(frame_text)
     import math
     swing = math.sin(frame * math.tau / 8.0)
+    if action in ("door_open", "door_close"):
+        return (round(swing * 2), round(14 + swing * 4), 7, 1, 0)
+    if action == "interact":
+        return (0, round(10 + swing * 3), 5, 0, 0)
+    if action == "item_pickup":
+        return (0, 7, 8, round(abs(swing) * 4), 0)
+    if action == "use_tool":
+        return (0, round(13 + swing * 5), 4, 1, 0)
+    if action == "hurt":
+        return (round(swing * 3), round(-8 + swing * 6), -8, 4, 0)
+    if action == "talk":
+        return (0, 0, 0, (0, 1, 0, 2, 0, 1, 0, 2)[frame], 0)
+    if action == "vocalize":
+        return (0, round(22 + abs(swing) * 7), 3, 0, 0)
+    if action == "mechanical":
+        return (0, round(4 + swing * 2), round(swing * 2), 0, 0)
     if action == "walk":
         return (round(swing * 5), round(-swing * 13), 0, round(abs(swing)), 0)
     if action == "run":
