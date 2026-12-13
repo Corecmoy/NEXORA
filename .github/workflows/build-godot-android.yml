@@ -1212,10 +1212,6 @@ jobs:
         with:
           name: PERERABOTKA-Android-APK
           path: build/PERERABOTKA.apk
-)" -eq 12240
-          echo "Generated 12,240 directional character action views (front/side/rear) with 24 frames per action."
-          python3 -m py_compile tools/validate_directional_sprite_variants.py
-          python3 tools/validate_directional_sprite_variants.py "$PROJECT_DIR/art/player_sprites" "$PROJECT_DIR/art/human_sprites" "$PROJECT_DIR/art/mascot_sprites"
 
       - name: Validate four-way character movement and directional sprites
         shell: bash
