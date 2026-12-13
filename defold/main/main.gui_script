@@ -1221,8 +1221,8 @@ local function interact(self)
     if self.hidden then
         self.hidden=false; set_visible(self.player,true); say(self,"ВЫ ВЫШЛИ ИЗ ШКАФЧИКА.",2); return
     end
-    play_audio("sfx","character_cloth_rustle",0.35)
     play_player_action(self,"interact",0.48)
+    play_audio("sfx","character_cloth_rustle",0.35)
     if self.day_mode then
         if self.room==self.day_target and not self.day_quest_done then
             self.day_quest_done=true
