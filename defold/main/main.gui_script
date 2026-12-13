@@ -402,8 +402,28 @@ end
 local function update_prop_interaction(self)
     local index=self.world_prop_node_index
     local node=index and self.props and self.props[index]
+    if not node then return end
+    local target=self.world_prop_target
+    if (self.world_prop_action_timer or 0)<=0 then
+        local consumed=false
+        if self.room==2 and target=="canister" then
+            local pickup_index=index==2 and 1 or (index==4 and 2 or nil)
+            consumed=pickup_index and self.canister_pickups and self.canister_pickups[pickup_index]
+        elseif self.room==11 and target=="medicine_bottle" then
+            consumed=self.medicine_used_this_night
+        elseif self.room==9 and target=="lunch_tray" then
+            consumed=self.meal_used_this_night
+        end
+        if consumed then
+            set_visible(node,false)
+            self.prop_names[index]=nil
+            self.prop_base_positions[index]=nil
+            self.prop_base_sizes[index]=nil
+            return
+        end
+    end
     local base=index and self.prop_base_positions and self.prop_base_positions[index]
-    if not node or not base then return end
+    if not base then return end
     if (self.world_prop_action_timer or 0)<=0 then
         local key=self.world_prop_target and (tostring(self.room)..":"..self.world_prop_target)
         local persistent_open=key and self.world_prop_open and self.world_prop_open[key]
@@ -1707,7 +1727,6 @@ local function interact(self)
         self.tasks_done=self.tasks_done+1
         play_audio("sfx","pickup",0.5)
         say(self,"НАЙДЕНА КАНИСТРА. ("..self.canisters.."/2)",2.5)
-        refresh_props(self)
         save_game(self); return
     end
     if self.room==5 and self.player_x>=40 and self.player_x<=260 then
