@@ -24,10 +24,12 @@ def main():
         if len(sys.argv) > 2: roots["player"] = Path(sys.argv[2])
         if len(sys.argv) > 3: roots["human"] = Path(sys.argv[3])
     errors, total = [], 0
+    validated_characters = 0
     for kind, names in CHARACTERS.items():
         if kind not in roots:
             continue
         for name in names:
+            validated_characters += 1
             for action in ACTIONS:
                 seen = set()
                 for frame in range(FRAMES):
@@ -52,7 +54,7 @@ def main():
         for error in errors[:80]:
             print("FAIL:", error)
         raise SystemExit(f"Animation library validation failed: {len(errors)} issue(s).")
-    print(f"PASS: {total} unique, valid SVG frames across {sum(map(len, CHARACTERS.values()))} characters and {len(ACTIONS)} actions.")
+    print(f"PASS: {total} unique, valid SVG frames across {validated_characters} characters and {len(ACTIONS)} actions.")
 
 if __name__ == "__main__":
     main()
