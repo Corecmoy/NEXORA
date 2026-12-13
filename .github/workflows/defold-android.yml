@@ -1,16 +1,7 @@
 name: PERERABOTKA — Defold Android migration build
 
 on:
-  push:
-    branches: [engine/defold-port-from-pixel-2d]
-    paths:
-      - 'defold/**'
-      - 'tools/build_defold_assets.py'
-      - 'tools/build_defold_audio.py'
-      - 'patches/pererabotka_original_audio.py'
-      - 'tools/validate_defold_port.py'
-      - 'tools/generate_*.py'
-      - '.github/workflows/defold-android.yml'
+  # APK builds are deliberately manual. Source-port commits must never trigger packaging.
   workflow_dispatch:
 
 permissions:
