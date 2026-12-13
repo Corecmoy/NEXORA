@@ -550,7 +550,7 @@ end
 function update(self,dt)
     dt=math.min(dt,0.05)
     if not self.started then return end
-    if self.paused or self.inventory or self.map or self.camera or self.dead or self.ended then
+    if self.story_active or self.paused or self.inventory or self.map or self.camera or self.dead or self.ended then
         refresh_ui(self); return
     end
     if self.message_time>0 then self.message_time=math.max(0,self.message_time-dt) end
@@ -564,26 +564,44 @@ function update(self,dt)
         if self.player_anim~="idle" then gui.play_flipbook(self.player,"ivan_idle"); self.player_anim="idle" end
     end
     gui.set_position(self.player,vmath.vector3(self.player_x*2,112,0))
-    self.night_clock=self.night_clock+dt
-    self.power=math.max(0,self.power-(self.generator and 0.035 or 0.075)*dt)
-    self.fatigue=math.min(100,self.fatigue+0.12*dt)
-    if self.power<=0 then self.psyche=math.max(0,self.psyche-0.012*dt) end
-    update_mascots(self,dt)
-    if self.night_clock>=NIGHT_LENGTH then
-        self.night_clock=0
-        if self.night<6 then
-            self.night=self.night+1; self.room=0; self.player_x=160
-            self.hidden=false; self.generator=false
-            gui.play_flipbook(self.bg,"office")
-            say(self,"СМЕНА "..self.night..". "..(self.night==2 and "БУЛИК ПОКИНУЛ СВОЁ МЕСТО." or "НОЧЬ СТАНОВИТСЯ ОПАСНЕЕ."),5)
-            save_game(self)
-        else
-            self.ended=true; say(self,"АРХИВ HOPPER INC. РАСКРЫТ.",5); save_game(self)
-        end
+
+    if self.day_mode then
+        self.fatigue=math.min(100,self.fatigue+0.035*dt)
+    else
+        self.night_clock=self.night_clock+dt
+        self.power=math.max(0,self.power-(self.generator and 0.035 or 0.075)*dt)
+        self.fatigue=math.min(100,self.fatigue+0.12*dt)
+        if self.power<=0 then self.psyche=math.max(0,self.psyche-0.012*dt) end
+        update_mascots(self,dt)
     end
+
+    if not self.day_mode and self.night_clock>=NIGHT_LENGTH then
+        local completed_night=self.night
+        self.night_clock=0
+        self.hidden=false; self.generator=false
+        self.power=100
+        self.psyche=math.min(100,self.psyche+22)
+        self.fatigue=math.max(0,self.fatigue-28)
+        if completed_night<6 then
+            self.night=completed_night+1
+            self.day_mode=false; self.day_quest_done=false
+            self.room=0; self.player_x=160
+            gui.play_flipbook(self.bg,"office"); refresh_props(self)
+            begin_story(self,"day_"..completed_night)
+            advance_story(self)
+        else
+            begin_story(self,"hopper_finale")
+            advance_story(self)
+        end
+        save_game(self)
+    end
+
     if self.visible_mascot then
         gui.set_enabled(self.enemy,true)
-        if self.enemy_anim~=self.visible_mascot.id then gui.play_flipbook(self.enemy,self.visible_mascot.id.."_walk"); self.enemy_anim=self.visible_mascot.id end
+        if self.enemy_anim~=self.visible_mascot.id then
+            gui.play_flipbook(self.enemy,self.visible_mascot.id.."_walk")
+            self.enemy_anim=self.visible_mascot.id
+        end
         gui.set_position(self.enemy,vmath.vector3(self.visible_mascot.x*2,112,0))
     else
         gui.set_enabled(self.enemy,false)
