@@ -196,6 +196,10 @@ for sound in ("key_jingle","drawer_open","drawer_close","door_handle_turn","glas
 assert 'save_version=4' in lua and 'local function safe_save_number' in lua
 assert 'Unsupported save version' in lua and 'flashlight_owned=self.flashlight' in lua
 assert 'world_prop_open=self.world_prop_open' in lua and 'player_facing=self.player_facing' in lua
+assert 'if self.room==10 and name=="locker" then prop_key=prop_key..":"..i end' in lua
+assert 'if self.room==10 and target=="locker" and self.world_prop_node_index then' in lua
+assert 'self.world_prop_state_key=prop_key' in lua and 'local open_key=self.world_prop_state_key or' in lua
+
 assert 'for key,value in pairs(saved_open) do' in lua
 assert 'tablet_owned=self.tablet' in lua and 'evidence_collected=self.evidence' in lua
 assert 'park_clue_collected=self.park_clue' in lua and 'readable_notes=self.notes' in lua
