@@ -523,7 +523,7 @@ function init(self)
     self.player=new_box(320,112,64,96,color(255,255,255))
     gui.set_texture(self.player,"characters"); gui.play_flipbook(self.player,"ivan_idle")
     self.enemy=new_box(520,112,64,96,color(255,255,255))
-    gui.set_texture(self.enemy,"characters"); gui.play_flipbook(self.enemy,"bublik_idle")
+    gui.set_texture(self.enemy,"characters"); gui.play_flipbook(self.enemy,"bublik_idle"); self.enemy_texture="characters"; self.enemy_anim="bublik_idle"
     set_visible(self.enemy,false)
     self.top=new_box(320,337,640,46,color(5,10,11,225))
     self.bottom=new_box(320,27,640,54,color(5,10,11,220))
@@ -600,9 +600,23 @@ function update(self,dt)
 
     if self.visible_mascot then
         gui.set_enabled(self.enemy,true)
-        if self.enemy_anim~=self.visible_mascot.id then
-            gui.play_flipbook(self.enemy,self.visible_mascot.id.."_walk")
-            self.enemy_anim=self.visible_mascot.id
+        local texture="characters"
+        local anim=self.visible_mascot.id.."_walk"
+        if self.dead then
+            texture="mascot_actions"; anim=self.visible_mascot.id.."_jumpscare"
+        elseif self.hidden and self.visible_mascot.search>0 then
+            texture="mascot_actions"; anim=self.visible_mascot.id.."_locker_search"
+        elseif self.visible_mascot.attack>0.15 then
+            texture="mascot_actions"; anim=self.visible_mascot.id.."_attack"
+        end
+        if self.enemy_texture~=texture then
+            gui.set_texture(self.enemy,texture)
+            self.enemy_texture=texture
+            self.enemy_anim=nil
+        end
+        if self.enemy_anim~=anim then
+            gui.play_flipbook(self.enemy,anim)
+            self.enemy_anim=anim
         end
         gui.set_position(self.enemy,vmath.vector3(self.visible_mascot.x*2,112,0))
     else
