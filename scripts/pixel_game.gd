@@ -2501,6 +2501,7 @@ func _die(index: int) -> void:
 
 func _save_progress() -> void:
     var data := {
+        "save_version": 2,
         "night": night,
         "clues": clues,
         "tasks_done": tasks_done,
@@ -2547,6 +2548,10 @@ func _load_progress() -> void:
     if parser.parse(file.get_as_text()) != OK or not (parser.data is Dictionary):
         return
     var data: Dictionary = parser.data
+    var save_version := int(data.get("save_version", 1))
+    if save_version > 2:
+        _say("СОХРАНЕНИЕ СОЗДАНО В БОЛЕЕ НОВОЙ ВЕРСИИ. НЕ ПЕРЕЗАПИСЫВАЙТЕ ЕГО ЭТОЙ СБОРКОЙ.", 5.0)
+        return
     home_letter_read = bool(data.get("home_letter_read", false))
     cafe_clue_heard = bool(data.get("cafe_clue_heard", false))
     spare_parts_taken = bool(data.get("spare_parts_taken", false))
