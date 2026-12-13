@@ -264,6 +264,12 @@ ambients = {
     "roof_wind": (12.0, lambda t,d,r: wind(t,d,r,.18)),
     "park_ambience": (16.0, lambda t,d,r: wind(t,d,r,.10)+.035*math.sin(TAU*1800*t)*max(0,math.sin(TAU*.13*t))),
     "room404_hum": (8.0, lambda t,d,r: hum(t,d,r,27,.02)+.025*math.sin(TAU*713*t)),
+    "city_morning": (12.0, lambda t,d,r: wind(t,d,r,.07)+.025*math.sin(TAU*43*t)+.018*math.sin(TAU*71*t)+.012*noise(r,.3)),
+    "home_morning": (10.0, lambda t,d,r: hum(t,d,r,41,.008)+.018*math.sin(TAU*260*t)+.01*math.sin(TAU*392*t)),
+    "cafe_morning": (10.0, lambda t,d,r: hum(t,d,r,52,.012)+.022*math.sin(TAU*310*t)+.015*math.sin(TAU*470*t)),
+    "parts_storage_hum": (10.0, lambda t,d,r: hum(t,d,r,38,.016)+.035*math.sin(TAU*117*t)+.018*math.sin(TAU*233*t)),
+    "springlock_room_hum": (10.0, lambda t,d,r: hum(t,d,r,29,.018)+.025*math.sin(TAU*17*t)+.012*math.sin(TAU*713*t)),
+    "old_store_ambience": (12.0, lambda t,d,r: wind(t,d,r,.045)+.025*math.sin(TAU*31*t)+.018*noise(r,.35)+.012*math.sin(TAU*113*t)),
 }
 for name, (duration, gen) in ambients.items():
     write_wav(name, duration, gen, True)
