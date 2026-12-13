@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import re
 import sys
+import struct
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
@@ -74,7 +75,7 @@ assert 'load_story_data' in lua and 'begin_story' in lua and 'advance_story' in 
 assert (project/'data/story.json').is_file(), 'Original story chapters must be bundled'
 assert (project/'data/story.lua').is_file(), 'Compiled Lua story module must be generated'
 story_text=(project/"data/story.json").read_text(encoding="utf-8")
-for forbidden in ["личное дело заведено задолго до", "оформили раньше, чем я подписал договор", "ПРОФИЛЬ СОТРУДНИКА АКТИВИРОВАН"]:
+for forbidden in ["личное дело заведено задолго до", "оформили раньше, чем я подписал договор", "ПРОФИЛЬ СОТРУДНИКА АКТИВИРОВАН", "сотрудник с моим именем, хотя я пришёл сюда только сейчас"]:
     assert forbidden not in story_text, f"Deferred Ivan-origin reveal leaked into first game: {forbidden}"
 assert 'function set_room' in lua
 assert 'ROOM_NAMES' in lua and 'LINKS' in lua
@@ -99,6 +100,9 @@ if len(sys.argv) > 1:
     assert (project/"assets"/"human_actions.atlas").read_text().count("animations {") == 95
     for name in rooms:
         assert (project/"assets"/"rooms"/f"{name}.png").is_file(), f"Missing room PNG: {name}"
+        png=(project/"assets"/"rooms"/f"{name}.png").read_bytes()
+        assert png[:8] == b"\\x89PNG\\r\\n\\x1a\\n", f"Invalid PNG: {name}"
+        assert struct.unpack(">II",png[16:24]) == (640,360), f"Room plate is not 640x360: {name}"
     for name in ["ivan","bublik","miss_murr","madam_saldo","ping","hopper"]:
         assert (project/"assets"/"characters"/f"{name}_idle_00.png").is_file()
         assert (project/"assets"/"characters"/f"{name}_walk_23.png").is_file()
