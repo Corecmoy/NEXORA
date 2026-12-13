@@ -442,7 +442,7 @@ local function update_prop_interaction(self)
     local base=index and self.prop_base_positions and self.prop_base_positions[index]
     if not base then return end
     if (self.world_prop_action_timer or 0)<=0 then
-        local key=self.world_prop_target and (tostring(self.room)..":"..self.world_prop_target)
+        local key=self.world_prop_state_key or (self.world_prop_target and (tostring(self.room)..":"..self.world_prop_target))
         local persistent_open=key and self.world_prop_open and self.world_prop_open[key]
         if persistent_open then
             local angle=self.world_prop_target=="shutter" and 0 or -9
@@ -498,7 +498,7 @@ end
 local function update_door_interaction(self)
     local action=self.world_prop_action
     local target=self.world_prop_target
-    local open_key=target and (tostring(self.room)..":"..target)
+    local open_key=self.world_prop_state_key or (target and (tostring(self.room)..":"..target))
     local persistent_open=open_key and self.world_prop_open and self.world_prop_open[open_key]
     local active=(action=="open" or action=="close") and ((self.world_prop_action_timer or 0)>0 or persistent_open)
         and (target=="door" or target=="locker" or target=="filing_cabinet" or target=="toolbox"
