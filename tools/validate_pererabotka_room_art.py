@@ -22,10 +22,10 @@ for name in names:
     except ET.ParseError as exc:
         errors.append(f"invalid SVG {name}: {exc}")
         continue
-    if svg.attrib.get("viewBox") != "0 0 320 180":
+    if svg.attrib.get("viewBox") != "0 0 640 360":
         errors.append(f"wrong logical canvas: {name}")
-    minimum_size = 3500
-    if len(raw) < minimum_size or 'id="roomGlow"' not in raw:
+    minimum_size = 5200
+    if len(raw) < minimum_size or 'id="roomGlow"' not in raw or 'width="1280"' not in raw or 'height="720"' not in raw:
         errors.append(f"room is missing its full detail/lighting layer: {name}")
     if raw in seen:
         errors.append(f"duplicate room plate: {name}")
@@ -41,4 +41,4 @@ if errors:
     for error in errors:
         print("FAIL:", error)
     raise SystemExit("Room art validation failed.")
-print("PASS: twenty-two unique, detailed room plates with distinct ambient lighting; public park remains municipal.")
+print("PASS: twenty-two unique 640x360 detailed room plates with distinct ambient lighting; public park remains municipal.")
