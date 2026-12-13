@@ -12,6 +12,9 @@ project = root / "defold"
 lua = (project / "main/main.gui_script").read_text(encoding="utf-8")
 builder = (root / "tools/build_defold_assets.py").read_text(encoding="utf-8")
 audio_builder = (root / "patches/pererabotka_original_audio.py").read_text(encoding="utf-8")
+animation_generator = (root / "tools/generate_mascot_animation_frames.py").read_text(encoding="utf-8")
+world_generator = (root / "tools/generate_world_asset_library.py").read_text(encoding="utf-8")
+item_generator = (root / "tools/generate_item_and_world_art.py").read_text(encoding="utf-8")
 gui = (project / "main/main.gui").read_text(encoding="utf-8")
 rooms = [
     "office","corridor","workshop","restroom","public_park","generator_shed",
@@ -118,6 +121,14 @@ assert 'play_audio("sfx","door_handle_turn",0.38)' in lua
 assert 'local function update_door_interaction(self)' in lua
 assert 'gui.set_rotation(self.interaction_door_leaf,vmath.quat_rotation_z(math.rad(angle)))' in lua
 assert 'gui.set_pivot(self.interaction_door_leaf,gui.PIVOT_W)' in lua
+assert 'FRAMES = 60' in animation_generator
+assert '"peek"' in animation_generator and '"blink"' in animation_generator and '"use_switch"' in animation_generator
+assert '"door": {"idle": 96, "open": 96, "close": 96, "damaged": 96}' in world_generator
+assert 'world_prop_source_frame_count = world_library_manifest["frame_count"]' in builder
+assert 'generate_mascot_animation_frames.py' in builder and 'validate_mascot_animation_frames.py' in builder
+assert 'generate_world_asset_library.py' in builder and 'validate_world_asset_library.py' in builder
+assert 'range(24)' in item_generator and 'for frame in range(24)' in builder
+
 assert 'gui.set_rotation(self.interaction_door_inset,vmath.quat_rotation_z(math.rad(angle)))' in lua
 assert 'self.world_prop_target=="generator" or self.world_prop_target=="monitor"' in lua and 'play_audio("sfx","door_hinge_creak",0.38)' in lua
 assert 'self.camera=false' in lua and 'self.flashlight_on=false' in lua
