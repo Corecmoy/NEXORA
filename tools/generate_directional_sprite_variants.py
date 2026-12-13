@@ -41,7 +41,8 @@ def motion_profile(stem: str) -> tuple[int, int, int, int, int]:
     if not match:
         return (-1 if stem.endswith("walk_a") else 1 if stem.endswith("walk_b") else 0, 0, 0, 0, 0)
     action, frame_text = match.groups()
-    f = int(frame_text)
+    # Clamp frame indices defensively: generated frame libraries are zero-based 00..59.
+    f = min(max(int(frame_text), 0), 59)
     profiles = {
         "idle": [(-2,-3,0,0,0),(-1,-2,0,1,0),(0,-1,0,2,0),(1,0,0,3,0),(2,1,0,2,0),(1,2,0,1,0),(0,3,0,0,0),(-1,2,0,1,0)],
         "walk": [(-5,-13,0,0,0),(-4,-10,0,1,0),(-2,-6,0,2,0),(0,0,0,1,0),(2,6,0,0,0),(4,10,0,1,0),(5,13,0,2,0),(1,3,0,1,0)],
@@ -75,7 +76,7 @@ def motion_profile(stem: str) -> tuple[int, int, int, int, int]:
         right = (left + 1) % len(keyframes)
     else:
         position = f * (len(keyframes) - 1) / 59.0
-        left = int(position)
+        left = min(len(keyframes) - 1, max(0, int(position)))
         right = min(len(keyframes) - 1, left + 1)
     amount = position - int(position)
     phase = f * math.tau / 60.0
