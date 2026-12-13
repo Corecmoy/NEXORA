@@ -119,6 +119,29 @@ var enemy_x: Array[float] = [25.0, 280.0, 145.0, 70.0, 250.0]
 var enemy_y: Array[float] = [125.0, 117.0, 133.0, 121.0, 128.0]
 var enemy_facing: Array[int] = [1, -1, 1, -1, 1]
 var enemy_cooldown: Array[float] = [5.0, 9.0, 13.0, 17.0, 22.0]
+const MASCOT_PATROL := "PATROL"
+const MASCOT_INVESTIGATE := "INVESTIGATE"
+const MASCOT_SEARCH := "SEARCH"
+const MASCOT_CHASE := "CHASE"
+const MASCOT_RETURN := "RETURN"
+var enemy_state: Array[String] = ["PATROL", "PATROL", "PATROL", "PATROL", "PATROL"]
+var enemy_waypoint_index: Array[int] = [0, 0, 0, 0, 0]
+var enemy_next_room: Array[int] = [-1, -1, -1, -1, -1]
+var enemy_goal_room: Array[int] = [-1, -1, -1, -1, -1]
+var enemy_transition_timer: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0]
+var enemy_suspicion: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0]
+var enemy_last_known_room: Array[int] = [-1, -1, -1, -1, -1]
+var enemy_last_known_x: Array[float] = [160.0, 160.0, 160.0, 160.0, 160.0]
+var enemy_last_known_y: Array[float] = [130.0, 130.0, 130.0, 130.0, 130.0]
+var enemy_lost_sight: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0]
+var enemy_search_timer: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0]
+var enemy_search_clock: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0]
+var enemy_locker_search: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0]
+var enemy_stun_timer: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0]
+var enemy_seen_this_tick: Array[bool] = [false, false, false, false, false]
+var enemy_heard_this_tick: Array[bool] = [false, false, false, false, false]
+var player_noise_timer := 0.0
+var player_noise_strength := 0.0
 var hide_progress := 0.0
 var in_locker := false
 var inventory_open := false
@@ -599,6 +622,7 @@ func _start_new_game() -> void:
     enemy_y = [125.0, 117.0, 133.0, 121.0, 128.0]
     enemy_facing = [1, -1, 1, -1, 1]
     enemy_cooldown = [5.0, 9.0, 13.0, 17.0, 22.0]
+    _reset_mascot_ai()
     started = false
     _save_progress()
     _start_game()
@@ -853,7 +877,19 @@ func _advance_story() -> void:
             _begin_story("night_%d" % night)
         elif story_chapter.begins_with("night_"):
             _set_music("night_theme")
-            _say("СМЕНА %d НАЧАЛАСЬ. ПРОВЕРЯЙТЕ КАМЕРЫ." % night, 4.0)
+            match night:
+                1:
+                    _say("ПЕРВАЯ СМЕНА. МАСКОТЫ ОСТАЮТСЯ НЕПОДВИЖНЫМИ. ИЗУЧИТЕ ЗДАНИЕ.", 4.0)
+                2:
+                    _say("БУЛИК ПОКИНУЛ СВОЁ МЕСТО. ПРОВЕРЯЙТЕ КОРИДОР И РЕСЕПШЕН.", 4.0)
+                3:
+                    _say("В АРХИВЕ СЛЫШНЫ ЦАРАПАНЬЕ. МИСС МУРР УЖЕ НЕ СПИТ.", 4.0)
+                4:
+                    _say("ПИТАНИЕ СКАЧЕТ. ПИНГ ИЩЕТ ДОРОГУ К ГЕНЕРАТОРУ.", 4.0)
+                5:
+                    _say("С КРЫШИ ДОНОСИТСЯ СВИСТ. МАДАМ САЛЬДО ВЫШЛА ИЗ ПАРКА.", 4.0)
+                6:
+                    _say("АРХИВНЫЕ КАМЕРЫ ПОКАЗЫВАЮТ ХОППЕРА. НЕ ОТВОДИТЕ ВЗГЛЯД.", 4.0)
         elif story_chapter == "hopper_finale":
             finale_active = false
             won = true
@@ -1051,6 +1087,8 @@ func _tick_game(delta: float) -> void:
         if player_step_clock >= step_interval:
             player_step_clock = 0.0
             _play_positioned_sound(_player_footstep_file(), Vector2(player_x, player_y), player_step_player)
+            player_noise_timer = 0.82
+            player_noise_strength = 0.82
     else:
         player_step_clock = 0.0
     fatigue = clampf(fatigue + delta * (0.075 + (0.045 if is_moving else 0.0)), 0.0, 100.0)
@@ -1058,6 +1096,9 @@ func _tick_game(delta: float) -> void:
     if power < 25.0: psyche_drain += 0.045
     if room == 14: psyche_drain += 0.055
     if room == 4 and night_clock < 90.0: psyche_drain -= 0.006
+    player_noise_timer = maxf(0.0, player_noise_timer - delta)
+    if player_noise_timer <= 0.0:
+        player_noise_strength = 0.0
     for enemy_index in range(5):
         if night >= _mascot_unlock_night(enemy_index) and enemy_room[enemy_index] == room and not in_locker and not camera_mode:
             var enemy_distance := Vector2(enemy_x[enemy_index] - player_x, (enemy_y[enemy_index] - player_y) * 1.15).length()
@@ -1088,23 +1129,275 @@ func _hopper_is_observed() -> bool:
     var in_front := (dx >= 0.0 and facing > 0) or (dx <= 0.0 and facing < 0)
     return in_front and absf(dx) < 126.0
 
-func _next_mascot_room(index: int, current: int) -> int:
-    # Authored patrol loops now cross the expanded floor. The park is off-site and has no CCTV.
-    var routes := [
-        [1, 6, 9, 7, 0],          # Bublik: corridor, reception, cafeteria, archive, office.
-        [2, 13, 10, 3, 1],        # Miss Murr: workshop, storage, lockers, restroom, corridor.
-        [4, 15, 14, 12, 1, 0],    # Madam Saldo: public park, roof access, service routes.
-        [5, 14, 12, 2, 1, 0],     # Ping: generator sabotage route.
-        [1, 7, 8, 6, 0]            # Hopper: archive, security, reception, office.
-    ]
-    var route: Array = routes[clampi(index, 0, routes.size() - 1)]
-    var route_position := route.find(current)
-    if route_position < 0:
-        return int(route[0])
-    return int(route[(route_position + 1) % route.size()])
+func _mascot_route_waypoints(index: int) -> Array[int]:
+    # The five authored routes deliberately cross different wings of the sixteen-room facility.
+    match index:
+        0: # Bublik: reception, cafeteria, lockers, archive, loading and the office.
+            return [1, 6, 9, 10, 7, 12, 10, 9, 6, 1, 0]
+        1: # Miss Murr: workshop, restroom, infirmary, storage, tunnel and staff rooms.
+            return [2, 1, 3, 11, 13, 14, 12, 7, 10, 9, 6, 1]
+        2: # Madam Saldo: public park, reception, security, warehouse, roof and service routes.
+            return [4, 1, 6, 8, 13, 12, 14, 15, 14, 5, 2, 1]
+        3: # Ping: generator sabotage loop through tunnel, storage, infirmary and cafeteria.
+            return [5, 14, 13, 11, 10, 9, 6, 1, 2, 5]
+        4: # Hopper: archive, loading, tunnel, roof, security, reception and office.
+            return [1, 7, 12, 14, 15, 14, 13, 8, 6, 1, 0]
+    return [1]
+
+func _mascot_next_hop(index: int, from_room: int, goal_room: int) -> int:
+    if index < 0 or from_room == goal_room:
+        return from_room
+    var queue: Array[int] = [from_room]
+    var previous: Dictionary = {from_room: -1}
+    var head := 0
+    while head < queue.size():
+        var current: int = queue[head]
+        head += 1
+        for neighbor in _room_neighbors(current):
+            if previous.has(neighbor):
+                continue
+            previous[neighbor] = current
+            queue.append(neighbor)
+    if not previous.has(goal_room):
+        return -1
+    var hop := goal_room
+    while int(previous[hop]) != from_room and int(previous[hop]) >= 0:
+        hop = int(previous[hop])
+    return hop
+
+func _mascot_exit_x(from_room: int, to_room: int) -> float:
+    if not _room_neighbors(from_room).has(to_room):
+        return -1.0
+    var doors: Dictionary = {
+        0: {1: 104.0},
+        1: {0: 32.0, 6: 75.0, 7: 110.0, 3: 160.0, 9: 195.0, 4: 235.0, 2: 285.0},
+        2: {1: 30.0, 5: 280.0},
+        3: {1: 30.0, 11: 285.0},
+        4: {1: 30.0},
+        5: {2: 30.0, 14: 280.0},
+        6: {1: 30.0, 7: 90.0, 8: 270.0, 9: 180.0},
+        7: {6: 30.0, 10: 270.0, 12: 180.0},
+        8: {6: 30.0, 9: 270.0, 13: 180.0},
+        9: {6: 30.0, 10: 90.0, 11: 270.0},
+        10: {7: 30.0, 9: 90.0, 11: 180.0, 12: 270.0},
+        11: {3: 30.0, 9: 90.0, 10: 180.0, 13: 270.0},
+        12: {7: 30.0, 10: 90.0, 13: 180.0, 14: 270.0},
+        13: {8: 30.0, 11: 90.0, 12: 180.0, 14: 270.0},
+        14: {5: 30.0, 12: 90.0, 13: 180.0, 15: 270.0},
+        15: {14: 30.0}
+    }
+    var exits: Dictionary = doors.get(from_room, {})
+    return float(exits.get(to_room, -1.0))
+
+func _mascot_entry_x(into_room: int, from_room: int) -> float:
+    var reciprocal_exit := _mascot_exit_x(into_room, from_room)
+    if reciprocal_exit < 0.0:
+        return 160.0
+    if reciprocal_exit <= 60.0:
+        return 290.0
+    if reciprocal_exit >= 260.0:
+        return 30.0
+    var source_exit := _mascot_exit_x(from_room, into_room)
+    return 290.0 if source_exit < 160.0 else 30.0
 
 func _mascot_unlock_night(index: int) -> int:
-    return [1, 2, 3, 4, 4][index]
+    # First night is deliberately silent. Each mascot joins on its own story beat.
+    return [2, 3, 5, 4, 6][clampi(index, 0, 4)]
+
+func _reset_mascot_ai() -> void:
+    enemy_state = [MASCOT_PATROL, MASCOT_PATROL, MASCOT_PATROL, MASCOT_PATROL, MASCOT_PATROL]
+    enemy_waypoint_index = [0, 0, 0, 0, 0]
+    enemy_next_room = [-1, -1, -1, -1, -1]
+    enemy_goal_room = [-1, -1, -1, -1, -1]
+    enemy_transition_timer = [0.0, 0.0, 0.0, 0.0, 0.0]
+    enemy_suspicion = [0.0, 0.0, 0.0, 0.0, 0.0]
+    enemy_last_known_room = [-1, -1, -1, -1, -1]
+    enemy_last_known_x = [160.0, 160.0, 160.0, 160.0, 160.0]
+    enemy_last_known_y = [130.0, 130.0, 130.0, 130.0, 130.0]
+    enemy_lost_sight = [0.0, 0.0, 0.0, 0.0, 0.0]
+    enemy_search_timer = [0.0, 0.0, 0.0, 0.0, 0.0]
+    enemy_search_clock = [0.0, 0.0, 0.0, 0.0, 0.0]
+    enemy_locker_search = [0.0, 0.0, 0.0, 0.0, 0.0]
+    enemy_stun_timer = [0.0, 0.0, 0.0, 0.0, 0.0]
+    enemy_seen_this_tick = [false, false, false, false, false]
+    enemy_heard_this_tick = [false, false, false, false, false]
+    player_noise_timer = 0.0
+    player_noise_strength = 0.0
+
+func _update_mascot_perception(index: int, delta: float) -> void:
+    enemy_seen_this_tick[index] = false
+    enemy_heard_this_tick[index] = false
+    if enemy_stun_timer[index] > 0.0:
+        enemy_stun_timer[index] = maxf(0.0, enemy_stun_timer[index] - delta)
+        return
+
+    var same_room := enemy_room[index] == room
+    var distance := Vector2(enemy_x[index] - player_x, (enemy_y[index] - player_y) * 1.15).length()
+    var sees_player := false
+    var hears_player := false
+    if same_room and not in_locker:
+        var dx := enemy_x[index] - player_x
+        var player_faces_mascot := (dx >= 0.0 and facing > 0) or (dx <= 0.0 and facing < 0)
+        var vision_radii := [66.0, 58.0, 62.0, 68.0, 102.0]
+        var vision_radius: float = vision_radii[index]
+        sees_player = distance < vision_radius and (player_faces_mascot or flashlight)
+        if index == 1 and flashlight and distance < 62.0:
+            enemy_stun_timer[index] = 2.2
+            enemy_suspicion[index] = 0.0
+            enemy_state[index] = MASCOT_PATROL
+            enemy_goal_room[index] = -1
+            _play_sound("flashlight.wav")
+            _say("МИСС МУРР ОТСТУПИЛА ОТ СВЕТА. НЕ ТЕРЯЙТЕ ВРЕМЯ.", 2.5)
+            return
+        var hearing_radii := [122.0, 88.0, 138.0, 108.0, 116.0]
+        var is_moving := absf(player_move_axis) > 0.01 or absf(player_depth_axis) > 0.01
+        hears_player = (is_moving or player_noise_timer > 0.0) and distance < float(hearing_radii[index])
+        if sees_player or hears_player:
+            enemy_last_known_room[index] = room
+            enemy_last_known_x[index] = player_x
+            enemy_last_known_y[index] = player_y
+    elif not in_locker and player_noise_timer > 0.25 and player_noise_strength > 0.72 and _room_neighbors(enemy_room[index]).has(room):
+        # A loud sound reveals the room, not Ivan's exact position.
+        hears_player = true
+        enemy_last_known_room[index] = room
+        enemy_last_known_x[index] = _mascot_entry_x(room, enemy_room[index])
+        enemy_last_known_y[index] = 132.0
+
+    enemy_seen_this_tick[index] = sees_player
+    enemy_heard_this_tick[index] = hears_player
+    if sees_player:
+        enemy_suspicion[index] = minf(1.0, enemy_suspicion[index] + delta * (1.15 if index != 4 else 1.35))
+        enemy_lost_sight[index] = 0.0
+    elif hears_player:
+        var hearing_gain := [0.48, 0.35, 0.58, 0.62, 0.42][index]
+        enemy_suspicion[index] = minf(1.0, enemy_suspicion[index] + delta * hearing_gain)
+    else:
+        enemy_suspicion[index] = maxf(0.0, enemy_suspicion[index] - delta * 0.12)
+        if enemy_state[index] == MASCOT_CHASE:
+            enemy_lost_sight[index] += delta
+
+func _update_mascot_state(index: int, delta: float) -> void:
+    if enemy_seen_this_tick[index]:
+        if enemy_suspicion[index] >= 0.48:
+            enemy_state[index] = MASCOT_CHASE
+        else:
+            enemy_state[index] = MASCOT_INVESTIGATE
+    elif enemy_heard_this_tick[index]:
+        if enemy_state[index] != MASCOT_CHASE:
+            enemy_state[index] = MASCOT_INVESTIGATE
+
+    if enemy_state[index] == MASCOT_CHASE and enemy_lost_sight[index] >= 1.35:
+        enemy_state[index] = MASCOT_SEARCH
+        enemy_search_timer[index] = [4.8, 5.2, 4.4, 5.0, 6.0][index]
+        enemy_search_clock[index] = 0.0
+    elif enemy_state[index] == MASCOT_INVESTIGATE and enemy_room[index] == enemy_last_known_room[index]:
+        var near_last_position := Vector2(enemy_x[index] - enemy_last_known_x[index], enemy_y[index] - enemy_last_known_y[index]).length()
+        if near_last_position < 9.0:
+            enemy_state[index] = MASCOT_SEARCH
+            enemy_search_timer[index] = [4.8, 5.2, 4.4, 5.0, 6.0][index]
+            enemy_search_clock[index] = 0.0
+    elif enemy_state[index] == MASCOT_SEARCH:
+        enemy_search_timer[index] = maxf(0.0, enemy_search_timer[index] - delta)
+        if enemy_search_timer[index] <= 0.0:
+            enemy_state[index] = MASCOT_RETURN
+            enemy_goal_room[index] = -1
+    elif enemy_state[index] == MASCOT_RETURN:
+        var route := _mascot_route_waypoints(index)
+        var route_goal := route[enemy_waypoint_index[index] % route.size()]
+        if enemy_room[index] == route_goal:
+            enemy_state[index] = MASCOT_PATROL
+            enemy_suspicion[index] = 0.0
+            enemy_lost_sight[index] = 0.0
+            enemy_goal_room[index] = -1
+
+func _advance_mascot_room(index: int, delta: float) -> void:
+    if enemy_transition_timer[index] > 0.0:
+        enemy_transition_timer[index] = maxf(0.0, enemy_transition_timer[index] - delta)
+        return
+
+    var route := _mascot_route_waypoints(index)
+    var target_room := route[enemy_waypoint_index[index] % route.size()]
+    if enemy_state[index] == MASCOT_INVESTIGATE or enemy_state[index] == MASCOT_SEARCH or enemy_state[index] == MASCOT_CHASE:
+        target_room = enemy_last_known_room[index]
+    elif enemy_state[index] == MASCOT_RETURN:
+        target_room = route[enemy_waypoint_index[index] % route.size()]
+
+    if target_room < 0:
+        enemy_state[index] = MASCOT_RETURN
+        target_room = route[enemy_waypoint_index[index] % route.size()]
+
+    if enemy_room[index] == target_room:
+        if enemy_state[index] == MASCOT_INVESTIGATE:
+            enemy_x[index] = move_toward(enemy_x[index], enemy_last_known_x[index], (22.0 + float(index) * 1.5) * delta)
+            enemy_y[index] = move_toward(enemy_y[index], enemy_last_known_y[index], 13.0 * delta)
+            var found_distance := Vector2(enemy_x[index] - enemy_last_known_x[index], enemy_y[index] - enemy_last_known_y[index]).length()
+            if found_distance < 9.0:
+                enemy_state[index] = MASCOT_SEARCH
+                enemy_search_timer[index] = [4.8, 5.2, 4.4, 5.0, 6.0][index]
+                enemy_search_clock[index] = 0.0
+            return
+        if enemy_state[index] == MASCOT_SEARCH:
+            enemy_search_clock[index] += delta
+            var sweep_offsets := [-32.0, 32.0, -48.0, 48.0]
+            var sweep_index := int(floor(enemy_search_clock[index] * 1.3)) % sweep_offsets.size()
+            var sweep_target := clampf(enemy_last_known_x[index] + sweep_offsets[sweep_index], 24.0, 296.0)
+            enemy_x[index] = move_toward(enemy_x[index], sweep_target, 16.0 * delta)
+            return
+        if enemy_state[index] == MASCOT_CHASE:
+            enemy_state[index] = MASCOT_SEARCH
+            enemy_search_timer[index] = 4.8
+            return
+        if enemy_state[index] == MASCOT_RETURN:
+            enemy_state[index] = MASCOT_PATROL
+            enemy_suspicion[index] = 0.0
+            enemy_goal_room[index] = -1
+            return
+        enemy_waypoint_index[index] = (enemy_waypoint_index[index] + 1) % route.size()
+        enemy_cooldown[index] = [2.4, 3.1, 2.8, 2.2, 3.8][index]
+        enemy_goal_room[index] = -1
+        enemy_next_room[index] = -1
+        return
+
+    if enemy_state[index] == MASCOT_PATROL and enemy_cooldown[index] > 0.0:
+        enemy_cooldown[index] = maxf(0.0, enemy_cooldown[index] - delta)
+        return
+
+    var next_room := _mascot_next_hop(index, enemy_room[index], target_room)
+    if next_room < 0 or not _room_neighbors(enemy_room[index]).has(next_room):
+        enemy_state[index] = MASCOT_RETURN
+        enemy_next_room[index] = -1
+        enemy_goal_room[index] = -1
+        return
+    enemy_goal_room[index] = target_room
+    enemy_next_room[index] = next_room
+    var exit_x := _mascot_exit_x(enemy_room[index], next_room)
+    if exit_x < 0.0:
+        enemy_state[index] = MASCOT_RETURN
+        return
+    var patrol_speeds := [22.0, 18.0, 17.0, 20.0, 16.0]
+    var speed: float = patrol_speeds[index] + float(night) * 0.65
+    enemy_x[index] = move_toward(enemy_x[index], exit_x, speed * delta)
+    enemy_y[index] = move_toward(enemy_y[index], [126.0, 118.0, 132.0, 124.0, 128.0][index], speed * 0.12 * delta)
+    enemy_facing[index] = -1 if exit_x < enemy_x[index] else 1
+
+    # Crossing a real doorway is the only place a mascot's room can change.
+    if absf(enemy_x[index] - exit_x) <= 3.0:
+        var previous_room := enemy_room[index]
+        enemy_room[index] = next_room
+        enemy_x[index] = _mascot_entry_x(next_room, previous_room)
+        enemy_y[index] = [126.0, 118.0, 132.0, 124.0, 128.0][index]
+        enemy_next_room[index] = -1
+        enemy_goal_room[index] = -1
+        enemy_transition_timer[index] = 0.52
+        enemy_cooldown[index] = 0.85 + float(index) * 0.16
+        if index == 3 and next_room == 5 and generator_on:
+            fuel = maxf(0.0, fuel - 18.0)
+            if fuel <= 0.0:
+                generator_on = false
+                _play_sound("power.wav")
+                _say("ПИНГ ДОБРАЛСЯ ДО ГЕНЕРАТОРНОЙ И ОСТАНОВИЛ ГЕНЕРАТОР.", 4.0)
+            else:
+                _say("ПИНГ ДОБРАЛСЯ ДО ГЕНЕРАТОРНОЙ. ТОПЛИВО УБЫВАЕТ.", 3.0)
 
 func _update_enemies(delta: float) -> void:
     var chase_nearby := false
@@ -1112,7 +1405,6 @@ func _update_enemies(delta: float) -> void:
         if night < _mascot_unlock_night(i):
             continue
         if i == 4 and _hopper_is_observed():
-            enemy_cooldown[i] = maxf(enemy_cooldown[i], 1.0)
             if not hopper_was_watched:
                 _say("ХОППЕР ЗАМЕР. НЕ ОТВОДИТЕ ВЗГЛЯД.", 2.8)
             hopper_was_watched = true
@@ -1120,60 +1412,49 @@ func _update_enemies(delta: float) -> void:
         if i == 4:
             hopper_was_watched = false
 
-        enemy_cooldown[i] -= delta
-        if enemy_cooldown[i] <= 0.0:
-            var pace := maxf(5.5, 17.0 - float(night) * 1.35)
-            enemy_cooldown[i] = pace + float(i) * 1.7
-            var previous_room := enemy_room[i]
-            var next_room := _next_mascot_room(i, previous_room)
+        _update_mascot_perception(i, delta)
+        _update_mascot_state(i, delta)
 
-            # A closed office shutter blocks the corresponding entrance.
-            var blocked := next_room == 0 and ((i == 0 and left_shutter) or (i == 4 and right_shutter))
-            if blocked:
-                _say("ЗА ДВЕРЬЮ СЛЫШНО ТЯЖЁЛОЕ ДЫХАНИЕ.", 2.2)
-                enemy_cooldown[i] = 4.0
-                continue
+        if in_locker and room == 10 and enemy_room[i] == 10:
+            enemy_x[i] = move_toward(enemy_x[i], 229.0, (25.0 + float(i) * 2.0) * delta)
+            enemy_y[i] = move_toward(enemy_y[i], 130.0, 16.0 * delta)
+            if absf(enemy_x[i] - 229.0) < 14.0 and absf(enemy_y[i] - 130.0) < 12.0:
+                enemy_locker_search[i] += delta
+                var locker_thresholds := [5.2, 3.7, 4.6, 6.8, 3.0]
+                if enemy_locker_search[i] >= locker_thresholds[i]:
+                    _exit_locker()
+                    _die(i)
+            else:
+                enemy_locker_search[i] = 0.0
+            continue
+        else:
+            enemy_locker_search[i] = 0.0
 
-            enemy_room[i] = next_room
-            enemy_x[i] = 35.0 if next_room == 0 else 285.0 if next_room == 5 else 160.0
-            enemy_y[i] = [112.0, 120.0, 130.0, 138.0, 125.0][i]
-
-            if i == 3 and next_room == 5 and generator_on:
-                fuel = maxf(0.0, fuel - 18.0)
-                if fuel <= 0.0:
-                    generator_on = false
-                    _play_sound("power.wav")
-                    _say("ПИНГ ИСПОРТИЛ ГЕНЕРАТОР. ТОПЛИВО ЗАКОНЧИЛОСЬ — СИСТЕМА ОТКЛЮЧЕНА.", 4.0)
-                else:
-                    _say("ПИНГ ДОБРАЛСЯ ДО ГЕНЕРАТОРНОЙ. ТОПЛИВО УБЫВАЕТ.", 3.0)
-            elif next_room == room and not in_locker and not camera_mode:
-                _say("%s ГДЕ-ТО РЯДОМ. ПРИСЛУШАЙТЕСЬ." % MASCOTS[i].to_upper(), 2.5)
-
-        # When a mascot shares the player's room, it advances visibly instead of
-        # standing as a static marker. Each character has a different pursuit pace.
-        if enemy_room[i] == room and not camera_mode and not in_locker:
-            var pursuit_speed: float = ([17.0, 12.0, 10.0, 14.0, 8.0][i] + float(night) * 1.2) * (1.16 if psyche < 25.0 else 1.0)
-            if i == 4 and _hopper_is_observed():
-                pursuit_speed = 0.0
+        if enemy_state[i] == MASCOT_CHASE and enemy_room[i] == room and not in_locker:
+            var chase_speeds := [39.0, 35.0, 32.0, 37.0, 46.0]
+            var chase_speed: float = chase_speeds[i] + float(night) * 1.4
+            enemy_x[i] = move_toward(enemy_x[i], enemy_last_known_x[i], chase_speed * delta)
+            enemy_y[i] = move_toward(enemy_y[i], enemy_last_known_y[i], chase_speed * 0.42 * delta)
             if absf(player_x - enemy_x[i]) > 1.0:
                 enemy_facing[i] = -1 if player_x < enemy_x[i] else 1
-            enemy_x[i] = move_toward(enemy_x[i], player_x, pursuit_speed * delta)
-            enemy_y[i] = move_toward(enemy_y[i], player_y, pursuit_speed * 0.52 * delta)
             var distance := Vector2(enemy_x[i] - player_x, (enemy_y[i] - player_y) * 1.15).length()
-            if distance < 118.0 and pursuit_speed > 0.0:
-                mascot_step_clocks[i] += delta
-                var mascot_intervals := [0.43, 0.62, 0.72, 0.58, 0.48]
-                var mascot_sounds := ["mascot_step_bublik.wav", "mascot_step_miss_murr.wav", "mascot_step_madam_saldo.wav", "mascot_step_ping.wav", "mascot_step_hopper.wav"]
-                if mascot_step_clocks[i] >= mascot_intervals[i]:
-                    mascot_step_clocks[i] = 0.0
-                    _play_positioned_sound(mascot_sounds[i], Vector2(enemy_x[i], enemy_y[i]), mascot_step_players[i])
-            else:
-                mascot_step_clocks[i] = 0.0
-            if distance < 108.0:
-                chase_nearby = true
-            var danger_radius := 13.0 if i == 4 else 10.0
-            if distance < danger_radius:
+            if distance < 11.0:
                 _die(i)
+            if distance < 112.0:
+                chase_nearby = true
+        else:
+            _advance_mascot_room(i, delta)
+
+        if enemy_room[i] == room and Vector2(enemy_x[i] - player_x, (enemy_y[i] - player_y) * 1.15).length() < 145.0:
+            mascot_step_clocks[i] += delta
+            var mascot_intervals := [0.52, 0.68, 0.76, 0.61, 0.48]
+            var mascot_sounds := ["mascot_step_bublik.wav", "mascot_step_miss_murr.wav", "mascot_step_madam_saldo.wav", "mascot_step_ping.wav", "mascot_step_hopper.wav"]
+            if mascot_step_clocks[i] >= mascot_intervals[i]:
+                mascot_step_clocks[i] = 0.0
+                _play_positioned_sound(mascot_sounds[i], Vector2(enemy_x[i], enemy_y[i]), mascot_step_players[i])
+        else:
+            mascot_step_clocks[i] = 0.0
+
     if chase_nearby and not dead and not won:
         _set_music("chase_theme")
     elif current_music == "chase_theme" and not dead and not won and not finale_active:
@@ -1599,6 +1880,8 @@ func _interact() -> void:
 
 func _change_room(next_room: int) -> void:
     _play_sound("door_open.wav")
+    player_noise_timer = 1.25
+    player_noise_strength = 1.0
     room = clampi(next_room, 0, ROOM_NAMES.size() - 1)
     _set_room_ambience()
     player_x = 160.0
@@ -1636,6 +1919,7 @@ func _finish_night() -> void:
         for i in range(5):
             enemy_room[i] = route_starts[i]
             enemy_cooldown[i] = 12.0 + float(i) * 3.0
+        _reset_mascot_ai()
 
 func _start_hopper_finale() -> void:
     _set_music("finale_theme")
@@ -1821,6 +2105,7 @@ func _restart_or_next() -> void:
         enemy_y[i] = [125.0, 117.0, 133.0, 121.0, 128.0][i]
         enemy_facing[i] = [1, -1, 1, -1, 1][i]
         enemy_cooldown[i] = 12.0 + float(i) * 3.0
+    _reset_mascot_ai()
     _set_room_ambience()
     _save_progress()
     _say("СМЕНА %d. ДЕРЖИТЕСЬ." % night, 4.0)
