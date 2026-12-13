@@ -291,6 +291,7 @@ local function play_world_prop_action(self)
     self.world_active_item=held_item
     self.world_active_item_action=held_action
     self.world_active_item_timer=0.9
+    self.active_item_animation=nil
     if action_name=="open" or action_name=="close" then
         if target=="locker" or target=="filing_cabinet" or target=="crate" or target=="toolbox" then
             play_audio("sfx","key_jingle",0.42)
