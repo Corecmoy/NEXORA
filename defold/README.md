@@ -32,7 +32,7 @@ This directory is the parallel Defold implementation. The Godot baseline remains
 - Five-stage opening cinematic: Ivan’s call about the job, the trip through the city, arrival at Hopper Inc., Boris greeting Ivan at reception, and the first office briefing.
 - Main-menu panels for character dossiers, controls/settings and credits, with a nine-character gallery, animated idle/signature-action previews, blinking/gaze-shifting mascot eyes and keyboard/touch navigation.
 - Daytime investigation tasks and return-home transitions between night shifts; the five daytime objectives follow the original cafe/park route.
-- Two-stage evidence investigations across all ten interior locations, with a persistent readable-note journal.
+- Two-stage evidence investigations across all ten interior locations, with a persistent readable-note journal; parts-storage inventory and the night-five old-toy-shop investigation now preserve their original clues and progression.
 - Fifteen fixed CCTV feeds with monochrome tint, animated scanlines, recording/status HUD, power-loss interference, motion alerts, all visible mascots rendered in their live positions and Ivan visible when the selected feed covers his room; player four-direction movement, a limited H-04 locker hide point, office shutters, flashlight, generator, fatigue and psyche systems.
 - Original procedural soundtrack, 22 room ambience beds, distinct footsteps and interaction/horror sound effects are generated and bundled as Defold sound components.
 
@@ -40,7 +40,7 @@ This directory is the parallel Defold implementation. The Godot baseline remains
 The GitHub Actions workflow `.github/workflows/defold-android.yml` generates atlases and builds a debug APK with Defold Bob 1.14.2.
 
 ## Porting rules
-1. Keep the backup branch `backup/pererabotka-2d-rework-2026-12-13) unchanged.
+1. Keep the backup branch `backup/pererabotka-2d-rework-2026-12-13 unchanged.
 2. Do not remove the Godot source until Defold passes feature parity and Android device testing.
 3. Convert gameplay systems deliberately into Lua modules; do not claim GDScript files have been automatically translated.
 4. Keep room art, character frames and item art in separate atlases. Load only the required content in each gameplay phase.

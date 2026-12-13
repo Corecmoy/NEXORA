@@ -63,6 +63,9 @@ assert 'map_destination_room' in lua and 'route_rooms[room]' in lua and 'БЫС�
 assert 'elseif not self.camera and enemy.room==self.room then' in lua, "Stunned mascots must remain visible in their room"
 assert 'camera_player_visible' in lua and 'update_mascot_eyes(self.camera_eye_nodes[i]' in lua
 assert 'advance_location_objective' in lua and 'LOCATION_NOTE_BODIES' in lua
+assert 'if self.room==19 then' in lua and 'self.spare_parts_taken' in lua
+assert 'if self.room==21 then' in lua and 'self.old_store_searched' in lua
+assert 'hopper_first_store' in lua and 'parts_inventory' in lua
 assert 'set_music' in lua and 'set_room_ambience' in lua and 'play_audio' in lua
 assert 'player_y' in lua and 'depth_move' in lua
 assert 'function update_mascots' in lua
