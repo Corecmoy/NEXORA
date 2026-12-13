@@ -2093,7 +2093,7 @@ function update(self,dt)
         for _,eye in ipairs(self.enemy_eye_nodes or {}) do set_visible(eye.pupil,false); set_visible(eye.glint,false); set_visible(eye.lid,false) end
     end
     local camera_player_visible=self.camera and self.room==CAMERA_ROOMS[self.camera_channel or 1] and not self.hidden and not self.dead
-    gui.set_enabled(self.player,not self.hidden and not self.springlock_active and not jumpscare_view and (not self.camera or camera_player_visible))
+    gui.set_enabled(self.player,not self.hidden and not self.springlock_active and not (self.dead and (self.jumpscare_timer or 0)>0) and (not self.camera or camera_player_visible))
     gui.set_position(self.player,vmath.vector3(self.player_x*2,112+(143-self.player_y)*2,0))
     refresh_ui(self)
 end
