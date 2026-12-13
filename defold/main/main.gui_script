@@ -436,9 +436,18 @@ local function update_door_interaction(self)
     local frame_width=width+12
     local progress=1-(self.world_prop_action_timer/0.9)
     progress=math.max(0,math.min(1,progress))
-    local angle=(action=="open" and -86 or 86)*(action=="open" and progress or (1-progress))
+    local angle,handle_twist
+    if action=="open" then
+        local leaf_progress=math.max(0,math.min(1,(progress-0.15)/0.85))
+        angle=-86*leaf_progress
+        handle_twist=-24*math.sin(math.min(1,progress/0.2)*math.pi)
+    else
+        local leaf_progress=math.max(0,math.min(1,progress/0.85))
+        angle=86*(1-leaf_progress)
+        handle_twist=24*math.sin(math.max(0,math.min(1,(progress-0.82)/0.18))*math.pi)
+    end
     local slide=(action=="open" and progress or (1-progress))*height*0.62
-    if target=="shutter" then angle=0 end
+    if target=="shutter" then angle=0; handle_twist=0 end
     gui.set_size(self.interaction_door_frame,vmath.vector3(frame_width,height+12,0))
     gui.set_size(self.interaction_door_leaf,vmath.vector3(width,height,0))
     gui.set_size(self.interaction_door_inset,vmath.vector3(width*0.70,height*0.30,0))
@@ -452,7 +461,7 @@ local function update_door_interaction(self)
     gui.set_pivot(self.interaction_door_handle,hinge_pivot)
     gui.set_rotation(self.interaction_door_leaf,vmath.quat_rotation_z(math.rad(angle*facing)))
     gui.set_rotation(self.interaction_door_inset,vmath.quat_rotation_z(math.rad(angle*facing)))
-    gui.set_rotation(self.interaction_door_handle,vmath.quat_rotation_z(math.rad(angle*facing)))
+    gui.set_rotation(self.interaction_door_handle,vmath.quat_rotation_z(math.rad(angle*facing+handle_twist)))
     set_visible(self.interaction_door_frame,true)
     set_visible(self.interaction_door_leaf,true)
     set_visible(self.interaction_door_inset,true)
