@@ -1528,7 +1528,7 @@ func _interaction_hint_text() -> String:
             if player_x >= 225.0 and player_x <= 250.0 and not meal_used_this_night:
                 return "E — ПЕРЕКУСИТЬ / ВОССТАНОВИТЬ СИЛЫ"
         10:
-            if player_x >= 214.0 and player_x <= 244.0:
+            if _can_hide_at_current_position():
                 return "E — СПРЯТАТЬСЯ В ШКАФЧИК H-04"
         11:
             if player_x >= 200.0 and player_x <= 250.0 and not medicine_used_this_night:
@@ -1547,6 +1547,8 @@ func _interaction_hint_text() -> String:
             if not spare_parts_taken and player_x >= 55.0 and player_x <= 250.0:
                 return "E — ИЗУЧИТЬ СТЕЛЛАЖИ И ЖУРНАЛ"
         20:
+            if not springlock_inside and springlock_stage == 0:
+                return "E — ВОЙТИ В КОСТЮМ H-01"
             if springlock_stage < 3 and springlock_safe_window:
                 return "E — ЗАКРЕПИТЬ ФИКСАТОР"
             if springlock_inside:
