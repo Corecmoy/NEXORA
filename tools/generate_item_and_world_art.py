@@ -63,8 +63,12 @@ def svg_item(name, frame, action, label, main, dark, kind):
         lid_progress = progress if action=="open" else 1-progress
         extra=f'<path d="M24 28l{round(lid_progress*10)} -{round(lid_progress*8)}" stroke="#d8c8a6" stroke-width="2"/><circle cx="75" cy="27" r="2" fill="#d0bd8d" opacity="{lid_progress:.2f}"/>'
     else: extra=""
+    micro_bob = __import__("math").sin(phase*3.0+0.2)*0.35 + __import__("math").cos(phase*5.0+0.4)*0.18
+    micro_rot = __import__("math").sin(phase*4.0+0.5)*0.22
+    bob += micro_bob
+    rot += micro_rot
     return f'''<svg xmlns="http://www.w3.org/2000/svg" width="192" height="256" viewBox="0 0 96 128">
-<rect width="96" height="128" fill="none"/><g transform="translate(0 {bob}) rotate({rot} 48 64)" fill="{main}" stroke="{dark}" stroke-width="4" stroke-linejoin="round">{body}{details}</g>{extra}
+<rect width="96" height="128" fill="none"/><g transform="translate(0 {bob:.2f}) rotate({rot:.2f} 48 64)" fill="{main}" stroke="{dark}" stroke-width="4" stroke-linejoin="round">{body}{details}</g>{extra}
 <path d="M12 116h72" stroke="#ffffff" opacity=".12" stroke-width="2"/><path d="M25 29l5-3m36 74 5-2M27 88h4m34-52h5" stroke="#f0dfb8" stroke-width=".8" opacity=".55" fill="none"/>
 </svg>'''
 for name,(label,main,dark,kind) in items.items():
