@@ -114,7 +114,10 @@ for forbidden in ["личное дело заведено задолго до", 
 assert 'function set_room' in lua
 assert 'if not self.day_mode and (next_room==16 or next_room==17 or next_room==18)' in lua
 assert 'self.player_noise_timer=1.25' in lua and 'self.player_noise_strength=1.0' in lua
-assert 'play_audio("sfx","door_handle_turn",0.38)' in lua and 'play_audio("sfx","door_hinge_creak",0.38)' in lua
+assert 'play_audio("sfx","door_handle_turn",0.38)' in lua
+assert 'local function update_door_interaction(self)' in lua
+assert 'gui.set_rotation(self.interaction_door_leaf,vmath.quat_rotation_z(math.rad(angle)))' in lua
+assert 'gui.set_pivot(self.interaction_door_leaf,gui.PIVOT_W)' in lua and 'play_audio("sfx","door_hinge_creak",0.38)' in lua
 assert 'self.camera=false' in lua and 'self.flashlight_on=false' in lua
 assert 'id="madam_saldo", name="Мадам Сальдо", unlock=5, room=4' in lua
 assert 'id="ping", name="Пинг", unlock=4, room=3' in lua
