@@ -316,8 +316,9 @@ local function play_world_prop_action(self)
     for i,name in ipairs(self.prop_names or {}) do
         if name==target then self.world_prop_node_index=i; break end
     end
-    self.world_prop_anchor_x=(self.player_x or 160)*2+(self.player_facing or 1)*58
-    self.world_prop_anchor_y=112+(143-(self.player_y or 143))*2
+    local prop_base=self.world_prop_node_index and self.prop_base_positions and self.prop_base_positions[self.world_prop_node_index]
+    self.world_prop_anchor_x=prop_base and prop_base[1] or ((self.player_x or 160)*2+(self.player_facing or 1)*58)
+    self.world_prop_anchor_y=prop_base and prop_base[2] or (112+(143-(self.player_y or 143))*2)
     self.world_active_item=held_item
     self.world_active_item_action=held_action
     self.world_active_item_timer=0.9
@@ -380,9 +381,23 @@ local function update_prop_interaction(self)
     local base=index and self.prop_base_positions and self.prop_base_positions[index]
     if not node or not base then return end
     if (self.world_prop_action_timer or 0)<=0 then
-        gui.set_position(node,vmath.vector3(base[1],base[2],0))
-        gui.set_scale(node,vmath.vector3(1,1,1))
-        gui.set_rotation(node,vmath.quat_rotation_z(0))
+        local key=self.world_prop_target and (tostring(self.room)..":"..self.world_prop_target)
+        local persistent_open=key and self.world_prop_open and self.world_prop_open[key]
+        if persistent_open then
+            local angle=self.world_prop_target=="shutter" and 0 or -9
+            local y=base[2]
+            if self.world_prop_target=="shutter" then
+                local size=self.prop_base_sizes and self.prop_base_sizes[index] or {84,63}
+                y=y+size[2]*0.55
+            end
+            gui.set_position(node,vmath.vector3(base[1],y,0))
+            gui.set_scale(node,vmath.vector3(1,1,1))
+            gui.set_rotation(node,vmath.quat_rotation_z(math.rad(angle)))
+        else
+            gui.set_position(node,vmath.vector3(base[1],base[2],0))
+            gui.set_scale(node,vmath.vector3(1,1,1))
+            gui.set_rotation(node,vmath.quat_rotation_z(0))
+        end
         return
     end
     local progress=1-self.world_prop_action_timer/0.9
@@ -422,7 +437,9 @@ end
 local function update_door_interaction(self)
     local action=self.world_prop_action
     local target=self.world_prop_target
-    local active=(action=="open" or action=="close") and (self.world_prop_action_timer or 0)>0
+    local open_key=target and (tostring(self.room)..":"..target)
+    local persistent_open=open_key and self.world_prop_open and self.world_prop_open[open_key]
+    local active=(action=="open" or action=="close") and ((self.world_prop_action_timer or 0)>0 or persistent_open)
         and (target=="door" or target=="locker" or target=="filing_cabinet" or target=="toolbox"
             or target=="crate" or target=="old_store_door"
             or target=="first_aid_kit" or target=="car_sedan" or target=="delivery_truck")
@@ -1052,17 +1069,20 @@ refresh_props=function(self)
     self.world_prop_node_index=nil
     self.world_prop_action_timer=0
     self.world_prop_target=nil
+    self.world_prop_action=nil
+    self.world_prop_anchor_x=nil
+    self.world_prop_anchor_y=nil
     local room_props = {
-        [0]={"desk","office_chair","monitor","desk_lamp","filing_cabinet"},
+        [0]={"desk","office_chair","monitor","locker","filing_cabinet"},
         [1]={"door","exit_sign","ceiling_light","cctv_camera","locker"},
-        [2]={"toolbox","generator","wrench","endoskeleton","mechanical_arm"},
+        [2]={"toolbox","generator","canister","endoskeleton","mechanical_arm"},
         [3]={"sink","toilet","mirror","ceiling_light","medicine_bottle"},
         [4]={"bench","tree","bush","street_lamp","park_sign"},
         [5]={"generator","canister","vent_fan","cable_spool","battery"},
-        [6]={"desk","office_chair","monitor","printer","exit_sign"},
-        [7]={"shelf","filing_cabinet","desk","notebook","photograph"},
+        [6]={"desk","office_chair","monitor","desk_lamp","filing_cabinet"},
+        [7]={"shelf","filing_cabinet","rolling_cart","printer","photograph"},
         [8]={"monitor","cctv_camera","desk","office_chair","radio"},
-        [9]={"table","coffee_machine","stool","lunch_tray","coffee_cup"},
+        [9]={"table","coffee_machine","stool","lunch_tray","paper_note"},
         [10]={"locker","bench","shelf","crate","exit_sign"},
         [11]={"bed","medical_cart","first_aid_kit","medicine_bottle","sink"},
         [12]={"delivery_truck","forklift","crate","road_cone","hand_truck"},
@@ -1095,6 +1115,14 @@ refresh_props=function(self)
             self.prop_names[i]=name
             self.prop_base_positions[i]={positions[i][1],prop_y}
             self.prop_base_sizes[i]={size[1],size[2]}
+            local prop_key=tostring(self.room)..":"..name
+            if self.world_prop_open and self.world_prop_open[prop_key] and not self.world_prop_target then
+                self.world_prop_target=name
+                self.world_prop_action="open"
+                self.world_prop_node_index=i
+                self.world_prop_anchor_x=positions[i][1]
+                self.world_prop_anchor_y=prop_y
+            end
             set_visible(node,true)
         else
             self.prop_names[i]=nil
