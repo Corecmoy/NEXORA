@@ -1160,6 +1160,16 @@ local function interact(self)
         self.hidden=false; set_visible(self.player,true); say(self,"ВЫ ВЫШЛИ ИЗ ШКАФЧИКА.",2); return
     end
     if self.room==0 and clean_office_spot(self) then return end
+    if self.room==0 and self.player_x>125 and self.player_x<194 then
+        if self.tablet then
+            set_camera(self,true)
+            self.map=false; self.inventory=false
+            play_audio("sfx","tablet_open",0.45); play_audio("sfx","camera_switch",0.45)
+        else
+            say(self,"СИСТЕМА НАБЛЮДЕНИЯ НЕДОСТУПНА. ЗАБЕРИТЕ ПЛАНШЕТ ИЗ ШКАФЧИКА.",3)
+        end
+        return
+    end
     if self.room==0 and self.player_x>=202 and self.player_x<=246 and not self.flashlight then
         play_player_action(self,"item_pickup",0.7)
         self.flashlight=true; self.tablet=true
@@ -1762,7 +1772,8 @@ function refresh_ui(self)
         hint="E — УБРАТЬ МУСОР ("..cleanup_remaining(self)..") · "..math.ceil(self.cleanup_deadline).." СЕК."
     else
         local door,target=nearest_door(self.room,self.player_x)
-        if self.room==0 and self.player_x>205 and not self.flashlight then hint="E — ЗАБРАТЬ ФОНАРЬ И ПЛАНШЕТ"
+        if self.room==0 and self.player_x>=202 and self.player_x<=246 and not self.flashlight then hint="E — ЗАБРАТЬ ФОНАРЬ И ПЛАНШЕТ"
+        elseif self.room==0 and self.player_x>125 and self.player_x<194 then hint=self.tablet and "E — ОТКРЫТЬ СИСТЕМУ КАМЕР" or "СНАЧАЛА ЗАБЕРИТЕ ПЛАНШЕТ"
         elseif self.room==2 and self.canisters<2 then hint="E — ПОДНЯТЬ КАНИСТРУ"
         elseif self.room==5 and self.canisters>0 and not self.generator then hint="E — ЗАПУСТИТЬ ГЕНЕРАТОР"
         elseif self.room==0 and self.player_x<66 then hint=self.left_shutter and "E — ОТКРЫТЬ ЛЕВУЮ ДВЕРЬ" or "E — ЗАКРЫТЬ ЛЕВУЮ ДВЕРЬ"
