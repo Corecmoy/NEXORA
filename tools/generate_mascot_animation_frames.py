@@ -6,7 +6,7 @@ import re
 import sys
 import xml.etree.ElementTree as ET
 
-FRAMES = 24
+FRAMES = 60
 MASCOT_ACTIONS = ("idle", "walk", "run", "turn", "investigate", "attack",
                   "jumpscare", "locker_search", "damaged", "death",
                   "door_open", "door_close", "interact", "item_pickup",
@@ -14,7 +14,10 @@ MASCOT_ACTIONS = ("idle", "walk", "run", "turn", "investigate", "attack",
 HUMAN_ACTIONS = ("idle", "walk", "run", "turn", "investigate", "attack",
                  "jumpscare", "locker_search", "damaged", "death",
                  "door_open", "door_close", "interact", "item_pickup",
-                 "use_tool", "hurt", "talk", "boris_sacrifice", "arkady_springlock_failure")
+                 "use_tool", "hurt", "talk", "boris_sacrifice", "arkady_springlock_failure",
+                 "peek", "listen", "look_left", "look_right", "blink", "crouch", "reach",
+                 "push", "pull", "stumble", "recoil", "crawl", "sit", "stand", "hide",
+                 "search", "alert", "turn_back", "lean", "wave", "use_switch", "insert_key")
 CHARACTERS = (
     ("bublik", "mascot", "bublik.svg"),
     ("miss_murr", "mascot", "miss_murr.svg"),
@@ -121,14 +124,71 @@ def frame_svg(name: str, kind: str, action: str, frame: int, body: str,
         rotation, bob = 2.0 + swing * 2, 0
     elif action == "mechanical":
         rotation, bob = math.sin(progress * math.tau * 2.0) * 1.2, 0
+    elif action == "peek":
+        rotation, shift_x, bob = -10.0 + swing * 1.5, -5.0 + progress * 2.0, 2
+    elif action == "listen":
+        rotation, shift_x, bob = 6.0 + swing, -1.0, 1
+    elif action == "look_left":
+        rotation, shift_x, bob = -7.0 + math.sin(progress * math.pi) * 2.0, -2.0, 0
+    elif action == "look_right":
+        rotation, shift_x, bob = 7.0 - math.sin(progress * math.pi) * 2.0, 2.0, 0
+    elif action == "blink":
+        rotation, bob = 0.0, 0
+    elif action == "crouch":
+        rotation, shift_x, bob = 4.0 * math.sin(progress * math.pi), 0, round(progress * 7.0)
+    elif action == "reach":
+        rotation, shift_x, bob = -5.0 + swing, 5.0 * math.sin(progress * math.pi), 0
+    elif action == "push":
+        rotation, shift_x, bob = -9.0 * math.sin(progress * math.pi), 6.0 * math.sin(progress * math.pi), 1
+    elif action == "pull":
+        rotation, shift_x, bob = 8.0 * math.sin(progress * math.pi), -5.0 * math.sin(progress * math.pi), 1
+    elif action == "stumble":
+        rotation, shift_x, bob = math.sin(progress * math.tau * 2.0) * 12.0, math.sin(progress * math.tau) * 4.0, round(abs(swing) * 4)
+    elif action == "recoil":
+        rotation, shift_x, bob = 12.0 * (1.0-progress), -7.0 * (1.0-progress), 0
+    elif action == "sniff":
+        rotation, shift_x, bob = 8.0 + math.sin(progress * math.tau * 2.0) * 2.0, 1, 2
+    elif action == "crawl":
+        rotation, shift_x, bob = 72.0 + math.sin(progress * math.tau) * 3.0, 2.0 * swing, 7
+    elif action == "sit":
+        rotation, shift_x, bob = -4.0, 0, 5
+    elif action == "stand":
+        rotation, shift_x, bob = 4.0 * (1.0-progress), 0, round(6.0 * (1.0-progress))
+    elif action == "hide":
+        rotation, shift_x, bob = -14.0, -5.0, 6
+    elif action == "search":
+        rotation, shift_x, bob = math.sin(progress * math.tau * 2.0) * 9.0, math.cos(progress * math.tau * 2.0) * 3.0, 2
+    elif action == "alert":
+        rotation, shift_x, bob = 0.0, 0, round(math.sin(progress * math.pi) * 3.0)
+    elif action == "patrol":
+        rotation, shift_x, bob = swing * 2.0, round(swing * 2.0), bob
+    elif action == "turn_back":
+        rotation, shift_x, bob = 180.0 * progress, 0, 0
+    elif action == "lean":
+        rotation, shift_x, bob = -12.0 + progress * 24.0, 0, 1
+    elif action == "wave":
+        rotation, shift_x, bob = 4.0 + math.sin(progress * math.tau * 2.0) * 2.0, 2, 0
+    elif action == "use_switch":
+        rotation, shift_x, bob = -6.0 + swing, 4.0 * math.sin(progress * math.pi), 0
+    elif action == "insert_key":
+        rotation, shift_x, bob = 5.0 - progress * 5.0, 3.0 * (1.0-progress), 0
     # Character source art is transformed as a whole; the overlays below are only
     # action cues/props, never a second generic character silhouette.
     door = ""
     if action in ("door_open", "door_close"):
-        angle = (-72.0 * progress) if action == "door_open" else (-72.0 * (1.0-progress))
+        angle = (-88.0 * progress) if action == "door_open" else (-88.0 * (1.0-progress))
         door = f'<path d="M92 44h27v108H92z" fill="#171d1d" stroke="#080d0f" stroke-width="3"/><path d="M95 47h21v102H95z" fill="#3c4843" stroke="#788174" stroke-width="1" transform="rotate({angle:.1f} 92 44)"/><rect x="108" y="95" width="3" height="7" fill="{accent}" transform="rotate({angle:.1f} 92 44)"/>'
     cue = ""
-    if action == "talk" and frame in (1, 2, 5, 6):
+    if action in ("look_left", "look_right", "peek", "listen", "blink"):
+        eye_shift = -2 if action in ("look_left", "peek") else (2 if action == "look_right" else 0)
+        eye_height = 1 if action == "blink" and frame % 60 < 8 else 3
+        cue = f'<g fill="{warning}"><rect x="{48+eye_shift}" y="48" width="3" height="{eye_height}"/><rect x="{62+eye_shift}" y="48" width="3" height="{eye_height}"/></g>'
+    elif action in ("reach", "push", "pull", "use_switch", "insert_key"):
+        reach_x = 15 if action in ("reach", "push", "use_switch") else -9
+        cue = f'<path d="M66 91l{reach_x} -10 8 -7" fill="none" stroke="{light}" stroke-width="5" stroke-linecap="square"/><circle cx="{66+reach_x}" cy="81" r="3" fill="{accent}"/>'
+    elif action in ("crouch", "crawl", "sit", "hide"):
+        cue = f'<path d="M35 134h40" stroke="{dark}" stroke-width="3"/><path d="M40 130l-5 5m30-5 5 5" stroke="{light}" stroke-width="2"/>'
+    elif action == "talk" and frame in (1, 2, 5, 6):
         cue = f'<path d="M59 66q5 {5 + (frame%3)} 10 0" fill="none" stroke="#211918" stroke-width="2"/><rect x="62" y="68" width="4" height="2" fill="{warning}"/>'
     elif action == "vocalize":
         cue = f'<path d="M54 68q10 {9 if frame%2 else 4} 20 0" fill="none" stroke="{warning}" stroke-width="3"/><path d="M48 54l-5-4m34 4 5-4M46 76h-7m43 0h7" stroke="{accent}" stroke-width="2"/>'
