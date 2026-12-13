@@ -139,9 +139,9 @@ assert 'local PROP_SIZES = require "data.props"' in lua
 assert 'for i=1,5 do' in lua and 'local room_props = {' in lua
 room_block = lua.split("local room_props = {", 1)[1].split("local chosen=room_props", 1)[0]
 placed_props = set(re.findall(r'"([a-z_]+)"', room_block))
-source_props = set(re.findall(r'^    "([^"]+)": \\("', world_generator, re.MULTILINE))
+source_props = set(re.findall(r'^    "([^"]+)": \("', world_generator, re.MULTILINE))
 assert len(placed_props) >= 80 and not (placed_props - source_props), "Room layouts reference missing world prop art"
-assert len(re.findall(r'^        \\[(?:[0-9]|1[0-9]|2[01])\\]=', room_block, re.MULTILINE)) == 22
+assert len(re.findall(r'^        \[(?:[0-9]|1[0-9]|2[01])\]=', room_block, re.MULTILINE)) == 22
 
 assert 'local mascot_facing=(self.player_x<self.visible_mascot.x) and -1 or 1' in lua and 'play_audio("sfx","door_hinge_creak",0.38)' in lua
 assert 'self.camera=false' in lua and 'self.flashlight_on=false' in lua
