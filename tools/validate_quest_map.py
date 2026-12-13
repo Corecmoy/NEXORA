@@ -30,6 +30,10 @@ checks = {
     "second quest stage requires right position": "player_x < 170.0" in function_body("_interact"),
     "quest action is performed by player interaction": "_location_task_step(room)" in function_body("_interact"),
     "map destination does not directly change room": "_change_room(" not in function_body("_travel_from_map"),
+    "morning map shows the four walkable city destinations": all(token in function_body("_draw_day_map") for token in ("ПАРК", "УЛИЦА", "ДОМ", "КАФЕ")),
+    "morning map only appears during the day": "if day_mode:" in function_body("_draw_map") and "_draw_day_map()" in function_body("_draw_map"),
+    "morning map uses physical city route links": "for pair in [[4, 16], [16, 17], [16, 18]]" in function_body("_draw_day_map"),
+    "morning map destinations are touch-selectable": "if day_mode:" in function_body("_map_room_at") and "day_nodes" in function_body("_map_room_at"),
 }
 
 failed = [name for name, passed in checks.items() if not passed]
