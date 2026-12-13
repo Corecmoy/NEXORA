@@ -155,6 +155,8 @@ var hide_progress := 0.0
 var in_locker := false
 var inventory_open := false
 var inventory_page := 0
+var readable_notes: Array[Dictionary] = []
+var selected_note_index := 0
 var map_open := false
 # A tablet destination is a navigation marker, never a teleport target.
 var map_destination_room := -1
@@ -954,8 +956,13 @@ func _unhandled_input(event: InputEvent) -> void:
             get_viewport().set_input_as_handled()
             return
         if event.keycode == KEY_RIGHT or event.keycode == KEY_PAGEDOWN:
-            inventory_page = posmod(inventory_page + 1, 4)
+            inventory_page = posmod(inventory_page + 1, 5)
             _play_sound("camera_switch.wav")
+            get_viewport().set_input_as_handled()
+            return
+        if inventory_page == 4 and event.keycode in [KEY_UP, KEY_DOWN] and not readable_notes.is_empty():
+            selected_note_index = clampi(selected_note_index + (-1 if event.keycode == KEY_UP else 1), 0, readable_notes.size() - 1)
+            _play_sound("paper_rustle.wav")
             get_viewport().set_input_as_handled()
             return
         if event.keycode == KEY_TAB or event.keycode == KEY_ESCAPE:
@@ -1645,6 +1652,8 @@ func _location_task_step(location_id: int) -> void:
     ]
     if objective_stage[idx] == 0:
         objective_stage[idx] = 1
+        var first_titles := ["ЖУРНАЛ РЕСЕПШЕНА", "ПАПКА ИЗ АРХИВА", "ФРАГМЕНТ ВИДЕО", "ЗАПИСКА ПОД ПОДНОСОМ", "ЗАПЕРТЫЙ ШКАФЧИК", "КАРТА ОСМОТРА", "ГРУЗОВАЯ НАКЛАДНАЯ", "ДЕТАЛЬ КОСТЮМА", "АВАРИЙНЫЙ ЩИТОК", "ЗАПИСЬ С РАЦИИ"]
+        _add_readable_note("room_%d_stage1" % location_id, first_titles[idx], first_actions[idx] + " Запись сделана Иваном на месте. На полях отмечено: проверить вторую часть объекта, прежде чем делать выводы.")
         _play_sound("metal_clank.wav" if location_id in [8, 10, 14] else "paper_rustle.wav")
         _save_progress()
         _say(first_actions[idx], 4.0)
@@ -1653,6 +1662,8 @@ func _location_task_step(location_id: int) -> void:
     location_objectives[idx] = true
     tasks_done += 1
     clues += 1
+    var second_titles := ["СПИСОК ПОСЕТИТЕЛЕЙ", "ПОДМЕНА ЛИЧНОГО ДЕЛА", "НЕВОЗМОЖНЫЙ КАДР", "ПРАВИЛО ТРЁХ ЗВОНКОВ", "МЕТКА H-04", "СПИСАННЫЙ ПАЦИЕНТ", "НОЧНАЯ ПОСТАВКА", "МАРКИРОВКА H-01", "НЕСАНКЦИОНИРОВАННЫЙ СПУСК", "СООБЩЕНИЕ АСИ"]
+    _add_readable_note("room_%d_stage2" % location_id, second_titles[idx], second_actions[idx] + " Иван сохраняет копию для дальнейшего сопоставления. Эта находка связывает объект с предыдущими уликами.")
     _play_sound("task_success.wav")
     _save_progress()
     _say(second_actions[idx], 4.5)
@@ -1872,6 +1883,7 @@ func _interact() -> void:
                 bathroom_body_found = true
                 clues += 1
                 tasks_done += 1
+                _add_readable_note("body_badge", "ПРОПУСК НЕИЗВЕСТНОГО", "На обороте пропуска выцарапано: «БОРИС НЕ ДОЛЖЕН БЫЛ ВОЗВРАЩАТЬСЯ». Дата увольнения стоит раньше даты последней смены. Фотография на пропуске кем-то содрана.")
                 _save_progress()
                 _play_sound("pickup.wav")
                 _say("НАЙДЕНО ТЕЛО НЕИЗВЕСТНОГО СОТРУДНИКА. ПРОПУСК СОРВАН. НА ОБРАТНОЙ СТОРОНЕ: «БОРИС НЕ ДОЛЖЕН БЫЛ ВОЗВРАЩАТЬСЯ».", 5.0)
@@ -1879,8 +1891,9 @@ func _interact() -> void:
                 clues += 1
                 tasks_done += 1
                 evidence_collected = true
+                _add_readable_note("restroom_mirror", "НАДПИСЬ НА ЗЕРКАЛЕ", "Запотевшее зеркало проступает буквами: «ОН ВСЁ ЕЩЁ ЗДЕСЬ». Под надписью обнаружены следы пальцев. Кто-то пытался стереть вторую строку, но остались слова: «НЕ СЛУШАЙТЕ ОБЪЯВЛЕНИЯ».")
                 _save_progress()
-                _say("ЗАПИСЬ НА ЗЕРКАЛЕ: «ОН ВСЁ ЕЩЁ ЗДЕСЬ».", 3.0)
+                _say("ЗАПИСЬ НА ЗЕРКАЛЕ: «ОН ВСЁ ЕЩЁ ЗДЕСЬ». ДОБАВЛЕНО В БЛОКНОТ.", 3.0)
             else:
                 _say("НА ЗЕРКАЛЕ БОЛЬШЕ НИЧЕГО НЕТ.", 2.0)
         4:
@@ -1890,6 +1903,7 @@ func _interact() -> void:
                 park_clue_collected = true
                 clues += 1
                 tasks_done += 1
+                _add_readable_note("park_tracks", "СЛЕДЫ У ЗАКРЫТОГО ВХОДА", "Следы в песке идут от служебного входа к воротам парка. Обратных следов почти нет. На ржавой табличке написано: «ПАРК НЕ ЯВЛЯЕТСЯ ЧАСТЬЮ HOPPER INC.». Значит, компания не могла законно закрыть эту территорию.")
                 _save_progress()
                 _play_sound("pickup.wav")
                 _say("НАЙДЕНА УЛИКА: СЛЕДЫ В ПЕСКЕ ВЕДУТ К ЗАКРЫТОМУ ВХОДУ.", 3.0)
@@ -2103,7 +2117,9 @@ func _save_progress() -> void:
         "meal_used_this_night": meal_used_this_night,
         "medicine_used_this_night": medicine_used_this_night,
         "flashlight_owned": flashlight_owned,
-        "tablet_owned": tablet_owned
+        "tablet_owned": tablet_owned,
+        "readable_notes": readable_notes,
+        "selected_note_index": selected_note_index
     }
     var file := FileAccess.open("user://pererabotka_save.json", FileAccess.WRITE)
     if file != null:
@@ -2153,6 +2169,12 @@ func _load_progress() -> void:
     medicine_used_this_night = bool(data.get("medicine_used_this_night", false))
     flashlight_owned = bool(data.get("flashlight_owned", false))
     tablet_owned = bool(data.get("tablet_owned", false))
+    readable_notes.clear()
+    var saved_notes: Array = data.get("readable_notes", [])
+    for saved_note in saved_notes:
+        if saved_note is Dictionary and not str(saved_note.get("id", "")).is_empty():
+            readable_notes.append({"id": str(saved_note.get("id", "")), "title": str(saved_note.get("title", "ЗАПИСЬ")), "body": str(saved_note.get("body", ""))})
+    selected_note_index = clampi(int(data.get("selected_note_index", maxi(0, readable_notes.size() - 1))), 0, maxi(0, readable_notes.size() - 1))
     if not data.has("cleanup_event_due"):
         _schedule_office_cleanup()
 
@@ -3894,13 +3916,26 @@ func _travel_from_map(target_room: int) -> void:
     _say("МАРШРУТ ПРОЛОЖЕН: " + ROOM_NAMES[target_room] + ". СЛЕДУЮЩАЯ ДВЕРЬ: " + ROOM_NAMES[path[1]] + ". ИДИТЕ САМИ.", 4.0)
 
 func _handle_inventory_pointer(pointer: Vector2) -> void:
-    # Four large touch targets fit the phone-sized pixel interface.
-    if pointer.y >= 48.0 and pointer.y <= 76.0:
-        var tab_index := clampi(int((pointer.x - 24.0) / 68.0), 0, 3)
-        inventory_page = tab_index
+    # Five broad tabs are sized for touch; the fifth opens the evidence notebook.
+    if pointer.y >= 47.0 and pointer.y <= 76.0 and pointer.x >= 24.0 and pointer.x <= 296.0:
+        inventory_page = clampi(int((pointer.x - 24.0) / 54.4), 0, 4)
         _play_sound("camera_switch.wav")
+    elif inventory_page == 4 and pointer.y >= 82.0 and pointer.y <= 128.0:
+        var row_index := int((pointer.y - 82.0) / 16.0)
+        if row_index >= 0 and row_index < mini(3, readable_notes.size()):
+            selected_note_index = clampi(row_index + maxi(0, readable_notes.size() - 3), 0, readable_notes.size() - 1)
+            _play_sound("paper_rustle.wav")
     elif pointer.x >= 278.0 and pointer.y <= 48.0:
         inventory_open = false
+
+
+func _add_readable_note(note_id: String, title: String, body: String) -> void:
+    for existing in readable_notes:
+        if str(existing.get("id", "")) == note_id:
+            return
+    readable_notes.append({"id": note_id, "title": title, "body": body})
+    selected_note_index = readable_notes.size() - 1
+    _save_progress()
 
 
 func _draw_inventory_item_slot(slot: Rect2, title: String, detail: String, owned: bool, accent: Color) -> void:
@@ -3921,12 +3956,12 @@ func _draw_inventory() -> void:
     draw_rect(Rect2(277, 27, 18, 15), Color("#482f2b"))
     draw_rect(Rect2(277, 27, 18, 15), Color("#a98770"), false, 1)
     _pixel_text("X", 283, 39, Color("#f0d7c2"))
-    var tab_names := ["СНАРЯЖ.", "РЕСУРСЫ", "УЛИКИ", "ДОСЬЕ"]
-    for tab_index in range(4):
-        var tab := Rect2(24 + tab_index * 68, 47, 64, 19)
+    var tab_names := ["СНАР.", "РЕС.", "УЛИКИ", "ДЕЛО", "ЗАПИСКИ"]
+    for tab_index in range(5):
+        var tab := Rect2(24 + tab_index * 54.4, 47, 51, 19)
         draw_rect(tab, Color("#66502d") if inventory_page == tab_index else Color("#26322e"))
         draw_rect(tab, Color("#d2b77f") if inventory_page == tab_index else Color("#56665b"), false, 1)
-        _pixel_text(tab_names[tab_index], int(tab.position.x + 4), 60, Color("#f0dfbd") if inventory_page == tab_index else Color("#aab2a4"))
+        _pixel_text(tab_names[tab_index], int(tab.position.x + 3), 60, Color("#f0dfbd") if inventory_page == tab_index else Color("#aab2a4"))
     draw_line(Vector2(24, 72), Vector2(296, 72), Color("#59665b"), 1)
     match inventory_page:
         0:
@@ -3952,7 +3987,25 @@ func _draw_inventory() -> void:
             _pixel_text("ВЫПОЛНЕНО: %d / %d ЗАДАЧ" % [tasks_done, task_total], 29, 116, Color("#b8c2ad"))
             _pixel_text("УЛИКИ: %d  ·  КАНИСТРЫ: %d" % [clues, canisters], 29, 130, Color("#b8c2ad"))
             _pixel_text("ПРОГРЕСС СОХРАНЯЕТСЯ АВТОМАТИЧЕСКИ", 29, 153, Color("#91a18e"))
-    _pixel_text("◀ ▶ / КАСАНИЕ ВКЛАДКИ · TAB — ЗАКРЫТЬ", 29, 169, Color("#8d998f"))
+        4:
+            _pixel_text("ЛИЧНЫЙ БЛОКНОТ / НАЙДЕНО: %d" % readable_notes.size(), 29, 84, Color("#cdbb98"))
+            if readable_notes.is_empty():
+                _pixel_text("ПОКА НЕТ ЗАПИСОК. ИЩИТЕ БУМАГИ,", 29, 111, Color("#aab2a4"))
+                _pixel_text("ЖУРНАЛЫ И СООБЩЕНИЯ В ЗДАНИИ.", 29, 125, Color("#aab2a4"))
+            else:
+                var first_visible := maxi(0, mini(selected_note_index - 2, readable_notes.size() - 3))
+                for row_index in range(mini(3, readable_notes.size())):
+                    var note_index := first_visible + row_index
+                    var note: Dictionary = readable_notes[note_index]
+                    var row_y := 88 + row_index * 15
+                    draw_rect(Rect2(26, row_y - 10, 268, 13), Color("#56452d", 0.78) if note_index == selected_note_index else Color("#202c29", 0.9))
+                    _pixel_text(str(note.get("title", "ЗАПИСЬ")), 31, row_y, Color("#f0dfbd") if note_index == selected_note_index else Color("#aab2a4"))
+                var selected: Dictionary = readable_notes[selected_note_index]
+                draw_line(Vector2(27, 132), Vector2(293, 132), Color("#786b53"), 1)
+                _pixel_text(str(selected.get("body", "")), 29, 145, Color("#d2d0bd"))
+                _pixel_text("↑ / ↓ — ВЫБРАТЬ ЗАПИСЬ", 29, 168, Color("#91a18e"))
+    if inventory_page != 4:
+        _pixel_text("◀ ▶ / КАСАНИЕ ВКЛАДКИ · TAB — ЗАКРЫТЬ", 29, 169, Color("#8d998f"))
 
 func _draw_camera_feed() -> void:
     # Every company camera uses the exact same full-room art plate as exploration.
