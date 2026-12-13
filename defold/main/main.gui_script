@@ -1712,6 +1712,17 @@ local function update_lighting(self)
         gui.set_color(node,color(242,219,169,alphas[i]))
         set_visible(node,beam_on)
     end
+    for i,node in ipairs(self.flashlight_motes or {}) do
+        local mote_x=px+facing*(56+(i-1)*38)
+        local mote_y=py+10-(i-1)*10+math.sin((self.ai_clock or 0)*1.7+i)*4
+        gui.set_position(node,vmath.vector3(mote_x,mote_y,0))
+        set_visible(node,beam_on)
+    end
+    set_visible(self.phosphor_band,(self.room==8 or self.room==11) and not self.camera)
+    if self.phosphor_band and (self.room==8 or self.room==11) then
+        local band_y=38+((self.ai_clock or 0)*18%282)
+        gui.set_position(self.phosphor_band,vmath.vector3(320,band_y,0))
+    end
     local held_name=nil
     if self.flashlight_on then held_name="flashlight"
     elseif self.map then held_name="tablet" end
@@ -2011,6 +2022,8 @@ function init(self)
     self.lamp_nodes={new_box(96,30,24,12,color(212,189,140,16)),new_box(320,30,24,12,color(212,189,140,16)),new_box(544,30,24,12,color(212,189,140,16))}
     self.park_lamp_nodes={new_box(68,112,34,34,color(198,185,138,8)),new_box(320,112,34,34,color(198,185,138,8)),new_box(572,112,34,34,color(198,185,138,8))}
     self.flashlight_beam={new_box(0,0,180,48,color(242,219,169,10)),new_box(0,0,124,28,color(242,219,169,16)),new_box(0,0,72,12,color(242,219,169,24))}
+    self.flashlight_motes={new_box(0,0,2,2,color(244,223,178,82)),new_box(0,0,2,2,color(244,223,178,82)),new_box(0,0,2,2,color(244,223,178,82)),new_box(0,0,2,2,color(244,223,178,82))}
+    self.phosphor_band=new_box(320,38,640,2,color(182,201,184,6))
     self.edge_vignette={new_box(320,356,640,8,color(2,6,8,9)),new_box(320,4,640,8,color(2,6,8,11)),new_box(4,180,8,344,color(2,6,8,6)),new_box(636,180,8,344,color(2,6,8,6))}
     self.commute_dark_overlay=new_box(320,180,640,312,color(3,7,11,110))
     self.commute_silhouette={
