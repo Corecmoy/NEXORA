@@ -42,6 +42,8 @@ jobs:
         run: python3 tools/validate_quest_map.py scripts/pixel_game.gd
       - name: Verify daily quests, home sleep and night commute
         run: python3 tools/validate_day_cycle.py scripts/pixel_game.gd
+      - name: Verify Boris nightly wristwatch calls
+        run: python3 tools/validate_boris_calls.py scripts/pixel_game.gd
       - name: Verify player inventory pages and persistence
         run: python3 tools/validate_player_inventory.py scripts/pixel_game.gd
       - name: Verify readable evidence notebook and story clues
