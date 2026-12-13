@@ -38,7 +38,7 @@ All five animatronics have distinct home rooms and are visible as motionless dis
 ## Acceptance checks
 
 1. Each mascot has a distinct silhouette and mechanical anatomy in front, side and rear views.
-2. Generated idle, walk and run frames retain the endoskeleton/joint details.
+2. Generated idle, walk, run, look_camera, track_player, listen, smash_prop, yank_cable and collapse cycles retain the endoskeleton/joint details. Each action has 90 authored temporal poses, rendered at the 60 FPS game cap.
 3. First-night figures are static and safely staged in separate rooms.
 4. Later movement uses the existing room graph and story unlocks.
 5. The final result is checked in Godot at native gameplay scale and on Android; source-level tests alone do not prove visual quality or 60 FPS.
