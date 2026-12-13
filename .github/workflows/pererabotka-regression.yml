@@ -26,6 +26,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Generate and validate original pixel app icon
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/generate_pererabotka_app_icon.py tools/validate_pererabotka_app_icon.py
+          python3 tools/generate_pererabotka_app_icon.py /tmp/pererabotka-icon.svg
+          python3 tools/validate_pererabotka_app_icon.py /tmp/pererabotka-icon.svg
+
       - name: Verify designated locker access
         run: python3 tools/validate_locker_access.py scripts/pixel_game.gd
       - name: Verify mascot navigation and story progression
