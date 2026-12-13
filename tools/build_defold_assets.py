@@ -222,6 +222,7 @@ def main() -> None:
         "character_frame_size": [64, 96],
         "character_source_frame_count": (len(MASCOTS) * len(anim_module.MASCOT_ACTIONS) + (1 + len(HUMANS)) * len(anim_module.HUMAN_ACTIONS)) * anim_module.FRAMES,
         "world_prop_source_frame_count": world_prop_source_frame_count,
+        "total_source_frame_count": ((len(MASCOTS) * len(anim_module.MASCOT_ACTIONS) + (1 + len(HUMANS)) * len(anim_module.HUMAN_ACTIONS)) * anim_module.FRAMES) + world_prop_source_frame_count + item_animation_frame_count + character_frame_count,
         "room_atlas": "assets/rooms.atlas",
         "character_atlas": "assets/characters.atlas",
         "mascot_action_atlas": "assets/mascot_actions.atlas",
