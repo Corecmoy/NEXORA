@@ -1,0 +1,33 @@
+#!/usr/bin/env python3
+"""Regression checks for walkable room routing and phone-friendly CCTV switching."""
+from pathlib import Path
+import sys
+
+source = Path(sys.argv[1] if len(sys.argv) > 1 else "scripts/pixel_game.gd").read_text(encoding="utf-8")
+
+def body(name: str) -> str:
+    start = source.find(f"func {name}(")
+    if start < 0:
+        raise AssertionError(f"Missing function: {name}")
+    end = source.find("\nfunc ", start + 6)
+    return source[start:] if end < 0 else source[start:end]
+
+checks = {
+    "route guidance uses the real shortest room path": "_find_room_path(room, map_destination_room)" in body("_draw_navigation_guidance"),
+    "route guidance highlights the next physical door": "_player_route_door_x(room, next_room)" in body("_draw_navigation_guidance"),
+    "route guidance names the next room": '"ДАЛЕЕ: " + ROOM_NAMES[next_room]' in body("_draw_navigation_guidance"),
+    "door anchors include the daytime city": "16: {4: 30.0, 17: 88.0, 18: 170.0}" in body("_player_route_door_x"),
+    "door anchors include the investigation wing": "14: {5: 30.0, 12: 90.0, 13: 180.0, 15: 270.0}" in body("_player_route_door_x"),
+    "route guidance is drawn in the playable room": "_draw_navigation_guidance()" in body("_draw_room"),
+    "CCTV still covers fifteen real interior feeds": "var feeds := [0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]" in body("_camera_room_for_channel"),
+    "mobile camera touch selects a direct channel": "event.position.y >= logical_size.y - 24.0" in body("_unhandled_input") and "int(event.position.x / segment_width) + 1" in body("_unhandled_input"),
+    "CCTV has fifteen visible direct-selection targets": "for channel_index in range(15)" in body("_draw_camera_feed"),
+    "keyboard camera navigation remains available": "KEY_PAGEUP" in body("_unhandled_input") and "KEY_PAGEDOWN" in body("_unhandled_input"),
+    "camera feed shows the full room name": 'ROOM_NAMES[view_room] + "  |  ОБЗОР ВСЕЙ ЛОКАЦИИ"' in body("_draw_camera_feed"),
+}
+failed = [name for name, ok in checks.items() if not ok]
+for name, ok in checks.items():
+    print(("PASS" if ok else "FAIL") + " — " + name)
+if failed:
+    raise SystemExit(1)
+print(f"Validated {len(checks)} navigation/CCTV contracts.")
