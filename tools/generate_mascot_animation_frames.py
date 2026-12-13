@@ -233,7 +233,7 @@ def frame_svg(name: str, kind: str, action: str, frame: int, body: str,
         articulation = ""
     # Face acting: independent eye direction, blink aperture and small jaw changes.
     face = ""
-    if action in ("look_left", "look_right", "peek", "listen", "blink", "talk", "vocalize", "jumpscare"):
+    if action in ("look_left", "look_right", "peek", "listen", "blink", "talk", "vocalize", "jumpscare", "attack", "alert", "recoil"):
         left_eye,right_eye,eye_y,mouth_x,mouth_y,face_color=FACE_LAYOUTS.get(name,(48,62,48,54,60,"#8b7867"))
         eye_dx = -2 if action in ("look_left", "peek") else (2 if action == "look_right" else 0)
         if action == "blink" and progress < 0.16:
@@ -242,12 +242,12 @@ def frame_svg(name: str, kind: str, action: str, frame: int, body: str,
                     f'<path d="M{left_eye+eye_dx} {eye_y+2}h6 M{right_eye+eye_dx} {eye_y+2}h6" '
                     f'fill="none" stroke="{dark}" stroke-width="2"/></g>')
         else:
-            eye_h = 5 if action in ("jumpscare", "vocalize") else 3
+            eye_h = 5 if action in ("jumpscare", "vocalize", "attack", "alert") else 3
             face = (f'<g fill="{dark}"><rect x="{left_eye+eye_dx+1}" y="{eye_y}" width="3" height="{eye_h}"/>'
                     f'<rect x="{right_eye+eye_dx+1}" y="{eye_y}" width="3" height="{eye_h}"/></g>'
                     f'<g fill="{light}"><rect x="{left_eye+eye_dx+1}" y="{eye_y}" width="1" height="1"/>'
                     f'<rect x="{right_eye+eye_dx+1}" y="{eye_y}" width="1" height="1"/></g>')
-        if action in ("talk", "vocalize", "jumpscare"):
+        if action in ("talk", "vocalize", "jumpscare", "attack", "recoil"):
             mouth_h = 2 + round(abs(math.sin(progress * math.tau * 3.0)) * (6 if action == "jumpscare" else 3))
             face += f'<rect x="{mouth_x}" y="{mouth_y}" width="8" height="{mouth_h}" fill="{dark}"/>'
     # Character source art is transformed as a whole; articulated overlays add
