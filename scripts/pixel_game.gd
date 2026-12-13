@@ -177,7 +177,7 @@ var world_active_item_action := "use"
 var world_active_item_timer := 0.0
 var jumpscare_time := 0.0
 var jumpscare_variant := 0.0
-var enemy_room: Array[int] = [1, 2, 4, 5, 7]
+var enemy_room: Array[int] = [1, 2, 6, 8, 7]
 var enemy_x: Array[float] = [25.0, 280.0, 145.0, 70.0, 250.0]
 var enemy_y: Array[float] = [125.0, 117.0, 133.0, 121.0, 128.0]
 var enemy_facing: Array[int] = [1, -1, 1, -1, 1]
@@ -1287,7 +1287,7 @@ func _start_new_game() -> void:
     cleanup_spots = [false, false, false]
     cleanup_spots_total = 0
     _schedule_office_cleanup()
-    enemy_room = [1, 2, 4, 5, 7]
+    enemy_room = [1, 2, 6, 8, 7]
     enemy_x = [25.0, 280.0, 145.0, 70.0, 250.0]
     enemy_y = [125.0, 117.0, 133.0, 121.0, 128.0]
     enemy_facing = [1, -1, 1, -1, 1]
@@ -2383,10 +2383,10 @@ func _mascot_route_waypoints(index: int) -> Array[int]:
             return [1, 6, 9, 10, 7, 12, 10, 9, 6, 1, 0]
         1: # Miss Murr: workshop, restroom, infirmary, storage, tunnel and staff rooms.
             return [2, 1, 3, 11, 13, 14, 12, 7, 10, 9, 6, 1]
-        2: # Madam Saldo: public park, reception, security, warehouse, roof and service routes.
-            return [4, 1, 6, 8, 13, 12, 14, 15, 14, 5, 2, 1]
-        3: # Ping: generator sabotage loop through tunnel, storage, infirmary and cafeteria.
-            return [5, 14, 13, 11, 10, 9, 6, 1, 2, 5]
+        2: # Madam Saldo: reception display, then park, security, warehouse, roof and service routes.
+            return [6, 4, 1, 6, 8, 13, 12, 14, 15, 14, 5, 2, 1]
+        3: # Ping: security display, then generator sabotage loop through tunnel, storage and cafeteria.
+            return [8, 5, 14, 13, 11, 10, 9, 6, 1, 2, 5]
         4: # Hopper: starts in the archive display area, then loading, tunnel, roof, security and office.
             return [7, 12, 14, 15, 14, 13, 8, 6, 1, 0]
     return [1]
@@ -3364,7 +3364,7 @@ func _finish_night() -> void:
         _say("РАССВЕТ. СМЕНА %d ПЕРЕЖИТА." % completed_night, 5.0)
         room = 0
         _begin_story("day_%d" % completed_night)
-        var route_starts := [1, 2, 4, 5, 7]
+        var route_starts := [1, 2, 6, 8, 7]
         _schedule_office_cleanup()
         for i in range(5):
             enemy_room[i] = route_starts[i]
@@ -3601,7 +3601,7 @@ func _restart_or_next() -> void:
     room = 0
     player_x = 160.0
     player_y = 143.0
-    var route_starts := [1, 2, 4, 5, 7]
+    var route_starts := [1, 2, 6, 8, 7]
     for i in range(5):
         enemy_room[i] = route_starts[i]
         enemy_x[i] = [25.0, 280.0, 145.0, 70.0, 250.0][i]
