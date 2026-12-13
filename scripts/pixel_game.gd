@@ -384,7 +384,9 @@ func _load_character_animation_library(base_path: String) -> Dictionary:
         for frame_index in range(24):
             var frame_path := base_path + "_" + animation_name + "_" + str(frame_index).pad_zeros(2)
             frames.append({
-                "side": _load_sprite_texture(frame_path + "_side")
+                "side_path": frame_path + "_side",
+                "front_path": frame_path + "_front",
+                "back_path": frame_path + "_back"
             })
         library[animation_name] = frames
     return library
@@ -1413,8 +1415,10 @@ func _draw_character_gallery_art() -> void:
                     var preview_frame_texture := _load_animation_texture(str(preview_frame.get("side_path", "")))
                     if preview_frame_texture is Texture2D:
                         preview_texture = preview_frame_texture
-                elif gallery_angle == 2 and preview_frame.get("back") is Texture2D:
-                    preview_texture = preview_frame.get("back")
+                elif gallery_angle == 2:
+                    var preview_back_texture := _load_animation_texture(str(preview_frame.get("back_path", "")))
+                    if preview_back_texture is Texture2D:
+                        preview_texture = preview_back_texture
                 if preview_texture is Texture2D:
                     human_texture = preview_texture
         var breath := sin(t * (1.35 if gallery_selected == 1 else (0.9 if gallery_selected == 2 else 0.72))) * 0.5
@@ -4882,8 +4886,13 @@ func _draw_player() -> void:
         if player_frames.size() == 24:
             var player_frame: Dictionary = player_frames[int(floor(ambience_clock * (12.0 if player_is_running else (8.5 if moving else 2.4)))) % 24]
             var animated_player = sprite
-            var player_frame_texture := _load_animation_texture(str(player_frame.get("side_path", "")))
-            if depth_facing == 0 and player_frame_texture is Texture2D:
+            var player_frame_path := str(player_frame.get("side_path", ""))
+            if depth_facing < 0:
+                player_frame_path = str(player_frame.get("back_path", player_frame_path))
+            elif depth_facing > 0:
+                player_frame_path = str(player_frame.get("front_path", player_frame_path))
+            var player_frame_texture := _load_animation_texture(player_frame_path)
+            if player_frame_texture is Texture2D:
                 animated_player = player_frame_texture
             if animated_player is Texture2D:
                 sprite = animated_player
@@ -5073,14 +5082,14 @@ func _draw_mascot(index: int, x: float, y: float) -> void:
                 var animation_frame_index := int(floor(ambience_clock * animation_rate + float(index) * 1.7)) % 24
                 var animation_frame: Dictionary = animation_frames[animation_frame_index]
                 var animated_texture = directional_texture
-                if depth_delta < -3.0 and mascot_front_textures.size() > index and mascot_front_textures[index] is Texture2D:
-                    animated_texture = mascot_front_textures[index]
-                elif depth_delta > 3.0 and mascot_back_textures.size() > index and mascot_back_textures[index] is Texture2D:
-                    animated_texture = mascot_back_textures[index]
-                else:
-                    var mascot_frame_texture := _load_animation_texture(str(animation_frame.get("side_path", "")))
-                    if mascot_frame_texture is Texture2D:
-                        animated_texture = mascot_frame_texture
+                var mascot_frame_path := str(animation_frame.get("side_path", ""))
+                if depth_delta < -3.0:
+                    mascot_frame_path = str(animation_frame.get("front_path", mascot_frame_path))
+                elif depth_delta > 3.0:
+                    mascot_frame_path = str(animation_frame.get("back_path", mascot_frame_path))
+                var mascot_frame_texture := _load_animation_texture(mascot_frame_path)
+                if mascot_frame_texture is Texture2D:
+                    animated_texture = mascot_frame_texture
                 if animated_texture is Texture2D:
                     directional_texture = animated_texture
         draw_texture_rect(directional_texture, Rect2(-sprite_width * 0.5, -sprite_height, sprite_width, sprite_height), false)
