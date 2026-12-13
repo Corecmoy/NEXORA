@@ -35,6 +35,16 @@ for name, entry in props.items():
             raise SystemExit(f"FAIL: {name}/{action} has too few distinct frames ({len(signatures)}/{count})")
 if total != manifest.get("frame_count"):
     raise SystemExit(f"FAIL: manifest frame count mismatch: {manifest.get('frame_count')} vs {total}")
-if total < 1800:
+if total < 2400:
     raise SystemExit(f"FAIL: asset library too small: {total} frames")
+if len(sys.argv) > 2:
+    source = Path(sys.argv[2]).read_text(encoding="utf-8")
+    required = ["_world_prop_texture(", "_draw_world_props()", "_trigger_room_prop_action()",
+                "world_active_item_action", '"city_bus"', '"springlock_suit"', "match room:"]
+    for token in required:
+        if token not in source:
+            raise SystemExit(f"FAIL: gameplay does not integrate world asset feature: {token}")
+    for room_id in range(22):
+        if f"        {room_id}:" not in source and not (room_id in (2, 13, 19) and "2, 13, 19:" in source):
+            raise SystemExit(f"FAIL: room {room_id} has no prop layout")
 print(f"PASS: {len(props)} unique world props, {total} distinct action frames, {sum(len(x['actions']) for x in props.values())} animation sets.")
