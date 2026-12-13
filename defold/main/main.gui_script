@@ -592,7 +592,7 @@ local function save_game(self)
         home_letter_read=self.home_letter, cafe_clue_heard=self.cafe_clue_heard,
         spare_parts_taken=self.spare_parts_taken, old_store_searched=self.old_store_searched,
         day_quest_done=self.day_quest_done, day_mode=self.day_mode,
-        day_intro_pending=self.day_intro_pending, commute_active=self.commute_active,
+        day_intro_pending=self.day_intro_pending, day_target=self.day_target, commute_active=self.commute_active,
         day_room=self.day_mode and self.room or 16,
         day_player_x=(self.day_mode or self.commute_active) and self.player_x or 160,
         day_player_y=(self.day_mode or self.commute_active) and self.player_y or 143,
@@ -651,6 +651,8 @@ local function load_game(self)
     self.day_quest_done=safe_save_boolean(data.day_quest_done,false)
     self.day_mode=safe_save_boolean(data.day_mode,false)
     self.day_intro_pending=safe_save_boolean(data.day_intro_pending,false)
+    self.day_target=math.floor(safe_save_number(data.day_target,DAY_TARGETS[self.night] or -1,-1,21))
+    if self.day_target<0 then self.day_target=DAY_TARGETS[self.night] or -1 end
     self.commute_active=safe_save_boolean(data.commute_active,false)
     if self.day_mode or self.commute_active then
         local restored_room=math.floor(safe_save_number(data.day_room,16,0,21))
