@@ -482,7 +482,7 @@ func _draw_world_props() -> void:
         14:
             placements = [{"name":"cable_spool","x":20,"y":109,"w":29,"h":33},{"name":"vent_fan","x":264,"y":45,"w":28,"h":28,"loop":true},{"name":"cctv_camera","x":270,"y":91,"w":22,"h":18},{"name":"battery","x":72,"y":123,"w":16,"h":22},{"name":"shutter","x":125,"y":83,"w":57,"h":59}]
         15:
-            placements = [{"name":"antenna","x":255,"y":31,"w":31,"h":99,"loop":true},{"name":"vent_fan","x":25,"y":47,"w":28,"h":28,"loop":true},{"name":"street_lamp","x":175,"y":50,"w":18,"h":79,"loop":true},{"name":"road_cone","x":78,"y":126,"w":13,"h":17}]
+            placements = [{"name":"antenna","x":255,"y":31,"w":31,"h":99,"loop":true},{"name":"vent_fan","x":25,"y":47,"w":28,"h":28,"loop":true},{"name":"radio","x":160,"y":105,"w":25,"h":24,"loop":true},{"name":"road_cone","x":78,"y":126,"w":13,"h":17}]
         16:
             placements = [{"name":"car_sedan","x":-65,"y":98,"w":70,"h":45,"loop":true,"moving":true,"offset":0},{"name":"car_van","x":-170,"y":120,"w":78,"h":45,"loop":true,"moving":true,"offset":185},{"name":"city_bus","x":240,"y":95,"w":80,"h":48,"loop":true},{"name":"bus_stop","x":243,"y":113,"w":54,"h":35},{"name":"street_lamp","x":20,"y":51,"w":17,"h":80,"loop":true},{"name":"traffic_light","x":290,"y":45,"w":18,"h":75,"loop":true},{"name":"street_bin","x":174,"y":123,"w":17,"h":23}]
         17:
@@ -702,8 +702,9 @@ func _trigger_room_prop_action() -> void:
                 target = "antenna"
                 held_item = "fuse"
             elif player_x > 100.0:
-                target = "street_lamp"
-                held_item = "fuse"
+                target = "radio"
+                held_item = "cassette"
+                held_action = "inspect"
             else:
                 target = "vent_fan"
                 held_item = "springlock_tool"
@@ -1659,6 +1660,25 @@ func _investigation_hotspot_x(room_id: int, stage: int) -> float:
     return float(points[stage])
 
 
+func _investigation_hotspot_label(room_id: int, stage: int) -> String:
+    var labels: Dictionary = {
+        6: ["ЖУРНАЛ", "НАСТОЛЬНАЯ ЛАМПА"],
+        7: ["ПРИНТЕР", "ТЕЛЕЖКА С ПАПКАМИ"],
+        8: ["МОНИТОРЫ", "КАМЕРА НАБЛЮДЕНИЯ"],
+        9: ["ЗАПИСКА", "СТОЛИК"],
+        10: ["СКАМЬЯ", "ЯЩИК У ШКАФЧИКОВ"],
+        11: ["АПТЕЧКА", "ФЛАКОН"],
+        12: ["ГРУЗОВОЙ ЯЩИК", "ПОГРУЗЧИК"],
+        13: ["ЭНДОСКЕЛЕТ", "МЕХАНИЧЕСКАЯ РУКА"],
+        14: ["АВАРИЙНЫЙ ЩИТОК", "ВЕНТИЛЯТОР"],
+        15: ["РАЦИЯ", "АНТЕННА"]
+    }
+    var room_labels: Array = labels.get(room_id, [])
+    if stage < 0 or stage >= room_labels.size():
+        return "УЛИКА"
+    return str(room_labels[stage])
+
+
 func _nearby_room_exit() -> int:
     if player_y < 108.0:
         return -1
@@ -1716,7 +1736,7 @@ func _interaction_hint_text() -> String:
         if not location_objectives[objective_index] and hotspot_x >= 0.0 and absf(player_x - hotspot_x) <= 13.0:
             if not _quest_room_unlocked(room):
                 return "УЛИКА ПОКА НЕДОСТУПНА"
-            return "E — ОСМОТРЕТЬ ПРЕДМЕТ (%d/2)" % (objective_stage[objective_index] + 1)
+            return "E — ИЗУЧИТЬ: " + _investigation_hotspot_label(room, objective_stage[objective_index])
     match room:
         0:
             if player_x >= 202.0 and player_x <= 246.0 and not flashlight_owned:
