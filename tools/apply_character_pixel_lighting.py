@@ -34,7 +34,7 @@ def shade_svg(path: Path) -> bool:
     source = path.read_text(encoding="utf-8")
     if "PIXEL_LIGHT_PASS_V1" in source:
         return False
-    root = re.search(r"<svg\\b([^>]*)>", source)
+    root = re.search(r"<svg\b([^>]*)>", source)
     close = source.rfind("</svg>")
     if not root or close < root.end():
         raise ValueError(f"invalid SVG wrapper: {path}")
@@ -50,7 +50,7 @@ def shade_svg(path: Path) -> bool:
         x, y, w, h = 0.0, 0.0, float(wm.group(1)), float(hm.group(1))
     body = source[root.end():close]
     # Keep any existing definitions outside the silhouette group.
-    defs_match = re.search(r"<defs\\b[^>]*>.*?</defs>", body, re.S)
+    defs_match = re.search(r"<defs\b[^>]*>.*?</defs>", body, re.S)
     defs = defs_match.group(0) if defs_match else ""
     if defs_match:
         body = body[:defs_match.start()] + body[defs_match.end():]
