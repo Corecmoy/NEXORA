@@ -3744,7 +3744,7 @@ func _draw_camera_feed() -> void:
 
     # Every visible mascot is drawn at its current position in the surveyed room.
     for enemy in range(5):
-        if enemy_room[enemy] == view_room and not dead:
+        if night >= _mascot_unlock_night(enemy) and enemy_room[enemy] == view_room and not dead:
             _draw_mascot(enemy, enemy_x[enemy], enemy_y[enemy])
 
     # CCTV shows the whole room, including Ivan when he is inside the selected camera zone.
@@ -3794,7 +3794,7 @@ func _draw_camera_feed() -> void:
     var detected_mascots: Array[String] = []
     if power > 0.5:
         for enemy in range(5):
-            if enemy_room[enemy] == view_room and not dead:
+            if night >= _mascot_unlock_night(enemy) and enemy_room[enemy] == view_room and not dead:
                 detected_mascots.append(str(MASCOTS[enemy]).to_upper())
     if power <= 0.5:
         draw_rect(Rect2(211, 20, 98, 13), Color("#21100e", 0.86))
