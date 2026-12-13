@@ -108,7 +108,6 @@ SPECS = {
     "crate": ("container", "#71563d", "#3d382f", "#b18e5e", "medium"),
     "cardboard_box": ("container", "#9a8058", "#514534", "#c6a878", "medium"),
     "rolling_cart": ("vehicle", "#626c65", "#303937", "#b3a27e", "medium"),
-    # Everyday facility details used to make public and staff spaces believable.
     "water_cooler": ("electronic", "#69756d", "#263432", "#b9c9b0", "medium"),
     "wall_clock": ("electronic", "#4b514c", "#202827", "#d0bd91", "small"),
     "fire_alarm": ("electronic", "#9a4037", "#321f1d", "#e0b16c", "small"),
@@ -197,9 +196,7 @@ def base_art(name, family, a, b, hi, frame, action):
                   rect(17,37,5,25,b), rect(74,37,5,25,b),
                   rect(13,44,70,7,a), rect(17,51,5,12,b), rect(74,51,5,12,b),
                   line(20,29,76,29,hi,1)]
-        else:
-            s += [rect(8,28,80,10,a,'stroke="#171d1b" stroke-width="2"'), rect(14,38,7,26,b), rect(76,38,7,26,b)]
-        if name in ("bench","bus_stop"):
+        elif name in ("bench","bus_stop"):
             s += [rect(13,31,72,12,a,'stroke="#161d1c" stroke-width="2"'), rect(15,25,68,8,b),
                   rect(19,43,5,19,b), rect(74,43,5,19,b)]
             for x in (24,40,56,72): s.append(line(x,33,x+4,41,hi,1))
@@ -243,7 +240,6 @@ def base_art(name, family, a, b, hi, frame, action):
                   rect(38,38,20,6,"#d8c6a1"), rect(40,52,16,4,b)]
         else:
             s += [rect(13,12,74,48,a,'stroke="#11191b" stroke-width="3"'), rect(19,18,62,34,b,'stroke="#11191b" stroke-width="2"')]
-        s += [rect(13,12,74,48,a,'stroke="#11191b" stroke-width="3"'), rect(19,18,62,34,b,'stroke="#11191b" stroke-width="2"')]
         if name in ("monitor","tablet","phone","hand_camera","cctv_camera","mirror"):
             s += [rect(23,22,54,25,"#101a1c"), rect(26,25,48,2,hi,'opacity=".65"'), line(27,31,68,31,hi,1)]
         else:
@@ -295,7 +291,6 @@ def base_art(name, family, a, b, hi, frame, action):
                   rect(44,32,8,6,"#8d3932")]
         else:
             s += [rect(22,17,54,47,a,'stroke="#141b1a" stroke-width="3"'), rect(27,22,44,34,b), rect(31,10,36,8,hi), rect(34,28,30,2,hi), rect(34,36,30,2,hi)]
-        s += [rect(22,17,54,47,a,'stroke="#141b1a" stroke-width="3"'), rect(27,22,44,34,b), rect(31,10,36,8,hi), rect(34,28,30,2,hi), rect(34,36,30,2,hi)]
         if name in ("cardboard_box","crate","pallet"):
             s += [line(22,17,76,64,b,2), line(76,17,22,64,b,2), rect(18,60,64,5,a)]
         if name == "first_aid_kit":
@@ -310,6 +305,11 @@ def base_art(name, family, a, b, hi, frame, action):
             for y in (27,43,57): s.append(rect(44,y,9,2,hi))
     elif family == "machine":
         s += [rect(14,17,68,45,a,'stroke="#141b1a" stroke-width="3"'), rect(20,23,56,31,b), circle(32,37,8,"#1a2323"), circle(32,37,4,hi), rect(48,29,21,3,hi), rect(48,37,17,3,"#a18b62"), rect(48,45,24,3,"#252d2b")]
+        if name == "electrical_panel":
+            s += [rect(25,25,46,25,"#171f20",'stroke="'+hi+'" stroke-width="2"'),
+                  rect(30,29,8,6,"#9a4037"), rect(42,29,8,6,"#b5a27c"), rect(54,29,8,6,"#7e9b80"),
+                  line(34,39,34,46,hi,2), line(46,39,46,46,hi,2), line(58,39,58,46,hi,2),
+                  rect(30,54,38,5,"#222a28")]
         if name in ("generator","springlock_suit","endoskeleton"):
             s += [circle(48,37,16,"none",'stroke="'+hi+'" stroke-width="3"'), line(48,20,48,54,hi,2), line(31,37,65,37,hi,2)]
         if name == "vent_fan":
@@ -324,13 +324,10 @@ def base_art(name, family, a, b, hi, frame, action):
                   polygon("12,13 14,5 17,13",hi), polygon("34,13 36,5 39,13",hi),
                   polygon("56,13 58,5 61,13",hi), polygon("78,13 80,5 83,13",hi)]
         elif name == "bike_rack":
-            s += [path for path in []]
-            s += [path for path in []]
             s += [line(13,59,13,30,b,4), line(13,30,27,17,b,4), line(27,17,41,30,b,4),
                   line(41,30,41,59,b,4), line(53,59,53,30,b,4), line(53,30,67,17,b,4),
                   line(67,17,81,30,b,4), line(81,30,81,59,b,4), rect(8,60,78,4,a)]
         elif name in ("tree","bush"):
-        if name in ("tree","bush"):
             s += [rect(43,36,12,31,b), circle(38,31,22,a), circle(58,26,19,b), circle(49,16,17,hi,'opacity=".55"'), circle(30,38,12,a)]
             if action == "loop": s.append('<g transform="rotate(' + str(swing) + ' 48 37)">' + circle(65,19,8,hi,'opacity=".45"') + '</g>')
         elif name in ("street_lamp","antenna"):
