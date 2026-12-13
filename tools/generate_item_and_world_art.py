@@ -38,9 +38,9 @@ def svg_item(name, frame, action, label, main, dark, kind):
     if action=="damaged": extra='<path d="M25 28l48 73M73 28L25 101" stroke="#b94d42" stroke-width="3"/>'
     elif action=="use": extra='<path d="M82 34l9-8M84 48h12M82 62l9 8" stroke="#e0c47c" stroke-width="3"/>'
     else: extra=""
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="96" height="128" viewBox="0 0 96 128">
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="192" height="256" viewBox="0 0 96 128">
 <rect width="96" height="128" fill="none"/><g transform="translate(0 {bob}) rotate({rot} 48 64)" fill="{main}" stroke="{dark}" stroke-width="4" stroke-linejoin="round">{body}</g>{extra}
-<path d="M12 116h72" stroke="#ffffff" opacity=".12" stroke-width="2"/>
+<path d="M12 116h72" stroke="#ffffff" opacity=".12" stroke-width="2"/><path d="M25 29l5-3m36 74 5-2M27 88h4m34-52h5" stroke="#f0dfb8" stroke-width=".8" opacity=".55" fill="none"/>
 </svg>'''
 for name,(label,main,dark,kind) in items.items():
     out=ROOT/"item_sprites"/name
@@ -74,7 +74,7 @@ for name,(main,dark) in props.items():
       "poster_frame":'<rect x="14" y="9" width="68" height="86"/><rect x="21" y="16" width="54" height="72" fill="#b7a88b"/><path d="M27 30h42M27 40h35M27 66h42" stroke="#4d5048" stroke-width="3"/>',
       "road_barrier":'<path d="M12 36h72v22H12zM20 58v25h7V58M69 58v25h7V58" /><path d="M19 39l12 16M43 39l12 16M67 39l12 16" stroke="#d8c59c" stroke-width="6"/>'
     }[name]
-    svg=f'<svg xmlns="http://www.w3.org/2000/svg" width="96" height="104" viewBox="0 0 96 104"><rect width="96" height="104" fill="none"/><g fill="{main}" stroke="{dark}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">{shapes}</g></svg>'
+    svg=f'<svg xmlns="http://www.w3.org/2000/svg" width="192" height="208" viewBox="0 0 96 104"><rect width="96" height="104" fill="none"/><g fill="{main}" stroke="{dark}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">{shapes}</g><g fill="none" stroke="#e1d1ae" stroke-width=".8" opacity=".55"><path d="M23 27h10m30 48h8M27 83l5 2m31-44h5"/></g></svg>'
     (ROOT/"world_props"/f"{name}.svg").write_text(svg,encoding="utf-8")
 
 print(f"Generated {len(items)*len(actions)*8} item animation frames for {len(items)} items and {len(props)} reusable world props.")
