@@ -25,6 +25,10 @@ required = {"prologue", *(f"night_{n}" for n in range(1, 7)), *(f"day_{n}" for n
 missing = sorted(required - set(by_id))
 assert not missing, f"missing runtime chapters: {missing}"
 assert 'file = FileAccess.open("res://data/story.json", FileAccess.READ)' in source, "runtime loader path changed without updating this contract"
+intro_start = source.find("func _advance_intro(")
+intro_end = source.find("\\nfunc ", intro_start + 6)
+intro_body = source[intro_start:] if intro_end < 0 else source[intro_start:intro_end]
+assert '_begin_story("prologue")' in intro_body, "opening cinematic does not enter the authored prologue chapter"
 assert 'story_chapter.begins_with("day_")' in source, "day chapter transition is no longer wired"
 assert 'elif story_chapter.begins_with("night_")' in source, "night chapter transition is no longer wired"
 assert "H-01" in json.dumps(by_id["night_5"], ensure_ascii=False), "H-01 reveal is not foreshadowed before the finale"
