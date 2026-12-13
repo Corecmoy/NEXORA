@@ -41,6 +41,8 @@ assert 'sys.save' in lua and 'sys.load' in lua
 assert 'function set_camera' in lua and 'camera_channel' in lua
 assert 'local CAMERA_ROOMS = {0,1,2,3,5,6,7,8,9,10,11,12,13,14,15}' in lua
 assert 'camera_mascot_nodes' in lua and 'MOTION DETECTED' in lua and 'camera_scanlines' in lua
+assert 'local function update_mascot_eyes(nodes,mascot,clock,look)' in lua and 'MASCOT_EYE_DATA' in lua
+assert 'camera_player_visible' in lua and 'update_mascot_eyes(self.camera_eye_nodes[i]' in lua
 assert 'advance_location_objective' in lua and 'LOCATION_NOTE_BODIES' in lua
 assert 'set_music' in lua and 'set_room_ambience' in lua and 'play_audio' in lua
 assert 'player_y' in lua and 'depth_move' in lua
