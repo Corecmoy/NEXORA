@@ -20,6 +20,7 @@ newspaper = body("_draw_newspaper_ending")
 checks = {
     "Boris arrives during the final confrontation": '"speaker":"БОРИС"' in finale and "Отойди от него" in finale,
     "Arkady threatens Boris before the attack": "Ты должен был остаться в архиве, Борис." in finale,
+    "secret ending requires the full investigation, including the original shop and all ten rooms": all(x in finale for x in ("bathroom_body_found", "park_clue_collected", "old_store_searched", "home_letter_read", "cafe_clue_heard", "spare_parts_taken", "location_objectives.count(false) == 0")),
     "Boris warns Ivan and is killed in front of him": "Иван, беги!" in finale and "БОРИС, НЕТ!" in finale and "СОТРУДНИК БОРИС НЕ ПОДАЁТ ПРИЗНАКОВ ДВИЖЕНИЯ" in finale,
     "Boris has a visible standing and fallen pixel-art pose": "_draw_boris_finale_figure(103.0, 132.0, false)" in drawing and "_draw_boris_finale_figure(112.0, 139.0, true)" in drawing,
     "Arkady's springlock failure happens after Boris's death": finale.find("СОТРУДНИК БОРИС НЕ ПОДАЁТ") < finale.find("НАРУШЕНА ФИКСАЦИЯ SPRINGLOCK"),
