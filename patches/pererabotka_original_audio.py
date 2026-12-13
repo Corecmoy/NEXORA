@@ -363,8 +363,8 @@ if "func _start_night(number: int, restore: bool = false) -> void:" in game:
     )
 if "func _enter_room_404() -> void:" in game:
     game = game.replace(
-        "func _enter_room_404() -> void:\n\t_play_sfx(\"door_rattle\")",
-        "func _enter_room_404() -> void:\n\t_set_original_music(\"room404_theme\")\n\t_play_sfx(\"door_rattle\")",
+        "func _enter_room_404() -> void:\n\tplayer.global_position",
+        "func _enter_room_404() -> void:\n\t_set_original_music(\"room404_theme\")\n\t_play_sfx(\"door_rattle\")\n\t_set_ambient_loop(\"room404_hum\")\n\tplayer.global_position",
         1,
     )
 
