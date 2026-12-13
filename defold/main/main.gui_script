@@ -396,9 +396,9 @@ function update(self,dt)
     if move~=0 and not self.hidden then
         local speed=76*(self.fatigue>80 and 0.72 or 1)*(self.power<=0 and 0.75 or 1)
         self.player_x=math.max(28,math.min(292,self.player_x+move*speed*dt))
-        gui.play_flipbook(self.player,"ivan_walk")
+        if self.player_anim~="walk" then gui.play_flipbook(self.player,"ivan_walk"); self.player_anim="walk" end
     else
-        gui.play_flipbook(self.player,"ivan_idle")
+        if self.player_anim~="idle" then gui.play_flipbook(self.player,"ivan_idle"); self.player_anim="idle" end
     end
     gui.set_position(self.player,vmath.vector3(self.player_x*2,112,0))
     self.night_clock=self.night_clock+dt
