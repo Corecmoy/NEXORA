@@ -17,13 +17,13 @@ day = body("_complete_day_quest")
 investigation = body("_location_task_step")
 finale = body("_start_hopper_finale")
 checks = {
-    "Hopper's family tragedy is discovered in the original shop": "гибла во время испытания раннего пружинного механизма" in interact,
+    "Hopper's family tragedy is discovered in the original shop": "погибла во время испытания раннего пружинного механизма" in interact,
     "H-01 is tied to voice and behavior reconstruction": "сохранить её голос и реакции" in interact and "модуль памяти" in interact,
     "Hopper's escalation and deliberate abuse are established": "требовать от работников участвовать в испытаниях" in interact,
     "Asya and Boris expose the cover-up": "Ася и Борис попытались остановить испытания" in day,
     "H-04 night workers connect to the hidden tests": "H-04" in day and "тайных испытаниях костюма" in day,
     "the public park remains city-owned and separate": "парк принадлежал городскому кооперативу и никогда не входил в Hopper Inc." in day,
-    "the six-night investigation seeds the old shop reveal": "модуль H-01" in investigation and "детскую запись" in investigation,
+    "the six-night investigation seeds the old shop reveal": "модуль памяти" in investigation and "H-01 — не номер детали" in investigation,
     "the finale still contains Boris's death and the newspaper setup": "БОРИС, НЕТ!" in finale and "newspaper_ending_active" in body("_advance_story"),
     "a post-fire H-01 transmission hints at an unresolved outside node": "ПОЛУЧЕН ПАКЕТ, ОТПРАВЛЕННЫЙ ПОСЛЕ ПОЖАРА" in finale and "КООРДИНАТЫ УДАЛЕНЫ" in finale,
     "the continuation hook does not identify the sender": "НЕИЗВЕСТНЫЙ ГОЛОС" in finale and "ИСТОЧНИК СИГНАЛА НЕ ОПРЕДЕЛЁН" in finale,
