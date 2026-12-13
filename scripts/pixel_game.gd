@@ -259,16 +259,16 @@ func _load_mascot_sprites() -> void:
     var sprite_names := ["bublik", "miss_murr", "madam_saldo", "ping", "hopper"]
     for sprite_name in sprite_names:
         var base_path := "res://art/mascot_sprites/" + sprite_name
-        mascot_sprite_textures.append(load(base_path + ".svg") if ResourceLoader.exists(base_path + ".svg") else null)
-        mascot_side_textures.append(load(base_path + "_side.svg") if ResourceLoader.exists(base_path + "_side.svg") else null)
-        mascot_front_textures.append(load(base_path + "_front.svg") if ResourceLoader.exists(base_path + "_front.svg") else null)
-        mascot_back_textures.append(load(base_path + "_back.svg") if ResourceLoader.exists(base_path + "_back.svg") else null)
+        mascot_sprite_textures.append(_load_sprite_texture(base_path))
+        mascot_side_textures.append(_load_sprite_texture(base_path + "_side"))
+        mascot_front_textures.append(_load_sprite_texture(base_path + "_front"))
+        mascot_back_textures.append(_load_sprite_texture(base_path + "_back"))
         for pose in ["walk_a", "walk_b"]:
             var pose_path := base_path + "_" + pose
-            var base_texture = load(pose_path + ".svg") if ResourceLoader.exists(pose_path + ".svg") else null
-            var side_texture = load(pose_path + "_side.svg") if ResourceLoader.exists(pose_path + "_side.svg") else null
-            var front_texture = load(pose_path + "_front.svg") if ResourceLoader.exists(pose_path + "_front.svg") else null
-            var back_texture = load(pose_path + "_back.svg") if ResourceLoader.exists(pose_path + "_back.svg") else null
+            var base_texture = _load_sprite_texture(pose_path)
+            var side_texture = _load_sprite_texture(pose_path + "_side")
+            var front_texture = _load_sprite_texture(pose_path + "_front")
+            var back_texture = _load_sprite_texture(pose_path + "_back")
             if pose == "walk_a":
                 mascot_walk_a_textures.append(base_texture)
                 mascot_walk_a_side_textures.append(side_texture)
@@ -279,6 +279,7 @@ func _load_mascot_sprites() -> void:
                 mascot_walk_b_side_textures.append(side_texture)
                 mascot_walk_b_front_textures.append(front_texture)
                 mascot_walk_b_back_textures.append(back_texture)
+
 
 func _load_sprite_texture(base_path: String) -> Texture2D:
     # Prefer the compact AI-assisted raster frames; keep SVG as an offline fallback.
