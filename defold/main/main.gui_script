@@ -1532,8 +1532,8 @@ local function refresh_ui(self)
         elseif self.room==18 and self.player_x>=55 and not self.cafe_clue_heard then hint="E — ПОГОВОРИТЬ С ХОЗЯЙКОЙ КАФЕ"
         elseif self.room==19 and self.player_x>55 and self.player_x<250 and not self.spare_parts_taken then hint="E — ИЗУЧИТЬ СТЕЛЛАЖИ С ЗАПЧАСТЯМИ"
         elseif self.room==21 and self.player_x>=126 and self.player_x<=194 then hint=self.night<5 and "ЗАМОК ЗАЕДАЕТ · ВОЗВРАЩАЙТЕСЬ ПОЗЖЕ" or "E — ОСМОТРЕТЬ СТАРЫЙ МАГАЗИН"
-        elseif self.room==9 then hint="E — ПЕРЕКУСИТЬ / ВОССТАНОВИТЬ СИЛЫ"
-        elseif self.room==11 then hint="E — ВЗЯТЬ УСПОКАИВАЮЩЕЕ"
+        elseif self.room==9 and self.player_x>=225 and self.player_x<=250 then hint=self.meal_used_this_night and "ПОДНОС ПУСТ ДО СЛЕДУЮЩЕЙ СМЕНЫ" or "E — ПЕРЕКУСИТЬ · УСТАЛОСТЬ -42%"
+        elseif self.room==11 and self.player_x>=200 and self.player_x<=250 then hint=self.medicine_used_this_night and "АПТЕЧКА ПУСТА ДО СЛЕДУЮЩЕЙ СМЕНЫ" or "E — УСПОКАИВАЮЩЕЕ · ПСИХИКА +38%"
         elseif self.room>=6 and self.room<=15 and not self.room_clues[self.room] then hint="E — ИЗУЧИТЬ ПРЕДМЕТЫ И СОБРАТЬ УЛИКУ"
         elseif door and target then hint="E — ДВЕРЬ: "..ROOM_NAMES[target+1]
         elseif self.flashlight then hint=self.flashlight_on and "F — ВЫКЛЮЧИТЬ ФОНАРИК" or "F — ВКЛЮЧИТЬ ФОНАРИК" end
