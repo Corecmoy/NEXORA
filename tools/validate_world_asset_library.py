@@ -48,8 +48,16 @@ if len(sys.argv) > 2:
     for room_id in range(22):
         if f"        {room_id}:" not in source and not (room_id in (2, 13, 19) and "2, 13, 19:" in source):
             raise SystemExit(f"FAIL: room {room_id} has no prop layout")
-    placed = set(re.findall(r'"name":"([^"]+)"', source))
-    targets = set(re.findall(r'target = "([^"]+)"', source))
+    draw_start = source.find("func _draw_world_props()")
+    draw_end = source.find("\nfunc ", draw_start + 1)
+    action_start = source.find("func _trigger_room_prop_action()")
+    action_end = source.find("\nfunc ", action_start + 1)
+    if min(draw_start, action_start) < 0:
+        raise SystemExit("FAIL: world prop drawing or interaction function is missing")
+    draw_source = source[draw_start:draw_end if draw_end >= 0 else None]
+    action_source = source[action_start:action_end if action_end >= 0 else None]
+    placed = set(re.findall(r'"name":"([^"]+)"', draw_source))
+    targets = set(re.findall(r'target = "([^"]+)"', action_source))
     missing = (placed | targets) - set(props)
     if missing:
         raise SystemExit("FAIL: placed/interactable props missing generated art: " + ", ".join(sorted(missing)))
