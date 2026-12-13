@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 320 180">
+<defs>
+ <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#020607" stop-opacity=".28"/><stop offset=".55" stop-color="#101719" stop-opacity="0"/><stop offset="1" stop-color="#020506" stop-opacity=".44"/></linearGradient>
+ <radialGradient id="roomGlow"><stop offset="0" stop-color="#a9b9aa" stop-opacity=".2"/><stop offset="1" stop-color="#05090b" stop-opacity="0"/></radialGradient>
+</defs>
+<g shape-rendering="crispEdges">
+<rect width="320" height="180" fill="#080d10"/>
+<rect y="0" width="320" height="132" fill="#465052"/>
+<rect y="128" width="320" height="52" fill="#45453d"/>
+<rect y="123" width="320" height="7" fill="#776d59"/>
+<path d="M0 130H320" stroke="#101718" stroke-width="3"/>
+<path d="M0 32V122" stroke="#17201f" stroke-width="2"/><path d="M3 35V120" stroke="#687066" stroke-opacity=".22"/><path d="M40 32V122" stroke="#17201f" stroke-width="2"/><path d="M43 35V120" stroke="#687066" stroke-opacity=".22"/><path d="M80 32V122" stroke="#17201f" stroke-width="2"/><path d="M83 35V120" stroke="#687066" stroke-opacity=".22"/><path d="M120 32V122" stroke="#17201f" stroke-width="2"/><path d="M123 35V120" stroke="#687066" stroke-opacity=".22"/><path d="M160 32V122" stroke="#17201f" stroke-width="2"/><path d="M163 35V120" stroke="#687066" stroke-opacity=".22"/><path d="M200 32V122" stroke="#17201f" stroke-width="2"/><path d="M203 35V120" stroke="#687066" stroke-opacity=".22"/><path d="M240 32V122" stroke="#17201f" stroke-width="2"/><path d="M243 35V120" stroke="#687066" stroke-opacity=".22"/><path d="M280 32V122" stroke="#17201f" stroke-width="2"/><path d="M283 35V120" stroke="#687066" stroke-opacity=".22"/><path d="M320 32V122" stroke="#17201f" stroke-width="2"/><path d="M323 35V120" stroke="#687066" stroke-opacity=".22"/>
+<path d="M160 130L0 180" stroke="#171e1c"/><path d="M160 130L40 180" stroke="#171e1c"/><path d="M160 130L80 180" stroke="#171e1c"/><path d="M160 130L120 180" stroke="#171e1c"/><path d="M160 130L160 180" stroke="#171e1c"/><path d="M160 130L200 180" stroke="#171e1c"/><path d="M160 130L240 180" stroke="#171e1c"/><path d="M160 130L280 180" stroke="#171e1c"/><path d="M160 130L320 180" stroke="#171e1c"/>
+<rect x="35" y="17" width="26" height="5" fill="#101719"/><rect x="40" y="19" width="16" height="2" fill="#d2bd91" opacity=".8"/><rect x="147" y="17" width="26" height="5" fill="#101719"/><rect x="152" y="19" width="16" height="2" fill="#d2bd91" opacity=".8"/><rect x="259" y="17" width="26" height="5" fill="#101719"/><rect x="264" y="19" width="16" height="2" fill="#d2bd91" opacity=".8"/>
+
+<rect x="7" y="46" width="86" height="72" fill="#695a49" stroke="#151e1d" stroke-width="3"/>
+<rect x="15" y="56" width="69" height="36" fill="#253b40" stroke="#111819" stroke-width="2"/><rect x="20" y="61" width="59" height="25" fill="#87968b"/>
+<path d="M49 57V92M14 95H85" stroke="#283331" stroke-width="3"/>
+<rect x="111" y="41" width="100" height="77" fill="#78624b" stroke="#171f1e" stroke-width="3"/>
+<rect x="119" y="52" width="84" height="42" fill="#263b3b" stroke="#111819" stroke-width="2"/><rect x="124" y="57" width="74" height="32" fill="#8d9c8d"/>
+<rect x="128" y="99" width="65" height="18" fill="#514335" stroke="#161d1b" stroke-width="2"/>
+<rect x="230" y="50" width="79" height="67" fill="#5a5145" stroke="#151c1c" stroke-width="3"/>
+<rect x="237" y="60" width="65" height="33" fill="#233638" stroke="#111819" stroke-width="2"/><rect x="241" y="64" width="57" height="25" fill="#9c9b82"/>
+<path d="M0 28L42 47M85 28L121 47M196 27L230 48M282 27L320 42" stroke="#1b2525" stroke-width="2"/>
+<rect x="135" y="34" width="55" height="10" fill="#202b2a" stroke="#9a8866"/><text x="141" y="42" fill="#e1d1b1" font-size="5">СТАРЫЙ ГОРОД</text>
+<rect x="17" y="94" width="39" height="13" fill="#8c704e"/><text x="21" y="103" fill="#f0dfc0" font-size="5">ПЕКАРНЯ</text>
+<rect x="240" y="38" width="62" height="12" fill="#293633" stroke="#a38b67"/><text x="245" y="47" fill="#e4d3b1" font-size="5">ОСТАНОВКА</text>
+<path d="M0 153L320 140M0 164L320 151" stroke="#77715d" stroke-width="2"/>
+<rect x="34" y="115" width="4" height="35" fill="#222c29"/><rect x="284" y="112" width="4" height="38" fill="#222c29"/>
+<rect x="18" y="142" width="18" height="4" fill="#b79b6e"/><rect x="285" y="142" width="18" height="4" fill="#b79b6e"/>
+<g fill="#b9a67c" opacity=".8"><rect x="24" y="170" width="2" height="2"/><rect x="66" y="159" width="3" height="2"/><rect x="220" y="170" width="2" height="2"/><rect x="270" y="160" width="3" height="2"/></g>
+<rect width="320" height="180" fill="url(#shade)"/>
+<ellipse cx="160" cy="82" rx="150" ry="94" fill="url(#roomGlow)"/>
+</g></svg>
