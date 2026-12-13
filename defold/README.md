@@ -30,10 +30,10 @@ This directory is the parallel Defold implementation. The Godot baseline remains
 - Boris phone calls: one briefing near the start of each night plus a night-specific mid-shift call; the player answers with Q or the on-screen wristwatch and advances each line while movement is paused. The wristwatch also shows shift time, power, psyche, fatigue and collected evidence.
 - Night commute between the daytime investigation and the next shift, including the three staged street scares on night four and a journal entry for the final encounter.
 - Five-stage opening cinematic: Ivan’s call about the job, the trip through the city, arrival at Hopper Inc., Boris greeting Ivan at reception, and the first office briefing.
-- Main-menu panels for character dossiers, controls/settings and credits, with a nine-character gallery and animated character preview.
+- Main-menu panels for character dossiers, controls/settings and credits, with a nine-character gallery, animated idle/signature-action previews and keyboard/touch navigation.
 - Daytime investigation tasks and return-home transitions between night shifts; the five daytime objectives follow the original cafe/park route.
 - Two-stage evidence investigations across all ten interior locations, with a persistent readable-note journal.
-- Room-selectable CCTV, player four-direction movement, a limited H-04 locker hide point, office shutters, flashlight, generator, fatigue and psyche systems.
+- Fifteen fixed CCTV feeds with monochrome tint, scanlines, recording/status HUD, power-loss interference, motion alerts and all visible mascots rendered in their live positions; player four-direction movement, a limited H-04 locker hide point, office shutters, flashlight, generator, fatigue and psyche systems.
 - Original procedural soundtrack, 22 room ambience beds, distinct footsteps and interaction/horror sound effects are generated and bundled as Defold sound components.
 
 ## Build
