@@ -27,7 +27,8 @@ This directory is the parallel Defold implementation. The Godot baseline remains
 - Dedicated 24-frame cinematic action sets for Boris holding the door and Arkady's springlock failure; these are rendered from the existing human character art and played during the finale dialogue. The generated library currently contains 2,280 human action frames across 95 action groups.
 - Mascot AI adapts to repeated player habits: sustained running gradually increases hearing awareness, while repeated flashlight use reduces the stun window against Miss Murr.
 - Timed office-cleanup side task: debris appears unpredictably during a night shift, can be collected at three floor positions, and has a 78-second deadline with power reward/penalty.
-- Boris phone calls: one briefing near the start of each night plus a night-specific mid-shift call; the player answers with Q or the on-screen wristwatch and advances each line while movement is paused.
+- Boris phone calls: one briefing near the start of each night plus a night-specific mid-shift call; the player answers with Q or the on-screen wristwatch and advances each line while movement is paused. The wristwatch also shows shift time, power, psyche, fatigue and collected evidence.
+- Night commute between the daytime investigation and the next shift, including the three staged street scares on night four and a journal entry for the final encounter.
 - Daytime investigation tasks and return-home transitions between night shifts; the five daytime objectives follow the original cafe/park route.
 - Two-stage evidence investigations across all ten interior locations, with a persistent readable-note journal.
 - Room-selectable CCTV, player four-direction movement, a limited H-04 locker hide point, office shutters, flashlight, generator, fatigue and psyche systems.
