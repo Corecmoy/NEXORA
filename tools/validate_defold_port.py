@@ -124,7 +124,7 @@ assert 'gui.set_scale(node,vmath.vector3(scale,scale,1))' in lua
 assert 'local function update_door_interaction(self)' in lua
 assert 'gui.set_rotation(self.interaction_door_leaf,vmath.quat_rotation_z(math.rad(angle)))' in lua
 assert 'gui.set_pivot(self.interaction_door_leaf,gui.PIVOT_W)' in lua
-assert 'FRAMES = 60' in animation_generator
+assert 'FRAMES = 150' in animation_generator
 assert '"peek"' in animation_generator and '"blink"' in animation_generator and '"use_switch"' in animation_generator
 assert '"door": {"idle": 96, "open": 96, "close": 96, "damaged": 96}' in world_generator
 assert 'micro_x = __import__("math").sin(phase * 3.0)' in world_generator
@@ -229,9 +229,9 @@ if len(sys.argv) > 1:
     assert manifest["item_animation_frame_count"] == 2304
     assert manifest["item_animation_group_count"] == 96
     assert manifest["item_atlas_frame_count"] == 2304
-    assert manifest["character_source_frame_count"] == 24000
+    assert manifest["character_source_frame_count"] == 60000
     assert manifest["world_prop_source_frame_count"] == 35040
-    assert manifest["total_source_frame_count"] == 62544
+    assert manifest["total_source_frame_count"] == 98544
     assert manifest["world_prop_count"] == 91
     assert manifest["story_chapter_count"] == 12
     for atlas in ["rooms.atlas","characters.atlas","mascot_actions.atlas","human_actions.atlas","items.atlas","props.atlas"]:
