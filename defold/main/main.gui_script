@@ -495,7 +495,8 @@ local function load_game(self)
         self.saved_story_active = data.story_active or false
         self.saved_story_chapter = data.story_chapter
         self.saved_story_index = data.story_index or 1
-        self.ending_kind=data.ending_kind or "sealed"
+        local ending_aliases={truth="secret",escape="standard",sealed="bad"}
+        self.ending_kind=ending_aliases[data.ending_kind] or data.ending_kind or "bad"
         self.has_save=true
         return true
     end
@@ -648,7 +649,7 @@ local function advance_story(self)
             standard="КОНЦОВКА: ПРОТОКОЛ СОХРАНЁН. АВАРИЙНЫЙ ЛИФТ РАЗБЛОКИРОВАН.",
             bad="КОНЦОВКА: ПРОТОКОЛ НЕ НАЙДЕН. ЭВАКУАЦИЯ ОТМЕНЕНА."
         }
-        say(self,ending_messages[self.ending_kind or "sealed"] or ending_messages.sealed,7)
+        say(self,ending_messages[self.ending_kind or "bad"] or ending_messages.bad,7)
         save_game(self)
     elseif chapter and chapter:sub(1,6)=="night_" then
         self.boris_opening_sent=false
@@ -1812,7 +1813,7 @@ function refresh_ui(self)
             standard={"ПРОТОКОЛ СОХРАНЁН.\nАВАРИЙНЫЙ ЛИФТ\nРАЗБЛОКИРОВАН.\n\nИВАН ПОКИДАЕТ ЗДАНИЕ,\nНО ПРАВДА ЕЩЁ НЕ ПОЛНАЯ.","ДОКАЗАТЕЛЬСТВА ПЕРЕДАНЫ ДАЛЬШЕ. ДЕЛО ОСТАЁТСЯ ОТКРЫТЫМ.","АРКАДИЙ НЕ ВЕРНУЛСЯ В МАГАЗИН. НО ОН НЕ БЫЛ ПОСЛЕДНИМ, КТО ЗНАЛ КОД."},
             bad={"ПРОТОКОЛ НЕ НАЙДЕН.\nДОКАЗАТЕЛЬСТВА\nНЕ ПОДТВЕРЖДЕНЫ.\n\nЭВАКУАЦИЯ ОТМЕНЕНА.\nСМЕНА НЕ ЗАКОНЧЕНА.","СОТРУДНИКУ НАЗНАЧАЕТСЯ СЛЕДУЮЩАЯ СМЕНА.","АРКАДИЙ НЕ ВЕРНУЛСЯ В МАГАЗИН. НО ОН НЕ БЫЛ ПОСЛЕДНИМ, КТО ЗНАЛ КОД."}
         }
-        local report=summaries[self.ending_kind or "sealed"] or summaries.sealed
+        local report=summaries[self.ending_kind or "bad"] or summaries.bad
         set_text(self.ending_summary,report[1]); set_text(self.ending_subline,report[2]); set_text(self.ending_footer,report[3])
         gui.set_color(self.ending_photo,self.ending_kind=="secret" and color(50,53,44,255) or (self.ending_kind=="standard" and color(58,48,38,255) or color(35,39,40,255)))
     end
