@@ -244,7 +244,13 @@ local function save_game(self)
         generator=self.generator, evidence=self.evidence,
         day_mode=self.day_mode, day_quest_done=self.day_quest_done, home_letter=self.home_letter,
         story_active=self.story_active, story_chapter=self.story_chapter, story_index=self.story_index,
-        room_clues=self.room_clues, ended=self.ended
+        room_clues=self.room_clues, ended=self.ended,
+        objective_stage=self.objective_stage, location_objectives=self.location_objectives,
+        notes=self.notes, tasks_done=self.tasks_done, park_clue=self.park_clue,
+        bathroom_body_found=self.bathroom_body_found, canister_pickups=self.canister_pickups,
+        night_clock=self.night_clock, mascots=self.mascots,
+        springlock_active=self.springlock_active, springlock_timer=self.springlock_timer,
+        springlock_stage=self.springlock_stage
     }
     local ok,err = pcall(sys.save,"/pererabotka.save",data)
     if ok then self.has_save=true else print("[SAVE] "..tostring(err)) end
@@ -278,6 +284,9 @@ local function load_game(self)
         self.bathroom_body_found=data.bathroom_body_found or false
         self.canister_pickups=data.canister_pickups or {false,false}
         self.night_clock=data.night_clock or 0
+        self.springlock_active=data.springlock_active or false
+        self.springlock_timer=data.springlock_timer or 0
+        self.springlock_stage=data.springlock_stage or 0
         if type(data.mascots)=="table" and #data.mascots==5 then self.mascots=data.mascots end
         self.ended = data.ended or false
         self.saved_story_active = data.story_active or false
@@ -443,6 +452,7 @@ local function start_new_game(self)
     self.evidence=false; self.hidden=false; self.inventory=false; self.map=false; self.camera=false; self.player_anim="idle"
     self.flashlight_on=false; self.running=false; self.player_facing=1; self.player_noise_timer=0; self.player_noise_strength=0
     self.day_mode=false; self.day_quest_done=false; self.day_target=-1
+    self.springlock_active=false; self.springlock_timer=0; self.springlock_stage=0; self.springlock_safe_window=false
     self.room_clues={}; self.objective_stage={}; self.location_objectives={}; self.notes={}
     self.tasks_done=0; self.park_clue=false; self.bathroom_body_found=false
     self.canister_pickups={false,false}; self.home_letter=false; self.visible_mascot=nil
@@ -950,6 +960,15 @@ function update(self,dt)
     end
     if self.power<=0 then self.flashlight_on=false end
 
+    if self.springlock_active then
+        self.springlock_timer=self.springlock_timer+dt
+        local cycle=self.springlock_timer%3.8
+        self.springlock_safe_window=cycle>=1.45 and cycle<=1.95
+        if self.springlock_timer>=12 then
+            self.springlock_active=false; self.dead=true
+            say(self,"ПРУЖИННЫЙ МЕХАНИЗМ СОРВАЛСЯ. ВЫ НЕ УСПЕЛИ ПОКИНУТЬ КОСТЮМ.",4)
+        end
+    end
     if self.day_mode then
         self.fatigue=math.min(100,self.fatigue+0.035*dt+(self.running and 0.12*dt or 0))
     else
