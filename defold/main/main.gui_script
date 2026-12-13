@@ -347,6 +347,7 @@ local function save_game(self)
         objective_stage=self.objective_stage, location_objectives=self.location_objectives,
         notes=self.notes, selected_note_index=self.selected_note_index, tasks_done=self.tasks_done, park_clue=self.park_clue,
         spare_parts_taken=self.spare_parts_taken, old_store_searched=self.old_store_searched, cafe_clue_heard=self.cafe_clue_heard,
+        meal_used_this_night=self.meal_used_this_night, medicine_used_this_night=self.medicine_used_this_night,
         run_habit=self.run_habit, flashlight_habit=self.flashlight_habit,
         bathroom_body_found=self.bathroom_body_found, canister_pickups=self.canister_pickups,
         night_clock=self.night_clock, mascots=self.mascots,
@@ -396,6 +397,8 @@ local function load_game(self)
         self.spare_parts_taken=data.spare_parts_taken or false
         self.old_store_searched=data.old_store_searched or false
         self.cafe_clue_heard=data.cafe_clue_heard or false
+        self.meal_used_this_night=data.meal_used_this_night or false
+        self.medicine_used_this_night=data.medicine_used_this_night or false
         self.tasks_done=data.tasks_done or 0
         self.run_habit=data.run_habit or 0
         self.flashlight_habit=data.flashlight_habit or 0
@@ -883,7 +886,9 @@ local function start_new_game(self)
     self.day_mode=false; self.day_quest_done=false; self.day_target=-1
     self.springlock_active=false; self.springlock_timer=0; self.springlock_stage=0; self.springlock_safe_window=false
     self.room_clues={}; self.objective_stage={}; self.location_objectives={}; self.notes={}; self.camera_mascots={}; self.spare_parts_taken=false; self.old_store_searched=false; self.cafe_clue_heard=false
+    self.meal_used_this_night=false; self.medicine_used_this_night=false
     self.tasks_done=0; self.park_clue=false; self.bathroom_body_found=false; self.spare_parts_taken=false; self.old_store_searched=false; self.cafe_clue_heard=false
+    self.meal_used_this_night=false; self.medicine_used_this_night=false
     self.canister_pickups={false,false}; self.home_letter=false; self.visible_mascot=nil
     self.boris_call_stage=0; self.boris_call_lines={}; self.boris_call_index=1; self.boris_opening_sent=false; self.boris_midcall_sent=false; self.watch_open=false
     close_menu_overlay(self)
@@ -1045,13 +1050,23 @@ local function interact(self)
         say(self,"ВЫ СПРЯТАЛИСЬ В ШКАФЧИК H-04. НЕ ШУМИТЕ.",3)
         return
     end
-    if self.room==9 and self.player_x>210 and self.fatigue>0 then
-        self.fatigue=math.max(0,self.fatigue-38)
-        say(self,"ВЫ ПЕРЕКУСИЛИ. УСТАЛОСТЬ СНИЖЕНА.",2); save_game(self); return
+    if self.room==9 and self.player_x>=225 and self.player_x<=250 then
+        if self.meal_used_this_night then
+            say(self,"ПОДНОС ПУСТ. ДО СЛЕДУЮЩЕЙ СМЕНЫ ЗАПАСОВ НЕ БУДЕТ.",2.5)
+        else
+            self.meal_used_this_night=true; self.fatigue=math.max(0,self.fatigue-42)
+            play_audio("sfx","pickup",0.5); say(self,"ИВАН ПЕРЕКУСИЛ. УСТАЛОСТЬ -42%.",3)
+        end
+        save_game(self); return
     end
-    if self.room==11 and self.player_x>195 and self.psyche<100 then
-        self.psyche=math.min(100,self.psyche+35)
-        say(self,"ВЫ ПРИНЯЛИ УСПОКАИВАЮЩЕЕ.",2); save_game(self); return
+    if self.room==11 and self.player_x>=200 and self.player_x<=250 then
+        if self.medicine_used_this_night then
+            say(self,"АПТЕЧКА ПУСТА. ЛЕКАРСТВ БОЛЬШЕ НЕТ.",2.5)
+        else
+            self.medicine_used_this_night=true; self.psyche=math.min(100,self.psyche+38)
+            play_audio("sfx","pickup",0.5); say(self,"ИВАН НАШЁЛ УСПОКАИВАЮЩЕЕ. ПСИХИКА +38%.",3)
+        end
+        save_game(self); return
     end
     if self.room>=6 and self.room<=15 then
         if advance_location_objective(self,self.room) then return end
@@ -1941,6 +1956,7 @@ function update(self,dt)
         local completed_night=self.night
         self.night_clock=0
         self.hidden=false; self.generator=false
+        self.meal_used_this_night=false; self.medicine_used_this_night=false
         self.power=100
         self.psyche=math.min(100,self.psyche+22)
         self.fatigue=math.max(0,self.fatigue-28)
