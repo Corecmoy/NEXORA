@@ -141,7 +141,9 @@ def base_art(name, family, a, b, hi, frame, action):
     lift = round(progress * 5.0, 2) if action == "pickup" else 0.0
     swing = round(__import__("math").sin(phase * 6.283) * 5.0, 2) if action in ("use", "loop") else 0.0
     panel_angle = round(progress * 88.0, 2) if action == "open" else round((1.0-progress)*88.0, 2) if action == "close" else 0.0
-    group = f'transform="translate(0 {bob-lift})"'
+    micro_x = __import__("math").sin(phase * 3.0) * 0.42 + __import__("math").cos(phase * 5.0) * 0.19
+    micro_y = __import__("math").sin(phase * 4.0 + 0.3) * 0.27
+    group = f'transform="translate({micro_x:.2f} {bob-lift+micro_y:.2f})"'
     s = [f'<g {group}>']
     s.append(polygon("9,60 87,60 82,68 14,68", "#090e10", 'opacity=".55"'))
     if family == "vehicle":
