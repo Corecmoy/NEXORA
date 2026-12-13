@@ -1576,7 +1576,7 @@ func _process(delta: float) -> void:
             boris_line_clock = 0.0
             _advance_boris_call()
     flicker = 0.92 + 0.08 * sin(ambience_clock * 3.1)
-    if started and not paused and not dead and not won and not camera_mode and room in [3, 8, 10, 14]:
+    if started and not paused and not dead and not won and not camera_mode and room in [3, 4, 8, 10, 14, 16, 18, 21]:
         ambience_event_clock += delta
         if ambience_event_clock >= 10.0 + float((room * 7) % 6):
             ambience_event_clock = 0.0
@@ -1586,6 +1586,14 @@ func _process(delta: float) -> void:
                 _play_sound("crt_tone.wav")
             elif room == 14:
                 _play_sound("radio_static.wav")
+            elif room == 4:
+                _play_sound("steps.wav")
+            elif room == 16:
+                _play_sound("car_engine_start.wav")
+            elif room == 18:
+                _play_sound("paper_rustle.wav")
+            elif room == 21:
+                _play_sound("door_hinge_creak.wav")
             else:
                 _play_sound("door_rattle.wav")
     if started and not paused and not dead and not won and not intro_active and not story_active:
