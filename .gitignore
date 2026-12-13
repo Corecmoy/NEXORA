@@ -10,3 +10,10 @@ build/
 *.keystore
 *.jks
 *.log
+# Generated Defold runtime assets (reproducible from original SVG generators)
+defold/_generated_svg/
+defold/assets/**/*.png
+defold/assets/*.atlas
+defold/migration/asset_manifest.json
+defold/data/story.lua
+defold/build/
