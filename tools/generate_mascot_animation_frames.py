@@ -85,6 +85,40 @@ def frame_svg(name: str, kind: str, action: str, frame: int, body: str,
         rotation, shift_x, bob = 10.0 + swing, -3, 5
     elif action == "damaged":
         rotation, shift_x, bob = -8.0 + swing * 3, -2, 4
+    elif action == "look_camera":
+        gaze = min(1.0, max(0.0, (progress - 0.15) / 0.85))
+        pupil_x = 56.0 + gaze * 13.0
+        glow = 0.35 + 0.55 * abs(math.sin(progress * math.pi * 3.0))
+        cue = (f'<g shape-rendering="crispEdges"><path d="M49 61h11m9 0h11" stroke="{accent}" stroke-width="2"/>'
+               f'<rect x="{pupil_x:.1f}" y="62" width="3" height="4" fill="{warning}" opacity="{glow:.2f}"/>'
+               f'<rect x="{pupil_x + 12:.1f}" y="62" width="3" height="4" fill="{warning}" opacity="{glow:.2f}"/>'
+               f'<path d="M64 48v-5m-4 5h8" stroke="{light}" stroke-width="1"/></g>')
+    elif action == "track_player":
+        gaze_x = 54.0 + (math.sin(progress * math.tau) + 1.0) * 7.0
+        cue = f'<g shape-rendering="crispEdges"><rect x="{gaze_x:.1f}" y="62" width="3" height="4" fill="{warning}"/><rect x="{gaze_x + 12:.1f}" y="62" width="3" height="4" fill="{warning}"/><path d="M47 58l-3-3m37 3 3-3" stroke="{accent}" stroke-width="2"/></g>'
+    elif action == "listen":
+        ear_shift = math.sin(progress * math.tau * 2.0) * 5.0
+        cue = f'<g fill="none" stroke="{accent}" stroke-width="2"><path d="M45 51l{-3 + ear_shift:.1f} -7m38 7l{3 - ear_shift:.1f} -7"/><path d="M39 57q-7 5 0 10m50-10q7 5 0 10" opacity="0.7"/></g>'
+    elif action == "smash_prop":
+        if progress < 0.34:
+            cue = f'<g shape-rendering="crispEdges"><rect x="91" y="126" width="22" height="18" fill="#584936" stroke="{dark}" stroke-width="3"/><path d="M95 130h14m-14 5h10" stroke="{accent}" stroke-width="2"/><path d="M83 94l14 18" stroke="{light}" stroke-width="5"/></g>'
+        elif progress < 0.47:
+            cue = f'<g shape-rendering="crispEdges"><path d="M80 91l18 25" stroke="{light}" stroke-width="6"/><path d="M92 121l18 7m-12-17 15-6m-20 23 3 12" stroke="{warning}" stroke-width="3"/><path d="M84 110l-8-7m34 1 7-9" stroke="{accent}" stroke-width="2"/></g>'
+        else:
+            debris = []
+            for shard in range(8):
+                angle = (shard / 8.0) * math.tau
+                distance = 5.0 + min(1.0, (progress - 0.47) * 3.0) * 20.0
+                dx = math.cos(angle) * distance
+                dy = math.sin(angle) * distance * 0.55 + (progress - 0.47) * 8.0
+                debris.append(f'<rect x="{101 + dx:.1f}" y="{137 + dy:.1f}" width="{3 + shard % 3}" height="2" fill="{accent if shard % 2 else warning}" transform="rotate({shard * 19} {101 + dx:.1f} {137 + dy:.1f})"/>')
+            cue = '<g shape-rendering="crispEdges">' + ''.join(debris) + f'<path d="M90 142h27" stroke="{dark}" stroke-width="2"/></g>'
+    elif action == "yank_cable":
+        cable = math.sin(progress * math.tau * 2.0) * 8.0
+        spark = 0.4 + 0.6 * abs(math.sin(progress * math.tau * 4.0))
+        cue = f'<g fill="none" stroke="{accent}" stroke-width="3"><path d="M88 96q{cable:.1f} 20 18 42q-10 8 -4 15"/><path d="M103 145l8 4m-7-8 8-2"/></g><g fill="{warning}" opacity="{spark:.2f}"><rect x="106" y="142" width="3" height="3"/><rect x="113" y="148" width="2" height="2"/></g>'
+    elif action == "collapse":
+        cue = f'<g shape-rendering="crispEdges"><path d="M36 116l-8 12 9 5m54-17 8 12-9 5" fill="none" stroke="{warning}" stroke-width="3"/><path d="M52 143l-5 8m28-8 5 8" stroke="{light}" stroke-width="3"/><rect x="60" y="105" width="8" height="3" fill="{warning}"/></g>'
     elif action == "death":
         rotation, shift_x, bob = progress * 62.0, round(progress * 8), round(progress * 15)
     elif action == "door_open":
