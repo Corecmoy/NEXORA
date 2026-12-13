@@ -860,6 +860,14 @@ jobs:
           path: ${{ env.PROJECT_DIR }}/
           retention-days: 7
 
+      - name: Fix strict GDScript type inference in native 2D game
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile patches/fix_pixel_game_gdscript_types.py
+          python3 patches/fix_pixel_game_gdscript_types.py "$PROJECT_DIR"
+          echo "Applied explicit types before Godot import and Android export."
+
       - name: Import project resources and validate scripts
         shell: bash
         run: |
