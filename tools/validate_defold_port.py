@@ -118,6 +118,9 @@ assert 'function set_room' in lua
 assert 'if not self.day_mode and (next_room==16 or next_room==17 or next_room==18)' in lua
 assert 'self.player_noise_timer=1.25' in lua and 'self.player_noise_strength=1.0' in lua
 assert 'play_audio("sfx","door_handle_turn",0.38)' in lua
+assert 'local function update_prop_interaction(self)' in lua
+assert 'self.world_prop_node_index=nil' in lua
+assert 'gui.set_scale(node,vmath.vector3(scale,scale,1))' in lua
 assert 'local function update_door_interaction(self)' in lua
 assert 'gui.set_rotation(self.interaction_door_leaf,vmath.quat_rotation_z(math.rad(angle)))' in lua
 assert 'gui.set_pivot(self.interaction_door_leaf,gui.PIVOT_W)' in lua
