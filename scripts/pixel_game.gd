@@ -154,6 +154,7 @@ var player_noise_strength := 0.0
 var hide_progress := 0.0
 var in_locker := false
 var inventory_open := false
+var inventory_page := 0
 var map_open := false
 # A tablet destination is a navigation marker, never a teleport target.
 var map_destination_room := -1
@@ -938,6 +939,29 @@ func _camera_room_for_channel(channel: int) -> int:
 
 func _unhandled_input(event: InputEvent) -> void:
     var direct_interact := event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_E, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]
+    if inventory_open and event is InputEventScreenTouch and event.pressed:
+        _handle_inventory_pointer(event.position)
+        get_viewport().set_input_as_handled()
+        return
+    if inventory_open and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+        _handle_inventory_pointer(event.position)
+        get_viewport().set_input_as_handled()
+        return
+    if inventory_open and event is InputEventKey and event.pressed and not event.echo:
+        if event.keycode == KEY_LEFT or event.keycode == KEY_PAGEUP:
+            inventory_page = posmod(inventory_page - 1, 4)
+            _play_sound("camera_switch.wav")
+            get_viewport().set_input_as_handled()
+            return
+        if event.keycode == KEY_RIGHT or event.keycode == KEY_PAGEDOWN:
+            inventory_page = posmod(inventory_page + 1, 4)
+            _play_sound("camera_switch.wav")
+            get_viewport().set_input_as_handled()
+            return
+        if event.keycode == KEY_TAB or event.keycode == KEY_ESCAPE:
+            inventory_open = false
+            get_viewport().set_input_as_handled()
+            return
     if map_open and event is InputEventScreenTouch and event.pressed:
         var picked_room := _map_room_at(event.position)
         if picked_room >= 0:
@@ -3869,16 +3893,63 @@ func _travel_from_map(target_room: int) -> void:
     map_destination_room = target_room
     _say("МАРШРУТ ПРОЛОЖЕН: " + ROOM_NAMES[target_room] + ". СЛЕДУЮЩАЯ ДВЕРЬ: " + ROOM_NAMES[path[1]] + ". ИДИТЕ САМИ.", 4.0)
 
+func _handle_inventory_pointer(pointer: Vector2) -> void:
+    # Four large touch targets fit the phone-sized pixel interface.
+    if pointer.y >= 48.0 and pointer.y <= 76.0:
+        var tab_index := clampi(int((pointer.x - 24.0) / 68.0), 0, 3)
+        inventory_page = tab_index
+        _play_sound("camera_switch.wav")
+    elif pointer.x >= 278.0 and pointer.y <= 48.0:
+        inventory_open = false
+
+
+func _draw_inventory_item_slot(slot: Rect2, title: String, detail: String, owned: bool, accent: Color) -> void:
+    draw_rect(slot, Color("#182321") if owned else Color("#101617"))
+    draw_rect(slot, accent if owned else Color("#46504a"), false, 1)
+    draw_rect(Rect2(slot.position.x + 5, slot.position.y + 5, 14, 14), accent if owned else Color("#343d39"))
+    if owned:
+        draw_rect(Rect2(slot.position.x + 9, slot.position.y + 9, 6, 6), Color("#e0d1ad"))
+    _pixel_text(title, int(slot.position.x + 24), int(slot.position.y + 13), Color("#e0d4bc") if owned else Color("#78817a"))
+    _pixel_text(detail, int(slot.position.x + 24), int(slot.position.y + 26), Color("#aeb6a5") if owned else Color("#68716b"))
+
+
 func _draw_inventory() -> void:
-    draw_rect(Rect2(48,43,224,106),Color("#090f11ee"))
-    draw_rect(Rect2(48,43,224,106),Color("#81745e"),false,1)
-    _pixel_text("СЛУЖЕБНЫЙ ИНВЕНТАРЬ / TAB", 64, 57, Color("#d0c4aa"))
-    _pixel_text("КАНИСТРЫ: %d" % canisters, 64, 75, Color("#c2b79e"))
-    _pixel_text("ТОПЛИВО: %d СЕК." % int(fuel), 64, 88, Color("#c2b79e"))
-    _pixel_text("ЗАПИСИ И УЛИКИ: %d" % clues, 64, 101, Color("#c2b79e"))
-    _pixel_text("ЗАДАЧИ СМЕНЫ: %d / %d" % [tasks_done, task_total], 64, 114, Color("#c2b79e"))
-    _pixel_text("ФОНАРЬ: " + ("ЕСТЬ" if flashlight_owned else "НЕТ"), 64, 127, Color("#c2b79e"))
-    _pixel_text("ПЛАНШЕТ: " + ("ЕСТЬ" if tablet_owned else "НЕТ"), 64, 140, Color("#c2b79e"))
+    draw_rect(Rect2(12, 20, 296, 158), Color("#070c0eee"))
+    draw_rect(Rect2(12, 20, 296, 158), Color("#a18e6b"), false, 2)
+    draw_rect(Rect2(17, 25, 286, 148), Color("#10191b"))
+    _pixel_text("ЛИЧНЫЕ ВЕЩИ ИВАНА", 27, 39, Color("#e0d4bc"))
+    var tab_names := ["СНАРЯЖ.", "РЕСУРСЫ", "УЛИКИ", "ДОСЬЕ"]
+    for tab_index in range(4):
+        var tab := Rect2(24 + tab_index * 68, 47, 64, 19)
+        draw_rect(tab, Color("#66502d") if inventory_page == tab_index else Color("#26322e"))
+        draw_rect(tab, Color("#d2b77f") if inventory_page == tab_index else Color("#56665b"), false, 1)
+        _pixel_text(tab_names[tab_index], int(tab.position.x + 4), 60, Color("#f0dfbd") if inventory_page == tab_index else Color("#aab2a4"))
+    draw_line(Vector2(24, 72), Vector2(296, 72), Color("#59665b"), 1)
+    match inventory_page:
+        0:
+            _pixel_text("ОСНОВНОЕ СНАРЯЖЕНИЕ", 29, 85, Color("#cdbb98"))
+            _draw_inventory_item_slot(Rect2(27, 91, 128, 35), "ФОНАРИК", "F — включить / выключить", flashlight_owned, Color("#d4bb78"))
+            _draw_inventory_item_slot(Rect2(163, 91, 128, 35), "ПЛАНШЕТ", "M — карта / C — камеры", tablet_owned, Color("#83a89a"))
+            _pixel_text("СОСТОЯНИЕ: " + ("ФОНАРЬ ВКЛЮЧЁН" if flashlight else "ФОНАРЬ ВЫКЛЮЧЕН") if flashlight_owned else "СНАРЯЖЕНИЕ ЕЩЁ НЕ ПОЛУЧЕНО", 29, 145, Color("#b8c2ad"))
+        1:
+            _pixel_text("ПЕРЕНОСИМЫЕ РЕСУРСЫ", 29, 85, Color("#cdbb98"))
+            _draw_inventory_item_slot(Rect2(27, 91, 128, 35), "КАНИСТРЫ", "%d / 2 · топливо генератора" % canisters, canisters > 0, Color("#c69b61"))
+            _draw_inventory_item_slot(Rect2(163, 91, 128, 35), "ТОПЛИВО", "%d секунд в баке" % int(fuel), fuel > 0.0, Color("#d5b66e"))
+            _pixel_text("ПЕРЕКУС: " + ("ИСПОЛЬЗОВАН" if meal_used_this_night else "ДОСТУПЕН В СТОЛОВОЙ"), 29, 145, Color("#b8c2ad"))
+            _pixel_text("АПТЕЧКА: " + ("ИСПОЛЬЗОВАНА" if medicine_used_this_night else "ДОСТУПНА В МЕДПУНКТЕ"), 29, 158, Color("#b8c2ad"))
+        2:
+            _pixel_text("СОБРАННЫЕ МАТЕРИАЛЫ РАССЛЕДОВАНИЯ", 29, 85, Color("#cdbb98"))
+            _draw_inventory_item_slot(Rect2(27, 91, 128, 35), "УЛИКИ", "%d записей в деле" % clues, clues > 0, Color("#9ab18c"))
+            _draw_inventory_item_slot(Rect2(163, 91, 128, 35), "ОСМОТРЫ", "%d / 10 объектов" % location_objectives.count(true), location_objectives.count(true) > 0, Color("#b5a078"))
+            _pixel_text("ЗЕРКАЛО: " + ("ЗАПИСЬ СОХРАНЕНА" if evidence_collected else "НЕ ИССЛЕДОВАНО"), 29, 145, Color("#b8c2ad"))
+            _pixel_text("ПАРК: " + ("СЛЕДЫ ЗАНЕСЕНЫ" if park_clue_collected else "УЛИКА НЕ НАЙДЕНА"), 29, 158, Color("#b8c2ad"))
+        3:
+            _pixel_text("ТЕКУЩЕЕ ДЕЛО / ХОД РАССЛЕДОВАНИЯ", 29, 85, Color("#cdbb98"))
+            _pixel_text("СМЕНА: %d / 6" % mini(night, 6), 29, 102, Color("#e0d4bc"))
+            _pixel_text("ВЫПОЛНЕНО: %d / %d ЗАДАЧ" % [tasks_done, task_total], 29, 116, Color("#b8c2ad"))
+            _pixel_text("УЛИКИ: %d  ·  КАНИСТРЫ: %d" % [clues, canisters], 29, 130, Color("#b8c2ad"))
+            _pixel_text("ПРОГРЕСС СОХРАНЯЕТСЯ АВТОМАТИЧЕСКИ", 29, 153, Color("#91a18e"))
+    _pixel_text("◀ ▶ / КАСАНИЕ ВКЛАДКИ · TAB — ЗАКРЫТЬ", 29, 169, Color("#8d998f"))
 
 func _draw_camera_feed() -> void:
     # Every company camera uses the exact same full-room art plate as exploration.
