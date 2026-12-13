@@ -6,6 +6,9 @@ source = Path(sys.argv[1] if len(sys.argv) > 1 else "scripts/pixel_game.gd").rea
 start = source.find("func _load_progress(")
 end = source.find("\nfunc ", start + 6)
 load = source[start:end] if start >= 0 else ""
+save_start = source.find("func _save_progress(")
+save_end = source.find("\nfunc ", save_start + 6)
+save = source[save_start:save_end] if save_start >= 0 else ""
 fields = {
     "canister pickup flags": "canister_pickups",
     "investigation completion flags": "location_objectives",
@@ -25,7 +28,7 @@ checks = {
     "non-dictionary save roots are rejected": "not (parser.data is Dictionary)" in load,
     "old saves missing notebook data remain compatible": 'data.get("readable_notes", [])' in load,
     "selected notebook index is clamped to available notes": "selected_note_index = clampi" in load,
-    "save data is versioned and newer saves are protected": '"save_version": 2' in body("_save_progress") and 'if save_version > 2:' in load,
+    "save data is versioned and newer saves are protected": '"save_version": 2' in save and 'if save_version > 2:' in load,
 }
 for label, passed in checks.items():
     print(("PASS" if passed else "FAIL") + " — " + label)
