@@ -1,0 +1,76 @@
+name: PERERABOTKA — Defold Android migration build
+
+on:
+  push:
+    branches: [engine/defold-port-from-pixel-2d]
+    paths:
+      - 'defold/**'
+      - 'tools/build_defold_assets.py'
+      - 'tools/generate_*.py'
+      - '.github/workflows/defold-android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pererabotka-defold-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout migration source
+        uses: actions/checkout@v4
+      - name: Set up Java 25 for Defold 1.14.2
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Install asset conversion dependencies
+        run: |
+          python3 -m pip install --user --upgrade pip cairosvg
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libffi-dev libcairo2
+      - name: Generate original 2D assets and Defold atlases
+        run: |
+          python3 -m py_compile tools/build_defold_assets.py
+          python3 tools/build_defold_assets.py defold
+          test -s defold/assets/rooms.atlas
+          test -s defold/assets/characters.atlas
+          test -s defold/assets/items.atlas
+          test -s defold/migration/asset_manifest.json
+      - name: Install Android SDK build packages and debug signing key
+        run: |
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          mkdir -p "$HOME/.android"
+          keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
+      - name: Download Defold Bob 1.14.2
+        run: |
+          curl -fL --retry 3 https://github.com/defold/defold/releases/download/1.14.2/bob.jar -o "$RUNNER_TEMP/bob.jar"
+          java -jar "$RUNNER_TEMP/bob.jar" --version
+      - name: Compile and bundle Android arm64 APK
+        working-directory: defold
+        run: |
+          set -euo pipefail
+          java -jar "$RUNNER_TEMP/bob.jar" --platform arm64-android --architectures arm64-android --bundle-format apk --variant debug --bundle-output "$GITHUB_WORKSPACE/build/android" resolve build bundle
+          find "$GITHUB_WORKSPACE/build/android" -type f -maxdepth 4 -print
+          APK="$(find "$GITHUB_WORKSPACE/build/android" -type f -name '*.apk' -print -quit)"
+          test -n "$APK"
+          test -s "$APK"
+          mkdir -p "$GITHUB_WORKSPACE/build/final"
+          cp "$APK" "$GITHUB_WORKSPACE/build/final/PERERABOTKA-Defold-arm64.apk"
+          sha256sum "$GITHUB_WORKSPACE/build/final/PERERABOTKA-Defold-arm64.apk" | tee "$GITHUB_WORKSPACE/build/final/SHA256SUMS.txt"
+      - name: Upload Defold test APK and migration manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: PERERABOTKA-Defold-Android-arm64
+          path: |
+            build/final/PERERABOTKA-Defold-arm64.apk
+            build/final/SHA256SUMS.txt
+            defold/migration/asset_manifest.json
+          if-no-files-found: error
+          retention-days: 30
