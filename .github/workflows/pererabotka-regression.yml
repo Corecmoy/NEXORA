@@ -54,6 +54,8 @@ jobs:
           python3 tools/validate_mascot_animation_frames.py /tmp/pererabotka-mascots
           python3 tools/generate_directional_sprite_variants.py /tmp/pererabotka-mascots
           for file in /tmp/pererabotka-mascots/*_walk_{a,b}_{front,back,side}.svg; do test -s "$file"; done
+      - name: Verify checked-in room background assets are integrated
+        run: python3 tools/validate_pererabotka_room_art.py art/room_backgrounds
       - name: Generate and validate all twenty-one room art plates
         shell: bash
         run: |
