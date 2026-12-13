@@ -120,6 +120,19 @@ assert 'gui.play_flipbook(self.player,"ivan_"..action)' in lua
 assert 'self.story_line_duration=math.max(3.6,math.min(9,2.8+#self.story_text/34))' in lua
 assert 'local phase_lengths={9,13,8,22,9}' in lua
 assert 'self.story_portrait' in lua
+assert 'local LOCATION_HOTSPOTS = {' in lua
+assert 'local LOCATION_UNLOCK_NIGHT = {[6]=1,[7]=2,[8]=2,[9]=3,[10]=3,[11]=3,[12]=4,[13]=4,[14]=5,[15]=6}' in lua
+assert 'math.abs(self.player_x-target_x)>13' in lua
+assert 'self.sleep_transition_timer=2.2' in lua
+assert 'Иван, я нашла старую фотографию у папы.' not in lua
+assert 'ПИСЬМО ИЗ ДОМА' in lua and 'Медведь не должен был покидать склад' in lua
+assert 'local function tick_mascot_footsteps(self,dt)' in lua
+assert 'local ambient_rooms=' in lua and 'self.body_audio_clock' in lua
+assert 'local function update_lighting(self)' in lua
+assert 'self.flashlight_beam=' in lua and 'self.held_item=' in lua
+assert 'self.story_line_duration=math.max(3.6,math.min(9,2.8+#self.story_text/34))' in lua
+assert 'local phase_lengths={9,13,8,22,9}' in lua
+assert 'local function reset_mascots_for_new_shift(self)' in lua
 assert 'ROOM_NAMES' in lua and 'LINKS' in lua
 if len(sys.argv) > 1:
     manifest_path = Path(sys.argv[1])
