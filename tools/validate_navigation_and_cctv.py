@@ -25,7 +25,7 @@ checks = {
     "sprinting trades stamina and noise for speed": "1.55 if player_is_running else 1.0" in body("_tick_game") and "0.16 if player_is_running else 0.0" in body("_tick_game") and "player_step_run.wav" in body("_player_footstep_file"),
     "player animation switches to the run cycle": '"run" if player_is_running' in body("_draw_player"),
     "CCTV still covers fifteen real interior feeds": "var feeds := [0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]" in body("_camera_room_for_channel"),
-    "mobile camera touch selects a direct channel": "event.position.y >= logical_size.y - 24.0" in body("_unhandled_input") and "int(event.position.x / segment_width) + 1" in body("_unhandled_input"),
+    "mobile camera touch selects a direct channel": "event.position.y <= 36.0" in body("_unhandled_input") and "int(event.position.x / segment_width) + 1" in body("_unhandled_input"),
     "CCTV has fifteen visible direct-selection targets": "for channel_index in range(15)" in body("_draw_camera_feed"),
     "keyboard camera navigation remains available": "KEY_PAGEUP" in body("_unhandled_input") and "KEY_PAGEDOWN" in body("_unhandled_input"),
     "camera feed shows the full room name": 'ROOM_NAMES[view_room] + "  |  ОБЗОР ВСЕЙ ЛОКАЦИИ"' in body("_draw_camera_feed"),
