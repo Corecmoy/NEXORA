@@ -12,8 +12,10 @@ required = [
     'draw_texture_rect(human_texture',
     'human_animation_textures.append(_load_character_animation_library("res://art/human_sprites/cafe_owner"))',
     'speaker.contains("ХОЗЯЙКА")',
+    'human_animation_textures.append(_load_character_animation_library("res://art/human_sprites/arkady"))',
+    'speaker.contains("АРКАДИЙ")',
 ]
 missing = [item for item in required if item not in source]
 if missing:
     raise SystemExit("Human sprite integration missing: " + ", ".join(missing))
-print("Verified Asya, Boris and cafe-owner talk/interaction sprites plus the restroom body sprite.")
+print("Verified Asya, Boris, cafe-owner and Arkady talk/interaction sprites plus the restroom body sprite.")
