@@ -1,0 +1,33 @@
+#!/usr/bin/env python3
+"""Regression checks: Ivan may hide only inside the designated changing-room locker."""
+from pathlib import Path
+import re
+import sys
+
+source = Path(sys.argv[1]).read_text(encoding="utf-8")
+
+
+def function_body(name: str) -> str:
+    match = re.search(r"(?m)^func " + re.escape(name) + r"\([^\n]*\)(?:\s*->\s*[^\n]+)?:\n", source)
+    if not match:
+        return ""
+    following = re.search(r"(?m)^func ", source[match.end():])
+    end = match.end() + following.start() if following else len(source)
+    return source[match.end():end]
+
+
+checks = {
+    "locker eligibility helper exists": bool(function_body("_can_hide_at_current_position")),
+    "locker is restricted to room 10": "room == 10" in function_body("_can_hide_at_current_position"),
+    "locker interaction is position-bounded": all(token in function_body("_can_hide_at_current_position") for token in ("player_x", "player_y")),
+    "locker entry rechecks eligibility": "_can_hide_at_current_position()" in function_body("_enter_locker"),
+    "locker entry has the only state mutation": source.count("in_locker = true") == 1 and "in_locker = true" in function_body("_enter_locker"),
+    "office interaction cannot enter a locker": "in_locker = true" not in function_body("_interact").split("        1:", 1)[0],
+    "changing-room interaction offers the locker": "_enter_locker()" in function_body("_interact") and "room == 10" in function_body("_interact"),
+    "locker exit restores normal play": "in_locker = false" in function_body("_exit_locker"),
+}
+for label, passed in checks.items():
+    print(("PASS" if passed else "FAIL") + ": " + label)
+if not all(checks.values()):
+    raise SystemExit("Locker access regression validation failed.")
+print("Only the designated staff locker can hide Ivan.")
