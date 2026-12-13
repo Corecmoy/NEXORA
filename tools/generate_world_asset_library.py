@@ -163,7 +163,7 @@ def base_art(name, family, a, b, hi, frame, action):
               rect(31,19,38,19,b), rect(31,42,38,12,a),
               circle(67,40,2.2,hi)]
         if action in ("open","close"):
-            s.append(f'<g transform="rotate({panel_angle} 20 8)">{rect(20,8,60,57,a,'stroke="#101718" stroke-width="3"')}{rect(27,14,47,45,b)}{circle(66,40,2,hi)}</g>')
+            s.append('<g transform="rotate(' + str(panel_angle) + ' 20 8)">' + rect(20,8,60,57,a,'stroke="#101718" stroke-width="3"') + rect(27,14,47,45,b) + circle(66,40,2,hi) + '</g>')
         if name == "locker":
             for y in (22,30,38,46): s.append(line(31,y,68,y,hi,1))
             s.append(rect(72,37,2,10,"#c3b38b"))
@@ -228,7 +228,7 @@ def base_art(name, family, a, b, hi, frame, action):
             s += [rect(24,18,52,42,a,'stroke="#141c1c" stroke-width="3"'), rect(29,23,42,30,b), rect(34,27,32,5,hi), circle(67,52,3,"#171e1d")]
         if name == "keyring":
             s += [circle(34,43,9,"none",'stroke="'+hi+'" stroke-width="3"'), line(41,43,72,53,hi,3), rect(65,49,4,9,hi), rect(73,52,4,8,hi)]
-        if action == "use": s.append(f'<g transform="rotate({swing} 48 36)">{rect(40,22,16,35,hi, 'opacity=".18"')}</g>')
+        if action == "use": s.append('<g transform="rotate(' + str(swing) + ' 48 36)">' + rect(40,22,16,35,hi,'opacity=".18"') + '</g>')
     elif family == "paper":
         s += [polygon("19,8 69,8 82,21 82,65 19,65",a,'stroke="#171d1b" stroke-width="2"'),
               polygon("69,8 69,21 82,21",hi)]
@@ -252,7 +252,7 @@ def base_art(name, family, a, b, hi, frame, action):
             s += [rect(43,27,10,25,hi), rect(35,34,26,9,hi)]
         if action in ("open","close"):
             open_y = -frame*3 if action == "open" else -(7-frame)*3
-            s.append(f'<g transform="translate(0 {open_y})">{rect(19,9,60,11,a,'stroke="#141b1a" stroke-width="2"')}</g>')
+            s.append('<g transform="translate(0 ' + str(open_y) + ')">' + rect(19,9,60,11,a,'stroke="#141b1a" stroke-width="2"') + '</g>')
         if name == "medicine_bottle":
             s += [rect(36,8,28,10,hi), rect(31,25,38,29,"#8ba08c"), rect(45,31,10,15,"#d7d1bb")]
     elif family == "machine":
@@ -267,7 +267,7 @@ def base_art(name, family, a, b, hi, frame, action):
     elif family == "scenery":
         if name in ("tree","bush"):
             s += [rect(43,36,12,31,b), circle(38,31,22,a), circle(58,26,19,b), circle(49,16,17,hi,'opacity=".55"'), circle(30,38,12,a)]
-            if action == "loop": s.append(f'<g transform="rotate({swing} 48 37)">{circle(65,19,8,hi,'opacity=".45"')}</g>')
+            if action == "loop": s.append('<g transform="rotate(' + str(swing) + ' 48 37)">' + circle(65,19,8,hi,'opacity=".45"') + '</g>')
         elif name in ("street_lamp","antenna"):
             s += [rect(46,8,5,59,b), line(48,10,73,10,a,4), rect(67,8,15,6,hi), circle(76,17,5,hi,'opacity=".65"')]
             if action == "loop": s.append(circle(76,17,9,hi, f'opacity="{0.12+0.12*(frame%4):.2f}"'))
