@@ -724,6 +724,13 @@ jobs:
           python3 patches/pererabotka_activate_2d.py "$PROJECT_DIR"
           echo "2D main scene, original soundtrack, sixteen room ambiences and individual footsteps are now the exported game."
 
+      - name: Enforce 2D-only release contract
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/validate_2d_only.py
+          python3 tools/validate_2d_only.py "$PROJECT_DIR"
+
       - name: Show source around reported GDScript errors
         if: always()
         shell: bash
