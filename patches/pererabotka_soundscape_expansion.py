@@ -77,22 +77,19 @@ def apply(root: Path) -> None:
 \tending_layer.visible = false''','''\tmode = "cinematic_intro"
 \t# HOPPER_SOUNDSCAPE_EXPANSION_V1: the park has its own exterior ambience.
 \tif sfx_streams.has("park_ambience"):
-\t\tambient_player.stream = sfx_streams["park_ambience"]
-\t\tambient_player.play()
+\t\t_set_ambient_loop("park_ambience")
 \tending_layer.visible = false''', 1)
 
     game = game.replace('''func _start_night(number: int, restore: bool = false) -> void:
 \tplayer.camera.current = true''','''func _start_night(number: int, restore: bool = false) -> void:
 \tif sfx_streams.has("hum"):
-\t\tambient_player.stream = sfx_streams["hum"]
-\t\tambient_player.play()
+\t\t_set_ambient_loop("hum")
 \tplayer.camera.current = true''', 1)
 
     game = game.replace('''\tplayer.hidden_in_locker = true
 \tplayer.global_position = source.global_position''','''\tplayer.hidden_in_locker = true
 \tif sfx_streams.has("locker_inside"):
-\t\tambient_player.stream = sfx_streams["locker_inside"]
-\t\tambient_player.play()
+\t\t_set_ambient_loop("locker_inside")
 \tplayer.global_position = source.global_position''', 1)
 
     game = game.replace('''\tplayer.hidden_in_locker = false
