@@ -201,7 +201,7 @@ def main() -> None:
         "human_action_atlas": "assets/human_actions.atlas",
         "item_atlas": "assets/items.atlas",
         "prop_atlas": "assets/props.atlas",
-        "notes": "Original SVG generators remain the editable source of truth. Room plates are rasterized at 640x360 for 1:1 viewport detail. Runtime contains 24-frame idle/walk cycles and every authored 24-frame action for all ten characters (17 mascot actions and 17 human actions)."
+        "notes": "Original SVG generators remain the editable source of truth. Room plates are rasterized at 640x360 for 1:1 viewport detail. Runtime contains 24-frame idle/walk cycles and every authored 24-frame action for all ten characters (17 mascot actions and 19 human actions)."
     }
     (OUT / "migration" / "asset_manifest.json").parent.mkdir(parents=True, exist_ok=True)
     (OUT / "migration" / "asset_manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
