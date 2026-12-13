@@ -107,6 +107,7 @@ jobs:
           mkdir -p /tmp/pererabotka-audio/scripts
           cat > /tmp/pererabotka-audio/scripts/game.gd <<'GDSCRIPT'
           var ambient_clock := 0.0
+          var sfx_streams = ["hum", "static", "knock", "steps", "sting", "power", "alarm", "metal", "whisper", "camera"]
           func _ready() -> void:
               pass
           func _start_night(number: int, restore: bool = false) -> void:
