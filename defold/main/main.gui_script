@@ -1086,7 +1086,7 @@ refresh_props=function(self)
     local room_props = {
         [0]={"desk","office_chair","monitor","filing_cabinet","locker"},
         [1]={"exit_sign","cctv_camera","door","ceiling_light","locker"},
-        [2]={"generator","canister","endoskeleton","toolbox","mechanical_arm"},
+        [2]={"canister","generator","endoskeleton","canister","toolbox"},
         [3]={"sink","ceiling_light","mirror","medicine_bottle","toilet"},
         [4]={"bench","tree","park_sign","bush","street_lamp"},
         [5]={"canister","vent_fan","generator","cable_spool","battery"},
@@ -1095,7 +1095,7 @@ refresh_props=function(self)
         [8]={"desk","office_chair","monitor","radio","cctv_camera"},
         [9]={"coffee_machine","stool","paper_note","lunch_tray","table"},
         [10]={"locker","bench","shelf","crate","exit_sign"},
-        [11]={"first_aid_kit","bed","medicine_bottle","sink","medical_cart"},
+        [11]={"first_aid_kit","bed","sink","medicine_bottle","medical_cart"},
         [12]={"delivery_truck","road_cone","crate","hand_truck","forklift"},
         [13]={"crate","shelf","endoskeleton","toolbox","mechanical_arm"},
         [14]={"battery","exit_sign","shutter","cable_spool","vent_fan"},
@@ -1107,13 +1107,33 @@ refresh_props=function(self)
         [20]={"generator","vent_fan","springlock_suit","monitor","mechanical_arm"},
         [21]={"toy_bear","plush_rabbit","wooden_blocks","doll","shelf"}
     }
-    local chosen=room_props[self.room]
+    local source_props=room_props[self.room]
+    local chosen={}
+    local hidden_props={}
+    local canister_index=0
+    for i=1,5 do
+        local name=source_props and source_props[i]
+        if self.room==2 and name=="canister" then
+            canister_index=canister_index+1
+            if self.canister_pickups and self.canister_pickups[canister_index] then hidden_props[i]=true end
+        elseif self.room==11 and name=="medicine_bottle" and self.medicine_used_this_night then
+            hidden_props[i]=true
+        elseif self.room==9 and name=="lunch_tray" and self.meal_used_this_night then
+            hidden_props[i]=true
+        end
+        chosen[i]=name
+    end
     local positions={{64,83},{192,88},{320,86},{448,88},{576,83}}
     self.prop_names=self.prop_names or {}
     self.prop_base_positions=self.prop_base_positions or {}
     self.prop_base_sizes=self.prop_base_sizes or {}
     for i,node in ipairs(self.props or {}) do
-        if chosen and chosen[i] then
+        if chosen[i] and hidden_props[i] then
+            self.prop_names[i]=nil
+            self.prop_base_positions[i]=nil
+            self.prop_base_sizes[i]=nil
+            set_visible(node,false)
+        elseif chosen[i] then
             local name=chosen[i]
             local size=PROP_SIZES[name] or {84,63}
             gui.set_texture(node,"props")
