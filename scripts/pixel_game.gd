@@ -5084,13 +5084,31 @@ func _draw_mascot_animation_overlay(index: int, x: float, y: float) -> void:
     var blink := blink_phase < 0.14 or (blink_phase > blink_period - 0.08 and blink_phase < blink_period)
     var eye_y := y - 60.0
     var eye_color: Color = [Color("#8c6847"), Color("#aaa59a"), Color("#3d9b78"), Color("#c2c6ba"), Color("#716054")][index]
+    # Pupils now react to the actual target instead of shining at a fixed point.
+    # Keep the travel inside the painted eye sockets so the overlay stays registered
+    # to the 128x192 authored portraits at the native 320x180 game scale.
+    var gaze := Vector2.ZERO
+    if index < enemy_room.size() and enemy_room[index] == room:
+        if camera_mode:
+            gaze = Vector2(0.0, -0.55)
+        elif enemy_state[index] == MASCOT_INVESTIGATE or enemy_state[index] == MASCOT_CHASE:
+            gaze.x = clampf((player_x - x) / 72.0, -1.0, 1.0)
+            gaze.y = clampf((player_y - y) / 44.0, -0.55, 0.55)
+        elif enemy_state[index] == MASCOT_SEARCH:
+            gaze = Vector2(sin(ambience_clock * 2.8 + float(index)), 0.25)
+    else:
+        gaze.x = sin(ambience_clock * 0.42 + float(index) * 1.7) * 0.22
     if blink:
         draw_rect(Rect2(x - 11.0, eye_y, 7.0, 2.0), eye_color)
         draw_rect(Rect2(x + 4.0, eye_y, 7.0, 2.0), eye_color)
     else:
+        var pupil_x := roundf(gaze.x * 1.25)
+        var pupil_y := roundf(gaze.y * 0.8)
+        draw_rect(Rect2(x - 7.0 + pupil_x, eye_y + 1.0 + pupil_y, 2.0, 2.0), Color("#171a19", 0.92))
+        draw_rect(Rect2(x + 5.0 + pupil_x, eye_y + 1.0 + pupil_y, 2.0, 2.0), Color("#171a19", 0.92))
         var glint := 0.22 + 0.18 * absf(sin(ambience_clock * 2.4 + float(index)))
-        draw_rect(Rect2(x - 8.0, eye_y + 1.0, 2.0, 2.0), Color(0.95, 0.91, 0.79, glint))
-        draw_rect(Rect2(x + 7.0, eye_y + 1.0, 2.0, 2.0), Color(0.95, 0.91, 0.79, glint))
+        draw_rect(Rect2(x - 7.0 + pupil_x, eye_y + pupil_y, 1.0, 1.0), Color(0.98, 0.95, 0.84, glint))
+        draw_rect(Rect2(x + 5.0 + pupil_x, eye_y + pupil_y, 1.0, 1.0), Color(0.98, 0.95, 0.84, glint))
     var breath := sin(ambience_clock * (1.25 + float(index) * 0.08) + float(index)) * 0.8
     draw_line(Vector2(x - 8.0, y - 27.0 + breath), Vector2(x + 8.0, y - 27.0 + breath), Color(0.78, 0.72, 0.62, 0.10), 1)
 
