@@ -6,6 +6,7 @@ on:
     paths:
       - 'defold/**'
       - 'tools/build_defold_assets.py'
+      - 'tools/validate_defold_port.py'
       - 'tools/generate_*.py'
       - '.github/workflows/defold-android.yml'
   workflow_dispatch:
@@ -15,7 +16,7 @@ permissions:
 
 concurrency:
   group: pererabotka-defold-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -23,6 +24,10 @@ jobs:
     steps:
       - name: Checkout migration source
         uses: actions/checkout@v4
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Set up Java 25 for Defold 1.14.2
         uses: actions/setup-java@v5
         with:
@@ -30,19 +35,25 @@ jobs:
           java-version: '25'
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
-      - name: Install asset conversion dependencies
+        with:
+          packages: platform-tools
+      - name: Install Lua 5.1 syntax checker
         run: |
-          python3 -m pip install --user --upgrade pip cairosvg
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libffi-dev libcairo2
+          sudo apt-get install -y --no-install-recommends lua5.1 libffi-dev libcairo2
+      - name: Install SVG conversion dependency
+        run: python -m pip install --upgrade pip cairosvg
       - name: Generate original 2D assets and Defold atlases
         run: |
-          python3 -m py_compile tools/build_defold_assets.py
-          python3 tools/build_defold_assets.py defold
+          python -m py_compile tools/build_defold_assets.py tools/validate_defold_port.py
+          python tools/build_defold_assets.py defold
           test -s defold/assets/rooms.atlas
           test -s defold/assets/characters.atlas
           test -s defold/assets/items.atlas
+          test -s defold/assets/props.atlas
           test -s defold/migration/asset_manifest.json
+          python tools/validate_defold_port.py defold/migration/asset_manifest.json
+          luac5.1 -p defold/main/main.gui_script
       - name: Install Android SDK build packages and debug signing key
         run: |
           sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
@@ -57,7 +68,7 @@ jobs:
         run: |
           set -euo pipefail
           java -jar "$RUNNER_TEMP/bob.jar" --platform armv7-android --architectures arm64-android --bundle-format apk --variant debug --bundle-output "$GITHUB_WORKSPACE/build/android" resolve build bundle
-          find "$GITHUB_WORKSPACE/build/android" -type f -maxdepth 4 -print
+          find "$GITHUB_WORKSPACE/build/android" -maxdepth 4 -type f -print
           APK="$(find "$GITHUB_WORKSPACE/build/android" -type f -name '*.apk' -print -quit)"
           test -n "$APK"
           test -s "$APK"
