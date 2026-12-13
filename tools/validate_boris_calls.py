@@ -18,6 +18,7 @@ nightly = body("_start_boris_call")
 checks = {
     "Boris has unique instructions for all six nights": all(f"        {n}:" in nightly for n in range(1, 7)),
     "nightly calls contain gameplay instructions and story clues": all(token in nightly for token in ("Фонарик и планшет", "Бублик", "Мисс Мурр", "генератор", "H-01", "Хоппер")),
+    "Boris does not refer to himself as a separate missing worker": "не смог вытащить остальных работников тогда" in nightly and "не смог вытащить Бориса тогда" not in nightly,
     "every night shift automatically starts a Boris call": '_start_boris_call(night, false)' in body("_advance_story"),
     "a second story call can arrive during each night": "night_clock >= 185.0" in body("_tick_game") and "_start_boris_call(night, true)" in body("_tick_game"),
     "incoming call visibly rings on the watch": "boris_call_stage == 1" in body("_draw_wristwatch") and "ВХОДЯЩИЙ ЗВОНОК" in body("_draw_boris_call_overlay"),
