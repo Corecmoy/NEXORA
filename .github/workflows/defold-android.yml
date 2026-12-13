@@ -49,6 +49,7 @@ jobs:
           python tools/build_defold_assets.py defold
           test -s defold/assets/rooms.atlas
           test -s defold/assets/characters.atlas
+          test -s defold/assets/mascot_actions.atlas
           test -s defold/assets/items.atlas
           test -s defold/assets/props.atlas
           test -s defold/migration/asset_manifest.json
