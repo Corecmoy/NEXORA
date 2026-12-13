@@ -1287,7 +1287,7 @@ func _start_new_game() -> void:
     cleanup_spots = [false, false, false]
     cleanup_spots_total = 0
     _schedule_office_cleanup()
-    enemy_room = [1, 2, 4, 3, 5]
+    enemy_room = [1, 2, 4, 5, 7]
     enemy_x = [25.0, 280.0, 145.0, 70.0, 250.0]
     enemy_y = [125.0, 117.0, 133.0, 121.0, 128.0]
     enemy_facing = [1, -1, 1, -1, 1]
@@ -2387,8 +2387,8 @@ func _mascot_route_waypoints(index: int) -> Array[int]:
             return [4, 1, 6, 8, 13, 12, 14, 15, 14, 5, 2, 1]
         3: # Ping: generator sabotage loop through tunnel, storage, infirmary and cafeteria.
             return [5, 14, 13, 11, 10, 9, 6, 1, 2, 5]
-        4: # Hopper: archive, loading, tunnel, roof, security, reception and office.
-            return [1, 7, 12, 14, 15, 14, 13, 8, 6, 1, 0]
+        4: # Hopper: starts in the archive display area, then loading, tunnel, roof, security and office.
+            return [7, 12, 14, 15, 14, 13, 8, 6, 1, 0]
     return [1]
 
 func _mascot_next_hop(index: int, from_room: int, goal_room: int) -> int:
@@ -3364,7 +3364,7 @@ func _finish_night() -> void:
         _say("РАССВЕТ. СМЕНА %d ПЕРЕЖИТА." % completed_night, 5.0)
         room = 0
         _begin_story("day_%d" % completed_night)
-        var route_starts := [1, 2, 4, 5, 1]
+        var route_starts := [1, 2, 4, 5, 7]
         _schedule_office_cleanup()
         for i in range(5):
             enemy_room[i] = route_starts[i]
@@ -3601,7 +3601,7 @@ func _restart_or_next() -> void:
     room = 0
     player_x = 160.0
     player_y = 143.0
-    var route_starts := [1, 2, 4, 5, 1]
+    var route_starts := [1, 2, 4, 5, 7]
     for i in range(5):
         enemy_room[i] = route_starts[i]
         enemy_x[i] = [25.0, 280.0, 145.0, 70.0, 250.0][i]
@@ -4381,7 +4381,7 @@ func _draw_room() -> void:
     if room == 10:
         _draw_hide_locker()
     for i in range(5):
-        if night >= _mascot_unlock_night(i) and enemy_room[i] == room and not dead and not camera_mode:
+        if enemy_room[i] == room and not dead and not camera_mode:
             _draw_mascot(i, enemy_x[i], enemy_y[i])
     if not in_locker and not camera_mode:
         _draw_player()
@@ -5103,6 +5103,25 @@ func _draw_mascot_animation_overlay(index: int, x: float, y: float) -> void:
         draw_rect(Rect2(x + 11.0, y - 42.0, 2.0, 3.0), Color(0.78, 0.68, 0.51, metal_flash))
 
 func _draw_mascot(index: int, x: float, y: float) -> void:
+    # Before its story activation, each mascot is a motionless physical display
+    # prop in its home room. The introductory night stays completely safe.
+    if night < _mascot_unlock_night(index) and index < mascot_sprite_textures.size() and mascot_sprite_textures[index] is Texture2D:
+        var dormant_width := 58.0 if index != 4 else 64.0
+        var dormant_height := 100.0 if index != 4 else 108.0
+        var dormant_depth := lerpf(0.82, 1.0, inverse_lerp(105.0, 143.0, y))
+        var dormant_delta := y - player_y
+        var dormant_texture: Texture2D = mascot_sprite_textures[index]
+        if dormant_delta < -3.0 and mascot_front_textures.size() > index and mascot_front_textures[index] is Texture2D:
+            dormant_texture = mascot_front_textures[index]
+        elif dormant_delta > 3.0 and mascot_back_textures.size() > index and mascot_back_textures[index] is Texture2D:
+            dormant_texture = mascot_back_textures[index]
+        elif mascot_side_textures.size() > index and mascot_side_textures[index] is Texture2D:
+            dormant_texture = mascot_side_textures[index]
+        draw_rect(Rect2(x - dormant_width * dormant_depth * 0.22, y - 2.0, dormant_width * dormant_depth * 0.44, 3.0), Color("#05090a", 0.52))
+        draw_set_transform(Vector2(x, y), 0.0, Vector2(dormant_depth, dormant_depth))
+        draw_texture_rect(dormant_texture, Rect2(-dormant_width * 0.5, -dormant_height, dormant_width, dormant_height), false)
+        draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+        return
     var c: Color = MASCOT_COLORS[index]
     if index < mascot_sprite_textures.size() and mascot_sprite_textures[index] is Texture2D:
         var sprite_phase: float = sin(ambience_clock * (1.7 + float(index) * 0.13) + float(index))
@@ -5961,7 +5980,7 @@ func _draw_camera_feed() -> void:
 
     # Every visible mascot is drawn at its current position in the surveyed room.
     for enemy in range(5):
-        if night >= _mascot_unlock_night(enemy) and enemy_room[enemy] == view_room and not dead:
+        if enemy_room[enemy] == view_room and not dead:
             _draw_mascot(enemy, enemy_x[enemy], enemy_y[enemy])
 
     # CCTV shows the whole room, including Ivan when he is inside the selected camera zone.
@@ -6011,7 +6030,7 @@ func _draw_camera_feed() -> void:
     var detected_mascots: Array[String] = []
     if power > 0.5:
         for enemy in range(5):
-            if night >= _mascot_unlock_night(enemy) and enemy_room[enemy] == view_room and not dead:
+            if enemy_room[enemy] == view_room and not dead:
                 detected_mascots.append(str(MASCOTS[enemy]).to_upper())
     if power <= 0.5:
         draw_rect(Rect2(211, 20, 98, 13), Color("#21100e", 0.86))
