@@ -56,6 +56,7 @@ assert 'self.locker_frame' in lua and 'self.spring_frame' in lua
 assert 'local function activate_menu_selection(self)' in lua and 'local function continue_game(self)' in lua
 assert 'springlock_double_click' in lua and 'metal_body_shift' in lua
 assert 'self.springlock_active and self.springlock_stage<3' in lua and 'not self.springlock_active and self.springlock_stage==0' in lua
+assert 'ПРУЖИННЫЙ МЕХАНИЗМ СОРВАЛСЯ' in lua and 'save_game(self)' not in lua[lua.index('if self.springlock_timer>=12 then'):lua.index('if self.day_mode then',lua.index('if self.springlock_timer>=12 then'))]
 assert 'not self.springlock_active and (not self.camera or camera_player_visible)' in lua
 assert 'local function inventory_page_text(self)' in lua and 'self.inventory_tabs[i]' in lua
 assert 'elseif self.inventory then' in lua and 'self.inventory_page' in lua
@@ -65,6 +66,7 @@ assert 'camera_player_visible' in lua and 'update_mascot_eyes(self.camera_eye_no
 assert 'advance_location_objective' in lua and 'LOCATION_NOTE_BODIES' in lua
 assert 'if self.room==19 then' in lua and 'self.spare_parts_taken' in lua
 assert 'if self.room==21 then' in lua and 'self.old_store_searched' in lua
+assert 'cafe_clue_heard' in lua and 'РАССКАЗ ХОЗЯЙКИ КАФЕ' in lua
 assert 'hopper_first_store' in lua and 'parts_inventory' in lua
 assert 'set_music' in lua and 'set_room_ambience' in lua and 'play_audio' in lua
 assert 'player_y' in lua and 'depth_move' in lua
