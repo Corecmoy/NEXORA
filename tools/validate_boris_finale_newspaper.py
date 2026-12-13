@@ -24,9 +24,10 @@ checks = {
     "Boris has a visible standing and fallen pixel-art pose": "_draw_boris_finale_figure(103.0, 132.0, false)" in drawing and "_draw_boris_finale_figure(112.0, 139.0, true)" in drawing,
     "Arkady's springlock failure happens after Boris's death": finale.find("СОТРУДНИК БОРИС НЕ ПОДАЁТ") < finale.find("НАРУШЕНА ФИКСАЦИЯ SPRINGLOCK"),
     "the ending transitions to a post-fire newspaper": "newspaper_ending_active = true" in body("_advance_story") and "_draw_newspaper_ending()" in body("_draw"),
-    "newspaper reports all animatronics fully non-functional": "ВСЕ АНИМАТРОНИКИ НАЙДЕНЫ" in newspaper and "В ПОЛНОСТЬЮ НЕРАБОЧЕМ СОСТОЯНИИ." in newspaper,
-    "newspaper says mascot Hopper is missing": "МАСКОТ ХОППЕР НЕ ОБНАРУЖЕН." in newspaper,
-    "newspaper leaves the fire cause unresolved": "ПРИЧИНА ПОЖАРА УСТАНАВЛИВАЕТСЯ." in newspaper and "ДЕЛО ОСТАЁТСЯ ОТКРЫТЫМ." in newspaper,
+    "newspaper adapts its report to all three ending routes": all(x in newspaper for x in ('match ending_kind:', '"secret":', '"standard":', '"bad":')),
+    "secret route reports Ivan profile and the external H-01 signal": "ПРОФИЛЬ ИВАНА НЕ НАЙДЕН" in newspaper and "ВНЕШНИЙ УЗЕЛ H-01 ОТВЕТИЛ." in newspaper,
+    "standard route reports evidence delivery and an open investigation": "ДОКАЗАТЕЛЬСТВА ПЕРЕДАНЫ КОМИССИИ:" in newspaper and "СВИДЕТЕЛИ ДАЮТ ПОКАЗАНИЯ. ДЕЛО ОТКРЫТО." in newspaper,
+    "bad route reports failed evacuation without claiming evidence was found": "ЭВАКУАЦИЯ НЕ ПОДТВЕРЖДЕНА:" in newspaper and "ПРОТОКОЛ НЕ НАЙДЕН" in newspaper,
     "newspaper is not covered by the generic ending overlay": "won and not newspaper_ending_active" in body("_draw"),
     "the final newspaper cannot be skipped": "newspaper_ending_active" in body("_unhandled_input"),
 }
