@@ -1723,7 +1723,12 @@ local function interact(self)
             return
         end
         self.canister_pickups[pickup_index]=true
-        if self.world_prop_node_index then self.prop_names[self.world_prop_node_index]=nil end
+        if self.world_prop_node_index then
+            local index=self.world_prop_node_index
+            if self.props and self.props[index] then set_visible(self.props[index],false) end
+            self.prop_names[index]=nil
+            self.world_prop_node_index=nil
+        end
         self.canisters=math.min(2,self.canisters+1)
         self.tasks_done=self.tasks_done+1
         play_audio("sfx","pickup",0.5)
@@ -1754,7 +1759,12 @@ local function interact(self)
             say(self,"ПОДНОС ПУСТ. ДО СЛЕДУЮЩЕЙ СМЕНЫ ЗАПАСОВ НЕ БУДЕТ.",2.5)
         else
             self.meal_used_this_night=true; self.fatigue=math.max(0,self.fatigue-42)
-            if self.world_prop_node_index then self.prop_names[self.world_prop_node_index]=nil end
+            if self.world_prop_node_index then
+            local index=self.world_prop_node_index
+            if self.props and self.props[index] then set_visible(self.props[index],false) end
+            self.prop_names[index]=nil
+            self.world_prop_node_index=nil
+        end
             play_audio("sfx","pickup",0.5); say(self,"ИВАН ПЕРЕКУСИЛ. УСТАЛОСТЬ -42%.",3)
         end
         save_game(self); return
@@ -1764,7 +1774,12 @@ local function interact(self)
             say(self,"АПТЕЧКА ПУСТА. ЛЕКАРСТВ БОЛЬШЕ НЕТ.",2.5)
         else
             self.medicine_used_this_night=true; self.psyche=math.min(100,self.psyche+38)
-            if self.world_prop_node_index then self.prop_names[self.world_prop_node_index]=nil end
+            if self.world_prop_node_index then
+            local index=self.world_prop_node_index
+            if self.props and self.props[index] then set_visible(self.props[index],false) end
+            self.prop_names[index]=nil
+            self.world_prop_node_index=nil
+        end
             play_audio("sfx","pickup",0.5); say(self,"ИВАН НАШЁЛ УСПОКАИВАЮЩЕЕ. ПСИХИКА +38%.",3)
         end
         save_game(self); return
