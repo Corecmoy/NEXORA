@@ -304,7 +304,7 @@ func _load_mascot_sprites() -> void:
         var action_library: Dictionary = {}
         for action_name in animation_names:
             var action_frames: Array = []
-            for frame_index in range(8):
+            for frame_index in range(24):
                 var frame_path := base_path + "_" + action_name + "_" + str(frame_index).pad_zeros(2)
                 action_frames.append({
                     "side": _load_sprite_texture(frame_path + "_side")
@@ -364,7 +364,7 @@ func _load_character_animation_library(base_path: String) -> Dictionary:
     var animation_names := ["idle", "walk", "run", "turn", "investigate", "attack", "jumpscare", "locker_search", "damaged", "death", "door_open", "door_close", "interact", "item_pickup", "use_tool", "hurt", "talk"]
     for animation_name in animation_names:
         var frames: Array = []
-        for frame_index in range(8):
+        for frame_index in range(24):
             var frame_path := base_path + "_" + animation_name + "_" + str(frame_index).pad_zeros(2)
             frames.append({
                 "side": _load_sprite_texture(frame_path + "_side")
@@ -402,7 +402,7 @@ func _load_item_and_world_art() -> void:
         var actions: Dictionary = {}
         for action_name in item_actions:
             var frames: Array = []
-            for frame_index in range(8):
+            for frame_index in range(24):
                 var path := "res://art/item_sprites/" + item_name + "/" + action_name + "_" + str(frame_index).pad_zeros(2) + ".svg"
                 frames.append(load(path) if ResourceLoader.exists(path) else null)
             actions[action_name] = frames
@@ -1390,7 +1390,7 @@ func _draw_character_gallery_art() -> void:
             var preview_action := "walk" if pose > 0 else "idle"
             var preview_frames: Array = human_animation_textures[human_animation_index].get(preview_action, [])
             if preview_frames.size() == 8:
-                var preview_frame: Dictionary = preview_frames[int(floor(t * (7.0 if pose > 0 else 2.2))) % 8]
+                var preview_frame: Dictionary = preview_frames[int(floor(t * (7.0 if pose > 0 else 2.2))) % 24]
                 var preview_texture = human_texture
                 if gallery_angle == 1 and preview_frame.get("side") is Texture2D:
                     preview_texture = preview_frame.get("side")
@@ -2012,7 +2012,7 @@ func _draw_dialogue_portrait(speaker: String, x: float, y: float) -> void:
         frames = player_animation_textures.get("talk", [])
     if frames.size() != 8:
         return
-    var frame_index := int(floor(ambience_clock * 8.0)) % 8
+    var frame_index := int(floor(ambience_clock * 8.0)) % 24
     var portrait: Texture2D = frames[frame_index].get("side")
     if portrait is Texture2D:
         draw_rect(Rect2(x - 1, y - 1, 31, 47), Color("#080d10", 0.96))
@@ -3838,7 +3838,7 @@ func _draw_intro_phone() -> void:
         draw_line(Vector2(x, 20), Vector2(x, 119), Color("#11191a", 0.42), 1)
     for i in range(17):
         var stain_x := float((i * 47 + 13) % W)
-        var stain_y := float(26 + (i * 29) % 87)
+        var stain_y := float(26 + (i * 29) % 247)
         draw_rect(Rect2(stain_x, stain_y, 2 + i % 3, 1), Color("#879087", 0.10))
 
     # Rain-dark window and distant apartment blocks.
@@ -4604,7 +4604,7 @@ func _draw_surface_wear() -> void:
     # Layered grime, worn paint, ceiling fixtures and floor scuffs to break the flat block look.
     for i in range(18):
         var sx := float((i * 47 + room * 19) % 310) + 5.0
-        var sy := float(40 + (i * 29 + room * 11) % 84)
+        var sy := float(40 + (i * 29 + room * 11) % 244)
         var width := float(3 + (i * 7) % 13)
         draw_line(Vector2(sx, sy), Vector2(sx + width, sy + float((i % 3) - 1)), Color(0.025, 0.03, 0.028, 0.22), 1)
     for x in [42, 160, 278]:
@@ -4860,8 +4860,8 @@ func _draw_player() -> void:
             sprite = player_front_textures[frame_index]
         var player_action := player_action_override if not player_action_override.is_empty() else ("run" if player_is_running else ("walk" if moving else "idle"))
         var player_frames: Array = player_animation_textures.get(player_action, [])
-        if player_frames.size() == 8:
-            var player_frame: Dictionary = player_frames[int(floor(ambience_clock * (12.0 if player_is_running else (8.5 if moving else 2.4)))) % 8]
+        if player_frames.size() == 24:
+            var player_frame: Dictionary = player_frames[int(floor(ambience_clock * (12.0 if player_is_running else (8.5 if moving else 2.4)))) % 24]
             var animated_player = sprite
             if depth_facing == 0 and player_frame.get("side") is Texture2D:
                 animated_player = player_frame.get("side")
@@ -5049,8 +5049,8 @@ func _draw_mascot(index: int, x: float, y: float) -> void:
                 animation_rate = 1.4
             var animation_library: Dictionary = mascot_animation_textures[index]
             var animation_frames: Array = animation_library.get(animation_name, [])
-            if animation_frames.size() == 8:
-                var animation_frame_index := int(floor(ambience_clock * animation_rate + float(index) * 1.7)) % 8
+            if animation_frames.size() == 24:
+                var animation_frame_index := int(floor(ambience_clock * animation_rate + float(index) * 1.7)) % 24
                 var animation_frame: Dictionary = animation_frames[animation_frame_index]
                 var animated_texture = directional_texture
                 if depth_delta < -3.0 and mascot_front_textures.size() > index and mascot_front_textures[index] is Texture2D:
