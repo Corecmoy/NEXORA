@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Static gameplay contract checks for physical map-guided quest progression."""
 from pathlib import Path
+import re
 import sys
 
 source = Path(sys.argv[1] if len(sys.argv) > 1 else "scripts/pixel_game.gd").read_text(encoding="utf-8")
@@ -36,6 +37,26 @@ checks = {
     "morning map uses physical city route links": "for pair in [[4, 16], [16, 17], [16, 18]]" in function_body("_draw_day_map"),
     "morning map destinations are touch-selectable": "if day_mode:" in function_body("_map_room_at") and "day_nodes" in function_body("_map_room_at"),
 }
+
+# Door anchors and evidence hotspots must not compete for the same E press.
+hotspot_body = function_body("_investigation_hotspot_x")
+anchor_body = function_body("_player_route_door_x")
+hotspot_match = re.search(r"var hotspots: Dictionary = \{(.*?)\n    \}", hotspot_body, re.S)
+anchor_match = re.search(r"var anchors: Dictionary = \{(.*?)\n    \}", anchor_body, re.S)
+hotspots = {}
+anchors = {}
+if hotspot_match:
+    for room_id, values in re.findall(r"(?m)^\s*(\d+): \[([^\]]+)\]", hotspot_match.group(1)):
+        hotspots[int(room_id)] = [float(value.strip()) for value in values.split(",")]
+if anchor_match:
+    for room_id, values in re.findall(r"(?m)^\s*(\d+): \{([^}]+)\}", anchor_match.group(1)):
+        anchors[int(room_id)] = [float(value) for _, value in re.findall(r"(\d+): ([0-9.]+)", values)]
+hotspots_clear_of_doors = set(hotspots) == set(range(6, 16))
+for room_id, positions in hotspots.items():
+    for position in positions:
+        if any(abs(position - door_x) <= 19.0 for door_x in anchors.get(room_id, [])):
+            hotspots_clear_of_doors = False
+checks["all evidence hotspots stay clear of doorway prompts and transitions"] = hotspots_clear_of_doors
 
 failed = [name for name, passed in checks.items() if not passed]
 for name, passed in checks.items():
