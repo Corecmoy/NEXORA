@@ -3894,6 +3894,13 @@ func _draw_mascot(index: int, x: float, y: float) -> void:
         draw_rect(Rect2(px+2, y-34, 3, 3), Color("#171a19"))
 
 func _map_room_center(room_id: int) -> Vector2:
+    if day_mode:
+        match room_id:
+            4: return Vector2(63, 105)
+            16: return Vector2(151, 105)
+            17: return Vector2(238, 70)
+            18: return Vector2(238, 137)
+        return Vector2.ZERO
     var room_ids := [0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
     var x_positions := [27.0, 119.0, 211.0]
     var y_positions := [51.0, 70.0, 89.0, 108.0, 127.0]
@@ -3943,7 +3950,46 @@ func _map_room_objective_stage(room_id: int) -> int:
         return objective_stage[room_id - 6]
     return 0
 
+func _draw_day_map() -> void:
+    draw_rect(Rect2(14, 24, 292, 152), Color("#080b0c"))
+    draw_rect(Rect2(14, 24, 292, 152), Color("#a18e6b"), false, 2)
+    draw_rect(Rect2(19, 29, 282, 142), Color("#17201e"))
+    draw_rect(Rect2(24, 34, 272, 13), Color("#26322d"))
+    _pixel_text("ГОРОД / УТРЕННИЙ МАРШРУТ", 39, 44, Color("#e0d4bc"))
+    var ids := [4, 16, 17, 18]
+    var centers := {
+        4: Vector2(63, 105),
+        16: Vector2(151, 105),
+        17: Vector2(238, 70),
+        18: Vector2(238, 137)
+    }
+    for pair in [[4, 16], [16, 17], [16, 18]]:
+        draw_line(centers[pair[0]], centers[pair[1]], Color("#8d9b7c", 0.9), 4)
+        draw_line(centers[pair[0]], centers[pair[1]], Color("#303e35"), 1)
+    if map_destination_room >= 0:
+        var route := _find_room_path(room, map_destination_room)
+        if route.size() > 1:
+            for i in range(route.size() - 1):
+                if centers.has(route[i]) and centers.has(route[i + 1]):
+                    draw_line(centers[route[i]], centers[route[i + 1]], Color("#e3bd75"), 3)
+    var labels := {4:"ПАРК", 16:"УЛИЦА", 17:"ДОМ", 18:"КАФЕ"}
+    for id in ids:
+        var center: Vector2 = centers[id]
+        var node := Rect2(center.x - 35, center.y - 12, 70, 24)
+        var current := room == id
+        var destination := map_destination_room == id
+        draw_rect(node, Color("#75453a") if current else Color("#67522f") if destination else Color("#34443a"))
+        draw_rect(node, Color("#e0c58f") if current or destination else Color("#71816b"), false, 1)
+        _pixel_text(labels[id], int(node.position.x + 17), int(node.position.y + 15), Color("#f0e2c6"))
+        if current:
+            draw_circle(center, 3, Color("#f4d7a1"))
+    _pixel_text("ГОРОДСКИЕ МЕСТА ДОСТУПНЫ ТОЛЬКО УТРОМ", 43, 166, Color("#c9c1a8"))
+    _pixel_text("ВЫБЕРИТЕ МЕСТО — МАРШРУТ ПОКАЖЕТ ДОРОГУ", 35, 175, Color("#9ea99a"))
+
 func _draw_map() -> void:
+    if day_mode:
+        _draw_day_map()
+        return
     # Tablet casing and screen.
     draw_rect(Rect2(14, 24, 292, 152), Color("#080b0c"))
     draw_rect(Rect2(14, 24, 292, 152), Color("#a18e6b"), false, 2)
@@ -4025,6 +4071,17 @@ func _draw_map() -> void:
         _pixel_text("ИВАН: " + ROOM_NAMES[room] + "  •  ЗЕЛЁНАЯ ТОЧКА = ПРЕДМЕТ / ЗАДАНИЕ", 29, 169, Color("#e1d5bd"))
 
 func _map_room_at(point: Vector2) -> int:
+    if day_mode:
+        var day_nodes := {
+            4: Rect2(28, 93, 70, 24),
+            16: Rect2(116, 93, 70, 24),
+            17: Rect2(203, 58, 70, 24),
+            18: Rect2(203, 125, 70, 24)
+        }
+        for id in day_nodes:
+            if day_nodes[id].has_point(point):
+                return id
+        return -1
     var room_ids := [0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
     var x_positions := [27.0, 119.0, 211.0]
     var y_positions := [51.0, 70.0, 89.0, 108.0, 127.0]
