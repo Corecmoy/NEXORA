@@ -873,7 +873,7 @@ jobs:
         run: |
           set -euo pipefail
           LOG=/tmp/godot-import.log
-          godot --headless --path "$PROJECT_DIR" --editor --quit 2>&1 | tee "$LOG"
+          godot --headless --path "$PROJECT_DIR" --editor --import --quit 2>&1 | tee "$LOG"
           if grep -E "SCRIPT ERROR:|Failed to load script|Parse Error:" "$LOG"; then
             echo "ERROR: GDScript errors must be fixed before APK export."
             exit 1
