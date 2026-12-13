@@ -47,7 +47,7 @@ assert 'УСТАЛОСТЬ -42%' in lua and 'ПСИХИКА +38%' in lua
 assert 'function set_camera' in lua and 'camera_channel' in lua
 assert 'local CAMERA_ROOMS = {0,1,2,3,5,6,7,8,9,10,11,12,13,14,15}' in lua
 assert 'camera_mascot_nodes' in lua and 'MOTION DETECTED' in lua and 'camera_scanlines' in lua
-assert 'local function update_mascot_eyes(nodes,mascot,clock,look)' in lua and 'MASCOT_EYE_DATA' in lua
+assert 'local function update_mascot_eyes(nodes,mascot,clock,look,threat)' in lua and 'MASCOT_EYE_DATA' in lua
 assert 'local function refresh_map_overlay(self)' in lua and 'local function choose_map_room(self,room)' in lua
 assert 'local function inventory_page_text(self)' in lua and 'self.inventory_tabs[i]' in lua
 assert 'local function toggle_map(self)' in lua and 'if not self.tablet then' in lua
@@ -110,6 +110,16 @@ assert 'id="ping", name="Пинг", unlock=4, room=3' in lua
 assert 'local MASCOT_VISION = {66,58,62,68,102}' in lua
 assert 'local MASCOT_HEARING = {122,88,138,108,116}' in lua
 assert 'local MASCOT_LOCKER_TIME = {5.2,3.7,4.6,6.8,3.0}' in lua
+assert 'fuel=self.fuel, threat=self.threat' in lua
+assert 'self.fuel=150' in lua and 'self.fuel=math.max(0,self.fuel-dt)' in lua
+assert 'local power_drain=0.012+(self.flashlight_on and 0.009 or 0)+(self.camera and 0.008 or 0)+shutter_drain' in lua
+assert 'local psyche_drain=0.012' in lua and 'self.threat>9' in lua
+assert 'local function player_step_sound(self,is_running)' in lua
+assert 'player_step_gravel' in lua and 'player_step_metal' in lua and 'player_step_tile' in lua
+assert 'local ambient_rooms=' in lua and 'car_passby' in lua and 'door_hinge_creak' in lua
+assert 'self.tasks_done=self.tasks_done+1' in lua and 'local pickup_index=self.player_x<160 and 1 or 2' in lua
+assert 'local is_running=self.running and is_moving and self.fatigue<96' in lua
+assert 'self.player_noise_timer=is_running and 1.05 or 0.82' in lua
 assert 'local function reset_mascots_for_new_shift(self)' in lua
 assert 'enemy.cooldown=12+(i-1)*3' in lua
 assert 'self.tasks_done=(self.tasks_done or 0)+1' in lua
