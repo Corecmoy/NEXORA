@@ -396,8 +396,13 @@ local function update_prop_interaction(self)
         scale=1-wave*0.18
         angle=math.sin(progress*math.pi*2)*4
     elseif action=="open" or action=="close" then
-        angle=(action=="open" and -1 or 1)*math.sin(progress*math.pi)*9
-        y=y-wave*2
+        if self.world_prop_target=="shutter" then
+            local base_size=self.prop_base_sizes and self.prop_base_sizes[index] or {84,63}
+            y=y+(action=="open" and progress or (1-progress))*base_size[2]*0.55
+        else
+            angle=(action=="open" and -1 or 1)*math.sin(progress*math.pi)*9
+            y=y-wave*2
+        end
     elseif action=="use" then
         y=y+wave*3
         scale=1+wave*0.045
@@ -419,7 +424,7 @@ local function update_door_interaction(self)
     local target=self.world_prop_target
     local active=(action=="open" or action=="close") and (self.world_prop_action_timer or 0)>0
         and (target=="door" or target=="locker" or target=="filing_cabinet" or target=="toolbox"
-            or target=="crate" or target=="shutter" or target=="old_store_door"
+            or target=="crate" or target=="old_store_door"
             or target=="first_aid_kit" or target=="car_sedan" or target=="delivery_truck")
     if not active then
         for _,node in ipairs({self.interaction_door_frame,self.interaction_door_leaf,self.interaction_door_inset,self.interaction_door_handle}) do
