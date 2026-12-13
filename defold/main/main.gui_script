@@ -481,6 +481,9 @@ local function advance_story(self)
         say(self,ending_messages[self.ending_kind or "sealed"] or ending_messages.sealed,7)
         save_game(self)
     elseif chapter and chapter:sub(1,6)=="night_" then
+        self.boris_opening_sent=false
+        self.boris_midcall_sent=false
+        self.boris_call_stage=0
         set_music(self,"night_theme"); set_room_ambience(self)
         say(self,self.night==1 and "ПЕРВАЯ СМЕНА. МАСКОТЫ ОСТАЮТСЯ НЕПОДВИЖНЫМИ." or "НОВАЯ СМЕНА. МАСКОТЫ СТАНОВЯТСЯ ОПАСНЕЕ.",4)
         save_game(self)
