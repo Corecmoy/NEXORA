@@ -1,0 +1,165 @@
+#!/usr/bin/env python3
+"""Generate compact Defold atlases from PERERABOTKA's original SVG art sources."""
+from __future__ import annotations
+import importlib.util
+import json
+import subprocess
+import sys
+from pathlib import Path
+import cairosvg
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "defold"
+ASSETS = OUT / "assets"
+SVG = OUT / "_generated_svg"
+ROOM_NAMES = [
+    "office", "corridor", "workshop", "restroom", "public_park", "generator_shed",
+    "reception", "archive", "security_room", "cafeteria", "locker_room", "infirmary",
+    "loading_bay", "storage", "service_tunnel", "roof", "city_street", "ivan_home",
+    "mayak_cafe", "parts_storage", "springlock_room", "old_hopper_store"
+]
+MASCOTS = ["bublik", "miss_murr", "madam_saldo", "ping", "hopper"]
+HUMANS = ["asya", "boris", "cafe_owner", "arkady"]
+ITEMS = ["flashlight", "tablet", "keyring", "notebook", "canister", "medicine",
+         "drink", "toolbox", "cassette", "badge", "fuse", "springlock_tool"]
+PROPS = ["bench", "street_car", "park_lamp", "trash_bin", "vending_machine", "wall_clock",
+         "vent_fan", "pipe_bundle", "plant_pot", "wet_floor_sign", "poster_frame", "road_barrier"]
+
+def run_generator(filename: str, *args: Path) -> None:
+    subprocess.run([sys.executable, str(ROOT / "tools" / filename), *map(str, args)], check=True)
+
+def render(source: Path, destination: Path, width: int, height: int) -> None:
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    cairosvg.svg2png(url=str(source), write_to=str(destination), output_width=width, output_height=height)
+
+def atlas_header() -> str:
+    return "margin: 0\nextrude_borders: 2\ninner_padding: 2\n"
+
+def atlas_images(paths: list[str]) -> str:
+    return "".join(f'images {{ image: "{p}" }}\n' for p in paths)
+
+def animation(name: str, paths: list[str], fps: int, playback: str) -> str:
+    imgs = "".join(f'  images {{ image: "{p}" }}\n' for p in paths)
+    return (f'animations {{\n  id: "{name}"\n{imgs}'
+            f'  fps: {fps}\n  playback: {playback}\n}}\n')
+
+def write_atlas(path: Path, images: list[str], animations: list[str] | None = None) -> None:
+    text = atlas_header() + atlas_images(images) + "".join(animations or [])
+    path.write_text(text, encoding="utf-8")
+
+def import_animation_generator():
+    path = ROOT / "tools" / "generate_mascot_animation_frames.py"
+    spec = importlib.util.spec_from_file_location("pererabotka_anim_frames", path)
+    module = importlib.util.module_from_spec(spec)
+    assert spec and spec.loader
+    spec.loader.exec_module(module)
+    return module
+
+def main() -> None:
+    room_svg = SVG / "rooms"
+    mascot_svg = SVG / "mascots"
+    player_svg = SVG / "player"
+    human_svg = SVG / "humans"
+    item_svg = SVG / "items"
+    prop_svg = SVG / "props"
+    for folder in (room_svg, mascot_svg, player_svg, human_svg, item_svg, prop_svg):
+        folder.mkdir(parents=True, exist_ok=True)
+
+    run_generator("generate_pererabotka_room_art.py", room_svg)
+    run_generator("generate_pixel_mascot_art.py", mascot_svg)
+    run_generator("generate_ivan_pixel_sprites.py", player_svg)
+    run_generator("generate_human_pixel_sprites.py", human_svg)
+    run_generator("generate_item_and_world_art.py", SVG)
+    run_generator("generate_world_asset_library.py", prop_svg)
+
+    room_images = []
+    for name in ROOM_NAMES:
+        src = room_svg / f"{name}.svg"
+        dst = ASSETS / "rooms" / f"{name}.png"
+        if not src.is_file():
+            raise SystemExit(f"Missing generated room plate: {src}")
+        render(src, dst, 320, 180)
+        room_images.append(f"/assets/rooms/{name}.png")
+
+    char_images: list[str] = []
+    char_animations: list[str] = []
+    anim_module = import_animation_generator()
+    base_specs = []
+    for name in MASCOTS:
+        base_specs.append((name, "mascot", mascot_svg / f"{name}.svg"))
+    base_specs.append(("ivan", "player", player_svg / "ivan_idle.svg"))
+    for name in HUMANS:
+        base_specs.append((name, "human", human_svg / f"{name}_idle.svg"))
+
+    for name, kind, base in base_specs:
+        if not base.is_file():
+            raise SystemExit(f"Missing generated character sprite: {base}")
+        idle_path = ASSETS / "characters" / f"{name}_idle.png"
+        render(base, idle_path, 128, 192)
+        char_images.append(f"/assets/characters/{name}_idle.png")
+        if kind == "player":
+            walk_sources = [player_svg / "ivan_walk_a.svg", player_svg / "ivan_walk_b.svg"]
+        elif kind == "human":
+            walk_sources = [human_svg / f"{name}_walk_a.svg", human_svg / f"{name}_walk_b.svg"]
+        else:
+            raw = base.read_text(encoding="utf-8")
+            _attrs, x, y, w, h, body = anim_module.root_data(raw)
+            walk_sources = []
+            for frame in (0, 12):
+                generated = anim_module.frame_svg(name, kind, "walk", frame, body, x, y, w, h)
+                target = mascot_svg / f"{name}_walk_{frame:02}.svg"
+                target.write_text(generated, encoding="utf-8")
+                walk_sources.append(target)
+        walk_paths = []
+        for i, source in enumerate(walk_sources):
+            dst = ASSETS / "characters" / f"{name}_walk_{i:02}.png"
+            render(source, dst, 128, 192)
+            walk_paths.append(f"/assets/characters/{name}_walk_{i:02}.png")
+            char_images.append(walk_paths[-1])
+        char_animations.append(animation(f"{name}_idle", [f"/assets/characters/{name}_idle.png"], 1, "PLAYBACK_NONE"))
+        char_animations.append(animation(f"{name}_walk", walk_paths, 8, "PLAYBACK_LOOP_FORWARD"))
+
+    item_images = []
+    for name in ITEMS:
+        src = SVG / "item_sprites" / name / "idle_00.svg"
+        dst = ASSETS / "items" / f"{name}.png"
+        if not src.is_file():
+            raise SystemExit(f"Missing item icon: {src}")
+        render(src, dst, 96, 128)
+        item_images.append(f"/assets/items/{name}.png")
+
+    prop_images = []
+    for name in PROPS:
+        src = prop_svg / f"{name}.svg"
+        dst = ASSETS / "props" / f"{name}.png"
+        if not src.is_file():
+            raise SystemExit(f"Missing world prop: {src}")
+        render(src, dst, 96, 104)
+        prop_images.append(f"/assets/props/{name}.png")
+
+    write_atlas(ASSETS / "rooms.atlas", room_images)
+    write_atlas(ASSETS / "characters.atlas", [], char_animations)
+    write_atlas(ASSETS / "items.atlas", item_images)
+    write_atlas(ASSETS / "props.atlas", prop_images)
+
+    manifest = {
+        "engine": "Defold 1.14.2",
+        "room_count": len(room_images),
+        "character_count": len(base_specs),
+        "character_pose_count": len(char_images),
+        "item_icon_count": len(item_images),
+        "world_prop_count": len(prop_images),
+        "room_logical_size": [320, 180],
+        "character_frame_size": [128, 192],
+        "room_atlas": "assets/rooms.atlas",
+        "character_atlas": "assets/characters.atlas",
+        "item_atlas": "assets/items.atlas",
+        "prop_atlas": "assets/props.atlas",
+        "notes": "Original SVG generators remain the editable source of truth. PNGs are reproducibly rasterized for Defold atlases; full 24-frame action libraries are not yet imported into runtime."
+    }
+    (OUT / "migration" / "asset_manifest.json").parent.mkdir(parents=True, exist_ok=True)
+    (OUT / "migration" / "asset_manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(json.dumps(manifest, ensure_ascii=False, indent=2))
+
+if __name__ == "__main__":
+    main()
