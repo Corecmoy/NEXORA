@@ -56,6 +56,7 @@ assert 'ПРЕДЫСТОРИЯ / 18:42' in lua and 'HOPPER INC. / 19:38' in lua
 assert 'local function answer_boris_call(self)' in lua and 'local function advance_boris_call(self)' in lua
 assert 'boris_midcall_sent' in lua and 'ВХОДЯЩИЙ ЗВОНОК · БОРИС' in lua
 assert 'input: KEY_Q' in (project/"input"/"game.input_binding").read_text()
+assert 'action_id==hash("up")' in lua and 'action_id==hash("down")' in lua
 assert 'НАРУЧНЫЕ ЧАСЫ · HOPPER INC.' in lua
 assert 'self.commute_active=true' in lua and 'commute_scare_stage' in lua
 assert 'load_story_data' in lua and 'begin_story' in lua and 'advance_story' in lua
