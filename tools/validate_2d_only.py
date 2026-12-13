@@ -32,6 +32,18 @@ if scene_path.is_file():
 
 game = game_path.read_text(encoding="utf-8") if game_path.is_file() else ""
 require(game.startswith("extends Node2D"), "pixel_game.gd is not a Node2D game")
+require(not (project / "models").exists(), "unused 3D model directory is still packaged")
+for legacy_dir in ("materials", "shaders", "environment"):
+    require(not (project / legacy_dir).exists(), f"unused 3D resource directory is still packaged: {legacy_dir}")
+if (project / "scripts").is_dir():
+    extra_scripts = [path.name for path in (project / "scripts").iterdir() if path.name != "pixel_game.gd"]
+    require(not extra_scripts, f"legacy scripts remain beside pixel_game.gd: {extra_scripts}")
+if (project / "scenes").is_dir():
+    extra_scenes = [path.name for path in (project / "scenes").iterdir() if path.name != "pererabotka_2d.tscn"]
+    require(not extra_scenes, f"legacy scenes remain beside the 2D entry point: {extra_scenes}")
+for path in project.rglob("*"):
+    if path.is_file() and path.suffix.lower() in (".glb", ".blend"):
+        errors.append(f"3D model asset is still packaged: {path.relative_to(project)}")
 for token in ("Node3D", "Sprite3D", "MeshInstance3D", "CharacterBody3D", ".glb", "Blender"):
     require(token not in game, f"active 2D source contains forbidden 3D dependency: {token}")
 for token in ("const W := 320", "const H := 180",
