@@ -255,6 +255,7 @@ def build_expansion(index, name):
         18: ("#51483d", "#393b35", "#a08059", "#d8bd8d"),
         19: ("#30393a", "#343a36", "#786d59", "#b39a70"),
         20: ("#292f30", "#302f2b", "#765b42", "#c19a62"),
+        21: ("#282c29", "#302d28", "#6a5945", "#b58b5e"),
     }
     wall, floor, trim, accent = palettes[index]
     a = base(index, wall, floor, trim, accent)
@@ -309,7 +310,7 @@ def build_expansion(index, name):
                   line(x,72,x-13,84,"#8f9687",3), line(x,72,x+13,84,"#8f9687",3),
                   line(x,103,x-9,123,"#8e9587",3), line(x,103,x+9,123,"#8e9587",3)]
         a += [rect(121,132,84,7,"#494337","#141b19",1), wall_text(126,127,"РАЗОБРАННЫЕ УЗЛЫ",4,"#d5c4a2")]
-    else:  # Springlock chamber
+    elif index == 20:  # Springlock chamber
         a += [rect(18,42,284,82,"#202726","#101718",2), rect(24,48,272,70,"#3b4039","#73705f",1),
               rect(110,48,100,77,"#292d29","#111817",2), rect(120,54,80,63,"#59432f","#171d1a",2),
               circle(160,62,20,"#7a5a3c","#1a211c",2), circle(146,49,8,"#805f3f","#1a211c",2),
@@ -325,6 +326,29 @@ def build_expansion(index, name):
               rect(214,35,90,10,"#3b2823","#a85f4c",1), wall_text(220,42,"НЕ ВХОДИТЬ",4,"#e6c6a9"),
               *[line(x,126,x,143,"#8a775a",3) for x in (122,198)],
               rect(116,142,88,5,"#8c7655","none",0)]
+    else:  # Original Hopper toy shop, abandoned before the company was founded.
+        a += [rect(0,34,320,94,"#302f2a","none",0),
+              poly([(0,38),(320,38),(300,56),(20,56)],"#514333","#171d1b",2),
+              rect(18,58,86,56,"#182322","#111918",2),rect(23,63,76,45,"#53615a","#1b2522",1),
+              line(25,65,95,105,"#b3a78a",2),line(94,64,43,107,"#b3a78a",2),
+              rect(199,66,103,10,"#594532","#171d1a",2),rect(205,76,91,5,"#282a25","none",0),
+              rect(214,54,24,12,"#705039","#171d1a",1),rect(219,50,14,6,"#a17a4e","none",0),
+              # A little wind-up bear abandoned beside the display window.
+              circle(69,120,9,"#a47b4d","#171c19",2),circle(61,112,4,"#a47b4d"),circle(77,112,4,"#a47b4d"),
+              rect(63,120,12,10,"#79573c","#171c19",1),circle(65,118,1,"#171c19","none",0),circle(73,118,1,"#171c19","none",0),
+              rect(116,119,12,10,"#9d5b48","#171c19",1),rect(131,115,10,14,"#c0a36f","#171c19",1),
+              rect(149,120,9,9,"#687e77","#171c19",1),circle(177,115,4,"#c4a98a"),rect(173,119,8,11,"#806b8a","none",0),
+              # Loose papers, a torn ledger and a child's drawing.
+              poly([(238,105),(268,105),(266,124),(240,123)],"#c9bea0","#292a24",1),
+              *[line(243,y,261,y,"#6f6859",1) for y in (111,115,119)],
+              poly([(278,108),(298,108),(295,124),(280,122)],"#b8aa8a","#292a24",1),
+              line(280,111,294,120,"#9a5c4c",1),
+              # Old blood is a dried trace, not a graphic splash.
+              rect(32,145,22,3,"#4b211f","none",0),rect(43,149,10,2,"#6b3029","none",0),
+              circle(59,147,2,"#542421","none",0),
+              rect(16,35,132,10,"#1b2522","#a28b67",1),wall_text(22,42,"МАГАЗИН ХОППЕРА",4,"#e1c79a"),
+              rect(222,35,81,10,"#392d25","#a85f4c",1),wall_text(228,42,"ЗАКРЫТО",4,"#e6c6a9"),
+              rect(18,132,284,2,"#111817","none",0)]
     a += [rect(10,34,108,11,"#1c2725","#9c8966",1), wall_text(16,42,name.upper().replace("_"," "),4,"#e1d1b1"),
           rect(0,128,320,3,"#111718","none",0,'opacity=".7"')]
     for i in range(52):
@@ -338,7 +362,7 @@ def build_expansion(index, name):
             else:
                 yield item
     a = list(flatten(a))
-    glow = {16:"#a9b9aa",17:"#c2a983",18:"#e0b77a",19:"#9da99c",20:"#b17c55"}[index]
+    glow = {16:"#a9b9aa",17:"#c2a983",18:"#e0b77a",19:"#9da99c",20:"#b17c55",21:"#9a7757"}[index]
     return f'''<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 320 180">
 <defs>
  <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#020607" stop-opacity=".30"/><stop offset=".48" stop-color="#101719" stop-opacity="0"/><stop offset="1" stop-color="#020506" stop-opacity=".46"/></linearGradient>
@@ -670,7 +694,7 @@ def build(index, name):
 <g><ellipse cx="160" cy="73" rx="120" ry="78" fill="url(#lamp)"/><ellipse cx="{[160,160,160,160,160,160,160,160,160,160,160,160,160,160,160,160][index]}" cy="{[80,72,88,78,66,95,82,75,83,80,77,74,92,90,82,68][index]}" rx="{[150,138,130,142,170,132,142,130,125,145,140,128,136,135,130,160][index]}" ry="{[100,92,88,96,98,88,90,90,86,92,91,88,90,86,92,96][index]}" fill="url(#roomGlow)"/><rect width="320" height="180" fill="url(#shade)"/></g>
 </svg>'''
 
-NAMES=["office","corridor","workshop","restroom","public_park","generator_shed","reception","archive","security_room","cafeteria","locker_room","infirmary","loading_bay","storage","service_tunnel","roof","city_street","ivan_home","mayak_cafe","parts_storage","springlock_room"]
+NAMES=["office","corridor","workshop","restroom","public_park","generator_shed","reception","archive","security_room","cafeteria","locker_room","infirmary","loading_bay","storage","service_tunnel","roof","city_street","ivan_home","mayak_cafe","parts_storage","springlock_room","old_hopper_store"]
 def main():
     out=Path(sys.argv[1]) if len(sys.argv)>1 else Path("art/room_backgrounds")
     out.mkdir(parents=True,exist_ok=True)
