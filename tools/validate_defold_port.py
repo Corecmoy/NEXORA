@@ -183,6 +183,7 @@ assert 'gui.play_flipbook(self.held_item,held_name.."_idle")' in lua
 assert 'play_audio("sfx","character_cloth_rustle",0.35)' in lua
 assert 'item_actions = ("idle", "pickup", "use", "inspect", "drop", "damaged", "open", "close")' in builder
 assert 'item_animation_frame_count' in builder and 'item_animation_group_count' in builder
+assert 'validate_item_animation_frames.py' in builder and 'item_svg = SVG / "item_sprites"' in builder
 held_items=set(re.findall(r'held_item="([^"]+)"', lua))
 atlas_items=set(re.findall(r'^\s*"([^"]+)":', item_generator, re.MULTILINE))
 assert not (held_items-atlas_items), f"Missing item atlas entries: {held_items-atlas_items}"
