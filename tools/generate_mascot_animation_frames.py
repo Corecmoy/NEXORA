@@ -25,6 +25,7 @@ CHARACTERS = (
     ("asya", "human", "asya_idle.svg"),
     ("boris", "human", "boris_idle.svg"),
     ("cafe_owner", "human", "cafe_owner_idle.svg"),
+    ("arkady", "human", "arkady_idle.svg"),
 )
 COLORS = {
     "bublik": ("#9b7045", "#30251f", "#c18a65", "#8f252b"),
@@ -36,6 +37,7 @@ COLORS = {
     "asya": ("#52615e", "#273638", "#b9ad96", "#8d252b"),
     "boris": ("#46534c", "#242321", "#b6a681", "#8d252b"),
     "cafe_owner": ("#756052", "#393638", "#d0bfa4", "#8d252b"),
+    "arkady": ("#3a4140", "#202426", "#b9a58c", "#8d252b"),
 }
 
 def root_data(source: str):
