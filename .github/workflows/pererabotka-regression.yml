@@ -44,6 +44,8 @@ jobs:
         run: python3 tools/validate_old_hopper_store.py scripts/pixel_game.gd
       - name: Verify unified Hopper origin and sequel story hook
         run: python3 tools/validate_hopper_story_arc.py scripts/pixel_game.gd
+      - name: Verify fresh-run isolation and unskippable mobile ending
+        run: python3 tools/validate_fresh_run_and_ending.py scripts/pixel_game.gd
       - name: Verify daily quests, home sleep and night commute
         run: python3 tools/validate_day_cycle.py scripts/pixel_game.gd
       - name: Verify Boris nightly wristwatch calls
