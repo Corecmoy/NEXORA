@@ -544,8 +544,23 @@ end
 local function unlocked_mascot(night,index)
     return night >= MASCOT_DEFS[index].unlock
 end
+local function safe_save_number(value,fallback,minimum,maximum)
+    local number=tonumber(value)
+    if not number or number~=number then return fallback end
+    return math.max(minimum,math.min(maximum,number))
+end
+local function safe_save_boolean(value,fallback)
+    if type(value)=="boolean" then return value end
+    return fallback
+end
+local function safe_save_table(value,fallback)
+    if type(value)=="table" then return value end
+    return fallback
+end
+
 local function save_game(self)
     local data = {
+        save_version=1,
         night=self.night, room=self.room, player_x=self.player_x, player_y=self.player_y, power=self.power,
         psyche=self.psyche, fatigue=self.fatigue, clues=self.clues,
         flashlight=self.flashlight, flashlight_on=self.flashlight_on, tablet=self.tablet, canisters=self.canisters,
@@ -571,76 +586,105 @@ local function save_game(self)
     local ok,err = pcall(sys.save,"/pererabotka.save",data)
     if ok then self.has_save=true else print("[SAVE] "..tostring(err)) end
 end
+
 local function load_game(self)
     local ok,data = pcall(sys.load,"/pererabotka.save")
-    if ok and type(data)=="table" and data.night then
-        self.night = math.max(1,math.min(7,data.night))
-        self.room = math.max(0,math.min(21,data.room or 0))
-        self.player_x = data.player_x or 160
-        self.player_y = data.player_y or 143
-        self.power = data.power or 100
-        self.psyche = data.psyche or 100
-        self.fatigue = data.fatigue or 0
-        self.clues = data.clues or 0
-        self.flashlight = data.flashlight or false
-        self.flashlight_on = data.flashlight_on or false
-        self.tablet = data.tablet or false
-        self.canisters = data.canisters or 0
-        self.generator = data.generator or false
-        self.fuel = math.max(0,data.fuel or 0)
-        self.threat = data.threat or 0
-        if self.fuel<=0 then self.generator=false end
-        self.evidence = data.evidence or false
-        self.day_mode = data.day_mode or false
-        self.day_quest_done = data.day_quest_done or false
-        self.home_letter = data.home_letter or false
-        self.commute_active=data.commute_active or false
-        self.commute_scare_stage=data.commute_scare_stage or 0
-        self.commute_pause_timer=data.commute_pause_timer or 0
-        self.commute_scare_flash=data.commute_scare_flash or 0
-        self.cleanup_active=data.cleanup_active or false
-        self.cleanup_checked=data.cleanup_checked or false
-        self.cleanup_deadline=math.max(0,data.cleanup_deadline or 0)
-        self.cleanup_due=data.cleanup_due or -1
-        self.cleanup_done=data.cleanup_done or {false,false,false}
-        self.cleanup_total=math.max(0,math.min(3,data.cleanup_total or 0))
-        self.day_target = DAY_TARGETS[self.night] or -1
-        self.room_clues = data.room_clues or self.room_clues or {}
-        self.objective_stage=data.objective_stage or self.objective_stage or {}
-        self.location_objectives=data.location_objectives or self.location_objectives or {}
-        self.notes=data.notes or self.notes or {}
-        self.selected_note_index=math.max(1,math.min(#self.notes,data.selected_note_index or #self.notes))
-        self.spare_parts_taken=data.spare_parts_taken or false
-        self.old_store_searched=data.old_store_searched or false
-        self.cafe_clue_heard=data.cafe_clue_heard or false
-        self.meal_used_this_night=data.meal_used_this_night or false
-        self.medicine_used_this_night=data.medicine_used_this_night or false
-        self.tasks_done=data.tasks_done or 0
-        self.run_habit=data.run_habit or 0
-        self.flashlight_habit=data.flashlight_habit or 0
-        self.park_clue=data.park_clue or false
-        self.bathroom_body_found=data.bathroom_body_found or false
-        self.canister_pickups=data.canister_pickups or {false,false}
-        self.night_clock=data.night_clock or 0
-        self.springlock_active=data.springlock_active or false
-        self.springlock_timer=data.springlock_timer or 0
-        self.springlock_stage=data.springlock_stage or 0
-        self.left_shutter=data.left_shutter or false
-        self.right_shutter=data.right_shutter or false
-        if type(data.mascots)=="table" and #data.mascots==5 then self.mascots=data.mascots end
-        self.ended = data.ended or false
-        self.saved_story_active = data.story_active or false
-        self.saved_story_chapter = data.story_chapter
-        self.saved_story_index = data.story_index or 1
-        local ending_aliases={truth="secret",escape="standard",sealed="bad"}
-        self.ending_kind=ending_aliases[data.ending_kind] or data.ending_kind or "bad"
-        self.has_save=true
-        return true
+    if not ok or type(data)~="table" or data.night==nil then return false end
+    local version=safe_save_number(data.save_version,1,1,100)
+    if version>1 then
+        print("[SAVE] Unsupported save version: "..tostring(version))
+        return false
     end
-    return false
+    self.night = math.floor(safe_save_number(data.night,1,1,7))
+    self.room = math.floor(safe_save_number(data.room,0,0,21))
+    self.player_x = safe_save_number(data.player_x,160,13,307)
+    self.player_y = safe_save_number(data.player_y,143,105,143)
+    self.power = safe_save_number(data.power,100,0,100)
+    self.psyche = safe_save_number(data.psyche,100,0,100)
+    self.fatigue = safe_save_number(data.fatigue,0,0,100)
+    self.clues = math.floor(safe_save_number(data.clues,0,0,9999))
+    self.flashlight = safe_save_boolean(data.flashlight,false)
+    self.flashlight_on = safe_save_boolean(data.flashlight_on,false) and self.flashlight
+    self.tablet = safe_save_boolean(data.tablet,false)
+    self.canisters = math.floor(safe_save_number(data.canisters,0,0,2))
+    self.generator = safe_save_boolean(data.generator,false)
+    self.fuel = safe_save_number(data.fuel,0,0,150)
+    if self.fuel<=0 then self.generator=false end
+    self.threat = safe_save_number(data.threat,0,0,100)
+    self.evidence = safe_save_boolean(data.evidence,false)
+    self.day_mode = safe_save_boolean(data.day_mode,false)
+    self.day_quest_done = safe_save_boolean(data.day_quest_done,false)
+    self.home_letter = safe_save_boolean(data.home_letter,false)
+    self.commute_active=safe_save_boolean(data.commute_active,false)
+    self.commute_scare_stage=math.floor(safe_save_number(data.commute_scare_stage,0,0,3))
+    self.commute_pause_timer=safe_save_number(data.commute_pause_timer,0,0,30)
+    self.commute_scare_flash=safe_save_number(data.commute_scare_flash,0,0,5)
+    self.cleanup_active=safe_save_boolean(data.cleanup_active,false)
+    self.cleanup_checked=safe_save_boolean(data.cleanup_checked,false)
+    self.cleanup_deadline=safe_save_number(data.cleanup_deadline,0,0,120)
+    self.cleanup_due=safe_save_number(data.cleanup_due,-1,-1,100000)
+    local saved_cleanup=safe_save_table(data.cleanup_done,{false,false,false})
+    self.cleanup_done={}
+    for i=1,3 do self.cleanup_done[i]=safe_save_boolean(saved_cleanup[i],false) end
+    self.cleanup_total=math.floor(safe_save_number(data.cleanup_total,0,0,3))
+    self.day_target = DAY_TARGETS[self.night] or -1
+    self.room_clues = safe_save_table(data.room_clues,self.room_clues or {})
+    self.objective_stage=safe_save_table(data.objective_stage,self.objective_stage or {})
+    self.location_objectives=safe_save_table(data.location_objectives,self.location_objectives or {})
+    local saved_notes=safe_save_table(data.notes,{})
+    self.notes={}
+    for _,note in ipairs(saved_notes) do
+        if type(note)=="table" then
+            self.notes[#self.notes+1]={
+                id=tostring(note.id or ("recovered_note_"..(#self.notes+1))),
+                title=tostring(note.title or "ЗАПИСЬ"),
+                body=tostring(note.body or "")
+            }
+        end
+        if #self.notes>=200 then break end
+    end
+    self.selected_note_index=math.floor(safe_save_number(data.selected_note_index,#self.notes,1,math.max(1,#self.notes)))
+    self.spare_parts_taken=safe_save_boolean(data.spare_parts_taken,false)
+    self.old_store_searched=safe_save_boolean(data.old_store_searched,false)
+    self.cafe_clue_heard=safe_save_boolean(data.cafe_clue_heard,false)
+    self.meal_used_this_night=safe_save_boolean(data.meal_used_this_night,false)
+    self.medicine_used_this_night=safe_save_boolean(data.medicine_used_this_night,false)
+    self.tasks_done=math.floor(safe_save_number(data.tasks_done,0,0,9999))
+    self.run_habit=safe_save_number(data.run_habit,0,0,1000)
+    self.flashlight_habit=safe_save_number(data.flashlight_habit,0,0,1000)
+    self.park_clue=safe_save_boolean(data.park_clue,false)
+    self.bathroom_body_found=safe_save_boolean(data.bathroom_body_found,false)
+    local saved_pickups=safe_save_table(data.canister_pickups,{false,false})
+    self.canister_pickups={safe_save_boolean(saved_pickups[1],false),safe_save_boolean(saved_pickups[2],false)}
+    self.night_clock=safe_save_number(data.night_clock,0,0,NIGHT_LENGTH)
+    self.springlock_active=safe_save_boolean(data.springlock_active,false)
+    self.springlock_timer=safe_save_number(data.springlock_timer,0,0,12)
+    self.springlock_stage=math.floor(safe_save_number(data.springlock_stage,0,0,3))
+    self.left_shutter=safe_save_boolean(data.left_shutter,false)
+    self.right_shutter=safe_save_boolean(data.right_shutter,false)
+    local saved_mascots=data.mascots
+    if type(saved_mascots)=="table" and #saved_mascots==5 then
+        local valid=true
+        for i,enemy in ipairs(saved_mascots) do
+            if type(enemy)~="table" then valid=false; break end
+            enemy.room=math.floor(safe_save_number(enemy.room,MASCOT_DEFS[i].room,0,21))
+            enemy.x=safe_save_number(enemy.x,MASCOT_DEFS[i].x,13,307)
+            enemy.y=safe_save_number(enemy.y,MASCOT_DEFS[i].y,105,143)
+            enemy.suspicion=safe_save_number(enemy.suspicion,0,0,100)
+            enemy.stun=safe_save_number(enemy.stun,0,0,30)
+        end
+        if valid then self.mascots=saved_mascots end
+    end
+    self.ended = safe_save_boolean(data.ended,false)
+    self.saved_story_active = safe_save_boolean(data.story_active,false)
+    self.saved_story_chapter = data.story_chapter
+    self.saved_story_index = math.floor(safe_save_number(data.story_index,1,1,1000))
+    local ending_aliases={truth="secret",escape="standard",sealed="bad"}
+    local ending=data.ending_kind
+    self.ending_kind=ending_aliases[ending] or ((ending=="secret" or ending=="standard" or ending=="bad") and ending) or "bad"
+    self.has_save=true
+    return true
 end
-local say, refresh_props
-
 local function load_story_data()
     local ok,data=pcall(require,"data.story")
     if ok and type(data)=="table" and type(data.chapters)=="table" then
