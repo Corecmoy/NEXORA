@@ -118,6 +118,9 @@ jobs:
             test -s "$PROJECT_DIR/art/mascot_sprites/$mascot.svg"
           done
           echo "Generated five original transparent pixel mascot portraits."
+          python3 -m py_compile tools/generate_mascot_animation_frames.py tools/validate_mascot_animation_frames.py
+          python3 tools/generate_mascot_animation_frames.py "$PROJECT_DIR/art/mascot_sprites"
+          python3 tools/validate_mascot_animation_frames.py "$PROJECT_DIR/art/mascot_sprites"
 
       - name: Repair known Godot 4 GDScript source errors
         shell: bash
