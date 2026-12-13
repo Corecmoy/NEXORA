@@ -3494,6 +3494,12 @@ func _draw_room_foreground() -> void:
             var wind := sin(ambience_clock * 2.0 + i) * 5.0
             draw_line(Vector2(20 + i * 64, 48 + i * 8), Vector2(35 + i * 64 + wind, 48 + i * 8), Color("#9aa9a5", 0.18), 1)
 
+    elif room == 21:
+        var paper_shift := sin(ambience_clock * 0.7) * 2.0
+        draw_rect(Rect2(238 + paper_shift, 105, 30, 18), Color("#e0d3b4", 0.28))
+        draw_line(Vector2(244 + paper_shift, 110), Vector2(261 + paper_shift, 110), Color("#8d826c", 0.42), 1)
+        if int(ambience_clock * 1.4) % 13 == 0:
+            draw_rect(Rect2(184, 116, 1, 1), Color("#c6b28a", 0.5))
     elif room == 1:
         # Corridor fluorescents stutter independently; the far door indicator breathes.
         var corridor_flicker := absf(sin(ambience_clock * 7.3)) * absf(sin(ambience_clock * 1.17))
@@ -3590,7 +3596,7 @@ func _draw_room_lighting() -> void:
         4:
             base_tint = Color("#07130e")
             base_alpha = 0.42
-        8, 14:
+        8, 14, 21:
             base_tint = Color("#100b0b")
             base_alpha = 0.31 + 0.12 * flicker
         15:
@@ -4211,6 +4217,8 @@ func _map_room_has_objective(room_id: int) -> bool:
             return not evidence_collected or (night >= 3 and not bathroom_body_found)
         4:
             return not park_clue_collected
+        21:
+            return night >= 5 and not old_store_searched
         5:
             return not generator_on and canisters > 0
         6, 7, 8, 9, 10, 11, 12, 13, 14, 15:
@@ -4334,6 +4342,8 @@ func _draw_map() -> void:
     draw_rect(shop_node, Color("#66502d") if map_destination_room == 21 else Color("#783e34") if room == 21 else Color("#302b28"))
     draw_rect(shop_node, Color("#d0a879") if room == 21 or map_destination_room == 21 else Color("#74604a"), false, 1)
     _pixel_text("МАГАЗИН", 132, 160, Color("#d8c29e"))
+    if _map_room_has_objective(21):
+        draw_circle(Vector2(194, 157), 3, Color("#8fc49a", 0.8 + 0.2 * absf(sin(ambience_clock * 3.0))))
     draw_rect(Rect2(211, 149, 82, 16), Color("#66502d") if map_destination_room == 4 else Color("#1d3028") if room != 4 else Color("#783e34"))
     draw_rect(Rect2(211, 149, 82, 16), Color("#e0c58f") if map_destination_room == 4 else Color("#77907b"), false, 1)
     _pixel_text("ПАРК / ВНЕ", 220, 160, Color("#d3d9bd"))
@@ -4617,7 +4627,7 @@ func _tick_springlock(delta: float) -> void:
 func _room_neighbors(room_id: int) -> Array[int]:
     var links := {
         0: [1, 19], 1: [0, 6, 7, 3, 9, 4, 2],
-        2: [1, 5], 3: [1, 11], 4: [1, 16],
+        2: [1, 5], 3: [1, 11], 4: [1, 16, 21],
         5: [2, 14], 6: [1, 7, 8, 9], 7: [6, 10, 12],
         8: [6, 9, 13], 9: [6, 10, 11], 10: [7, 9, 11, 12],
         11: [3, 9, 10, 13], 12: [7, 10, 13, 14],
