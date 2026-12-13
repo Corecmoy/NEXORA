@@ -1,31 +1,56 @@
 #!/usr/bin/env python3
-"""Verify every mascot has two distinct, valid authored walk-cycle SVGs."""
+"""Validate the complete deterministic animation library for every game character."""
 from pathlib import Path
 import sys
 import xml.etree.ElementTree as ET
 
-root = Path(sys.argv[1])
-names = ("bublik", "miss_murr", "madam_saldo", "ping", "hopper")
-errors = []
-for name in names:
-    frames = []
-    for pose in ("walk_a", "walk_b"):
-        path = root / f"{name}_{pose}.svg"
-        if not path.is_file() or path.stat().st_size < 500:
-            errors.append(f"missing or too-small frame: {path.name}")
-            continue
-        raw = path.read_text(encoding="utf-8")
-        try:
-            ET.fromstring(raw)
-        except ET.ParseError as exc:
-            errors.append(f"invalid SVG {path.name}: {exc}")
-        if f'id="{name}-walk-' not in raw or "shape-rendering=\"crispEdges\"" not in raw:
-            errors.append(f"missing pixel-walk marker: {path.name}")
-        frames.append(raw)
-    if len(frames) == 2 and frames[0] == frames[1]:
-        errors.append(f"walk poses are identical: {name}")
-if errors:
-    for error in errors:
-        print("FAIL:", error)
-    raise SystemExit("Mascot animation frame validation failed.")
-print("PASS: all five mascots have two distinct, valid pixel-art walk poses.")
+ACTIONS = ("idle", "walk", "run", "turn", "investigate", "attack",
+           "jumpscare", "locker_search", "damaged", "death")
+FRAMES = 8
+CHARACTERS = {
+    "mascot": ("bublik", "miss_murr", "madam_saldo", "ping", "hopper"),
+    "player": ("ivan",),
+    "human": ("asya", "boris"),
+}
+
+def main():
+    roots = {
+        "mascot": Path("art/mascot_sprites"),
+        "player": Path("art/player_sprites"),
+        "human": Path("art/human_sprites"),
+    }
+    if len(sys.argv) > 1:
+        roots = {"mascot": Path(sys.argv[1])}
+        if len(sys.argv) > 2: roots["player"] = Path(sys.argv[2])
+        if len(sys.argv) > 3: roots["human"] = Path(sys.argv[3])
+    errors, total = [], 0
+    for kind, names in CHARACTERS.items():
+        for name in names:
+            for action in ACTIONS:
+                seen = set()
+                for frame in range(FRAMES):
+                    path = roots[kind] / f"{name}_{action}_{frame:02d}.svg"
+                    if not path.is_file() or path.stat().st_size < 500:
+                        errors.append(f"missing/short: {path}")
+                        continue
+                    raw = path.read_text(encoding="utf-8")
+                    try:
+                        root = ET.fromstring(raw)
+                    except ET.ParseError as exc:
+                        errors.append(f"invalid SVG {path}: {exc}")
+                        continue
+                    marker = f'id="{name}-{action}-{frame:02d}"'
+                    if marker not in raw or "shape-rendering=\"crispEdges\"" not in raw:
+                        errors.append(f"missing authored frame marker: {path}")
+                    seen.add(raw)
+                    total += 1
+                if len(seen) != FRAMES:
+                    errors.append(f"{name}/{action}: only {len(seen)} unique frames, expected {FRAMES}")
+    if errors:
+        for error in errors[:80]:
+            print("FAIL:", error)
+        raise SystemExit(f"Animation library validation failed: {len(errors)} issue(s).")
+    print(f"PASS: {total} unique, valid SVG frames across {sum(map(len, CHARACTERS.values()))} characters and {len(ACTIONS)} actions.")
+
+if __name__ == "__main__":
+    main()
