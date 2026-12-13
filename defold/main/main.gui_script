@@ -309,12 +309,6 @@ local function play_world_prop_action(self)
         elseif x>100 then target="wooden_blocks"; action_name="pickup"; held_item="cassette"; held_action="pickup"
         else target="toy_bear"; held_item="cassette" end
     end
-    if action_name=="open" or action_name=="close" then
-        self.world_prop_open=self.world_prop_open or {}
-        local prop_key=tostring(self.room)..":"..target
-        action_name=self.world_prop_open[prop_key] and "close" or "open"
-        self.world_prop_open[prop_key]=(action_name=="open")
-    end
     for i,node in ipairs(self.props or {}) do
         local base=self.prop_base_positions and self.prop_base_positions[i]
         local name=self.prop_names and self.prop_names[i]
@@ -323,6 +317,7 @@ local function play_world_prop_action(self)
             gui.set_scale(node,vmath.vector3(1,1,1))
             gui.set_rotation(node,vmath.quat_rotation_z(0))
             local key=name and (tostring(self.room)..":"..name)
+            if self.room==10 and name=="locker" then key=key..":"..i end
             if key and self.world_prop_open and self.world_prop_open[key] then
                 if name=="shutter" then
                     local size=self.prop_base_sizes and self.prop_base_sizes[i] or {84,63}
@@ -334,7 +329,6 @@ local function play_world_prop_action(self)
         end
     end
     self.world_prop_target=target
-    self.world_prop_action=action_name
     self.world_prop_action_timer=0.9
     self.world_prop_node_index=nil
     if self.room==2 and target=="canister" then
@@ -351,6 +345,17 @@ local function play_world_prop_action(self)
             end
         end
     end
+    local prop_key=tostring(self.room)..":"..target
+    if self.room==10 and target=="locker" and self.world_prop_node_index then
+        prop_key=prop_key..":"..self.world_prop_node_index
+    end
+    self.world_prop_state_key=prop_key
+    if action_name=="open" or action_name=="close" then
+        self.world_prop_open=self.world_prop_open or {}
+        action_name=self.world_prop_open[prop_key] and "close" or "open"
+        self.world_prop_open[prop_key]=(action_name=="open")
+    end
+    self.world_prop_action=action_name
     local prop_base=self.world_prop_node_index and self.prop_base_positions and self.prop_base_positions[self.world_prop_node_index]
     self.world_prop_anchor_x=prop_base and prop_base[1] or ((self.player_x or 160)*2+(self.player_facing or 1)*58)
     self.world_prop_anchor_y=prop_base and prop_base[2] or (112+(143-(self.player_y or 143))*2)
