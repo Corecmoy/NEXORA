@@ -1489,7 +1489,7 @@ function on_input(self,action_id,action)
                 if self.boris_call_stage==1 then answer_boris_call(self) elseif self.boris_call_stage==2 then advance_boris_call(self) else self.watch_open=not self.watch_open end
             elseif action.y>260 and action.x>500 then toggle_pause(self)
             else
-                if self.story_active or self.inventory or self.map or self.camera or self.paused then interact(self) end
+                if self.story_active or self.boris_call_stage==2 or self.watch_open or self.inventory or self.map or self.camera or self.paused then interact(self) end
             end
         elseif action.released then
             if self.touch_id==action.id then self.touch_dir=0; self.touch_depth=0; self.running=false; self.touch_id=nil end
