@@ -163,7 +163,7 @@ def main() -> None:
         raise SystemExit(f"Missing original story chapter data: {story_json}")
     story_data = json.loads(story_json.read_text(encoding="utf-8"))
     story_lua = OUT / "data" / "story.lua"
-    story_lua.write_text("return " + lua_literal(story_data) + "\\n", encoding="utf-8")
+    story_lua.write_text("return " + lua_literal(story_data) + "\n", encoding="utf-8")
 
     manifest = {
         "engine": "Defold 1.14.2",
@@ -171,7 +171,8 @@ def main() -> None:
         "character_count": len(base_specs),
         "character_pose_count": len(char_images),
         "item_icon_count": len(item_images),
-        "world_prop_count": len(prop_images),\n        "story_chapter_count": len(story_data.get("chapters", [])),
+        "world_prop_count": len(prop_images),
+        "story_chapter_count": len(story_data.get("chapters", [])),
         "room_logical_size": [320, 180],
         "character_frame_size": [128, 192],
         "room_atlas": "assets/rooms.atlas",
