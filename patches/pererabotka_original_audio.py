@@ -335,6 +335,25 @@ if "PLAYER_FOOTSTEPS_ORIGINAL_V1" not in game:
 '''
     game = game.replace(anchor, room_audio + step_block + anchor, 1)
 
+# Give task and investigation interactions their own tactile audio feedback.
+if 'if action_id == "protocol_terminal":' in game and "ACTION_AUDIO_ORIGINAL_V1" not in game:
+    game = game.replace(
+        'if action_id == "protocol_terminal":',
+        '''# ACTION_AUDIO_ORIGINAL_V1: distinguish machinery, evidence, doors and CCTV.
+	if action_id.begins_with("task_"):
+		_play_sfx("metal_clank")
+	elif action_id.begins_with("clue_"):
+		_play_sfx("paper_rustle")
+	elif action_id == "camera_console":
+		_play_sfx("camera_switch")
+	elif action_id in ["hidden_room", "day_exit"]:
+		_play_sfx("door_open")
+	elif action_id == "badge_return":
+		_play_sfx("task_success")
+	if action_id == "protocol_terminal":''',
+        1,
+    )
+
 # Existing soundscape patch can keep its own park/locker transition logic.
 if "func _start_night(number: int, restore: bool = false) -> void:" in game:
     game = game.replace(
