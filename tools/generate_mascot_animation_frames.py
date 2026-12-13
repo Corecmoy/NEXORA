@@ -6,7 +6,7 @@ import re
 import sys
 import xml.etree.ElementTree as ET
 
-FRAMES = 24
+FRAMES = 60
 MASCOT_ACTIONS = ("idle", "walk", "run", "turn", "investigate", "attack",
                   "jumpscare", "locker_search", "damaged", "death",
                   "door_open", "door_close", "interact", "item_pickup",
