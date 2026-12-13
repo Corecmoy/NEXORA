@@ -35,6 +35,11 @@ const MASCOT_COLORS := [Color("#b77c43"), Color("#b7b1a2"), Color("#398f83"), Co
 var room := 0
 var day_mode := false
 var day_quest_done := false
+var boris_call_stage := 0 # 0 idle, 1 incoming, 2 connected
+var boris_call_lines: Array[String] = []
+var boris_call_index := 0
+var boris_call_night := 0
+var boris_midcall_sent := false
 var commute_active := false
 var sleep_transition_timer := 0.0
 var commute_scare_stage := 0
@@ -733,7 +738,7 @@ func _make_touch_button(label_text: String, pos: Vector2, action: String) -> voi
     elif action == "inventory":
         b.pressed.connect(func(): inventory_open = not inventory_open)
     elif action == "watch":
-        b.pressed.connect(func(): watch_open = not watch_open)
+        b.pressed.connect(_toggle_wristwatch)
     elif action == "menu":
         b.pressed.connect(func(): paused = not paused)
 
@@ -946,6 +951,8 @@ func _advance_story() -> void:
                     _say("С КРЫШИ ДОНОСИТСЯ СВИСТ. МАДАМ САЛЬДО ВЫШЛА ИЗ ПАРКА.", 4.0)
                 6:
                     _say("АРХИВНЫЕ КАМЕРЫ ПОКАЗЫВАЮТ ХОППЕРА. НЕ ОТВОДИТЕ ВЗГЛЯД.", 4.0)
+            boris_midcall_sent = false
+            _start_boris_call(night, false)
         elif story_chapter == "hopper_finale":
             finale_active = false
             won = true
@@ -1042,14 +1049,17 @@ func _unhandled_input(event: InputEvent) -> void:
             get_viewport().set_input_as_handled()
             return
         if event.keycode == KEY_Q and started and not intro_active and not story_active:
-            watch_open = not watch_open
+            _toggle_wristwatch()
             get_viewport().set_input_as_handled()
             return
         if event.keycode >= KEY_1 and event.keycode <= KEY_9 and camera_mode:
             camera_channel = clampi(event.keycode - KEY_0, 1, 15)
             get_viewport().set_input_as_handled()
             return
-    if intro_active and (direct_interact or event.is_action_pressed("interact") or event.is_action_pressed("ui_accept")):
+    if boris_call_stage == 2 and (direct_interact or event.is_action_pressed("interact") or event.is_action_pressed("ui_accept")):
+        _advance_boris_call()
+        get_viewport().set_input_as_handled()
+    elif intro_active and (direct_interact or event.is_action_pressed("interact") or event.is_action_pressed("ui_accept")):
         _advance_intro()
         get_viewport().set_input_as_handled()
     elif story_active and (direct_interact or event.is_action_pressed("interact") or event.is_action_pressed("ui_accept")):
@@ -1067,6 +1077,81 @@ func _unhandled_input(event: InputEvent) -> void:
     elif (direct_interact or event.is_action_pressed("ui_accept")) and not started:
         _start_game()
         get_viewport().set_input_as_handled()
+
+func _toggle_wristwatch() -> void:
+    if boris_call_stage == 1:
+        boris_call_stage = 2
+        boris_call_index = 0
+        watch_open = true
+        _play_sound("camera_switch.wav")
+        queue_redraw()
+    elif boris_call_stage == 2:
+        _advance_boris_call()
+    else:
+        watch_open = not watch_open
+
+func _start_boris_call(call_night: int, is_midcall: bool) -> void:
+    if call_night < 1 or call_night > 6 or boris_call_stage != 0:
+        return
+    boris_call_night = call_night
+    boris_call_index = 0
+    boris_call_lines.clear()
+    match call_night:
+        1:
+            boris_call_lines = ["Иван? Это Борис. Слышишь меня? Хорошо. Фонарик и планшет лежат в нижнем шкафчике офиса. Забери их, прежде чем начнёшь обход.", "Сегодня маскоты не должны двигаться. Просто запомни план здания и не трать питание зря. Если услышишь щелчок из коридора — не беги проверять. Сначала посмотри на камеры."]
+        2:
+            boris_call_lines = ["Это снова Борис. Бублик иногда покидает своё место после полуночи. Смотри камеры ресепшена и коридора, но не держи планшет включённым постоянно.", "Если увидишь его рядом, не пытайся пройти мимо вплотную. Отступи, закрой проход и пережди. И ещё... в архиве есть папки, которых официально не существует."]
+        3:
+            boris_call_lines = ["Иван, сегодня проверь туалет и медпункт. Если найдёшь чужой пропуск — не оставляй его на виду.", "Мисс Мурр реагирует на шум. Не топай без причины и не стой долго у шкафчиков. Я должен был рассказать тебе это раньше."]
+        4:
+            boris_call_lines = ["Слушай внимательно. Питание будет проседать, а Пинг может добраться до генераторной. Проверь канистры в мастерской и держи генератор в рабочем состоянии.", "Если камеры на секунду покажут пустую комнату, не считай её безопасной. Иногда изображение отстаёт от настоящего времени."]
+        5:
+            boris_call_lines = ["Сегодня опаснее парк и крыша. Мадам Сальдо меняет маршрут, когда слышит шаги. Не используй один и тот же путь дважды.", "Я видел старый костюм H-01 в складе. Не надевай его. Если механизм начнёт щёлкать, выходи сразу. Иван... я не смог вытащить Бориса тогда."]
+        6:
+            boris_call_lines = ["Последняя смена. Хоппер уже не просто ходит по зданию — он следит за тем, что ты смотришь. Если увидишь его на камере, не переключайся.", "Я должен признаться: я знал, что тебя позовут сюда. В архиве ищи исходный журнал. После этой ночи у компании не останется возможности всё скрыть."]
+    if is_midcall:
+        match call_night:
+            1: boris_call_lines = ["Ещё кое-что. Не верь старым часам на стене. Они остановились задолго до твоего прихода. Смотри только на свои электронные часы."]
+            2: boris_call_lines = ["Я слышал три удара из закрытого архива. Если услышишь их сам — не открывай дверь сразу. Подожди, пока шаги уйдут."]
+            3: boris_call_lines = ["Нашёл запись о человеке, которого уволили до того, как он вышел на смену. Его пропуск всё ещё открывает служебные двери. Это не ошибка."]
+            4: boris_call_lines = ["Иван, если увидишь медведя на улице, не думай, что это маскот. В здании в это время все костюмы должны быть заперты."]
+            5: boris_call_lines = ["Я проверил старую накладную. H-01 отправили в склад уже после официального списания. Подпись получателя похожа на мою."]
+            6: boris_call_lines = ["Если доберёшься до комнаты старого диспетчера, включи запись до того, как Хоппер заметит тебя. Там мой настоящий голос."]
+    boris_call_stage = 1
+    watch_open = false
+    _play_sound("camera_switch.wav")
+    _say("ВХОДЯЩИЙ ЗВОНОК: БОРИС. НАЖМИТЕ Q ИЛИ ⌚, ЧТОБЫ ОТВЕТИТЬ.", 5.0)
+    queue_redraw()
+
+func _advance_boris_call() -> void:
+    if boris_call_stage != 2:
+        return
+    boris_call_index += 1
+    if boris_call_index >= boris_call_lines.size():
+        boris_call_stage = 0
+        watch_open = false
+        _say("ЗВОНОК ЗАВЕРШЁН.", 2.0)
+        _play_sound("camera_switch.wav")
+        queue_redraw()
+        return
+    _play_sound("ui_select.wav")
+    queue_redraw()
+
+func _draw_boris_call_overlay() -> void:
+    if boris_call_stage == 0:
+        return
+    if boris_call_stage == 1:
+        var pulse := 0.72 + 0.28 * absf(sin(ambience_clock * 5.0))
+        draw_rect(Rect2(54, 7, 212, 36), Color("#080d10", 0.94))
+        draw_rect(Rect2(54, 7, 212, 36), Color("#b58c62", pulse), false, 1.0)
+        _pixel_text("ВХОДЯЩИЙ ЗВОНОК", 100, 19, Color("#e6d9bd"))
+        _pixel_text("БОРИС  •  Q / ⌚ ОТВЕТИТЬ", 75, 33, Color("#d5a77e"))
+    elif boris_call_stage == 2 and not boris_call_lines.is_empty():
+        draw_rect(Rect2(18, 119, 284, 54), Color("#070d10", 0.97))
+        draw_rect(Rect2(18, 119, 284, 54), Color("#8d9b91"), false, 1.0)
+        _pixel_text("СОЕДИНЕНИЕ  //  БОРИС  //  НОЧЬ %d" % boris_call_night, 28, 132, Color("#a8c4ad"))
+        _pixel_text(boris_call_lines[boris_call_index], 28, 146, Color("#e1dac9"))
+        _pixel_text("Q / ⌚ / E — ДАЛЕЕ  (%d/%d)" % [boris_call_index + 1, boris_call_lines.size()], 102, 168, Color("#c59b78"))
 
 func _process(delta: float) -> void:
     # Release held mobile directions whenever gameplay input is unavailable.
@@ -1221,6 +1306,9 @@ func _tick_game(delta: float) -> void:
     if in_locker: psyche_drain = maxf(0.0, psyche_drain - 0.018)
     psyche = clampf(psyche - delta * psyche_drain, 0.0, 100.0)
     night_clock += delta
+    if night_clock >= 185.0 and not boris_midcall_sent and boris_call_stage == 0:
+        boris_midcall_sent = true
+        _start_boris_call(night, true)
     _tick_office_cleanup(delta)
     _update_enemies(delta)
     if power <= 0.0:
@@ -1832,6 +1920,9 @@ func _exit_locker() -> void:
     _say("ВЫ ВЫШЛИ ИЗ ШКАФЧИКА.", 2.0)
 
 func _interact() -> void:
+    if boris_call_stage == 2:
+        _advance_boris_call()
+        return
     if intro_active:
         _advance_intro()
         return
@@ -2511,6 +2602,8 @@ func _draw() -> void:
         _draw_inventory()
     if watch_open and started and not intro_active and not story_active and not dead and not won:
         _draw_wristwatch()
+    if boris_call_stage > 0 and started and not intro_active and not dead and not won:
+        _draw_boris_call_overlay()
     if paused:
         draw_rect(Rect2(0, 0, W, H), Color("#030608e8"))
         _pixel_text("ПАУЗА", 140, 78, Color("#e1d5bd"))
@@ -2545,6 +2638,10 @@ func _draw_wristwatch() -> void:
     draw_rect(Rect2(157, 86, 16, 2), Color("#668d7e", 0.55))
     var digits := "%02d:%02d" % [minutes, seconds]
     _pixel_text(digits, 155, 96, Color("#d7e4c9") if urgency < 0.82 else Color("#e08a70"))
+    if boris_call_stage == 1:
+        _pixel_text("ЗВОНОК", 153, 73, Color("#e6ad76"))
+    elif boris_call_stage == 2:
+        _pixel_text("СВЯЗЬ", 155, 73, Color("#a8d2a8"))
     draw_circle(Vector2(179, 91), 1.5, Color("#a9c8a4", 0.65 + glow))
     draw_line(Vector2(140, 111), Vector2(190, 75), Color("#c2a77e", 0.28), 1)
     _pixel_text("ОСТАЛОСЬ ДО 06:00", 106, 34, Color("#b8b6a8"))
