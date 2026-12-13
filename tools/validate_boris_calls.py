@@ -30,7 +30,7 @@ checks = {
     "new game resets call state": "boris_call_stage = 0" in body("_start_new_game") and "boris_midcall_sent = false" in body("_start_new_game"),
     "call overlay uses readable wrapped text": "_pixel_text(boris_call_lines[boris_call_index], 28, 153" in body("_draw_boris_call_overlay") and "max_width: float = 300.0" in body("_pixel_text"),
     "story dialogue advances automatically at a readable pace": "story_line_clock += delta" in body("_process") and "story_line_duration" in body("_advance_story"),
-    "intro, story and finale ignore skip input": "if intro_active or story_active or finale_active or boris_call_stage == 2:" in body("_unhandled_input"),
+    "intro, story, finale and newspaper ignore skip input": "if intro_active or story_active or finale_active or newspaper_ending_active or boris_call_stage == 2:" in body("_unhandled_input"),
     "touch interaction cannot skip cinematic dialogue": "boris_call_stage == 2 or intro_active or story_active or finale_active" in body("_interact"),
     "opening cutscene advances only from its timer": "intro_clock >= phase_lengths[intro_phase]" in body("_process") and "_advance_intro()" not in body("_unhandled_input"),
 }
