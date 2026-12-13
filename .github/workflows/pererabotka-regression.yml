@@ -16,6 +16,7 @@ on:
     branches: [main]
     paths:
       - 'scripts/pixel_game.gd'
+      - 'data/story.json'
       - 'tools/validate_*.py'
       - '.github/workflows/pererabotka-regression.yml'
 
