@@ -363,7 +363,7 @@ def build_expansion(index, name):
                 yield item
     a = list(flatten(a))
     glow = {16:"#a9b9aa",17:"#c2a983",18:"#e0b77a",19:"#9da99c",20:"#b17c55",21:"#9a7757"}[index]
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 320 180">
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 320 180">
 <defs>
  <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#020607" stop-opacity=".30"/><stop offset=".48" stop-color="#101719" stop-opacity="0"/><stop offset="1" stop-color="#020506" stop-opacity=".46"/></linearGradient>
  <radialGradient id="lamp"><stop offset="0" stop-color="{glow}" stop-opacity=".18"/><stop offset="1" stop-color="{glow}" stop-opacity="0"/></radialGradient>
@@ -684,7 +684,7 @@ def build(index, name):
     # Foreground depth: dark floor edge and selective bounce light.
     a += [rect(0,128,320,3,"#111718","none",0, 'opacity=".7"'),
           rect(0,174,320,6,"#080c0d","none",0, 'opacity=".5"')]
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 320 180">
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 320 180">
 <defs>
  <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#020607" stop-opacity=".36"/><stop offset=".48" stop-color="#101719" stop-opacity="0"/><stop offset="1" stop-color="#020506" stop-opacity=".48"/></linearGradient>
  <radialGradient id="lamp"><stop offset="0" stop-color="#d7c49a" stop-opacity=".16"/><stop offset="1" stop-color="#d7c49a" stop-opacity="0"/></radialGradient>
