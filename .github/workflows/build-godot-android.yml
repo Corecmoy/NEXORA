@@ -576,7 +576,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 -m pip install --quiet Pillow
+          python3 -c 'from PIL import Image; print("Pillow available")'
           python3 -m py_compile tools/import_ivan_pixel_atlas.py
           python3 tools/import_ivan_pixel_atlas.py "$PROJECT_DIR/art/player_sprites"
           test -s "$PROJECT_DIR/art/player_sprites/ivan_idle.png"
