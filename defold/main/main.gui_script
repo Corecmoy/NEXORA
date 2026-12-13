@@ -288,8 +288,9 @@ local function play_world_prop_action(self)
     end
     if action_name=="open" or action_name=="close" then
         self.world_prop_open=self.world_prop_open or {}
-        action_name=self.world_prop_open[target] and "close" or "open"
-        self.world_prop_open[target]=(action_name=="open")
+        local prop_key=tostring(self.room)..":"..target
+        action_name=self.world_prop_open[prop_key] and "close" or "open"
+        self.world_prop_open[prop_key]=(action_name=="open")
     end
     self.world_prop_target=target
     self.world_prop_action=action_name
@@ -375,13 +376,15 @@ local function update_door_interaction(self)
     local progress=1-(self.world_prop_action_timer/0.9)
     progress=math.max(0,math.min(1,progress))
     local angle=(action=="open" and -86 or 86)*(action=="open" and progress or (1-progress))
+    local slide=(action=="open" and progress or (1-progress))*height*0.62
+    if target=="shutter" then angle=0 end
     gui.set_size(self.interaction_door_frame,vmath.vector3(frame_width,height+12,0))
     gui.set_size(self.interaction_door_leaf,vmath.vector3(width,height,0))
     gui.set_size(self.interaction_door_inset,vmath.vector3(width*0.70,height*0.30,0))
     gui.set_position(self.interaction_door_frame,vmath.vector3(px,py,0))
-    gui.set_position(self.interaction_door_leaf,vmath.vector3(px,py,0))
-    gui.set_position(self.interaction_door_inset,vmath.vector3(px+facing*2,py+height*0.20,0))
-    gui.set_position(self.interaction_door_handle,vmath.vector3(px+facing*(width*0.36),py,0))
+    gui.set_position(self.interaction_door_leaf,vmath.vector3(px,py+(target=="shutter" and slide or 0),0))
+    gui.set_position(self.interaction_door_inset,vmath.vector3(px+facing*2,py+height*0.20+(target=="shutter" and slide or 0),0))
+    gui.set_position(self.interaction_door_handle,vmath.vector3(px+facing*(width*0.36),py+(target=="shutter" and slide or 0),0))
     local hinge_pivot=facing>0 and gui.PIVOT_W or gui.PIVOT_E
     gui.set_pivot(self.interaction_door_leaf,hinge_pivot)
     gui.set_pivot(self.interaction_door_inset,hinge_pivot)
