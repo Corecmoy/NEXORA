@@ -5,7 +5,7 @@ extends Node2D
 const W := 320
 const H := 180
 const NIGHT_LENGTH := 360.0
-const ROOM_NAMES := ["ОФИС", "КОРИДОР", "МАСТЕРСКАЯ", "ТУАЛЕТ", "ПАРК", "ГЕНЕРАТОРНАЯ", "РЕСЕПШЕН", "АРХИВ", "ПОСТ ОХРАНЫ", "СТОЛОВАЯ", "РАЗДЕВАЛКА", "МЕДПУНКТ", "ПОГРУЗОЧНАЯ", "СКЛАД", "ТЕХНИЧЕСКИЙ ТОННЕЛЬ", "КРЫША"]
+const ROOM_NAMES := ["ОФИС", "КОРИДОР", "МАСТЕРСКАЯ", "ТУАЛЕТ", "ПАРК", "ГЕНЕРАТОРНАЯ", "РЕСЕПШЕН", "АРХИВ", "ПОСТ ОХРАНЫ", "СТОЛОВАЯ", "РАЗДЕВАЛКА", "МЕДПУНКТ", "ПОГРУЗОЧНАЯ", "СКЛАД", "ТЕХНИЧЕСКИЙ ТОННЕЛЬ", "КРЫША", "ГОРОДСКАЯ УЛИЦА", "ДОМ ИВАНА", "КАФЕ «У МАЯКА»", "СКЛАД ЗАПЧАСТЕЙ", "КОМНАТА SPRINGLOCK"]
 const ROOM_HINTS := [
     "ПЕРЕЖИВИТЕ СМЕНУ. СЛЕДИТЕ ЗА ПИТАНИЕМ.",
     "НЕ СТОЙТЕ В ТЕМНОТЕ.",
@@ -28,6 +28,14 @@ const MASCOTS := ["Бублик", "Мисс Мурр", "Мадам Сальдо"
 const MASCOT_COLORS := [Color("#b77c43"), Color("#b7b1a2"), Color("#398f83"), Color("#9baeb7"), Color("#5b453d")]
 
 var room := 0
+var day_mode := false
+var home_letter_read := false
+var cafe_clue_heard := false
+var springlock_stage := 0
+var springlock_timer := 0.0
+var springlock_safe_window := false
+var springlock_death_armed := false
+var spare_parts_taken := false
 var player_x := 160.0
 var player_y := 143.0
 var facing := 1
@@ -2929,6 +2937,8 @@ func _draw_room() -> void:
         _draw_canister_props()
     if room >= 6 and room <= 15:
         _draw_location_task_props()
+    if room >= 16 and room <= 20:
+        _draw_new_location_art()
     if room == 10:
         _draw_hide_locker()
     for i in range(5):
@@ -3885,14 +3895,58 @@ func _map_room_at(point: Vector2) -> int:
         return 4
     return -1
 
+func _draw_new_location_art() -> void:
+    match room:
+        16:
+            draw_rect(Rect2(0, 25, W, 103), Color("#66736b"))
+            draw_rect(Rect2(0, 112, W, 68), Color("#343b3a"))
+            for i in range(5):
+                draw_rect(Rect2(i * 72 - 10, 42, 48, 57), Color("#a18d70"))
+                draw_rect(Rect2(i * 72 - 6, 49, 40, 35), Color("#354c50"))
+            _pixel_text("УЛ. СТАРАЯ", 24, 39, Color("#343d38"))
+        17:
+            draw_rect(Rect2(0, 25, W, 104), Color("#514b43"))
+            draw_rect(Rect2(25, 45, 70, 50), Color("#252e30"))
+            draw_rect(Rect2(29, 49, 62, 42), Color("#7d9a9a"))
+            draw_rect(Rect2(126, 48, 58, 42), Color("#6a513e"))
+            draw_rect(Rect2(131, 53, 48, 32), Color("#d0c3a4"))
+            _pixel_text("ДОМ ИВАНА", 110, 150, Color("#d0c1a4"))
+        18:
+            draw_rect(Rect2(0, 25, W, 104), Color("#665d4b"))
+            draw_rect(Rect2(18, 44, 85, 49), Color("#2a3330"))
+            draw_rect(Rect2(22, 48, 77, 41), Color("#8ca5a0"))
+            draw_rect(Rect2(125, 80, 85, 32), Color("#4b3b2e"))
+            _pixel_text("КАФЕ", 248, 68, Color("#dfcba2"))
+        19:
+            draw_rect(Rect2(0, 25, W, 104), Color("#343b3a"))
+            for x in [22, 91, 205, 274]:
+                draw_rect(Rect2(x, 39, 5, 84), Color("#8a8068"))
+                draw_rect(Rect2(x, 55, 45, 4), Color("#9a8b6d"))
+            for x in [119, 169]:
+                draw_circle(Vector2(x, 49), 7, Color("#9b9b86"))
+                draw_line(Vector2(x, 56), Vector2(x, 94), Color("#a9a38d"), 4)
+                draw_line(Vector2(x - 11, 67), Vector2(x + 11, 67), Color("#888e80"), 3)
+            _pixel_text("ЭНДОСКЕЛЕТЫ E-02 / E-04", 93, 120, Color("#d2c4a4"))
+        20:
+            draw_rect(Rect2(0, 25, W, 104), Color("#282d2c"))
+            draw_rect(Rect2(138, 49, 44, 13), Color("#70563f"))
+            draw_circle(Vector2(160, 43), 15, Color("#795b3f"))
+            draw_circle(Vector2(150, 33), 6, Color("#795b3f"))
+            draw_circle(Vector2(170, 33), 6, Color("#795b3f"))
+            draw_rect(Rect2(144, 58, 32, 54), Color("#6a5039"))
+            draw_rect(Rect2(149, 64, 22, 37), Color("#b18a58"))
+            for y in [70, 83, 96]:
+                draw_line(Vector2(145, y), Vector2(151, y + 3), Color("#c7b18b"), 2)
+                draw_line(Vector2(169, y + 3), Vector2(175, y), Color("#c7b18b"), 2)
+            _pixel_text("H-01 / SPRINGLOCK", 113, 127, Color("#c9a977"))
 func _room_neighbors(room_id: int) -> Array[int]:
     var links := {
-        0: [1], 1: [0, 6, 7, 3, 9, 4, 2],
-        2: [1, 5], 3: [1, 11], 4: [1],
+        0: [1, 19], 1: [0, 6, 7, 3, 9, 4, 2],
+        2: [1, 5], 3: [1, 11], 4: [1, 16],
         5: [2, 14], 6: [1, 7, 8, 9], 7: [6, 10, 12],
         8: [6, 9, 13], 9: [6, 10, 11], 10: [7, 9, 11, 12],
         11: [3, 9, 10, 13], 12: [7, 10, 13, 14],
-        13: [8, 11, 12, 14], 14: [5, 12, 13, 15], 15: [14]
+        13: [8, 11, 12, 14], 14: [5, 12, 13, 15], 15: [14], 16: [4, 17, 18], 17: [16], 18: [16], 19: [0, 20], 20: [19]
     }
     var result: Array[int] = []
     for target in links.get(room_id, []):
