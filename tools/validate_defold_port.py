@@ -207,22 +207,25 @@ if len(sys.argv) > 1:
     assert manifest["room_count"] == 22
     assert manifest["room_logical_size"] == [640, 360], "Room plates must render at the full 640x360 viewport resolution"
     assert manifest["character_count"] == 10
-    assert manifest["character_pose_count"] == 480
-    assert manifest["mascot_action_frame_count"] == 2040
-    assert manifest["human_action_frame_count"] == 2280
-    assert manifest["mascot_action_group_count"] == 85
-    assert manifest["human_action_group_count"] == 95
+    assert manifest["character_pose_count"] == 1200
+    assert manifest["mascot_action_frame_count"] == 5940
+    assert manifest["human_action_frame_count"] == 6180
+    assert manifest["mascot_action_group_count"] == 195
+    assert manifest["human_action_group_count"] == 205
     assert manifest["item_icon_count"] == 12
-    assert manifest["item_animation_frame_count"] == 768
+    assert manifest["item_animation_frame_count"] == 2304
     assert manifest["item_animation_group_count"] == 96
-    assert manifest["item_atlas_frame_count"] == 768
+    assert manifest["item_atlas_frame_count"] == 2304
+    assert manifest["character_source_frame_count"] == 24000
+    assert manifest["world_prop_source_frame_count"] == 35040
+    assert manifest["total_source_frame_count"] == 62544
     assert manifest["world_prop_count"] == 12
     assert manifest["story_chapter_count"] == 12
     for atlas in ["rooms.atlas","characters.atlas","mascot_actions.atlas","human_actions.atlas","items.atlas","props.atlas"]:
         assert (project/"assets"/atlas).is_file(), f"Missing atlas: {atlas}"
     assert (project/"assets"/"characters.atlas").read_text().count("animations {") == 20
-    assert (project/"assets"/"mascot_actions.atlas").read_text().count("animations {") == 85
-    assert (project/"assets"/"human_actions.atlas").read_text().count("animations {") == 95
+    assert (project/"assets"/"mascot_actions.atlas").read_text().count("animations {") == 195
+    assert (project/"assets"/"human_actions.atlas").read_text().count("animations {") == 205
     assert (project/"assets"/"items.atlas").read_text().count("animations {") == 96
     for name in rooms:
         assert (project/"assets"/"rooms"/f"{name}.png").is_file(), f"Missing room PNG: {name}"
@@ -231,13 +234,14 @@ if len(sys.argv) > 1:
         assert struct.unpack(">II",png[16:24]) == (640,360), f"Room plate is not 640x360: {name}"
     for name in ["ivan","bublik","miss_murr","madam_saldo","ping","hopper"]:
         assert (project/"assets"/"characters"/f"{name}_idle_00.png").is_file()
-        assert (project/"assets"/"characters"/f"{name}_walk_23.png").is_file()
+        assert (project/"assets"/"characters"/f"{name}_walk_59.png").is_file()
     for name in ["bublik","miss_murr","madam_saldo","ping","hopper"]:
         assert (project/"assets"/"mascot_actions"/f"{name}_jumpscare_23.png").is_file()
         assert (project/"assets"/"mascot_actions"/f"{name}_mechanical_23.png").is_file()
     for name in ["flashlight","tablet","keyring","notebook","canister","medicine","drink","toolbox","cassette","badge","fuse","springlock_tool"]:
         assert (project/"assets"/"items"/f"{name}_idle_00.png").is_file(), f"Missing item idle frame: {name}"
         assert (project/"assets"/"items"/f"{name}_pickup_07.png").is_file(), f"Missing item pickup frame: {name}"
+        assert (project/"assets"/"items"/f"{name}_pickup_23.png").is_file(), f"Missing final item pickup frame: {name}"
     for name in ["ivan","asya","boris","cafe_owner","arkady"]:
         assert (project/"assets"/"human_actions"/f"{name}_talk_23.png").is_file()
 print("Defold migration static checks passed: 22-room graph, staged mascot AI, restricted locker, saves, cinematic actions and generated art contracts.")
