@@ -61,7 +61,7 @@ def main() -> None:
     player_svg = SVG / "player"
     human_svg = SVG / "humans"
     item_svg = SVG / "items"
-    prop_svg = SVG / "props"
+    prop_svg = SVG / "world_props"
     for folder in (room_svg, mascot_svg, player_svg, human_svg, item_svg, prop_svg):
         folder.mkdir(parents=True, exist_ok=True)
 
@@ -70,7 +70,6 @@ def main() -> None:
     run_generator("generate_ivan_pixel_sprites.py", player_svg)
     run_generator("generate_human_pixel_sprites.py", human_svg)
     run_generator("generate_item_and_world_art.py", SVG)
-    run_generator("generate_world_asset_library.py", prop_svg)
 
     room_images = []
     for name in ROOM_NAMES:
