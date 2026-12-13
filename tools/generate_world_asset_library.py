@@ -231,7 +231,7 @@ def base_art(name, family, a, b, hi, frame, action):
                   rect(38,58,20,3,"#171f20")]
         elif name == "wall_clock":
             s += [circle(48,36,25,b,'stroke="#11191a" stroke-width="4"'),
-                  circle(48,36,20,"#d4c7a8",'stroke="#4a514c" stroke-width="2"),
+                  circle(48,36,20,"#d4c7a8",'stroke="#4a514c" stroke-width="2"'),
                   line(48,36,48,20,"#202725",2), line(48,36,61,41,"#202725",2),
                   circle(48,36,3,"#9b493c"), rect(45,7,6,3,hi)]
         elif name == "fire_alarm":
