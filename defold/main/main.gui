@@ -15,3 +15,7 @@ fonts {
   name: "default"
   font: "/builtins/fonts/default.font"
 }
+textures {
+  name: "props"
+  texture: "/assets/props.atlas"
+}
