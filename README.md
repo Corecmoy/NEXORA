@@ -4,7 +4,7 @@ This repository is dedicated exclusively to the Android horror game **ПЕРЕР
 
 ## Project
 
-- Engine: Godot 4.4.1
+- Current playable baseline: Godot 4.4.1\n- Migration target: Defold (parallel branch `engine/defold-2d-migration`; not yet feature-complete)\n- Do not retire Godot until the Defold port passes feature parity and Android device validation
 - Format: native 2D pixel art; the active game scene is `Node2D`
 - Logical render size: 320×180 with nearest-neighbour scaling
 - Main source archive: `pererabotka_godot_godot_project.zip`
