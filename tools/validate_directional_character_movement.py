@@ -8,6 +8,7 @@ checks = {
     "keyboard depth controls": "Input.is_key_pressed(KEY_UP)" in source and "Input.is_key_pressed(KEY_DOWN)" in source,
     "bounded room depth movement": "player_y = clampf(player_y + player_depth_axis" in source,
     "side-facing player sprite": "player_side_textures[frame_index]" in source,
+    "AI-assisted Ivan PNGs take priority over SVG fallback": 'for extension in [".png", ".svg"]:' in source and "func _load_sprite_texture" in source,
     "rear-facing player sprite": "player_back_textures[frame_index]" in source,
     "front-facing player sprite": "player_front_textures[frame_index]" in source,
     "depth-dependent sprite scale": "var depth_scale := lerpf(0.82, 1.0" in source,
