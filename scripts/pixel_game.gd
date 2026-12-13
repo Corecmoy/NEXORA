@@ -22,7 +22,12 @@ const ROOM_HINTS := [
     "ПОГРУЗОЧНАЯ. ВОРОТА ЗАКЛИНИЛО.",
     "СКЛАД. ПРОВЕРЬТЕ ЯЩИКИ И СТЕЛЛАЖИ.",
     "ТЕХНИЧЕСКИЙ ТОННЕЛЬ. НЕ ВЫКЛЮЧАЙТЕ ФОНАРЬ.",
-    "КРЫША. ВЕТЕР ЗАГЛУШАЕТ ШАГИ."
+    "КРЫША. ВЕТЕР ЗАГЛУШАЕТ ШАГИ.",
+    "УТРОМ ГОРОД ОТКРЫТ ДЛЯ ПРОГУЛОК. ВЕЧЕРОМ ВОЗВРАЩАЙТЕСЬ В КОМПАНИЮ.",
+    "ДОМ ИВАНА. СТАРЫЕ ФОТОГРАФИИ И СЕМЕЙНЫЕ СЕКРЕТЫ.",
+    "КАФЕ «У МАЯКА». ХОЗЯЙКА ПОМНИТ СТАРУЮ ПОСТАВКУ.",
+    "СКЛАД ЗАПЧАСТЕЙ. ЭНДОСКЕЛЕТЫ РАЗОБРАНЫ НА УЗЛЫ.",
+    "КОМНАТА SPRINGLOCK. НЕ ТРОГАЙТЕ МЕХАНИЗМ БЕЗ ВНИМАНИЯ."
 ]
 const MASCOTS := ["Бублик", "Мисс Мурр", "Мадам Сальдо", "Пинг", "Хоппер"]
 const MASCOT_COLORS := [Color("#b77c43"), Color("#b7b1a2"), Color("#398f83"), Color("#9baeb7"), Color("#5b453d")]
@@ -1881,6 +1886,8 @@ func _interact() -> void:
                     _play_sound("camera_switch.wav")
                 else:
                     _say("СИСТЕМА НАБЛЮДЕНИЯ НЕДОСТУПНА. ЗАБЕРИТЕ ПЛАНШЕТ ИЗ ШКАФЧИКА.", 3.0)
+            elif player_x >= 66.0 and player_x < 90.0:
+                _change_room(19)
             elif player_x >= 90.0 and player_x < 116.0:
                 _change_room(1)
             else:
@@ -1940,7 +1947,7 @@ func _interact() -> void:
                 _say("НА ЗЕРКАЛЕ БОЛЬШЕ НИЧЕГО НЕТ.", 2.0)
         4:
             if player_x < 45.0:
-                _change_room(1)
+                _change_room(16 if day_mode else 1)
             elif not park_clue_collected:
                 park_clue_collected = true
                 clues += 1
@@ -2231,7 +2238,10 @@ func _save_progress() -> void:
         "flashlight_owned": flashlight_owned,
         "tablet_owned": tablet_owned,
         "readable_notes": readable_notes,
-        "selected_note_index": selected_note_index
+        "selected_note_index": selected_note_index,
+        "home_letter_read": home_letter_read,
+        "cafe_clue_heard": cafe_clue_heard,
+        "spare_parts_taken": spare_parts_taken
     }
     var file := FileAccess.open("user://pererabotka_save.json", FileAccess.WRITE)
     if file != null:
@@ -2248,6 +2258,9 @@ func _load_progress() -> void:
     if parser.parse(file.get_as_text()) != OK or not (parser.data is Dictionary):
         return
     var data: Dictionary = parser.data
+    home_letter_read = bool(data.get("home_letter_read", false))
+    cafe_clue_heard = bool(data.get("cafe_clue_heard", false))
+    spare_parts_taken = bool(data.get("spare_parts_taken", false))
     night = clampi(int(data.get("night", 1)), 1, 7)
     clues = maxi(0, int(data.get("clues", 0)))
     tasks_done = maxi(0, int(data.get("tasks_done", 0)))
