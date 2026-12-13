@@ -554,6 +554,7 @@ jobs:
           python3 -m py_compile tools/generate_human_pixel_sprites.py tools/validate_human_sprites.py
           python3 tools/generate_human_pixel_sprites.py "$PROJECT_DIR/art/human_sprites"
           test -s "$PROJECT_DIR/art/human_sprites/unknown_employee_body.svg"
+          test -s "$PROJECT_DIR/art/human_sprites/cafe_owner_idle.svg"
           python3 tools/validate_human_sprites.py scripts/pixel_game.gd
 
       - name: Generate complete deterministic animation library for all eight characters
@@ -563,7 +564,7 @@ jobs:
           python3 -m py_compile tools/generate_mascot_animation_frames.py tools/validate_mascot_animation_frames.py
           python3 tools/generate_mascot_animation_frames.py "$PROJECT_DIR/art/mascot_sprites" "$PROJECT_DIR/art/player_sprites" "$PROJECT_DIR/art/human_sprites"
           python3 tools/validate_mascot_animation_frames.py "$PROJECT_DIR/art/mascot_sprites" "$PROJECT_DIR/art/player_sprites" "$PROJECT_DIR/art/human_sprites"
-          echo "Generated and validated 640 unique authored frames for all eight characters."
+          echo "Generated and validated 1224 authored action frames for all nine characters."
 
       - name: Generate front rear and side views for every character
         shell: bash
