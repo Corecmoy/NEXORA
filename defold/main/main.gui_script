@@ -1345,7 +1345,6 @@ local function interact(self)
         if self.meal_used_this_night then
             say(self,"ПОДНОС ПУСТ. ДО СЛЕДУЮЩЕЙ СМЕНЫ ЗАПАСОВ НЕ БУДЕТ.",2.5)
         else
-            play_player_action(self,"item_pickup",0.7)
             self.meal_used_this_night=true; self.fatigue=math.max(0,self.fatigue-42)
             play_audio("sfx","pickup",0.5); say(self,"ИВАН ПЕРЕКУСИЛ. УСТАЛОСТЬ -42%.",3)
         end
@@ -1355,7 +1354,6 @@ local function interact(self)
         if self.medicine_used_this_night then
             say(self,"АПТЕЧКА ПУСТА. ЛЕКАРСТВ БОЛЬШЕ НЕТ.",2.5)
         else
-            play_player_action(self,"item_pickup",0.7)
             self.medicine_used_this_night=true; self.psyche=math.min(100,self.psyche+38)
             play_audio("sfx","pickup",0.5); say(self,"ИВАН НАШЁЛ УСПОКАИВАЮЩЕЕ. ПСИХИКА +38%.",3)
         end
