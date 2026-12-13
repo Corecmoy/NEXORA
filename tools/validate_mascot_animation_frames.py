@@ -12,7 +12,7 @@ HUMAN_ACTIONS = ("idle", "walk", "run", "turn", "investigate", "attack", "jumpsc
                  "locker_search", "damaged", "death", "door_open", "door_close",
                  "interact", "item_pickup", "use_tool", "hurt", "talk")
 CHARACTERS = (("bublik","mascot"),("miss_murr","mascot"),("madam_saldo","mascot"),
-              ("ping","mascot"),("hopper","mascot"),("ivan","player"),("asya","human"),("boris","human"),("cafe_owner","human"))
+              ("ping","mascot"),("hopper","mascot"),("ivan","player"),("asya","human"),("boris","human"),("cafe_owner","human"),("arkady","human"))
 
 def main():
     roots = {"mascot": Path("art/mascot_sprites"), "player": Path("art/player_sprites"), "human": Path("art/human_sprites")}
