@@ -94,7 +94,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 -m py_compile tools/generate_world_asset_library.py tools/validate_world_asset_library.py patches/pererabotka_character_audio.py
+          python3 -m py_compile tools/generate_world_asset_library.py tools/validate_world_asset_library.py patches/pererabotka_character_audio.py patches/pererabotka_original_audio.py
           rm -rf /tmp/pererabotka-world-props
           python3 tools/generate_world_asset_library.py /tmp/pererabotka-world-props
           python3 tools/validate_world_asset_library.py /tmp/pererabotka-world-props scripts/pixel_game.gd
