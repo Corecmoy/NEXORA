@@ -1490,7 +1490,7 @@ local function update_mascots(self,dt)
                                         enemy.x=exit_x<160 and 290 or 30
                                     end
                                     enemy.transition=0.52
-                                    enemy.y=({126,118,124,132,128})[i]
+                                    enemy.y=({126,118,132,124,128})[i]
                                     if i==4 and next_room==5 and self.generator then
                                         self.generator=false
                                         self.power=math.max(0,self.power-18)
