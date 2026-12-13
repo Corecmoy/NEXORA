@@ -1059,7 +1059,7 @@ func _tick_game(delta: float) -> void:
     if room == 14: psyche_drain += 0.055
     if room == 4 and night_clock < 90.0: psyche_drain -= 0.006
     for enemy_index in range(5):
-        if enemy_room[enemy_index] == room and not in_locker and not camera_mode:
+        if night >= _mascot_unlock_night(enemy_index) and enemy_room[enemy_index] == room and not in_locker and not camera_mode:
             var enemy_distance := Vector2(enemy_x[enemy_index] - player_x, (enemy_y[enemy_index] - player_y) * 1.15).length()
             if enemy_distance < 105.0:
                 psyche_drain += (105.0 - enemy_distance) * 0.0009
@@ -1078,6 +1078,8 @@ func _tick_game(delta: float) -> void:
 func _hopper_is_observed() -> bool:
     # CCTV observation is independent of Ivan's current room: watching Hopper
     # on any powered camera freezes him, even while the player is elsewhere.
+    if night < _mascot_unlock_night(4):
+        return false
     if camera_mode:
         return power > 0.5 and _camera_room_for_channel(camera_channel) == enemy_room[4]
     if enemy_room[4] != room or in_locker:
@@ -1362,6 +1364,29 @@ func _toggle_tablet_map() -> void:
     else:
         _play_sound("tablet_close.wav")
 
+func _can_hide_at_current_position() -> bool:
+    # The only hiding place is the marked H-04 locker in the staff changing room.
+    return room == 10 and player_x >= 214.0 and player_x <= 244.0 and player_y >= 110.0 and player_y <= 143.0
+
+func _enter_locker() -> void:
+    if in_locker:
+        return
+    if not _can_hide_at_current_position():
+        _say("ЗДЕСЬ НЕТ ПОДХОДЯЩЕГО МЕСТА, ЧТОБЫ СПРЯТАТЬСЯ.", 2.2)
+        return
+    in_locker = true
+    _play_sound("door_close.wav")
+    _set_room_ambience()
+    _say("ВЫ ВНУТРИ ШКАФЧИКА H-04. НЕ ШЕВЕЛИТЕСЬ.", 2.5)
+
+func _exit_locker() -> void:
+    if not in_locker:
+        return
+    in_locker = false
+    _play_sound("door_open.wav")
+    _set_room_ambience()
+    _say("ВЫ ВЫШЛИ ИЗ ШКАФЧИКА.", 2.0)
+
 func _interact() -> void:
     if intro_active:
         _advance_intro()
@@ -1380,10 +1405,10 @@ func _interact() -> void:
         _play_sound("tablet_close.wav")
         return
     if in_locker:
-        in_locker = false
-        _play_sound("door_open.wav")
-        _set_room_ambience()
-        _say("ВЫ ВЫШЛИ ИЗ ШКАФА.", 2.0)
+        _exit_locker()
+        return
+    if _can_hide_at_current_position():
+        _enter_locker()
         return
     # Recovery stations: the cafeteria restores stamina; the infirmary steadies Ivan's nerves.
     if room == 9 and player_x >= 225.0 and player_x <= 250.0:
@@ -1444,10 +1469,7 @@ func _interact() -> void:
             elif player_x >= 90.0 and player_x < 116.0:
                 _change_room(1)
             else:
-                in_locker = true
-                _play_sound("door_close.wav")
-                _set_room_ambience()
-                _say("ВЫ СПРЯТАЛИСЬ. НЕ ШУМИТЕ.", 2.0)
+                _say("В ОФИСЕ НЕТ УКРЫТИЯ. ШКАФЧИКИ ДЛЯ УКРЫТИЯ НАХОДЯТСЯ В РАЗДЕВАЛКЕ.", 2.8)
         1:
             if player_x < 55.0:
                 _change_room(0)
@@ -1533,6 +1555,8 @@ func _interact() -> void:
             if player_x < 55.0: _change_room(7)
             elif player_x < 125.0: _change_room(9)
             elif player_x > 250.0: _change_room(12)
+            elif player_x >= 214.0 and player_x <= 244.0:
+                _say("ПОДОЙДИТЕ К ШКАФЧИКУ H-04 И НАЖМИТЕ E.", 2.0)
             else: _change_room(11)
         11:
             if player_x < 55.0: _change_room(3)
@@ -1861,6 +1885,8 @@ func _update_labels() -> void:
         prompt_label.text = "УБОРКА: НАЖМИТЕ E У МУСОРА  (%d/%d)  %02dС" % [cleanup_spots_total - _cleanup_remaining(), cleanup_spots_total, ceili(cleanup_deadline)]
     elif room == 0:
         prompt_label.text = "A/D — ДВИЖЕНИЕ  E — ДЕЙСТВИЕ  F — ФОНАРЬ  Q/⌚ — ЧАСЫ"
+    elif room == 10 and _can_hide_at_current_position():
+        prompt_label.text = "E — СПРЯТАТЬСЯ В ШКАФЧИКЕ H-04"
     elif room >= 6 and room <= 15 and not location_objectives[room - 6]:
         var task_idx := room - 6
         var task_names := ["РЕСЕПШЕН: ТЕРМИНАЛ", "АРХИВ: ЛИЧНОЕ ДЕЛО", "ОХРАНА: ЗАПИСЬ КАМЕРЫ", "СТОЛОВАЯ: ЗАПИСКА", "РАЗДЕВАЛКА: ШКАФЧИК", "МЕДПУНКТ: КАРТА ОСМОТРА", "ПОГРУЗОЧНАЯ: НАКЛАДНАЯ", "СКЛАД: ДЕТАЛЬ H-01", "ТУННЕЛЬ: АВАРИЙНЫЙ ЩИТОК", "КРЫША: РАЦИЯ"]
@@ -2470,13 +2496,29 @@ func _draw_room() -> void:
         _draw_canister_props()
     if room >= 6 and room <= 15:
         _draw_location_task_props()
+    if room == 10:
+        _draw_hide_locker()
     for i in range(5):
-        if enemy_room[i] == room and not dead and not camera_mode:
+        if night >= _mascot_unlock_night(i) and enemy_room[i] == room and not dead and not camera_mode:
             _draw_mascot(i, enemy_x[i], enemy_y[i])
     if not in_locker and not camera_mode:
         _draw_player()
     _draw_room_lighting()
     _draw_vignette()
+
+func _draw_hide_locker() -> void:
+    # A separate, clearly marked H-04 locker is the sole hide interaction.
+    var pulse := 0.5 + 0.5 * sin(ambience_clock * 2.6)
+    draw_rect(Rect2(210, 123, 32, 4), Color("#05090a", 0.55))
+    draw_rect(Rect2(211, 51, 30, 73), Color("#303a38"))
+    draw_rect(Rect2(214, 54, 24, 67), Color("#59615a"))
+    draw_rect(Rect2(216, 57, 20, 61), Color("#242d2b"))
+    for slat in range(7):
+        draw_line(Vector2(218, 61 + slat * 7), Vector2(234, 61 + slat * 7), Color("#68736b", 0.48), 1)
+    draw_rect(Rect2(231, 84, 2, 12), Color("#b39a69", 0.8))
+    draw_rect(Rect2(212, 45, 28, 5), Color("#927b55"))
+    _pixel_text("H-04", 217, 42, Color("#e0c99b"))
+    draw_rect(Rect2(211, 51, 30, 73), Color("#d0b17a", 0.18 + pulse * 0.15), false, 1)
 
 func _draw_location_task_props() -> void:
     # Hand-authored interactive set pieces mark the actual investigation target in each room.
