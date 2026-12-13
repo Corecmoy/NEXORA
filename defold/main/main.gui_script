@@ -1671,12 +1671,12 @@ end
 local function update_lighting(self)
     if not self.room_tint then return end
     local flicker=0.92+0.08*math.sin((self.ai_clock or 0)*3.1)
-    local tint=color(9,17,20,math.floor(52*flicker))
-    if self.room==0 then tint=color(7,16,24,math.floor(39*flicker))
-    elseif self.room==2 or self.room==5 or self.room==12 then tint=color(16,16,13,math.floor(78*flicker))
-    elseif self.room==4 then tint=color(7,19,14,108)
-    elseif self.room==8 or self.room==14 or self.room==21 then tint=color(16,11,11,math.floor(94*flicker))
-    elseif self.room==15 then tint=color(8,13,23,math.floor(76*flicker)) end
+    local tint=color(9,16,20,math.floor((0.22+0.08*flicker)*255))
+    if self.room==0 then tint=color(7,16,24,math.floor((0.14+0.05*flicker)*255))
+    elseif self.room==2 or self.room==5 or self.room==12 then tint=color(16,16,13,math.floor((0.23+0.10*flicker)*255))
+    elseif self.room==4 then tint=color(7,19,14,107)
+    elseif self.room==8 or self.room==14 or self.room==21 then tint=color(16,11,11,math.floor((0.31+0.12*flicker)*255))
+    elseif self.room==15 then tint=color(8,13,23,math.floor((0.28+0.06*flicker)*255)) end
     gui.set_color(self.room_tint,tint)
     set_visible(self.room_tint,not self.camera)
     local low_power=self.power<18
@@ -1696,7 +1696,7 @@ local function update_lighting(self)
     for i,node in ipairs(self.park_lamp_nodes or {}) do
         local x=({68,320,572})[i]
         local glow=0.025+0.018*math.abs(math.sin((self.ai_clock or 0)*0.7+x))
-        gui.set_position(node,vmath.vector3(x,112,0))
+        gui.set_position(node,vmath.vector3(x,248,0))
         gui.set_color(node,color(198,185,138,math.floor(glow*255)))
         set_visible(node,not self.camera and self.room==4)
     end
@@ -1720,7 +1720,8 @@ local function update_lighting(self)
     end
     set_visible(self.phosphor_band,(self.room==8 or self.room==11) and not self.camera)
     if self.phosphor_band and (self.room==8 or self.room==11) then
-        local band_y=38+((self.ai_clock or 0)*18%282)
+        local source_y=((self.ai_clock or 0)*9)%180
+        local band_y=360-source_y*2
         gui.set_position(self.phosphor_band,vmath.vector3(320,band_y,0))
     end
     local held_name=nil
@@ -2019,8 +2020,8 @@ function init(self)
     end
     self.room_tint=new_box(320,180,640,360,color(9,17,20,52))
     self.power_tint=new_box(320,180,640,360,color(75,16,11,0))
-    self.lamp_nodes={new_box(96,30,24,12,color(212,189,140,16)),new_box(320,30,24,12,color(212,189,140,16)),new_box(544,30,24,12,color(212,189,140,16))}
-    self.park_lamp_nodes={new_box(68,112,34,34,color(198,185,138,8)),new_box(320,112,34,34,color(198,185,138,8)),new_box(572,112,34,34,color(198,185,138,8))}
+    self.lamp_nodes={new_box(96,300,24,12,color(212,189,140,16)),new_box(320,300,24,12,color(212,189,140,16)),new_box(544,300,24,12,color(212,189,140,16))}
+    self.park_lamp_nodes={new_box(68,248,34,34,color(198,185,138,8)),new_box(320,248,34,34,color(198,185,138,8)),new_box(572,248,34,34,color(198,185,138,8))}
     self.flashlight_beam={new_box(0,0,180,48,color(242,219,169,10)),new_box(0,0,124,28,color(242,219,169,16)),new_box(0,0,72,12,color(242,219,169,24))}
     self.flashlight_motes={new_box(0,0,2,2,color(244,223,178,82)),new_box(0,0,2,2,color(244,223,178,82)),new_box(0,0,2,2,color(244,223,178,82)),new_box(0,0,2,2,color(244,223,178,82))}
     self.phosphor_band=new_box(320,38,640,2,color(182,201,184,6))
