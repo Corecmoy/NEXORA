@@ -988,6 +988,10 @@ func _camera_room_for_channel(channel: int) -> int:
 
 func _unhandled_input(event: InputEvent) -> void:
     var direct_interact := event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_E, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]
+    if intro_active or story_active or finale_active or boris_call_stage == 2:
+        # Cinematic scenes and recorded dialogue play to completion; all input is ignored.
+        get_viewport().set_input_as_handled()
+        return
     if inventory_open and event is InputEventScreenTouch and event.pressed:
         _handle_inventory_pointer(event.position)
         get_viewport().set_input_as_handled()
@@ -1213,7 +1217,7 @@ func _process(delta: float) -> void:
                 _play_sound("power_low.wav")
     for touch_button in touch_controls:
         var is_interact := touch_button == touch_interact_button
-        var modal_needs_interact := intro_active or story_active or paused or dead or won
+        var modal_needs_interact := intro_active or story_active or finale_active or boris_call_stage > 0 or paused or dead or won
         touch_button.visible = started and not map_open and not gallery_open and not inventory_open and ((is_interact and modal_needs_interact) or (not modal_needs_interact and not intro_active and not story_active and not dead and not won))
     if jumpscare_time > 0.0:
         jumpscare_time = maxf(0.0, jumpscare_time - delta)
@@ -1950,7 +1954,7 @@ func _exit_locker() -> void:
     _say("ВЫ ВЫШЛИ ИЗ ШКАФЧИКА.", 2.0)
 
 func _interact() -> void:
-    if boris_call_stage == 2 or intro_active or story_active:
+    if boris_call_stage == 2 or intro_active or story_active or finale_active:
         return
     if dead or won:
         _restart_or_next()
