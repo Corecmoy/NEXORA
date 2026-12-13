@@ -231,7 +231,8 @@ def frame_svg(name: str, kind: str, action: str, frame: int, body: str,
     elif action == "vocalize":
         cue = f'<path d="M54 68q10 {9 if frame%2 else 4} 20 0" fill="none" stroke="{warning}" stroke-width="3"/><path d="M48 54l-5-4m34 4 5-4M46 76h-7m43 0h7" stroke="{accent}" stroke-width="2"/>'
     elif action in ("interact", "door_open", "door_close"):
-        cue = f'<path d="M78 91l{12+frame} 7 8 8" fill="none" stroke="{light}" stroke-width="5"/><rect x="92" y="104" width="5" height="5" fill="{accent}"/>'
+        reach_x=12+round(progress*6)
+        cue = f'<path d="M78 91l{reach_x} 7 8 8" fill="none" stroke="{light}" stroke-width="5"/><rect x="{92+reach_x-12}" y="104" width="5" height="5" fill="{accent}"/>'
     elif action == "item_pickup":
         cue = f'<rect x="87" y="137" width="10" height="9" fill="{accent}" stroke="{dark}" stroke-width="2"/><path d="M92 132v-5m-5 5 5-5 5 5" stroke="{warning}" stroke-width="2"/>'
     elif action == "use_tool":
