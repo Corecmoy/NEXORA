@@ -2264,9 +2264,9 @@ function update(self,dt)
         self.player_noise_timer=is_running and 1.05 or 0.82
         self.player_noise_strength=is_running and 0.88 or 0.48
         if (self.player_action_timer or 0)<=0 then
-            local wanted=self.running and "run" or "walk"
-            local texture=self.running and "human_actions" or "characters"
-            local animation=self.running and "ivan_run" or "ivan_walk"
+            local wanted=is_running and "run" or "walk"
+            local texture=is_running and "human_actions" or "characters"
+            local animation=is_running and "ivan_run" or "ivan_walk"
             if self.player_anim~=wanted or self.player_texture~=texture then
                 gui.set_texture(self.player,texture); gui.play_flipbook(self.player,animation)
                 self.player_anim=wanted; self.player_texture=texture
@@ -2336,7 +2336,7 @@ function update(self,dt)
         end
         self.power=math.max(0,math.min(100,self.power))
         local is_moving=move~=0 or depth_move~=0
-        self.fatigue=math.min(100,self.fatigue+dt*(0.075+(is_moving and 0.045 or 0)+(self.running and is_moving and 0.16 or 0)))
+        self.fatigue=math.min(100,self.fatigue+dt*(0.075+(is_moving and 0.045 or 0)+(self.running and is_moving and self.fatigue<96 and 0.16 or 0)))
         local psyche_drain=0.012
         if self.power<25 then psyche_drain=psyche_drain+0.045 end
         if self.room==14 then psyche_drain=psyche_drain+0.055 end
