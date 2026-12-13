@@ -167,6 +167,9 @@ if len(sys.argv) > 1:
     assert manifest["mascot_action_group_count"] == 85
     assert manifest["human_action_group_count"] == 95
     assert manifest["item_icon_count"] == 12
+    assert manifest["item_animation_frame_count"] == 768
+    assert manifest["item_animation_group_count"] == 96
+    assert manifest["item_atlas_frame_count"] == 768
     assert manifest["world_prop_count"] == 12
     assert manifest["story_chapter_count"] == 12
     for atlas in ["rooms.atlas","characters.atlas","mascot_actions.atlas","human_actions.atlas","items.atlas","props.atlas"]:
@@ -174,6 +177,7 @@ if len(sys.argv) > 1:
     assert (project/"assets"/"characters.atlas").read_text().count("animations {") == 20
     assert (project/"assets"/"mascot_actions.atlas").read_text().count("animations {") == 85
     assert (project/"assets"/"human_actions.atlas").read_text().count("animations {") == 95
+    assert (project/"assets"/"items.atlas").read_text().count("animations {") == 96
     for name in rooms:
         assert (project/"assets"/"rooms"/f"{name}.png").is_file(), f"Missing room PNG: {name}"
         png=(project/"assets"/"rooms"/f"{name}.png").read_bytes()
@@ -185,6 +189,9 @@ if len(sys.argv) > 1:
     for name in ["bublik","miss_murr","madam_saldo","ping","hopper"]:
         assert (project/"assets"/"mascot_actions"/f"{name}_jumpscare_23.png").is_file()
         assert (project/"assets"/"mascot_actions"/f"{name}_mechanical_23.png").is_file()
+    for name in ["flashlight","tablet","keyring","notebook","canister","medicine","drink","toolbox","cassette","badge","fuse","springlock_tool"]:
+        assert (project/"assets"/"items"/f"{name}_idle_00.png").is_file(), f"Missing item idle frame: {name}"
+        assert (project/"assets"/"items"/f"{name}_pickup_07.png").is_file(), f"Missing item pickup frame: {name}"
     for name in ["ivan","asya","boris","cafe_owner","arkady"]:
         assert (project/"assets"/"human_actions"/f"{name}_talk_23.png").is_file()
 print("Defold migration static checks passed: 22-room graph, staged mascot AI, restricted locker, saves, cinematic actions and generated art contracts.")
