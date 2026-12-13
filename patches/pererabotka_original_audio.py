@@ -350,7 +350,8 @@ if 'if action_id == "protocol_terminal":' in game and "ACTION_AUDIO_ORIGINAL_V1"
 		_play_sfx("door_open")
 	elif action_id == "badge_return":
 		_play_sfx("task_success")
-	if action_id == "protocol_terminal":''',
+	if action_id == "protocol_terminal":
+\t\t_play_sfx("crt_tone")''',
         1,
     )
 
