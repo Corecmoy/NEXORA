@@ -62,7 +62,7 @@ For wide/tall props, preserve their natural aspect ratio while meeting the corre
 
 - Inventory the complete asset set and record per-category counts before replacing anything.
 - Every source asset must meet its category's native resolution target; any exception must be documented and justified.
-- Verify all 12,240 directional animation frames remain present and are actually referenced by runtime animation data.
+- Verify all 30,600 directional animation frames remain present and are actually referenced by runtime animation data (60 temporal frames per action in front/side/rear views).
 - Verify every mascot's front/side/rear silhouette and every existing action cycle.
 - Verify all 22 room plates and all interactive prop families are present.
 - Run Godot resource import, script validation, headless startup, Android export and APK artifact checks.
