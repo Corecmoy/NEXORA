@@ -97,8 +97,10 @@ def main() -> None:
         render(src, dst, 320, 180)
         room_images.append(f"/assets/rooms/{name}.png")
 
-    char_images: list[str] = []
     char_animations: list[str] = []
+    mascot_action_animations: list[str] = []
+    character_frame_count = 0
+    mascot_action_frame_count = 0
     anim_module = import_animation_generator()
     base_specs = []
     for name in MASCOTS:
@@ -110,30 +112,31 @@ def main() -> None:
     for name, kind, base in base_specs:
         if not base.is_file():
             raise SystemExit(f"Missing generated character sprite: {base}")
-        idle_path = ASSETS / "characters" / f"{name}_idle.png"
-        render(base, idle_path, 128, 192)
-        char_images.append(f"/assets/characters/{name}_idle.png")
-        if kind == "player":
-            walk_sources = [player_svg / "ivan_walk_a.svg", player_svg / "ivan_walk_b.svg"]
-        elif kind == "human":
-            walk_sources = [human_svg / f"{name}_walk_a.svg", human_svg / f"{name}_walk_b.svg"]
-        else:
-            raw = base.read_text(encoding="utf-8")
-            _attrs, x, y, w, h, body = anim_module.root_data(raw)
-            walk_sources = []
-            for frame in (0, 12):
-                generated = anim_module.frame_svg(name, kind, "walk", frame, body, x, y, w, h)
-                target = mascot_svg / f"{name}_walk_{frame:02}.svg"
-                target.write_text(generated, encoding="utf-8")
-                walk_sources.append(target)
-        walk_paths = []
-        for i, source in enumerate(walk_sources):
-            dst = ASSETS / "characters" / f"{name}_walk_{i:02}.png"
-            render(source, dst, 128, 192)
-            walk_paths.append(f"/assets/characters/{name}_walk_{i:02}.png")
-            char_images.append(walk_paths[-1])
-        char_animations.append(animation(f"{name}_idle", [f"/assets/characters/{name}_idle.png"], 1, "PLAYBACK_NONE"))
-        char_animations.append(animation(f"{name}_walk", walk_paths, 8, "PLAYBACK_LOOP_FORWARD"))
+        _attrs, x, y, w, h, body = anim_module.root_data(base.read_text(encoding="utf-8"))
+        for action in ("idle", "walk"):
+            frame_paths = []
+            for frame in range(24):
+                svg = anim_module.frame_svg(name, kind, action, frame, body, x, y, w, h)
+                dst = ASSETS / "characters" / f"{name}_{action}_{frame:02}.png"
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                cairosvg.svg2png(bytestring=svg.encode("utf-8"), write_to=str(dst), output_width=64, output_height=96)
+                frame_paths.append(f"/assets/characters/{name}_{action}_{frame:02}.png")
+                character_frame_count += 1
+            fps = 6 if action == "idle" else 12
+            char_animations.append(animation(f"{name}_{action}", frame_paths, fps, "PLAYBACK_LOOP_FORWARD"))
+
+        if kind == "mascot":
+            for action in ("attack", "jumpscare", "locker_search"):
+                frame_paths = []
+                for frame in range(24):
+                    svg = anim_module.frame_svg(name, kind, action, frame, body, x, y, w, h)
+                    dst = ASSETS / "mascot_actions" / f"{name}_{action}_{frame:02}.png"
+                    dst.parent.mkdir(parents=True, exist_ok=True)
+                    cairosvg.svg2png(bytestring=svg.encode("utf-8"), write_to=str(dst), output_width=64, output_height=96)
+                    frame_paths.append(f"/assets/mascot_actions/{name}_{action}_{frame:02}.png")
+                    mascot_action_frame_count += 1
+                fps = 8 if action == "locker_search" else 12
+                mascot_action_animations.append(animation(f"{name}_{action}", frame_paths, fps, "PLAYBACK_LOOP_FORWARD"))
 
     item_images = []
     for name in ITEMS:
@@ -155,6 +158,7 @@ def main() -> None:
 
     write_atlas(ASSETS / "rooms.atlas", room_images)
     write_atlas(ASSETS / "characters.atlas", [], char_animations)
+    write_atlas(ASSETS / "mascot_actions.atlas", [], mascot_action_animations)
     write_atlas(ASSETS / "items.atlas", item_images)
     write_atlas(ASSETS / "props.atlas", prop_images)
 
@@ -169,17 +173,19 @@ def main() -> None:
         "engine": "Defold 1.14.2",
         "room_count": len(room_images),
         "character_count": len(base_specs),
-        "character_pose_count": len(char_images),
+        "character_pose_count": character_frame_count,
+        "mascot_action_frame_count": mascot_action_frame_count,
         "item_icon_count": len(item_images),
         "world_prop_count": len(prop_images),
         "story_chapter_count": len(story_data.get("chapters", [])),
         "room_logical_size": [320, 180],
-        "character_frame_size": [128, 192],
+        "character_frame_size": [64, 96],
         "room_atlas": "assets/rooms.atlas",
         "character_atlas": "assets/characters.atlas",
+        "mascot_action_atlas": "assets/mascot_actions.atlas",
         "item_atlas": "assets/items.atlas",
         "prop_atlas": "assets/props.atlas",
-        "notes": "Original SVG generators remain the editable source of truth. PNGs are reproducibly rasterized for Defold atlases; full 24-frame action libraries are not yet imported into runtime."
+        "notes": "Original SVG generators remain the editable source of truth. Runtime contains 24-frame idle/walk cycles for all ten characters and 24-frame attack/jumpscare/locker-search cycles for all five mascots."
     }
     (OUT / "migration" / "asset_manifest.json").parent.mkdir(parents=True, exist_ok=True)
     (OUT / "migration" / "asset_manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
