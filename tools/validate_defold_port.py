@@ -46,6 +46,9 @@ assert 'local function update_mascot_eyes(nodes,mascot,clock,look)' in lua and '
 assert 'local function refresh_map_overlay(self)' in lua and 'local function choose_map_room(self,room)' in lua
 assert 'local function inventory_page_text(self)' in lua and 'self.inventory_tabs[i]' in lua
 assert 'local function toggle_map(self)' in lua and 'if not self.tablet then' in lua
+assert 'self.player_y>=110 and self.player_y<=143' in lua and 'self.player_x>=214 and self.player_x<=244' in lua
+assert 'self.selected_note_index' in lua and 'note.body' in lua
+assert 'self.locker_frame' in lua and 'self.spring_frame' in lua
 assert 'local function activate_menu_selection(self)' in lua and 'local function continue_game(self)' in lua
 assert 'springlock_double_click' in lua and 'metal_body_shift' in lua
 assert 'local function inventory_page_text(self)' in lua and 'self.inventory_tabs[i]' in lua
