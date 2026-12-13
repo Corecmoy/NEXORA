@@ -2161,7 +2161,6 @@ function update(self,dt)
             self.room=16; self.player_x=18; self.player_y=143
             self.night_clock=0
             gui.play_flipbook(self.bg,"city_street"); refresh_props(self)
-            self.mascots=create_mascot_states()
             set_room_ambience(self); set_music(self,"night_theme")
             say(self,"НОЧЬ. ИВАН ИДЁТ К КОМПАНИИ. УЛИЦЫ ПОЧТИ ПУСТЫ.",4)
             save_game(self)
