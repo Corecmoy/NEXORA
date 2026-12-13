@@ -1,0 +1,17 @@
+script: "/main/main.gui_script"
+textures {
+  name: "rooms"
+  texture: "/assets/rooms.atlas"
+}
+textures {
+  name: "characters"
+  texture: "/assets/characters.atlas"
+}
+textures {
+  name: "items"
+  texture: "/assets/items.atlas"
+}
+fonts {
+  name: "default"
+  font: "/builtins/fonts/default.font"
+}
