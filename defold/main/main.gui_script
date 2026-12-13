@@ -211,7 +211,7 @@ local function create_mascot_states()
             id=def.id,name=def.name,room=def.room,x=def.x,y=def.y or 128,speed=def.speed,
             state="patrol",route_index=1,suspicion=0,last_room=def.room,
             last_x=160,last_y=130,lost_sight=0,search_timer=0,search_clock=0,
-            locker_search=0,stun=0,transition=0,cooldown=2+i,
+            locker_search=0,stun=0,transition=0,cooldown=({5,9,13,17,22})[i],
             next_room=-1,goal_room=-1,attack=0,search=0,think=0,
             seen=false,heard=false,walking=false,facing=1
         }
