@@ -23,7 +23,7 @@ checks = {
     "locker entry rechecks eligibility": "_can_hide_at_current_position()" in function_body("_enter_locker"),
     "locker entry has the only state mutation": source.count("in_locker = true") == 1 and "in_locker = true" in function_body("_enter_locker"),
     "office interaction cannot enter a locker": "in_locker = true" not in function_body("_interact").split("        1:", 1)[0],
-    "changing-room interaction offers the locker": "_enter_locker()" in function_body("_interact") and "room == 10" in function_body("_interact"),
+    "changing-room interaction offers the locker": "_can_hide_at_current_position()" in function_body("_interact") and "_enter_locker()" in function_body("_interact"),
     "locker exit restores normal play": "in_locker = false" in function_body("_exit_locker"),
 }
 for label, passed in checks.items():
