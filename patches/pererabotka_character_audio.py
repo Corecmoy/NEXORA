@@ -109,8 +109,24 @@ foley = {
     "metal_body_shift": (.42, lambda t,d,r: .26*math.sin(TAU*130*t)*math.exp(-t*9)+.14*noise(r,.25)*math.exp(-t*8)),
     "character_cloth_rustle": (.34, lambda t,d,r: noise(r,.22)*math.exp(-t*5)+.035*math.sin(TAU*210*t)*math.exp(-t*7)),
     "dialogue_tick": (.11, lambda t,d,r: .18*math.sin(TAU*980*t)*math.exp(-t*35)),
+    # Object handling: tactile, short and distinct so repeated actions never sound generic.
+    "paper_rustle": (.52, lambda t,d,r: noise(r,.26)*math.exp(-t*2.8)*(0.35+0.65*abs(math.sin(TAU*13*t)))),
+    "key_jingle": (.62, lambda t,d,r: sum(.16*math.sin(TAU*f*(t-q))*math.exp(-(t-q)*11) for q,f in ((.01,1280),(.09,930),(.21,1540),(.34,1120)) if t>=q)),
+    "tool_clank": (.38, lambda t,d,r: sum(.27*math.sin(TAU*f*(t-q))*math.exp(-(t-q)*24) for q,f in ((.005,210),(.07,780),(.16,460)) if t>=q)+.08*noise(r,.2)*math.exp(-t*10)),
+    "drawer_open": (.64, lambda t,d,r: .12*math.sin(TAU*(72+35*t)*t)*math.exp(-t*1.6)+noise(r,.12)*math.exp(-t*2)),
+    "drawer_close": (.42, lambda t,d,r: .30*math.sin(TAU*125*t)*math.exp(-t*17)+.18*math.sin(TAU*430*max(0,t-.06))*math.exp(-max(0,t-.06)*22)),
+    "generator_switch": (.56, lambda t,d,r: .25*math.sin(TAU*180*t)*math.exp(-t*12)+(.12*math.sin(TAU*48*t)*min(1,t*8) if t>.08 else 0)+.07*noise(r,.18)*math.exp(-t*5)),
+    "mechanical_whirr": (.92, lambda t,d,r: (.12+.08*math.sin(TAU*5*t))*math.sin(TAU*(58+18*t)*t)+.045*noise(r,.18)),
+    "car_passby": (1.65, lambda t,d,r: (0.17*math.sin(TAU*(48+105*t)*t)+.12*noise(r,.25))*math.sin(math.pi*t/1.65)**1.4),
+    "tire_roll": (.85, lambda t,d,r: (.10*math.sin(TAU*62*t)+.07*noise(r,.3))*math.sin(math.pi*t/.85)),
+    "vending_dispense": (1.08, lambda t,d,r: .12*math.sin(TAU*54*t)*math.exp(-t*.8)+sum(.22*math.sin(TAU*160*(t-q))*math.exp(-(t-q)*18) for q in (.48,.82) if t>=q)),
+    "chair_creak": (.58, lambda t,d,r: .15*math.sin(TAU*(92+75*t)*t)*math.exp(-t*2.1)+.05*noise(r,.2)*math.exp(-t*3)),
+    "bench_creak": (.48, lambda t,d,r: .13*math.sin(TAU*(74+34*t)*t)*math.exp(-t*2.8)+.06*noise(r,.18)*math.exp(-t*3)),
+    "crate_drag": (.76, lambda t,d,r: .16*noise(r,.32)*math.exp(-t*.8)+.07*math.sin(TAU*39*t)*math.exp(-t*1.4)),
+    "glass_clink": (.34, lambda t,d,r: sum(.18*math.sin(TAU*f*(t-q))*math.exp(-(t-q)*19) for q,f in ((.01,1320),(.08,1780),(.15,990)) if t>=q)),
+    "object_drop": (.46, lambda t,d,r: .31*math.sin(TAU*95*t)*math.exp(-t*16)+.13*noise(r,.2)*math.exp(-t*9)),
 }
 for name, (duration, fn) in foley.items():
     write(name, duration, fn)
 
-print(f"Generated {len(MASCOTS)*6} non-verbal mascot sounds, {len(HUMANS)} dialogue voice cues and {len(foley)} mechanical/interaction effects.")
+print(f"Generated {len(MASCOTS)*6} non-verbal mascot sounds, {len(HUMANS)} dialogue voice cues and {len(foley)} mechanical, object and environmental effects.")
