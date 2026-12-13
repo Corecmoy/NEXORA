@@ -219,6 +219,28 @@ local function create_mascot_states()
     return states
 end
 
+local function tick_mascot_footsteps(self,dt)
+    local intervals={0.52,0.68,0.76,0.61,0.48}
+    for i,enemy in ipairs(self.mascots or {}) do
+        if not self.day_mode and not self.camera and self.night>=MASCOT_DEFS[i].unlock
+            and enemy.room==self.room and enemy.walking then
+            local dx=enemy.x-self.player_x
+            local dy=(enemy.y-self.player_y)*1.15
+            if math.sqrt(dx*dx+dy*dy)<145 then
+                enemy.step_clock=(enemy.step_clock or 0)+dt
+                if enemy.step_clock>=intervals[i] then
+                    enemy.step_clock=0
+                    play_audio("sfx","mascot_step_"..enemy.id,0.24)
+                end
+            else
+                enemy.step_clock=0
+            end
+        else
+            enemy.step_clock=0
+        end
+    end
+end
+
 local function reset_mascots_for_new_shift(self)
     local route_starts={1,2,4,5,1}
     for i,enemy in ipairs(self.mascots or {}) do
@@ -1815,7 +1837,7 @@ function init(self)
     self.boris_call_stage=0; self.boris_call_lines={}; self.boris_call_index=1; self.boris_opening_sent=true; self.boris_midcall_sent=false; self.watch_open=false
     self.boris_ring_clock=0; self.boris_line_clock=0; self.boris_line_duration=4
     self.commute_active=false; self.commute_scare_stage=0; self.commute_pause_timer=0; self.commute_scare_flash=0
-    self.message=""; self.message_time=0; self.ai_clock=0; self.player_noise_timer=0; self.player_noise_strength=0; self.player_facing=1; self.running=false
+    self.message=""; self.message_time=0; self.ai_clock=0; self.ambience_event_clock=0; self.body_audio_clock=0; self.player_noise_timer=0; self.player_noise_strength=0; self.player_facing=1; self.running=false
     self.story_data=load_story_data()
     self.has_save=load_game(self)
     if not self.mascots or #self.mascots~=5 then self.mascots=create_mascot_states() end
@@ -1982,6 +2004,33 @@ end
 function update(self,dt)
     dt=math.min(dt,0.05)
     self.player_action_timer=math.max(0,(self.player_action_timer or 0)-dt)
+    if self.started and not self.paused and not self.dead and not self.ended and not self.camera then
+        local ambient_rooms={[3]="restroom_drip",[4]="steps",[8]="crt_tone",[10]="door_rattle",[14]="radio_static",[16]="car_engine_start",[18]="paper_rustle",[21]="door_rattle"}
+        local ambient_sound=ambient_rooms[self.room]
+        if ambient_sound then
+            self.ambience_event_clock=(self.ambience_event_clock or 0)+dt
+            local interval=10+((self.room*7)%6)
+            if self.ambience_event_clock>=interval then
+                self.ambience_event_clock=0
+                play_audio("sfx",ambient_sound,0.25)
+            end
+        else
+            self.ambience_event_clock=0
+        end
+    else
+        self.ambience_event_clock=0
+    end
+    if self.started and not self.paused and not self.dead and not self.ended and not self.intro_active and not self.story_active then
+        self.body_audio_clock=(self.body_audio_clock or 0)+dt
+        if self.body_audio_clock>=6.5 then
+            self.body_audio_clock=0
+            if self.psyche<28 then play_audio("sfx","heartbeat",0.28)
+            elseif self.fatigue>84 then play_audio("sfx","player_breath",0.22)
+            elseif self.power<18 then play_audio("sfx","power_low",0.2) end
+        end
+    else
+        self.body_audio_clock=0
+    end
     if self.boris_call_stage==1 then
         self.boris_ring_clock=(self.boris_ring_clock or 0)+dt
         if self.boris_ring_clock>=1.65 then
@@ -2151,6 +2200,7 @@ function update(self,dt)
         self.fatigue=math.min(100,self.fatigue+0.12*dt+(self.running and move~=0 and 0.22*dt or 0))
         if self.power<=0 then self.psyche=math.max(0,self.psyche-0.012*dt) end
         update_mascots(self,dt)
+        tick_mascot_footsteps(self,dt)
     end
 
     if not self.day_mode and self.night_clock>=NIGHT_LENGTH then
