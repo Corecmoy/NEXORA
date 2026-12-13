@@ -28,7 +28,7 @@ checks = {
     "newspaper ending cannot be advanced by direct touch interaction": interact.find("if newspaper_ending_active:") >= 0 and interact.find("if newspaper_ending_active:") < interact.find("if dead or won:"),
     "mobile touch controls are hidden during all non-interactive cinematic scenes": "cinematic_input_locked := intro_active or story_active or finale_active or newspaper_ending_active or boris_call_stage == 2" in process,
     "mobile interact control is shown only for actionable modals": "boris_call_stage == 1" in process and "paused or dead" in process,
-    "cinematic prompts no longer falsely invite skipping": "ЭКСКУРСИЯ ПРОДОЛЖАЕТСЯ" in labels and "ЗАПИСЬ ВОСПРОИЗВОДИТСЯ" in labels,
+    "cinematic prompts no longer falsely invite skipping": "ЭКСКУРСИЯ ПРОДОЛЖАЕТСЯ" in labels and "ЗАПИСЬ ВОСПРОИЗВОДИТСЯ" in labels and "СЦЕНА ПРОДОЛЖАЕТСЯ..." in body("_draw_intro_sequence") and "E / КАСАНИЕ — ПРОДОЛЖИТЬ" not in body("_draw_intro_sequence"),
     "mobile touch controls are hidden on the final newspaper": "not cinematic_input_locked" in process and "newspaper_ending_active" in process,
     "final newspaper has a clear first-part end card prompt": "КОНЕЦ ПЕРВОЙ ЧАСТИ" in labels and "СИГНАЛ НЕ ОТСЛЕЖЕН" in labels,
 }
