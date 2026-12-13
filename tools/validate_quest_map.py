@@ -1,0 +1,37 @@
+#!/usr/bin/env python3
+"""Static gameplay contract checks for physical map-guided quest progression."""
+from pathlib import Path
+import sys
+
+source = Path(sys.argv[1] if len(sys.argv) > 1 else "scripts/pixel_game.gd").read_text(encoding="utf-8")
+
+
+def function_body(name: str) -> str:
+    marker = f"func {name}("
+    start = source.find(marker)
+    if start < 0:
+        raise AssertionError(f"Missing function: {name}")
+    end = source.find("\nfunc ", start + len(marker))
+    return source[start:] if end < 0 else source[start:end]
+
+
+checks = {
+    "map displays objective markers": "_map_room_has_objective(room_ids[i])" in function_body("_draw_map"),
+    "map highlights a route instead of teleporting": "_find_room_path(room, map_destination_room)" in function_body("_draw_map"),
+    "map has a visible objective legend": "ЗЕЛЁНАЯ ТОЧКА = ПРЕДМЕТ / ЗАДАНИЕ" in function_body("_draw_map"),
+    "all ten investigation rooms are mapped": "6, 7, 8, 9, 10, 11, 12, 13, 14, 15" in function_body("_map_room_has_objective"),
+    "workshop canisters are mapped": "not canister_pickups[0] or not canister_pickups[1]" in function_body("_map_room_has_objective"),
+    "park clue remains separate": "not park_clue_collected" in function_body("_map_room_has_objective"),
+    "generator destination appears when fuel is available": "not generator_on and canisters > 0" in function_body("_map_room_has_objective"),
+    "first quest stage requires left position": "player_x > 150.0" in function_body("_interact"),
+    "second quest stage requires right position": "player_x < 170.0" in function_body("_interact"),
+    "quest action is performed by player interaction": "_location_task_step(room)" in function_body("_interact"),
+    "map destination does not directly change room": "_change_room(" not in function_body("_travel_from_map"),
+}
+
+failed = [name for name, passed in checks.items() if not passed]
+for name, passed in checks.items():
+    print(("PASS" if passed else "FAIL") + " — " + name)
+if failed:
+    raise SystemExit(1)
+print(f"Validated {len(checks)} map/quest gameplay contracts.")
