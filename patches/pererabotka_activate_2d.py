@@ -51,9 +51,9 @@ if "window/size/viewport_width" not in config:
         config += "\n[display]\n" + settings
 # Remove the retired 3D prototype from the exported project. The active 2D
 # game is self-contained: it reads only the authored SVG art, WAV audio and story JSON.
-config = re.sub(r"(?ms)^\\[autoload\\]\\s*\\n.*?(?=^\\[|\\Z)", "", config)
-config = re.sub(r"(?ms)^\\[editor_plugins\\]\\s*\\n.*?(?=^\\[|\\Z)", "", config)
-config = re.sub(r"(?m)^rendering/environment/default_environment=.*\\n?", "", config)
+config = re.sub(r"(?ms)^\[autoload\]\s*\n.*?(?=^\[|\Z)", "", config)
+config = re.sub(r"(?ms)^\[editor_plugins\]\s*\n.*?(?=^\[|\Z)", "", config)
+config = re.sub(r"(?m)^rendering/environment/default_environment=.*\n?", "", config)
 project_file.write_text(config, encoding="utf-8")
 
 for relative in ("models", "materials", "shaders", "environment"):
