@@ -338,6 +338,10 @@ local function save_game(self)
         flashlight=self.flashlight, flashlight_on=self.flashlight_on, tablet=self.tablet, canisters=self.canisters,
         generator=self.generator, evidence=self.evidence,
         day_mode=self.day_mode, day_quest_done=self.day_quest_done, home_letter=self.home_letter,
+        commute_active=self.commute_active, commute_scare_stage=self.commute_scare_stage,
+        commute_pause_timer=self.commute_pause_timer, commute_scare_flash=self.commute_scare_flash,
+        cleanup_active=self.cleanup_active, cleanup_checked=self.cleanup_checked, cleanup_deadline=self.cleanup_deadline,
+        cleanup_due=self.cleanup_due, cleanup_done=self.cleanup_done, cleanup_total=self.cleanup_total,
         story_active=self.story_active, story_chapter=self.story_chapter, story_index=self.story_index,
         room_clues=self.room_clues, ended=self.ended,
         objective_stage=self.objective_stage, location_objectives=self.location_objectives,
@@ -373,6 +377,16 @@ local function load_game(self)
         self.day_mode = data.day_mode or false
         self.day_quest_done = data.day_quest_done or false
         self.home_letter = data.home_letter or false
+        self.commute_active=data.commute_active or false
+        self.commute_scare_stage=data.commute_scare_stage or 0
+        self.commute_pause_timer=data.commute_pause_timer or 0
+        self.commute_scare_flash=data.commute_scare_flash or 0
+        self.cleanup_active=data.cleanup_active or false
+        self.cleanup_checked=data.cleanup_checked or false
+        self.cleanup_deadline=math.max(0,data.cleanup_deadline or 0)
+        self.cleanup_due=data.cleanup_due or -1
+        self.cleanup_done=data.cleanup_done or {false,false,false}
+        self.cleanup_total=math.max(0,math.min(3,data.cleanup_total or 0))
         self.day_target = DAY_TARGETS[self.night] or -1
         self.room_clues = data.room_clues or self.room_clues or {}
         self.objective_stage=data.objective_stage or self.objective_stage or {}
@@ -899,6 +913,7 @@ local function continue_game(self)
     set_visible(self.player,not self.hidden and not self.springlock_active)
     gui.set_position(self.player,vmath.vector3(self.player_x*2,112+(143-self.player_y)*2,0))
     set_room_ambience(self)
+    if self.commute_active then set_music(self,"night_theme") end
     if self.saved_story_active and self.saved_story_chapter then
         begin_story(self,self.saved_story_chapter)
         self.story_index=self.saved_story_index or 1
