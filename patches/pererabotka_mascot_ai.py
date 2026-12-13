@@ -81,6 +81,8 @@ replacement = r'''func _physics_process(delta: float) -> void:
 		awareness = maxf(0.0, awareness - delta * 0.22)
 
 	if awareness >= 0.62 or distance < 1.25:
+		if state != "chase":
+			game._play_sfx("mascot_chase_sting")
 		state = "chase"
 	elif investigate_timer > 0.0:
 		investigate_timer = maxf(0.0, investigate_timer - delta)
@@ -187,11 +189,29 @@ replacement = r'''func _physics_process(delta: float) -> void:
 		velocity.x = move_toward(velocity.x, 0.0, 6.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, 6.0 * delta)
 
-	if state == "chase" and distance < 8.0:
+	if state == "chase" and distance < 11.0:
 		step_clock -= delta
 		if step_clock <= 0.0:
-			step_clock = 1.65 if mascot_id != "Hopper" else 1.1
-			game._play_sfx("steps")
+			var step_sound := "mascot_step_bublik"
+			var step_interval := 1.42
+			match mascot_id:
+				"Bublik":
+					step_sound = "mascot_step_bublik"
+					step_interval = 1.05
+				"Miss Murr":
+					step_sound = "mascot_step_miss_murr"
+					step_interval = 1.45
+				"Madam Saldo":
+					step_sound = "mascot_step_madam_saldo"
+					step_interval = 1.32
+				"Ping":
+					step_sound = "mascot_step_ping"
+					step_interval = 1.55
+				"Hopper":
+					step_sound = "mascot_step_hopper"
+					step_interval = 1.12
+			step_clock = step_interval
+			game._play_sfx(step_sound)
 	else:
 		step_clock = maxf(0.0, step_clock - delta)
 
