@@ -43,6 +43,10 @@ svg("bublik", "Бублик — worn hamster mascot", """
 </g>
 <g fill="#c9b99b" opacity=".8"><path d="M36 60h4v3h-4zm8-12h3v3h-3zm43 3h4v3h-4zM34 99h3v3h-3zm55 19h3v3h-3z"/></g>
 <g fill="none" stroke="#bca987" stroke-width="2"><path d="M50 84l-8 7m38-7 8 7M43 133h12m18 0h12"/></g>
+<g stroke="#35271f" stroke-width="2" shape-rendering="crispEdges">
+ <path d="M35 88q-12-5-14 5l13 8 11-4z M93 88q12-5 14 5l-13 8-11-4z" fill="#c18a65"/>
+ <path d="M38 91l-9 5m59-5 9 5" stroke="#e0b58a"/>
+</g>
 """)
 
 # Miss Murr — long-legged cat, cracked porcelain mask, collar and bell.
@@ -68,6 +72,11 @@ svg("miss_murr", "Мисс Мурр — porcelain cat mascot", """
 <g fill="none" stroke="#d4c7b1" stroke-width="2"><path d="M48 79l-18 2m18 3-20 8m52-13 18 2m-18 3 20 8"/></g>
 <g fill="#b5a98e"><rect x="61" y="106" width="7" height="5"/><rect x="63" y="111" width="3" height="7"/></g>
 <g stroke="#282527" stroke-width="2"><path d="M46 119l-5 9m40-9 5 9M52 136l-5 8m29-8 5 8"/></g>
+<g fill="none" stroke="#383638" stroke-width="2" shape-rendering="crispEdges">
+ <path d="M49 58l-5 7 6 5-4 7m30-19 5 8-5 5 4 7"/>
+ <path d="M55 91l-4 5 5 4-3 5m17-13 4 5-5 4 3 5"/>
+</g>
+<path d="M57 96h14v4H57z" fill="#c5a36d" stroke="#242526" stroke-width="2"/>
 """)
 
 # Madam Saldo — parrot in faded show jacket, hooked beak and feather crest.
@@ -92,6 +101,8 @@ svg("madam_saldo", "Мадам Сальдо — parrot mascot", """
  <path fill="#d5ad61" d="M61 72h9v5h-9z"/>
 </g>
 <g fill="none" stroke="#a9c2a0" stroke-width="2"><path d="M42 91l-9 17m53-17 9 17M47 122l-7 9m41-9 7 9"/></g>
+<g fill="none" stroke="#e1c47d" stroke-width="2"><path d="M48 44l-5-8m17 8 3-10m7 13 8-7m-32 19 8-4m17 4 8-4"/></g>
+<path d="M49 97l-6 7 7 5 6-7z M77 97l6 7-7 5-6-7z" fill="#9a3c31" stroke="#1d2926" stroke-width="2"/>
 """)
 
 # Ping — heavy penguin with scarf, chipped beak and industrial snow boots.
@@ -116,6 +127,11 @@ svg("ping", "Пинг — penguin mascot", """
  <path fill="#d29b43" d="M29 58h12v8H29z"/>
 </g>
 <g fill="#89969a"><rect x="43" y="116" width="5" height="4"/><rect x="80" y="116" width="5" height="4"/><rect x="49" y="130" width="5" height="3"/><rect x="74" y="130" width="5" height="3"/></g>
+<g shape-rendering="crispEdges" stroke="#1c252a" stroke-width="2">
+ <path d="M38 96h52l-5 9H43z" fill="#9a3737"/>
+ <path d="M44 104l-7 13 12 4 10-13z M83 104l7 13-12 4-10-13z" fill="#b84a43"/>
+ <path d="M53 109h22v7H53z" fill="#d4b16a"/>
+</g>
 """)
 
 # Hopper — a human trapped in a decayed rabbit springlock suit, not a rabbit creature.
