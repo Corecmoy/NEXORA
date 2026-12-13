@@ -100,7 +100,7 @@ if errors:
 
 print(f"2D CONTENT VALIDATION OK — {len(chapters)} chapters, {len(dialogue_lines)} dialogue lines,")
 print(f"{len(source_frames)} temporal character poses, {len(direction_frames)} directional frames,")
-print(f"{len(item_frames)} item frames, {len(world_props)} world props, {len(rooms)} rooms and {len(list(audio_root.glob('*.wav')))} WAV assets.")
+print(f"{len(item_frames)} item frames, {len(world_prop_dirs)} world prop families and {len(world_prop_frames)} prop frames, {len(rooms)} rooms and {len(list(audio_root.glob('*.wav')))} WAV assets.")
 '''
 
 validator.write_text(validator_source, encoding="utf-8")
