@@ -7,7 +7,7 @@ import xml.etree.ElementTree as ET
 names = ("office", "corridor", "workshop", "restroom", "public_park", "generator_shed",
          "reception", "archive", "security_room", "cafeteria", "locker_room", "infirmary",
          "loading_bay", "storage", "service_tunnel", "roof", "city_street", "ivan_home",
-         "mayak_cafe", "parts_storage", "springlock_room")
+         "mayak_cafe", "parts_storage", "springlock_room", "old_hopper_store")
 root = Path(sys.argv[1])
 seen = set()
 errors = []
@@ -41,4 +41,4 @@ if errors:
     for error in errors:
         print("FAIL:", error)
     raise SystemExit("Room art validation failed.")
-print("PASS: twenty-one unique, detailed room plates with distinct ambient lighting; public park remains municipal.")
+print("PASS: twenty-two unique, detailed room plates with distinct ambient lighting; public park remains municipal.")
