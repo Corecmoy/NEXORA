@@ -247,6 +247,48 @@ def room_foreground_details(index):
               rect(266,145,33,8,"#4a4b40","#121819",1),circle(282,149,2,"#b64b3f")]
     return a
 
+def high_detail(index, accent):
+    """Add a second, authored 640x360 detail pass over the 2x room design."""
+    parts = []
+    wall_hi = ("#59615a", "#68675a", "#625b4f", "#626b64")[index % 4]
+    wall_lo = ("#151d1d", "#1a2020", "#1c201d", "#182020")[index % 4]
+    floor_hi = ("#756b58", "#6a685a", "#70624f", "#66706a")[index % 4]
+    # Fine wall-panel seams, chipped paint and age streaks.
+    for i in range(13):
+        x = (i * 83 + index * 37 + 19) % 622 + 8
+        y = 66 + (i * 47 + index * 23) % 166
+        parts.append(line(x, y, x + 5 + (i % 5) * 3, y - (2 + i % 4), wall_hi, 0.7, 'opacity=".38"'))
+        if i % 3 == 0:
+            parts.append(rect(x + 7, y + 3, 1 + i % 3, 1, wall_lo, "none", 0, 'opacity=".62"'))
+    # Fine floor joints and scuffs at the larger logical resolution.
+    for i in range(19):
+        x = (i * 59 + index * 31) % 636
+        y = 270 + (i * 17 + index * 11) % 82
+        parts.append(line(x, y, min(639, x + 8 + (i % 6) * 4), y - (1 + i % 3), floor_hi, 0.65, 'opacity=".34"'))
+    # Hardware screws and edge glints on wall-mounted equipment.
+    for i in range(10):
+        x = 18 + (i * 67 + index * 13) % 604
+        y = 52 + (i * 29 + index * 7) % 192
+        parts.append(circle(x, y, 1.15, accent, "none", 0))
+        parts.append(circle(x, y, 0.45, "#e1d4b8", "none", 0))
+    if index in (0, 8, 10, 11, 13, 20):
+        for x in (34, 606):
+            parts.append(line(x, 58, x, 246, "#9a9076", 0.8, 'opacity=".28"'))
+            for y in (70, 118, 166, 214):
+                parts.append(rect(x - 2, y, 4, 2, "#b49b70", "none", 0, 'opacity=".42"'))
+    elif index in (4, 15, 16, 17, 18):
+        for i in range(12):
+            x = (i * 53 + index * 17) % 628 + 4
+            y = 258 + (i * 19) % 94
+            parts.append(line(x, y, x + 3, y - 2, "#9a927a", 0.8, 'opacity=".36"'))
+    else:
+        for i in range(8):
+            x = (i * 71 + index * 29) % 624 + 8
+            y = 82 + (i * 31) % 146
+            parts.append(line(x, y, x + 2, y + 5, "#a18b68", 0.7, 'opacity=".25"'))
+    return "".join(parts)
+
+
 def build_expansion(index, name):
     """Detailed 320x180 plates for the morning city and two restricted back rooms."""
     palettes = {
@@ -363,14 +405,16 @@ def build_expansion(index, name):
                 yield item
     a = list(flatten(a))
     glow = {16:"#a9b9aa",17:"#c2a983",18:"#e0b77a",19:"#9da99c",20:"#b17c55",21:"#9a7757"}[index]
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 320 180">
+    detail = high_detail(index, "#b49b70")
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 640 360">
 <defs>
  <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#020607" stop-opacity=".30"/><stop offset=".48" stop-color="#101719" stop-opacity="0"/><stop offset="1" stop-color="#020506" stop-opacity=".46"/></linearGradient>
  <radialGradient id="lamp"><stop offset="0" stop-color="{glow}" stop-opacity=".18"/><stop offset="1" stop-color="{glow}" stop-opacity="0"/></radialGradient>
  <radialGradient id="roomGlow"><stop offset="0" stop-color="{glow}" stop-opacity=".19"/><stop offset="1" stop-color="#05090b" stop-opacity="0"/></radialGradient>
 </defs>
-<g shape-rendering="crispEdges">{"".join(a)}</g>
-<g><ellipse cx="160" cy="73" rx="120" ry="78" fill="url(#lamp)"/><ellipse cx="160" cy="84" rx="150" ry="94" fill="url(#roomGlow)"/><rect width="320" height="180" fill="url(#shade)"/></g>
+<g shape-rendering="crispEdges" transform="scale(2)">{"".join(a)}</g>
+<g transform="scale(2)"><ellipse cx="160" cy="73" rx="120" ry="78" fill="url(#lamp)"/><ellipse cx="160" cy="84" rx="150" ry="94" fill="url(#roomGlow)"/><rect width="320" height="180" fill="url(#shade)"/></g>
+{detail}
 </svg>'''
 
 def build(index, name):
