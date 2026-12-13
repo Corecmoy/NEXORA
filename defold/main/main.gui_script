@@ -596,6 +596,7 @@ local function set_room(self,next_room)
     end
     local previous=self.room
     self.room=next_room
+    if self.map_destination_room==next_room then self.map_destination_room=-1 end
     local door=DOORS[next_room] and DOORS[next_room][previous]
     if door then
         self.player_x = door < 160 and 288 or 32
@@ -857,7 +858,7 @@ local function start_new_game(self)
     self.power=100; self.psyche=100; self.fatigue=0; self.clues=0
     self.left_shutter=false; self.right_shutter=false
     self.flashlight=false; self.flashlight_on=false; self.tablet=false; self.canisters=0; self.generator=false
-    self.evidence=false; self.hidden=false; self.inventory=false; self.map=false; self.camera=false; self.player_anim="idle"
+    self.evidence=false; self.hidden=false; self.inventory=false; self.map=false; self.camera=false; self.map_destination_room=-1; self.player_anim="idle"
     self.flashlight_on=false; self.running=false; self.player_facing=1; self.player_noise_timer=0; self.player_noise_strength=0
     self.day_mode=false; self.day_quest_done=false; self.day_target=-1
     self.springlock_active=false; self.springlock_timer=0; self.springlock_stage=0; self.springlock_safe_window=false
@@ -873,13 +874,66 @@ local function start_new_game(self)
     gui.play_flipbook(self.player,"ivan_idle")
     start_intro(self)
 end
+local function hide_title_menu(self)
+    set_visible(self.title_back,false); set_visible(self.title,false); set_visible(self.brand,false)
+    set_visible(self.start_label,false); set_visible(self.continue_label,false)
+    set_visible(self.gallery_label,false); set_visible(self.settings_label,false); set_visible(self.credits_label,false)
+end
+local function continue_game(self)
+    if not self.has_save or not load_game(self) then
+        self.has_save=false
+        say(self,"СОХРАНЕНИЕ НЕ НАЙДЕНО. НАЧНИТЕ НОВУЮ СМЕНУ.",3)
+        return
+    end
+    self.started=true; self.dead=false; self.paused=false
+    self.inventory=false; self.map=false; self.camera=false; self.watch_open=false
+    if not self.mascots or #self.mascots~=5 then self.mascots=create_mascot_states() end
+    set_touch_controls(self,true)
+    gui.play_flipbook(self.bg,ROOM_ART[self.room+1]); refresh_props(self)
+    set_visible(self.player,not self.hidden)
+    gui.set_position(self.player,vmath.vector3(self.player_x*2,112+(143-self.player_y)*2,0))
+    set_room_ambience(self)
+    if self.saved_story_active and self.saved_story_chapter then
+        begin_story(self,self.saved_story_chapter)
+        self.story_index=self.saved_story_index or 1
+        advance_story(self)
+    end
+    hide_title_menu(self)
+    play_audio("sfx","ui_select",0.35)
+    refresh_ui(self)
+end
+local function activate_menu_selection(self)
+    local selected=self.menu_selection or 1
+    if selected==1 then
+        start_new_game(self)
+        hide_title_menu(self)
+        set_visible(self.player,not self.intro_active)
+    elseif selected==2 then
+        continue_game(self)
+    elseif selected==3 then
+        self.gallery_open=true; select_gallery_character(self,1); refresh_ui(self)
+    elseif selected==4 then
+        self.settings_open=true; refresh_ui(self)
+    elseif selected==5 then
+        self.credits_open=true; refresh_ui(self)
+    end
+end
+local function toggle_map(self)
+    if not self.tablet then
+        say(self,"КАРТА ДОСТУПНА НА СЛУЖЕБНОМ ПЛАНШЕТЕ. ЗАБЕРИТЕ ЕГО В ОФИСЕ.",2.8)
+        return
+    end
+    self.map=not self.map; self.inventory=false; self.camera=false
+    play_audio("sfx",self.map and "tablet_open" or "tablet_close",0.45)
+    refresh_ui(self)
+end
 local function interact(self)
     if self.intro_active then advance_intro(self); return end
     if not self.started and (self.gallery_open or self.settings_open or self.credits_open) then close_menu_overlay(self); return end
     if self.boris_call_stage==2 then advance_boris_call(self); return end
     if self.watch_open then self.watch_open=false; return end
     if self.story_active then advance_story(self); return end
-    if not self.started then start_new_game(self); return end
+    if not self.started then activate_menu_selection(self); return end
     if self.dead or self.ended then start_new_game(self); return end
     if self.paused then self.paused=false; return end
     if self.inventory or self.map or self.camera then
@@ -1247,7 +1301,7 @@ local function refresh_map_overlay(self)
         local cursor=self.room
         for _=1,22 do
             local hop=path_next(cursor,self.map_destination_room)
-            if not hop or hop==cursor then break end
+            if not hop or hop<0 or hop==cursor then break end
             route_rooms[hop]=true
             cursor=hop
             if cursor==self.map_destination_room then break end
@@ -1290,7 +1344,7 @@ local function choose_map_room(self,room)
         say(self,"МАРШРУТ СБРОШЕН.",2)
     else
         local hop=path_next(self.room,room)
-        if not hop then
+        if not hop or hop<0 then
             say(self,"МАРШРУТ НЕ НАЙДЕН.",2)
             return
         end
@@ -1380,7 +1434,7 @@ local function refresh_ui(self)
     end
     if not self.map and self.map_destination_room and self.map_destination_room>=0 then
         local hop=path_next(self.room,self.map_destination_room)
-        if hop then hint="МАРШРУТ: "..ROOM_NAMES[self.map_destination_room+1].." · СЛЕДУЮЩАЯ ДВЕРЬ: "..ROOM_NAMES[hop+1].." · ИДИТЕ САМИ" end
+        if hop and hop>=0 then hint="МАРШРУТ: "..ROOM_NAMES[self.map_destination_room+1].." · СЛЕДУЮЩАЯ ДВЕРЬ: "..ROOM_NAMES[hop+1].." · ИДИТЕ САМИ" end
     end
     set_text(self.hint,hint)
     local menu_overlay_open=self.gallery_open or self.settings_open or self.credits_open
@@ -1392,6 +1446,14 @@ local function refresh_ui(self)
     set_visible(self.gallery_label,not self.started and not menu_overlay_open)
     set_visible(self.settings_label,not self.started and not menu_overlay_open)
     set_visible(self.credits_label,not self.started and not menu_overlay_open)
+    if not self.started and not menu_overlay_open then
+        local selected=self.menu_selection or 1
+        gui.set_color(self.start_label,selected==1 and color(255,224,171,255) or color(238,220,184,255))
+        gui.set_color(self.continue_label,selected==2 and color(255,224,171,255) or color(161,170,155,255))
+        gui.set_color(self.gallery_label,selected==3 and color(255,224,171,255) or color(185,192,174,255))
+        gui.set_color(self.settings_label,selected==4 and color(255,224,171,255) or color(185,192,174,255))
+        gui.set_color(self.credits_label,selected==5 and color(255,224,171,255) or color(144,157,145,255))
+    end
     set_visible(self.gallery_preview,self.gallery_open)
     if not self.inventory then for i=1,5 do set_visible(self.inventory_tabs[i],false); set_visible(self.inventory_tab_labels[i],false) end end
     local cctv=self.started and self.camera
@@ -1589,7 +1651,7 @@ function init(self)
     self.inventory_page=1
     self.gallery_preview=new_box(500,205,64,96,color(255,255,255)); gui.set_texture(self.gallery_preview,"characters"); set_visible(self.gallery_preview,false)
     set_visible(self.modal,false); set_visible(self.modal_title,false); set_visible(self.modal_body,false)
-    self.gallery_open=false; self.settings_open=false; self.credits_open=false; self.gallery_selected=1
+    self.gallery_open=false; self.settings_open=false; self.credits_open=false; self.gallery_selected=1; self.menu_selection=1
     self.title_back=new_box(320,180,640,360,color(3,8,9,220))
     self.title=new_text(320,255,"П Е Р Е Р А Б О Т К А",1.55,color(231,207,166))
     self.brand=new_text(320,222,"HOPPER INC.  /  NIGHT OPERATIONS",0.82,color(166,180,161))
@@ -1725,10 +1787,14 @@ function update(self,dt)
     if self.springlock_active then
         self.springlock_timer=self.springlock_timer+dt
         local cycle=self.springlock_timer%3.8
+        local was_safe=self.springlock_safe_window
         self.springlock_safe_window=cycle>=1.45 and cycle<=1.95
+        if self.springlock_safe_window and not was_safe then play_audio("sfx","springlock_double_click",0.55) end
         if self.springlock_timer>=12 then
-            self.springlock_active=false; self.dead=true
+            self.springlock_active=false; self.springlock_safe_window=false; self.dead=true
+            play_audio("sfx","metal_body_shift",0.7); play_audio("sfx","springlock_snap",0.75)
             say(self,"ПРУЖИННЫЙ МЕХАНИЗМ СОРВАЛСЯ. ВЫ НЕ УСПЕЛИ ПОКИНУТЬ КОСТЮМ.",4)
+            save_game(self)
         end
     end
     if self.day_mode then
@@ -1849,15 +1915,19 @@ function on_input(self,action_id,action)
         elseif action.pressed and self.camera then set_camera_channel(self,self.camera_channel+1)
         elseif action.pressed and not self.started and self.gallery_open then select_gallery_character(self,self.gallery_selected+1)
         else self.right=action.pressed end
-    elseif action_id==hash("up") then self.up=action.pressed
-    elseif action_id==hash("down") then self.down=action.pressed
+    elseif action_id==hash("up") then
+        if action.pressed and not self.started and not (self.gallery_open or self.settings_open or self.credits_open) then self.menu_selection=math.max(1,(self.menu_selection or 1)-1); refresh_ui(self)
+        else self.up=action.pressed end
+    elseif action_id==hash("down") then
+        if action.pressed and not self.started and not (self.gallery_open or self.settings_open or self.credits_open) then self.menu_selection=math.min(5,(self.menu_selection or 1)+1); refresh_ui(self)
+        else self.down=action.pressed end
     elseif action_id==hash("interact") and action.pressed then
         if not self.started then
             if self.gallery_open or self.settings_open or self.credits_open then close_menu_overlay(self)
-            else start_new_game(self); set_visible(self.title_back,false); set_visible(self.title,false); set_visible(self.brand,false); set_visible(self.start_label,false); set_visible(self.continue_label,false); set_visible(self.gallery_label,false); set_visible(self.settings_label,false); set_visible(self.credits_label,false); set_visible(self.player,not self.intro_active) end
+            else activate_menu_selection(self) end
         else interact(self) end
     elseif action_id==hash("inventory") and action.pressed and self.started then self.inventory=not self.inventory; self.map=false; self.camera=false
-    elseif action_id==hash("map") and action.pressed and self.started then self.map=not self.map; self.inventory=false; self.camera=false
+    elseif action_id==hash("map") and action.pressed and self.started then toggle_map(self)
     elseif action_id==hash("camera") and action.pressed and self.started then
         if self.tablet then set_camera(self,not self.camera); self.map=false; self.inventory=false; play_audio("sfx","camera_switch",0.45) else say(self,"СНАЧАЛА ЗАБЕРИТЕ ПЛАНШЕТ В ОФИСЕ.",2) end
     elseif action_id==hash("pause") and action.pressed then toggle_pause(self)
@@ -1877,18 +1947,9 @@ function on_input(self,action_id,action)
                     else close_menu_overlay(self) end
                 elseif self.settings_open or self.credits_open then close_menu_overlay(self)
                 elseif action.y>120 and action.y<160 then
-                    start_new_game(self)
-                    set_visible(self.title_back,false); set_visible(self.title,false); set_visible(self.brand,false); set_visible(self.start_label,false); set_visible(self.continue_label,false); set_visible(self.gallery_label,false); set_visible(self.settings_label,false); set_visible(self.credits_label,false); set_visible(self.player,not self.intro_active)
+                    self.menu_selection=1; activate_menu_selection(self)
                 elseif self.has_save and action.y>75 and action.y<118 then
-                    load_game(self); self.started=true; self.dead=false; set_touch_controls(self,true)
-                    if not self.mascots or #self.mascots~=5 then self.mascots=create_mascot_states() end
-                    gui.play_flipbook(self.bg,ROOM_ART[self.room+1]); refresh_props(self)
-                    if self.saved_story_active and self.saved_story_chapter then
-                        begin_story(self,self.saved_story_chapter)
-                        self.story_index=self.saved_story_index or 1
-                        advance_story(self)
-                    end
-                    set_visible(self.title_back,false); set_visible(self.title,false); set_visible(self.brand,false); set_visible(self.start_label,false); set_visible(self.continue_label,false); set_visible(self.gallery_label,false); set_visible(self.settings_label,false); set_visible(self.credits_label,false); set_visible(self.player,true)
+                    self.menu_selection=2; activate_menu_selection(self)
                 elseif action.y>50 and action.y<=75 then self.gallery_open=true; select_gallery_character(self,1)
                 elseif action.y>25 and action.y<=50 then self.settings_open=true
                 elseif action.y<=25 then self.credits_open=true
@@ -1915,7 +1976,7 @@ function on_input(self,action_id,action)
                 if self.flashlight and self.power>0 then self.flashlight_on=not self.flashlight_on end
             elseif action.y<100 and action.x>480 then interact(self)
             elseif action.y>260 and action.x<150 then self.inventory=not self.inventory
-            elseif action.y>260 and action.x<280 then self.map=not self.map
+            elseif action.y>260 and action.x<280 then toggle_map(self)
             elseif action.y>260 and action.x>260 and action.x<320 then self.touch_depth=-1
             elseif action.y>260 and action.x>=320 and action.x<380 then self.touch_depth=1
             elseif action.y>260 and action.x>330 and action.x<460 then
