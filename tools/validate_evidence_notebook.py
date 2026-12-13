@@ -24,7 +24,7 @@ task = body("_location_task_step")
 checks = {
     "fifth inventory tab opens notebook": '"ЗАПИСКИ"' in draw and "range(5)" in draw,
     "collected notes have stable unique ids": "func _add_readable_note" in source and 'existing.get("id"' in body("_add_readable_note"),
-    "notebook shows selected note title and body": 'selected.get("title"' in draw and 'selected.get("body"' in draw,
+    "notebook shows selected note title and body": 'note.get("title"' in draw and 'selected.get("body"' in draw,
     "touch selects a note row": "selected_note_index = clampi(row_index" in pointer,
     "keyboard changes selected note": "KEY_UP, KEY_DOWN" in inputs and "selected_note_index = clampi" in inputs,
     "mirror clue is archived": '"restroom_mirror"' in interact,
