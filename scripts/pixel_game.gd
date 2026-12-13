@@ -429,11 +429,11 @@ func _draw_world_props() -> void:
     var placements: Array[Dictionary] = []
     match room:
         0:
-            placements = [{"name":"monitor","x":116,"y":91,"w":30,"h":24},{"name":"keyboard","x":122,"y":119,"w":28,"h":9},{"name":"office_chair","x":157,"y":112,"w":27,"h":35},{"name":"desk_lamp","x":222,"y":76,"w":19,"h":29},{"name":"coffee_cup","x":191,"y":113,"w":10,"h":13},{"name":"filing_cabinet","x":275,"y":99,"w":29,"h":42},{"name":"locker","x":12,"y":88,"w":28,"h":49}]
+            placements = [{"name":"monitor","x":116,"y":91,"w":30,"h":24},{"name":"keyboard","x":122,"y":119,"w":28,"h":9},{"name":"office_chair","x":157,"y":112,"w":27,"h":35},{"name":"desk_lamp","x":222,"y":76,"w":19,"h":29},{"name":"coffee_cup","x":191,"y":113,"w":10,"h":13},{"name":"filing_cabinet","x":12,"y":101,"w":29,"h":41},{"name":"locker","x":258,"y":86,"w":30,"h":52}]
         1:
             placements = [{"name":"door","x":143,"y":75,"w":38,"h":70},{"name":"exit_sign","x":143,"y":39,"w":31,"h":15},{"name":"cctv_camera","x":270,"y":47,"w":23,"h":18},{"name":"ceiling_light","x":62,"y":32,"w":44,"h":13},{"name":"street_bin","x":24,"y":121,"w":18,"h":27}]
         2:
-            placements = [{"name":"toolbox","x":28,"y":117,"w":31,"h":27},{"name":"cable_spool","x":266,"y":103,"w":32,"h":37},{"name":"vent_fan","x":239,"y":43,"w":28,"h":28,"loop":true},{"name":"wrench","x":82,"y":124,"w":14,"h":17},{"name":"canister","x":202,"y":114,"w":17,"h":27},{"name":"mechanical_arm","x":118,"y":96,"w":24,"h":31}]
+            placements = [{"name":"toolbox","x":28,"y":117,"w":31,"h":27},{"name":"cable_spool","x":266,"y":103,"w":32,"h":37},{"name":"vent_fan","x":239,"y":43,"w":28,"h":28,"loop":true},{"name":"wrench","x":82,"y":124,"w":14,"h":17},{"name":"canister","x":82,"y":114,"w":17,"h":27},{"name":"mechanical_arm","x":118,"y":96,"w":24,"h":31}]
         3:
             placements = [{"name":"sink","x":20,"y":104,"w":37,"h":34},{"name":"toilet","x":258,"y":106,"w":32,"h":37},{"name":"mirror","x":47,"y":45,"w":32,"h":35},{"name":"road_cone","x":226,"y":124,"w":15,"h":20},{"name":"street_bin","x":90,"y":125,"w":17,"h":22}]
         4:
@@ -557,6 +557,7 @@ func _trigger_room_prop_action() -> void:
             held_action = "inspect"
         4:
             target = "park_sign"
+            action_name = "loop"
             held_item = "notebook"
             held_action = "inspect"
         5:
@@ -599,7 +600,8 @@ func _trigger_room_prop_action() -> void:
             held_item = "fuse"
         16:
             target = "car_sedan"
-            held_item = "flashlight"
+            action_name = "open"
+            held_item = "keyring"
         17:
             target = "photograph"
             action_name = "pickup"
