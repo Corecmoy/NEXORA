@@ -717,7 +717,8 @@ local function save_game(self)
     local data = {
         -- Match the source game's v4 progress contract; retain Defold-only runtime state too.
         save_version=4,
-        night=self.night, room=self.room, player_x=self.player_x, player_y=self.player_y,
+        night=self.night, room=self.room, player_x=self.player_x, player_y=self.player_y, player_facing=self.player_facing,
+        world_prop_open=self.world_prop_open,
         clues=self.clues, tasks_done=self.tasks_done, canisters=self.canisters,
         canister_pickups=self.canister_pickups,
         evidence_collected=self.evidence, bathroom_body_found=self.bathroom_body_found,
@@ -768,6 +769,13 @@ local function load_game(self)
     self.room=math.floor(safe_save_number(data.room,0,0,21))
     self.player_x=safe_save_number(data.player_x,160,13,307)
     self.player_y=safe_save_number(data.player_y,143,105,143)
+    local saved_facing=safe_save_number(data.player_facing,1,-1,1)
+    self.player_facing=saved_facing<0 and -1 or 1
+    local saved_open=safe_save_table(data.world_prop_open,{})
+    self.world_prop_open={}
+    for key,value in pairs(saved_open) do
+        if type(key)=="string" and #key<=64 and type(value)=="boolean" then self.world_prop_open[key]=value end
+    end
     self.clues=math.floor(safe_save_number(data.clues,0,0,9999))
     self.tasks_done=math.floor(safe_save_number(data.tasks_done,0,0,9999))
     self.canisters=math.floor(safe_save_number(data.canisters,0,0,2))
