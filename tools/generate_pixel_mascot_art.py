@@ -9,7 +9,7 @@ OUT.mkdir(parents=True, exist_ok=True)
 
 def svg(name, label, body):
     # All geometry is aligned to a 2px grid and rendered with crisp edges.
-    content = f'''<svg xmlns="http://www.w3.org/2000/svg" width="128" height="192" viewBox="0 0 128 192" shape-rendering="crispEdges">
+    content = f'''<svg xmlns="http://www.w3.org/2000/svg" width="256" height="384" viewBox="0 0 128 192" shape-rendering="crispEdges">
 <title>{html.escape(label)}</title>
 <defs>
  <linearGradient id="metal" x2="0" y2="1"><stop stop-color="#b9ad91"/><stop offset="1" stop-color="#514b40"/></linearGradient>
