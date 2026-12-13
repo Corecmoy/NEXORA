@@ -430,38 +430,198 @@ local function toggle_pause(self)
 end
 local function update_mascots(self,dt)
     self.visible_mascot=nil
-    if self.day_mode or self.night==1 then return end -- Daytime and first night remain safe.
-    local threat=0
+    if self.day_mode or self.night==1 then return end -- First night is deliberately silent.
+    local closest_distance=100000
     for i,enemy in ipairs(self.mascots) do
         local def=MASCOT_DEFS[i]
+        enemy.walking=false
+        enemy.attack=0
+        enemy.search=0
         if self.night>=def.unlock then
-            enemy.think=enemy.think-dt
-            if enemy.room==self.room then
-                if not self.hidden then
-                    local direction=(self.player_x>enemy.x) and 1 or -1
-                    enemy.x=enemy.x+direction*enemy.speed*dt
-                    if math.abs(self.player_x-enemy.x)<39 then
-                        enemy.attack=enemy.attack+dt
-                        threat=math.max(threat,1)
-                        if enemy.attack>1.8 then self.dead=true; say(self,"ВЫ НЕ УСПЕЛИ УКРЫТЬСЯ. СМЕНА ОКОНЧЕНА.",5) end
-                    else enemy.attack=math.max(0,enemy.attack-dt*0.7) end
+            if enemy.stun>0 then
+                enemy.stun=math.max(0,enemy.stun-dt)
+            elseif i==5 and self.camera and enemy.room==self.room then
+                -- Hopper freezes while his camera channel is being watched.
+                enemy.suspicion=math.max(0,enemy.suspicion-dt*0.2)
+                enemy.state="patrol"
+                enemy.goal_room=-1
+            else
+                local same_room=enemy.room==self.room
+                local dx=enemy.x-self.player_x
+                local distance=math.abs(dx)
+                local faces_enemy=(dx>=0 and self.player_facing>0) or (dx<=0 and self.player_facing<0)
+                local sees=same_room and not self.hidden and distance<MASCOT_VISION[i] and (faces_enemy or self.flashlight_on)
+                local hears=false
+                if same_room and not self.hidden then
+                    local moving=self.left or self.right
+                    hears=(moving or self.player_noise_timer>0) and distance<MASCOT_HEARING[i]
+                    if sees then
+                        enemy.last_room=self.room
+                        enemy.last_x=self.player_x
+                        enemy.last_y=130
+                    elseif hears then
+                        enemy.last_room=self.room
+                        enemy.last_x=math.max(20,math.min(300,self.player_x+math.sin(self.ai_clock+i)*18))
+                        enemy.last_y=130
+                    end
+                    if i==2 and self.flashlight_on and distance<62 then
+                        enemy.stun=2.2
+                        enemy.suspicion=0
+                        enemy.state="patrol"
+                        enemy.goal_room=-1
+                        say(self,"МИСС МУРР ОТСТУПИЛА ОТ СВЕТА. НЕ ТЕРЯЙТЕ ВРЕМЯ.",2.5)
+                        sees=false; hears=false
+                    end
+                elseif not self.hidden and self.player_noise_timer>0.25 and self.player_noise_strength>0.72 and path_next(enemy.room,self.room)>=0 then
+                    hears=true
+                    enemy.last_room=self.room
+                    enemy.last_x=enemy.x<160 and 288 or 32
+                    enemy.last_y=130
+                end
+
+                if sees then
+                    enemy.suspicion=math.min(1,enemy.suspicion+dt*(i==5 and 1.35 or 1.15))
+                    enemy.lost_sight=0
+                elseif hears then
+                    enemy.suspicion=math.min(1,enemy.suspicion+dt*MASCOT_HEARING_GAIN[i])
                 else
-                    enemy.search=enemy.search+dt
-                    if enemy.search>4 then
-                        enemy.room=LINKS[enemy.room] and LINKS[enemy.room][1] or 1
-                        enemy.search=0; enemy.attack=0
+                    enemy.suspicion=math.max(0,enemy.suspicion-dt*0.12)
+                    if enemy.state=="chase" then enemy.lost_sight=enemy.lost_sight+dt end
+                end
+                if sees then
+                    enemy.state=enemy.suspicion>=0.48 and "chase" or "investigate"
+                elseif hears and enemy.state~="chase" then
+                    enemy.state="investigate"
+                end
+                if enemy.state=="chase" and enemy.lost_sight>=1.35 then
+                    enemy.state="investigate"
+                    enemy.search_timer=0
+                    enemy.search_clock=0
+                elseif enemy.state=="search" then
+                    enemy.search_timer=math.max(0,enemy.search_timer-dt)
+                    if enemy.search_timer<=0 then enemy.state="return"; enemy.goal_room=-1 end
+                end
+
+                if self.hidden and self.room==10 and enemy.room==10 then
+                    enemy.walking=math.abs(enemy.x-229)>2
+                    enemy.x=move_toward(enemy.x,229,(25+i*2)*dt)
+                    enemy.y=move_toward(enemy.y,130,16*dt)
+                    if math.abs(enemy.x-229)<14 and math.abs(enemy.y-130)<12 then
+                        enemy.locker_search=enemy.locker_search+dt
+                        enemy.search=enemy.locker_search
+                        if enemy.locker_search>=MASCOT_LOCKER_TIME[i] then
+                            self.hidden=false
+                            self.dead=true
+                            say(self,enemy.name.." ОБНАРУЖИЛ ВАС В ШКАФЧИКЕ.",4)
+                        end
+                    else
+                        enemy.locker_search=0
+                    end
+                else
+                    enemy.locker_search=0
+                    local route=MASCOT_ROUTES[i]
+                    local target_room
+                    if enemy.state=="chase" or enemy.state=="investigate" or enemy.state=="search" then
+                        target_room=enemy.last_room
+                    else
+                        target_room=route[enemy.route_index]
+                    end
+                    if target_room==nil or target_room<0 then
+                        enemy.state="return"
+                        target_room=route[enemy.route_index]
+                    end
+
+                    if enemy.room==target_room then
+                        if enemy.state=="chase" then
+                            enemy.attack=1
+                            enemy.walking=true
+                            local chase_speed=MASCOT_CHASE_SPEED[i]+self.night*1.4
+                            enemy.x=move_toward(enemy.x,self.player_x,chase_speed*dt)
+                            if math.abs(enemy.x-self.player_x)<11 then
+                                self.dead=true
+                                say(self,enemy.name.." ДОГНАЛ ВАС.",4)
+                            end
+                        elseif enemy.state=="investigate" then
+                            enemy.walking=true
+                            enemy.x=move_toward(enemy.x,enemy.last_x,(22+i*1.5)*dt)
+                            enemy.y=move_toward(enemy.y,enemy.last_y,13*dt)
+                            if math.abs(enemy.x-enemy.last_x)<9 then
+                                enemy.state="search"
+                                enemy.search_timer=MASCOT_SEARCH_TIME[i]
+                                enemy.search_clock=0
+                            end
+                        elseif enemy.state=="search" then
+                            enemy.walking=true
+                            enemy.search_clock=enemy.search_clock+dt
+                            local sweep={-32,32,-48,48}
+                            local sweep_index=math.floor(enemy.search_clock*1.3)%#sweep+1
+                            local sweep_target=math.max(24,math.min(296,enemy.last_x+sweep[sweep_index]))
+                            enemy.x=move_toward(enemy.x,sweep_target,16*dt)
+                        elseif enemy.state=="return" then
+                            enemy.state="patrol"
+                            enemy.suspicion=0
+                            enemy.goal_room=-1
+                        elseif enemy.state=="patrol" then
+                            if enemy.goal_room==target_room then
+                                enemy.route_index=enemy.route_index%#route+1
+                                enemy.goal_room=-1
+                                enemy.cooldown=({2.4,3.1,2.2,2.8,3.8})[i]
+                            else
+                                enemy.goal_room=target_room
+                            end
+                        end
+                    else
+                        if enemy.transition>0 then
+                            enemy.transition=math.max(0,enemy.transition-dt)
+                        elseif enemy.state=="patrol" and enemy.cooldown>0 then
+                            enemy.cooldown=math.max(0,enemy.cooldown-dt)
+                        else
+                            local next_room=path_next(enemy.room,target_room)
+                            local exit_x=DOORS[enemy.room] and DOORS[enemy.room][next_room]
+                            if next_room>=0 and exit_x then
+                                enemy.goal_room=target_room
+                                local speed=MASCOT_PATROL_SPEED[i]+self.night*0.65
+                                enemy.walking=math.abs(enemy.x-exit_x)>2
+                                enemy.x=move_toward(enemy.x,exit_x,speed*dt)
+                                enemy.y=move_toward(enemy.y,({126,118,124,132,128})[i],speed*0.12*dt)
+                                enemy.facing=exit_x<enemy.x and -1 or 1
+                                if math.abs(enemy.x-exit_x)<=3 then
+                                    local previous=enemy.room
+                                    enemy.room=next_room
+                                    local reverse=DOORS[next_room] and DOORS[next_room][previous]
+                                    if reverse then
+                                        enemy.x=reverse<60 and 290 or (reverse>=260 and 30 or (exit_x<160 and 290 or 30))
+                                    else
+                                        enemy.x=exit_x<160 and 290 or 30
+                                    end
+                                    enemy.transition=0.52
+                                    enemy.y=({126,118,124,132,128})[i]
+                                    if i==3 and next_room==5 and self.generator then
+                                        self.generator=false
+                                        self.power=math.max(0,self.power-18)
+                                        say(self,"ПИНГ ДОБРАЛСЯ ДО ГЕНЕРАТОРНОЙ И ОСТАНОВИЛ ГЕНЕРАТОР.",4)
+                                    end
+                                end
+                            else
+                                enemy.state="return"
+                                enemy.goal_room=-1
+                            end
+                        end
                     end
                 end
-                self.visible_mascot=enemy
-            elseif enemy.think<=0 then
-                local hop=path_next(enemy.room,self.room)
-                if hop>=0 then enemy.room=hop end
-                enemy.think=math.max(7,15-i)
-                enemy.attack=0
+                if enemy.room==self.room then
+                    local d=math.abs(enemy.x-self.player_x)
+                    if d<closest_distance then
+                        closest_distance=d
+                        self.visible_mascot=enemy
+                    end
+                end
             end
         end
     end
-    if threat>0 then self.psyche=math.max(0,self.psyche-dt*5) end
+    if self.visible_mascot and self.visible_mascot.state=="chase" then
+        self.psyche=math.max(0,self.psyche-dt*5)
+    end
 end
 local function refresh_ui(self)
     set_text(self.hud,string.format("СМЕНА %d/6     %s     ПИТАНИЕ %02d%%",self.night,ROOM_NAMES[self.room+1],math.floor(self.power)))
