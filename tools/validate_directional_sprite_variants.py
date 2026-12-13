@@ -61,14 +61,14 @@ if errors:
         print("FAIL:", error)
     raise SystemExit(1)
 for (key, frames) in animation_groups.items():
-    if len(frames) != 60:
-        errors.append(f"{key}: expected 60 directional animation frames, found {len(frames)}")
+    if len(frames) != 90:
+        errors.append(f"{key}: expected 90 directional animation frames, found {len(frames)}")
     elif len(set(frames)) < 45:
         errors.append(f"{key}: side-view animation frames are mostly duplicates")
 if errors:
     for error in errors:
         print("FAIL:", error)
     raise SystemExit(1)
-if checked < 60:
-    raise SystemExit(f"FAIL: only {checked} directional assets checked; expected at least 60")
+if checked < 90:
+    raise SystemExit(f"FAIL: only {checked} directional assets checked; expected at least 90")
 print(f"PASS: {checked} valid directional SVG assets across {len(roots)} character folders.")
