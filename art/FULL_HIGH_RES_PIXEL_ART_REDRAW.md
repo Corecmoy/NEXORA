@@ -4,7 +4,7 @@
 
 Replace the temporary generic lighting overlay approach with a real, asset-by-asset redraw of the complete game's 2D art. This is not a global upscale filter. Every silhouette, material, pixel cluster, highlight, shadow, and readable detail must be deliberately authored for its target size.
 
-The art direction remains dark, hand-crafted pixel horror. No 3D conversion, blurry gradients, AI-noise textures, or copied assets.
+The art direction remains dark, hand-crafted pixel horror. The quality benchmark is the layered, expressive 2D pixel presentation of **Five Nights at Freddy's: Into the Pit**: dense but readable environments, strong character silhouettes, material-specific sprite detail, and expressive frame-by-frame animation. This is a quality reference only; all characters, props, layouts, and assets remain original. No 3D conversion, blurry gradients, AI-noise textures, or copied assets.
 
 ## Authoring resolution targets
 
@@ -52,7 +52,8 @@ For wide/tall props, preserve their natural aspect ratio while meeting the corre
 
 - Keep the project 2D-only.
 - Do not switch the entire game renderer to 1K/4K. High-resolution source assets and the game's internal render resolution are separate decisions.
-- The first runtime target for testing is a 640x360 logical viewport with integer/nearest scaling; evaluate a 960x540 option only after frame-time and memory tests on Android.
+- The active rendering target is a 640x360 viewport. Existing gameplay coordinates remain 320x180 and are drawn at 2x scale with nearest-neighbour filtering; this preserves the existing layout and interaction geometry while giving the artwork a denser render surface.
+- Evaluate a 960x540 option only after frame-time and memory tests on Android.
 - Use texture atlases/streaming and room-local loading where appropriate. Avoid loading every animation and every room's large textures into memory simultaneously.
 - Keep a mobile quality tier that can use 512x288 or the existing low-cost path if thermal or memory tests show a problem.
 - Do not trade away animation count, room access, quest logic, evidence interactions, saves, or story content to make the art pass easier.
@@ -74,9 +75,10 @@ For wide/tall props, preserve their natural aspect ratio while meeting the corre
 2. Establish character model sheets and material palettes before mass frame redraw.
 3. Redraw hero characters and validate silhouettes across directions and animation poses.
 4. Redraw inventory, evidence and reusable props.
-5. Redraw every room/background and its lighting layers.
-6. Redraw UI, signage, typography and effects.
-7. Integrate with nearest-neighbour settings and mobile texture streaming.
-8. Run full regression, Godot import and Android performance/export gates.
+5. Add material-specific detailing to each character family and item family; verify that overlays remain aligned in every directional/action frame.
+6. Redraw every room/background and its lighting layers.
+7. Redraw UI, signage, typography and effects.
+8. Integrate with nearest-neighbour settings and mobile texture streaming.
+9. Run full regression, Godot import and Android performance/export gates.
 
 Do not mark the game "fully redrawn" until every category above has been audited and the release gates pass.
