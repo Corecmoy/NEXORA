@@ -326,7 +326,7 @@ def high_detail(index, accent):
                           "#4b5048", "#171e1d", 0.6))
     # Room-specific emergency/service indicators provide readable focal pixels.
     if index in (0, 1, 5, 8, 12, 14, 20):
-        label = ("ПИТАНИЕ", "ВЫХОД", "ГЕНЕРАТОР", "КАМЕРЫ", "ПОГРУЗКА", "СЕРВИС", "H-01")[index if index in (0, 1, 5, 8, 12, 14, 20) else 0]
+        label = {0: "ПИТАНИЕ", 1: "ВЫХОД", 5: "ГЕНЕРАТОР", 8: "КАМЕРЫ", 12: "ПОГРУЗКА", 14: "СЕРВИС", 20: "H-01"}[index]
         lx = 462 if index % 2 == 0 else 24
         parts += [
             rect(lx, 286, 151, 20, "#121a1b", "#687064", 1),
