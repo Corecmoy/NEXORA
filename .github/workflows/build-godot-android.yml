@@ -50,7 +50,7 @@ jobs:
           echo "Python and asset-validation dependencies installed."
 
       - name: Install Android build environment and Godot export templates
-        if: github.event_name == 'release' || (github.event_name == 'push' && github.ref == 'refs/heads/rework/real-art-world-overhaul')
+        if: github.event_name == 'release'
         shell: bash
         run: |
           set -euo pipefail
