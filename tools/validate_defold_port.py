@@ -36,7 +36,7 @@ assert 'texture: "/assets/props.atlas"' in gui
 assert 'if self.day_mode or self.night==1 then return' in lua, "First night and daytime must keep mascots stationary"
 for expected in ['unlock=2','unlock=3','unlock=4','unlock=5','unlock=6']:
     assert expected in lua, f"Missing staged mascot unlock: {expected}"
-assert 'self.room==10 and self.player_x>105 and self.player_x<220' in lua, "Locker hiding must be limited to locker room"
+assert 'self.room==10 and self.player_x>210 and self.player_x<245' in lua, "Locker hiding must be limited to the designated locker position"
 assert 'sys.save' in lua and 'sys.load' in lua
 assert 'function update_mascots' in lua
 assert 'load_story_data' in lua and 'begin_story' in lua and 'advance_story' in lua
@@ -69,4 +69,7 @@ if len(sys.argv) > 1:
         assert (project/"assets"/"characters"/f"{name}_walk_23.png").is_file()
     for name in ["bublik","miss_murr","madam_saldo","ping","hopper"]:
         assert (project/"assets"/"mascot_actions"/f"{name}_jumpscare_23.png").is_file()
+        assert (project/"assets"/"mascot_actions"/f"{name}_mechanical_23.png").is_file()
+    for name in ["ivan","asya","boris","cafe_owner","arkady"]:
+        assert (project/"assets"/"human_actions"/f"{name}_talk_23.png").is_file()
 print("Defold migration static checks passed: 22-room graph, staged mascot AI, restricted locker, saves and generated art contracts.")
