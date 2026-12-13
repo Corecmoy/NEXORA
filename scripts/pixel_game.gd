@@ -1479,6 +1479,85 @@ func _player_route_door_x(from_room: int, to_room: int) -> float:
     var room_anchors: Dictionary = anchors.get(from_room, {})
     return float(room_anchors.get(to_room, -1.0))
 
+func _interaction_hint_text() -> String:
+    if dead or won or paused or intro_active or story_active or finale_active or camera_mode or map_open or inventory_open or in_locker:
+        return ""
+    if room >= 6 and room <= 15:
+        var objective_index := room - 6
+        if not location_objectives[objective_index] and player_x >= 126.0 and player_x <= 194.0:
+            if not _quest_room_unlocked(room):
+                return "ОБЪЕКТ ЗАКРЫТ ДО СЛЕДУЮЩЕЙ СМЕНЫ"
+            return "E — ОСМОТРЕТЬ ЛЕВУЮ ЧАСТЬ" if objective_stage[objective_index] == 0 else "E — ПРОВЕРИТЬ ПРАВУЮ ЧАСТЬ"
+    match room:
+        0:
+            if player_x >= 202.0 and player_x <= 246.0 and not flashlight_owned:
+                return "E — ЗАБРАТЬ ФОНАРЬ И ПЛАНШЕТ"
+            if player_x >= 125.0 and player_x <= 194.0:
+                return "E — ОТКРЫТЬ СИСТЕМУ КАМЕР" if tablet_owned else "СНАЧАЛА ЗАБЕРИТЕ ПЛАНШЕТ"
+            if player_x < 66.0 or player_x > 250.0:
+                return "E — УПРАВЛЯТЬ ДВЕРЬЮ ОФИСА"
+        2:
+            var pickup_index := 0 if player_x < 160.0 else 1
+            if player_x >= 38.0 and player_x <= 250.0 and not canister_pickups[pickup_index]:
+                return "E — ПОДНЯТЬ КАНИСТРУ"
+        3:
+            if night >= 3 and not bathroom_body_found and player_x >= 112.0 and player_x <= 194.0:
+                return "E — ОСМОТРЕТЬ ТЕЛО"
+            if not evidence_collected and player_x >= 90.0 and player_x <= 220.0:
+                return "E — ИЗУЧИТЬ НАДПИСЬ НА ЗЕРКАЛЕ"
+        4:
+            if day_mode and _day_quest_target_room() == 4 and not day_quest_done:
+                return "E — ВЫПОЛНИТЬ ЗАДАНИЕ ДНЯ"
+            if not park_clue_collected:
+                return "E — ИЗУЧИТЬ СЛЕДЫ И ТАБЛИЧКУ"
+        5:
+            if canisters > 0 and not generator_on and player_x >= 40.0 and player_x <= 260.0:
+                return "E — ЗАПУСТИТЬ ГЕНЕРАТОР"
+        9:
+            if player_x >= 225.0 and player_x <= 250.0 and not meal_used_this_night:
+                return "E — ПЕРЕКУСИТЬ / ВОССТАНОВИТЬ СИЛЫ"
+        10:
+            if player_x >= 214.0 and player_x <= 244.0:
+                return "E — СПРЯТАТЬСЯ В ШКАФЧИК H-04"
+        11:
+            if player_x >= 200.0 and player_x <= 250.0 and not medicine_used_this_night:
+                return "E — ВЗЯТЬ УСПОКОИТЕЛЬНОЕ"
+        17:
+            if not home_letter_read:
+                return "E — ПРОЧИТАТЬ ПИСЬМО"
+            if day_mode and day_quest_done and player_x >= 90.0 and player_x <= 245.0:
+                return "E — ЗАПЕРЕТЬ ДОМ И ЛЕЧЬ СПАТЬ"
+        18:
+            if day_mode and _day_quest_target_room() == 18 and not day_quest_done:
+                return "E — ВЫПОЛНИТЬ ЗАДАНИЕ ДНЯ"
+            if not cafe_clue_heard:
+                return "E — ПОГОВОРИТЬ С ХОЗЯЙКОЙ"
+        19:
+            if not spare_parts_taken and player_x >= 55.0 and player_x <= 250.0:
+                return "E — ИЗУЧИТЬ СТЕЛЛАЖИ И ЖУРНАЛ"
+        20:
+            if springlock_stage < 3 and springlock_safe_window:
+                return "E — ЗАКРЕПИТЬ ФИКСАТОР"
+            if springlock_inside:
+                return "ЖДИТЕ ДВОЙНОГО ЩЕЛЧКА МЕХАНИЗМА"
+            if springlock_stage >= 3:
+                return "E — ЗАВЕРШИТЬ ПРОВЕРКУ КОСТЮМА"
+        21:
+            if night < 5:
+                return "ЗАМОК ОТКРОЕТСЯ ПО СЮЖЕТУ"
+            if not old_store_searched and player_x >= 126.0 and player_x <= 194.0:
+                return "E — ИЗУЧИТЬ ИГРУШКИ И ДОКУМЕНТЫ"
+    return ""
+
+func _draw_interaction_hint() -> void:
+    var hint := _interaction_hint_text()
+    if hint.is_empty():
+        return
+    var panel_width := minf(302.0, maxf(120.0, float(hint.length()) * 5.2 + 14.0))
+    draw_rect(Rect2(7, 20, panel_width, 15), Color("#07100f", 0.88))
+    draw_rect(Rect2(7, 20, panel_width, 15), Color("#9c8965", 0.64), false, 1)
+    _pixel_text(hint, 13, 31, Color("#ead9b5"), panel_width - 12.0, 1)
+
 func _draw_navigation_guidance() -> void:
     if map_destination_room < 0 or map_open or camera_mode or inventory_open or in_locker or watch_open:
         return
@@ -4032,6 +4111,7 @@ func _draw_room() -> void:
     _draw_room_lighting()
     _draw_vignette()
     _draw_navigation_guidance()
+    _draw_interaction_hint()
     if in_locker:
         _draw_locker_first_person()
     elif springlock_inside:
