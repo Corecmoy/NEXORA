@@ -1050,21 +1050,30 @@ local function interact(self)
         save_game(self); return
     end
     if self.room==20 then
-        if not self.springlock_active then
-            self.springlock_active=true; self.springlock_timer=0; self.springlock_stage=0; set_visible(self.player,false)
-            say(self,"SPRINGLOCK АКТИВИРОВАН. ВЫБИРАЙТЕСЬ ИЗ КОСТЮМА, ПОКА МЕХАНИЗМ НЕ СОРВАЛСЯ.",4)
-        elseif self.springlock_safe_window then
+        if self.player_x<55 and not self.springlock_active then
+            set_room(self,19); return
+        elseif self.player_x>245 and self.springlock_stage>=3 and not self.springlock_active then
+            set_room(self,19); return
+        elseif not self.springlock_active and self.springlock_stage==0 then
+            self.springlock_active=true; self.springlock_timer=0; self.springlock_stage=0; self.springlock_safe_window=false
+            set_visible(self.player,false); play_audio("sfx","door_close",0.6)
+            say(self,"ВЫ ВНУТРИ КОСТЮМА. ОБЗОР — ТОЛЬКО ЧЕРЕЗ ГЛАЗНЫЕ ПРОРЕЗИ. СЛУШАЙТЕ ЩЕЛЧКИ И ЗАКРЕПИТЕ ТРИ ФИКСАТОРА.",4)
+        elseif self.springlock_active and self.springlock_stage<3 and self.springlock_safe_window then
             self.springlock_stage=self.springlock_stage+1
-            self.springlock_timer=math.max(0,self.springlock_timer-1.8)
-            say(self,"ФИКСАТОР ЗАКРЕПЛЁН: "..self.springlock_stage.."/3. ЕЩЁ НЕМНОГО.",2.5)
-            if self.springlock_stage>=3 then
-                self.springlock_active=false; set_visible(self.player,true)
-                add_note(self,"springlock_escape","ПРОТОКОЛ SPRINGLOCK","Вы освободили механизм. Внутри корпуса сохранилась голосовая запись Аркадия: «H-01 должен помнить всё».")
-                self.clues=self.clues+1
-                say(self,"ВЫ ВЫБРАЛИСЬ ИЗ SPRINGLOCK. ВНУТРИ НАЙДЕНА ЗАПИСЬ АРКАДИЯ.",4)
-            end
+            self.springlock_timer=0; self.springlock_safe_window=false
+            play_audio("sfx","pickup",0.55)
+            say(self,"ФИКСАТОР "..self.springlock_stage.."/3 ЗАКРЕПЛЁН.",2)
+            if self.springlock_stage>=3 then say(self,"ВСЕ ФИКСАТОРЫ ЗАКРЕПЛЕНЫ. НАЖМИТЕ E, ЧТОБЫ ВЫБРАТЬСЯ ИЗ КОСТЮМА.",3) end
+        elseif self.springlock_active and self.springlock_stage<3 then
+            say(self,"СЛИШКОМ РАНО! ДОЖДИТЕСЬ ПРАВИЛЬНОГО ДВОЙНОГО ЩЕЛЧКА.",2)
+        elseif self.springlock_active and self.springlock_stage>=3 then
+            self.springlock_active=false; self.springlock_safe_window=false
+            set_visible(self.player,true); play_audio("sfx","door_open",0.6)
+            add_note(self,"springlock_escape","ПРОТОКОЛ SPRINGLOCK","Вы закрепили все три фиксатора и выбрались из H-01. Внутри корпуса сохранилась голосовая запись Аркадия: «H-01 должен помнить всё».")
+            self.clues=self.clues+1
+            say(self,"ВЫ ВЫБРАЛИСЬ ИЗ SPRINGLOCK. ТЕПЕРЬ ВЕРНИТЕСЬ К ДВЕРИ.",3)
         else
-            say(self,"ФИКСАТОР ДВИГАЕТСЯ. ДОЖДИТЕСЬ КОРОТКОГО БЕЗОПАСНОГО ОКНА.",2)
+            say(self,"НАЙДИТЕ ВЫХОД ИЗ ПОМЕЩЕНИЯ SPRINGLOCK.",2)
         end
         save_game(self); return
     end
@@ -1828,7 +1837,7 @@ function update(self,dt)
     if self.flashlight_on then self.flashlight_habit=math.min(15,(self.flashlight_habit or 0)+dt*0.16)
     else self.flashlight_habit=math.max(0,(self.flashlight_habit or 0)-dt*0.035) end
 
-    if self.springlock_active then
+    if self.springlock_active and self.springlock_stage<3 then
         self.springlock_timer=self.springlock_timer+dt
         local cycle=self.springlock_timer%3.8
         local was_safe=self.springlock_safe_window
