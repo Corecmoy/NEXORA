@@ -158,6 +158,7 @@ local function set_room(self,next_room)
     end
     self.player_x=math.max(28,math.min(292,self.player_x))
     gui.play_flipbook(self.bg,ROOM_ART[self.room+1])
+    refresh_props(self)
     say(self,ROOM_NAMES[self.room+1].." — "..(self.room==0 and "СЛЕДИТЕ ЗА ПИТАНИЕМ." or "ОСМОТРИТЕСЬ И ПРОВЕРЬТЕ ВЫХОДЫ."),2.6)
     save_game(self)
 end
@@ -167,11 +168,13 @@ local function start_new_game(self)
     self.power=100; self.psyche=100; self.fatigue=0; self.clues=0
     self.flashlight=false; self.tablet=false; self.canisters=0; self.generator=false
     self.evidence=false; self.hidden=false; self.inventory=false; self.map=false; self.camera=false; self.player_anim="idle"
+    self.room_clues={}; self.home_letter=false; self.visible_mascot=nil
     self.mascots={}
     for i,def in ipairs(MASCOT_DEFS) do
         self.mascots[i]={id=def.id,name=def.name,room=def.room,x=def.x,speed=def.speed,think=8+i*2,attack=0,search=0}
     end
     gui.play_flipbook(self.bg,"office")
+    refresh_props(self)
     gui.play_flipbook(self.player,"ivan_idle")
     say(self,"ПЕРВАЯ СМЕНА. МАСКОТЫ НЕ ДВИГАЮТСЯ. ИЗУЧИТЕ ЗДАНИЕ.",5)
     save_game(self)
