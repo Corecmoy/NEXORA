@@ -791,7 +791,7 @@ jobs:
           set -euo pipefail
           python3 -m py_compile patches/pererabotka_activate_2d.py
           python3 patches/pererabotka_activate_2d.py "$PROJECT_DIR"
-          echo "2D main scene, original soundtrack, sixteen room ambiences and individual footsteps are now the exported game."
+          echo "2D main scene, original soundtrack, 22 location ambience beds and individual footsteps are now the exported game."
 
       - name: Enforce 2D-only release contract
         shell: bash
