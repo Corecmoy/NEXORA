@@ -2493,7 +2493,7 @@ func _start_hopper_finale() -> void:
         {"speaker":"ИВАН","text":"Аркадий?.."},
         {"speaker":"СИСТЕМА","text":"СОТРУДНИК АРКАДИЙ ХОППЕР НЕ ОБНАРУЖЕН. СМЕНА ЗАВЕРШЕНА."}
     ]
-    if evidence_collected and park_clue_collected and tasks_done >= task_total:
+    if evidence_collected and bathroom_body_found and park_clue_collected and old_store_searched and home_letter_read and cafe_clue_heard and spare_parts_taken and location_objectives.count(false) == 0 and tasks_done >= task_total:
         ending_kind = "secret"
         story_lines.append_array([
             {"speaker":"АСЯ","text":"Иван, посмотри на архивную запись. Ты не новый сотрудник. Ты — цифровая копия человека, которую система снова и снова запускает на эту смену."},
