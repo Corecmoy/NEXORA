@@ -280,20 +280,30 @@ func _load_mascot_sprites() -> void:
                 mascot_walk_b_front_textures.append(front_texture)
                 mascot_walk_b_back_textures.append(back_texture)
 
+func _load_sprite_texture(base_path: String) -> Texture2D:
+    # Prefer the compact AI-assisted raster frames; keep SVG as an offline fallback.
+    for extension in [".png", ".svg"]:
+        var texture_path := base_path + extension
+        if ResourceLoader.exists(texture_path):
+            var resource = load(texture_path)
+            if resource is Texture2D:
+                return resource
+    return null
+
 func _load_player_sprites() -> void:
     player_sprite_textures.clear()
     player_side_textures.clear()
     player_back_textures.clear()
     player_front_textures.clear()
     for sprite_name in ["ivan_idle", "ivan_walk_a", "ivan_walk_b"]:
-        var sprite_path: String = "res://art/player_sprites/" + sprite_name + ".svg"
-        var side_path: String = "res://art/player_sprites/" + sprite_name + "_side.svg"
-        var back_path: String = "res://art/player_sprites/" + sprite_name + "_back.svg"
-        var front_path: String = "res://art/player_sprites/" + sprite_name + "_front.svg"
-        player_sprite_textures.append(load(sprite_path) if ResourceLoader.exists(sprite_path) else null)
-        player_side_textures.append(load(side_path) if ResourceLoader.exists(side_path) else null)
-        player_back_textures.append(load(back_path) if ResourceLoader.exists(back_path) else null)
-        player_front_textures.append(load(front_path) if ResourceLoader.exists(front_path) else null)
+        var sprite_path: String = "res://art/player_sprites/" + sprite_name
+        var side_path: String = "res://art/player_sprites/" + sprite_name + "_side"
+        var back_path: String = "res://art/player_sprites/" + sprite_name + "_back"
+        var front_path: String = "res://art/player_sprites/" + sprite_name + "_front"
+        player_sprite_textures.append(_load_sprite_texture(sprite_path))
+        player_side_textures.append(_load_sprite_texture(side_path))
+        player_back_textures.append(_load_sprite_texture(back_path))
+        player_front_textures.append(_load_sprite_texture(front_path))
 
 func _load_human_sprites() -> void:
     human_sprite_textures.clear()
