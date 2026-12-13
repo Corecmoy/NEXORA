@@ -1218,6 +1218,9 @@ local function interact(self)
         self.inventory=false; self.map=false; self.camera=false; return
     end
 
+    if self.hidden then
+        self.hidden=false; set_visible(self.player,true); say(self,"ВЫ ВЫШЛИ ИЗ ШКАФЧИКА.",2); return
+    end
     play_audio("sfx","character_cloth_rustle",0.35)
     play_player_action(self,"interact",0.48)
     if self.day_mode then
@@ -1277,9 +1280,6 @@ local function interact(self)
         return
     end
 
-    if self.hidden then
-        self.hidden=false; set_visible(self.player,true); say(self,"ВЫ ВЫШЛИ ИЗ ШКАФЧИКА.",2); return
-    end
     if self.room==0 and clean_office_spot(self) then return end
     if self.room==0 and self.player_x>125 and self.player_x<194 then
         if self.tablet then
