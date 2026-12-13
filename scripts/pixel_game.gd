@@ -1841,7 +1841,7 @@ func _camera_room_for_channel(channel: int) -> int:
 func _unhandled_input(event: InputEvent) -> void:
     var pointer_position := Vector2.ZERO
     if event is InputEventScreenTouch or event is InputEventMouseButton:
-        pointer_position = pointer_position * 0.5
+        pointer_position = event.position * 0.5
     var direct_interact: bool = event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_E, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]
     if intro_active or story_active or finale_active or newspaper_ending_active or boris_call_stage == 2:
         # Cinematic scenes and recorded dialogue play to completion; all input is ignored.
