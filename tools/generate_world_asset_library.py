@@ -111,18 +111,18 @@ SPECS = {
 }
 
 ACTION_FRAMES = {
-    "handheld": {"idle": 4, "pickup": 6, "use": 8, "damaged": 8},
-    "paper": {"idle": 4, "pickup": 6, "use": 8, "damaged": 8},
-    "food": {"idle": 4, "pickup": 6, "use": 8, "damaged": 8},
-    "tool": {"idle": 4, "pickup": 6, "use": 8, "damaged": 8},
-    "container": {"idle": 4, "open": 8, "close": 8, "pickup": 6, "damaged": 8},
-    "door": {"idle": 4, "open": 8, "close": 8, "damaged": 8},
-    "electronic": {"idle": 4, "use": 8, "loop": 8, "damaged": 8},
-    "machine": {"idle": 4, "use": 8, "loop": 8, "damaged": 8},
-    "furniture": {"idle": 4, "use": 8, "damaged": 8},
-    "scenery": {"idle": 4, "loop": 8, "damaged": 8},
-    "vehicle": {"idle": 4, "loop": 8, "open": 8, "close": 8, "damaged": 8},
-    "toy": {"idle": 4, "pickup": 6, "use": 8, "damaged": 8},
+    "handheld": {"idle": 96, "pickup": 96, "use": 96, "damaged": 96},
+    "paper": {"idle": 96, "pickup": 96, "use": 96, "damaged": 96},
+    "food": {"idle": 96, "pickup": 96, "use": 96, "damaged": 96},
+    "tool": {"idle": 96, "pickup": 96, "use": 96, "damaged": 96},
+    "container": {"idle": 96, "open": 96, "close": 96, "pickup": 96, "damaged": 96},
+    "door": {"idle": 96, "open": 96, "close": 96, "damaged": 96},
+    "electronic": {"idle": 96, "use": 96, "loop": 96, "damaged": 96},
+    "machine": {"idle": 96, "use": 96, "loop": 96, "damaged": 96},
+    "furniture": {"idle": 96, "use": 96, "damaged": 96},
+    "scenery": {"idle": 96, "loop": 96, "damaged": 96},
+    "vehicle": {"idle": 96, "loop": 96, "open": 96, "close": 96, "damaged": 96},
+    "toy": {"idle": 96, "pickup": 96, "use": 96, "damaged": 96},
 }
 
 def rect(x, y, w, h, fill, extra=""):
@@ -135,11 +135,12 @@ def polygon(points, fill, extra=""):
     return f'<polygon points="{points}" fill="{fill}" {extra}/>'
 
 def base_art(name, family, a, b, hi, frame, action):
-    phase = frame / max(1, ACTION_FRAMES[family].get(action, 8))
+    phase = frame / max(1, ACTION_FRAMES[family].get(action, 96))
+    progress = frame / max(1, ACTION_FRAMES[family].get(action, 96) - 1)
     bob = (0.0 if action == "damaged" else round(__import__("math").sin(phase * 6.283) * 1.0, 2))
-    lift = round((frame / 5.0) * 5.0, 2) if action == "pickup" else 0.0
+    lift = round(progress * 5.0, 2) if action == "pickup" else 0.0
     swing = round(__import__("math").sin(phase * 6.283) * 5.0, 2) if action in ("use", "loop") else 0.0
-    panel_angle = round((frame / 7.0) * 58.0, 2) if action == "open" else round((1.0-frame/7.0)*58.0, 2) if action == "close" else 0.0
+    panel_angle = round(progress * 88.0, 2) if action == "open" else round((1.0-progress)*88.0, 2) if action == "close" else 0.0
     group = f'transform="translate(0 {bob-lift})"'
     s = [f'<g {group}>']
     s.append(polygon("9,60 87,60 82,68 14,68", "#090e10", 'opacity=".55"'))
@@ -158,22 +159,37 @@ def base_art(name, family, a, b, hi, frame, action):
         if name in ("city_bus","delivery_truck","car_van"):
             s += [rect(15,29,69,2,hi), rect(18,33,12,8,"#263d3d"), rect(34,33,12,8,"#263d3d"), rect(50,33,12,8,"#263d3d"), rect(66,33,12,8,"#263d3d")]
         if action in ("open","close"):
-            door_lift = frame * 2 if action == "open" else (7-frame) * 2
+            door_lift = round(progress * 18) if action == "open" else round((1.0-progress) * 18)
             s.append('<g transform="translate(0 ' + str(-door_lift) + ')">' + rect(48,24,17,22,b,'stroke="#11191a" stroke-width="2"') + '</g>')
     elif family == "door":
-        s += [rect(20,8,60,57,b,'stroke="#11191a" stroke-width="3"'),
-              rect(25,13,50,46,a,'stroke="#171e1d" stroke-width="2"'),
-              rect(31,19,38,19,b), rect(31,42,38,12,a),
-              circle(67,40,2.2,hi)]
+        # Recessed frame, layered door leaf, hinge barrels and a real pivoting handle.
+        s += [rect(14,5,68,64,"#171f20", 'stroke="#090f10" stroke-width="2"'),
+              rect(19,8,62,60,b, 'stroke="#0c1213" stroke-width="2"'),
+              rect(23,12,54,52,"#222c2b", 'stroke="#111819" stroke-width="2"'),
+              rect(27,15,46,47,a, 'stroke="#171e1d" stroke-width="2"'),
+              rect(32,20,36,18,b), rect(32,42,36,15,a),
+              line(29,17,29,60,hi,1), line(71,17,71,60,"#151d1d",1),
+              rect(19,10,3,7,hi), rect(19,58,3,7,hi)]
         if action in ("open","close"):
-            s.append('<g transform="rotate(' + str(panel_angle) + ' 20 8)">' + rect(20,8,60,57,a,'stroke="#101718" stroke-width="3"') + rect(27,14,47,45,b) + circle(66,40,2,hi) + '</g>')
+            s.append('<g transform="rotate(' + str(panel_angle) + ' 27 15)">' +
+                     rect(27,15,46,47,a,'stroke="#101718" stroke-width="2"') +
+                     rect(32,20,36,18,b) + rect(32,42,36,15,a) +
+                     line(35,21,35,59,hi,0.8) +
+                     '<g transform="rotate(' + str(-panel_angle*0.35) + ' 66 40)">' +
+                     rect(63,37,4,7,hi) + circle(66,40,1.6,"#d4c39a") + '</g></g>')
+        else:
+            s += [rect(63,37,4,7,hi), circle(66,40,1.6,"#d4c39a")]
+        for hy in (19,55):
+            s += [rect(24,hy,5,8,"#8d8a78"), line(25,hy+1,28,hy+1,"#d0c3a5",1)]
         if name == "locker":
-            for y in (22,30,38,46): s.append(line(31,y,68,y,hi,1))
-            s.append(rect(72,37,2,10,"#c3b38b"))
+            for y in (22,30,38,46): s.append(line(34,y,65,y,hi,1))
+            s += [rect(70,37,3,10,"#c3b38b"), rect(36,16,24,3,"#202a29")]
         if name == "shutter":
-            for y in range(13,61,8): s.append(line(23,y,77,y,"#242b2a",2))
+            for y in range(13,61,6): s.append(line(23,y,77,y,"#242b2a",2))
+            if action in ("open","close"): s.append(rect(24,12,52,5,"#b6a27c"))
         if name == "window":
-            s += [rect(25,14,50,43,"#1a2c30"), line(50,14,50,57,hi,2), line(25,35,75,35,hi,2)]
+            s += [rect(25,14,50,43,"#1a2c30"), line(50,14,50,57,hi,2), line(25,35,75,35,hi,2),
+                  line(28,17,46,17,"#d1d4c1",1), line(53,17,72,17,"#d1d4c1",1)]
     elif family == "vehicle":
         pass
     elif family == "furniture":
@@ -254,7 +270,7 @@ def base_art(name, family, a, b, hi, frame, action):
         if name == "first_aid_kit":
             s += [rect(43,27,10,25,hi), rect(35,34,26,9,hi)]
         if action in ("open","close"):
-            open_y = -frame*3 if action == "open" else -(7-frame)*3
+            open_y = -round(progress*14) if action == "open" else -round((1.0-progress)*14)
             s.append('<g transform="translate(0 ' + str(open_y) + ')">' + rect(19,9,60,11,a,'stroke="#141b1a" stroke-width="2"') + '</g>')
         if name == "medicine_bottle":
             s += [rect(36,8,28,10,hi), rect(31,25,38,29,"#8ba08c"), rect(45,31,10,15,"#d7d1bb")]
@@ -320,7 +336,7 @@ def base_art(name, family, a, b, hi, frame, action):
         s += [line(20,19,34,17,hi,0.6), line(62,60,76,58,"#171d1b",0.6)]
     s.append("</g>")
     if action == "damaged":
-        crack = frame / 7.0
+        crack = progress * 6.0
         s += [line(61,14,54+crack*6,27,"#171413",2), line(54+crack*6,27,66,35,"#171413",1),
               line(23,51,32,46,"#8c3931",1), rect(69,57,5,2,"#8c3931", 'opacity=".65"')]
     elif action == "use":
