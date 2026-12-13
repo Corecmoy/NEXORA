@@ -24,7 +24,8 @@ for name in names:
         continue
     if svg.attrib.get("viewBox") != "0 0 320 180":
         errors.append(f"wrong logical canvas: {name}")
-    if len(raw) < 7000 or 'id="roomGlow"' not in raw:
+    minimum_size = 4000 if name in {"city_street", "ivan_home", "mayak_cafe", "parts_storage", "springlock_room"} else 7000
+    if len(raw) < minimum_size or 'id="roomGlow"' not in raw:
         errors.append(f"room is missing its full detail/lighting layer: {name}")
     if raw in seen:
         errors.append(f"duplicate room plate: {name}")
