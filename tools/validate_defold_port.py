@@ -31,12 +31,12 @@ assert 'texture: "/assets/rooms.atlas"' in gui
 assert 'texture: "/assets/characters.atlas"' in gui
 assert 'texture: "/assets/items.atlas"' in gui
 assert 'texture: "/assets/props.atlas"' in gui
-assert 'if self.night==1 then return' in lua, "First night must keep mascots stationary"
+assert 'if self.day_mode or self.night==1 then return' in lua, "First night and daytime must keep mascots stationary"
 for expected in ['unlock=2','unlock=3','unlock=4','unlock=5','unlock=6']:
     assert expected in lua, f"Missing staged mascot unlock: {expected}"
 assert 'self.room==10 and self.player_x>105 and self.player_x<220' in lua, "Locker hiding must be limited to locker room"
 assert 'sys.save' in lua and 'sys.load' in lua
-assert 'function update_mascots' in lua
+assert 'function update_mascots' in lua\nassert 'load_story_data' in lua and 'begin_story' in lua and 'advance_story' in lua\nassert (project/'data/story.json').is_file(), 'Original story chapters must be bundled'
 assert 'function set_room' in lua
 assert 'ROOM_NAMES' in lua and 'LINKS' in lua
 if len(sys.argv) > 1:
