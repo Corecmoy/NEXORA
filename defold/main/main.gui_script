@@ -1457,6 +1457,7 @@ local function continue_game(self)
     gui.play_flipbook(self.bg,ROOM_ART[self.room+1]); refresh_props(self)
     set_visible(self.player,not self.hidden and not self.springlock_active)
     gui.set_position(self.player,vmath.vector3(self.player_x*2,112+(143-self.player_y)*2,0))
+    gui.set_scale(self.player,vmath.vector3(self.player_facing or 1,1,1))
     set_room_ambience(self)
     if self.commute_active then set_music(self,"night_theme") end
     if self.saved_story_active and self.saved_story_chapter then
