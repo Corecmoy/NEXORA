@@ -1430,6 +1430,57 @@ func _advance_story() -> void:
 func _toggle_settings() -> void:
     settings_panel.visible = not settings_panel.visible
 
+func _player_route_door_x(from_room: int, to_room: int) -> float:
+    # Player door anchors mirror the actual E-interaction branches in _interact().
+    var anchors: Dictionary = {
+        0: {1: 103.0, 19: 78.0},
+        1: {0: 30.0, 6: 75.0, 7: 110.0, 3: 157.0, 9: 200.0, 4: 235.0, 2: 285.0},
+        2: {1: 30.0, 5: 280.0},
+        3: {1: 30.0, 11: 285.0},
+        4: {1: 30.0, 16: 30.0, 21: 30.0},
+        5: {2: 30.0, 14: 280.0},
+        6: {1: 30.0, 7: 90.0, 8: 270.0, 9: 180.0},
+        7: {6: 30.0, 10: 270.0, 12: 160.0},
+        8: {6: 30.0, 9: 270.0, 13: 160.0},
+        9: {6: 30.0, 10: 90.0, 11: 270.0},
+        10: {7: 30.0, 9: 90.0, 11: 180.0, 12: 270.0},
+        11: {3: 30.0, 9: 90.0, 10: 180.0, 13: 270.0},
+        12: {7: 30.0, 10: 90.0, 13: 180.0, 14: 270.0},
+        13: {8: 30.0, 11: 90.0, 12: 180.0, 14: 270.0},
+        14: {5: 30.0, 12: 90.0, 13: 180.0, 15: 270.0},
+        15: {14: 30.0},
+        16: {4: 30.0, 17: 88.0, 18: 170.0},
+        17: {16: 30.0},
+        18: {16: 30.0},
+        19: {0: 30.0, 20: 270.0},
+        20: {19: 30.0},
+        21: {4: 30.0}
+    }
+    var room_anchors: Dictionary = anchors.get(from_room, {})
+    return float(room_anchors.get(to_room, -1.0))
+
+func _draw_navigation_guidance() -> void:
+    if map_destination_room < 0 or map_open or camera_mode or inventory_open or in_locker or watch_open:
+        return
+    var route := _find_room_path(room, map_destination_room)
+    if route.size() < 2:
+        return
+    var next_room := route[1]
+    var door_x := _player_route_door_x(room, next_room)
+    if door_x < 0.0:
+        return
+    var pulse := 0.55 + 0.45 * absf(sin(ambience_clock * 4.0))
+    var arrow_y := 105.0 + sin(ambience_clock * 4.0) * 2.0
+    var arrow_color := Color("#e7c77f", pulse)
+    draw_line(Vector2(door_x, 119), Vector2(door_x, 91), arrow_color, 2)
+    draw_line(Vector2(door_x, 91), Vector2(door_x - 5, 98), arrow_color, 2)
+    draw_line(Vector2(door_x, 91), Vector2(door_x + 5, 98), arrow_color, 2)
+    draw_rect(Rect2(door_x - 25, 122, 50, 12), Color("#101817", 0.88))
+    draw_rect(Rect2(door_x - 25, 122, 50, 12), Color("#b99b68", 0.7), false, 1)
+    _pixel_text("E · ВЫХОД", int(door_x - 22), 131, Color("#f0dfbd"))
+    draw_rect(Rect2(8, 151, 190, 15), Color("#07100f", 0.76))
+    _pixel_text("ДАЛЕЕ: " + ROOM_NAMES[next_room], 14, 162, Color("#e2c58f"))
+
 func _camera_room_for_channel(channel: int) -> int:
     # Fifteen fixed CCTV feeds cover company interiors and rooftop; the public park is excluded.
     var feeds := [0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
@@ -1482,7 +1533,12 @@ func _unhandled_input(event: InputEvent) -> void:
             get_viewport().set_input_as_handled()
             return
     if camera_mode and event is InputEventScreenTouch and event.pressed:
-        camera_channel = clampi(camera_channel + (1 if event.position.x >= get_viewport_rect().size.x * 0.5 else -1), 1, 15)
+        var logical_size := get_viewport_rect().size
+        if event.position.y >= logical_size.y - 24.0:
+            var segment_width := logical_size.x / 15.0
+            camera_channel = clampi(int(event.position.x / segment_width) + 1, 1, 15)
+        else:
+            camera_channel = clampi(camera_channel + (1 if event.position.x >= logical_size.x * 0.5 else -1), 1, 15)
         _play_sound("camera.wav")
         get_viewport().set_input_as_handled()
         return
@@ -3954,6 +4010,7 @@ func _draw_room() -> void:
         _draw_held_item()
     _draw_room_lighting()
     _draw_vignette()
+    _draw_navigation_guidance()
     if in_locker:
         _draw_locker_first_person()
     elif springlock_inside:
@@ -5576,6 +5633,13 @@ func _draw_camera_feed() -> void:
     draw_line(Vector2(313, 155), Vector2(313, 145), Color("#aab9aa", 0.24), 1)
     _pixel_text(ROOM_NAMES[view_room] + "  |  ОБЗОР ВСЕЙ ЛОКАЦИИ", 8, 174, Color("#b6c4b5"))
     _pixel_text("‹ ЛЕВО / ПРАВО ›  •  C / ВЫХОД", 194, 174, Color("#91a295"))
+    # Fifteen direct touch targets make camera changes predictable on a phone.
+    for channel_index in range(15):
+        var chip := Rect2(8.0 + float(channel_index) * 20.25, 158, 18.0, 9.0)
+        var selected := camera_channel == channel_index + 1
+        draw_rect(chip, Color("#b58c54", 0.95) if selected else Color("#14201e", 0.92))
+        draw_rect(chip, Color("#e8d2a4", 0.9) if selected else Color("#63766a", 0.72), false, 1)
+        _pixel_text(str(channel_index + 1), int(chip.position.x + 5), 166, Color("#101515") if selected else Color("#b8c5b6"))
 
 func _draw_jumpscare() -> void:
     var i := last_death_index
