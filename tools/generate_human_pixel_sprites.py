@@ -86,7 +86,18 @@ def svg(character: str, pose: str) -> str:
           '<path d="M18 88h8v3h-8zm55 0h8v3h-8z" fill="#1b2521"/>',
           '<path d="M78 77h5v12h-5z" fill="#222b27" stroke="#101614" stroke-width="1"/>',
         ]
-    return '<svg xmlns="http://www.w3.org/2000/svg" width="192" height="288" viewBox="0 0 96 144"><g shape-rendering="crispEdges">' + ''.join(parts) + '</g></svg>'
+    detail = """
+<g fill="none" stroke-linecap="square" shape-rendering="crispEdges">
+ <path d="M29 66l5-3m31 3-5-3M31 72h8m20 0h8M32 76h7m22 0h7" stroke="#91aaa1" stroke-width="1.2"/>
+ <path d="M37 84h7m13 0h7M38 89h6m14 0h6" stroke="#c6b99e" stroke-width="1"/>
+ <path d="M38 99l-2 5m27-5 2 5M41 105h8m7 0h7" stroke="#8b9990" stroke-width="1.2"/>
+ <path d="M37 34l4-5m13-3 5-4m-23 13 3-3" stroke="#53504a" stroke-width="1.2"/>
+</g>
+<g fill="#c6b99e"><rect x="34" y="68" width="2" height="2"/><rect x="62" y="68" width="2" height="2"/><rect x="40" y="94" width="2" height="2"/><rect x="59" y="94" width="2" height="2"/></g>
+"""
+    if character == "boris":
+        detail = detail.replace("#91aaa1", "#8a9993").replace("#c6b99e", "#b3a68e").replace("#53504a", "#444847")
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="192" height="288" viewBox="0 0 96 144"><g shape-rendering="crispEdges">' + ''.join(parts) + '</g>' + detail + '</svg>'
 
 def cafe_owner_svg(pose: str) -> str:
     step = -1 if pose == "walk_a" else (1 if pose == "walk_b" else 0)
@@ -118,7 +129,15 @@ def cafe_owner_svg(pose: str) -> str:
         parts.append('<path d="M29 116l5 4m30-4-5 4" stroke="#c4b39b" stroke-width="2"/>')
     else:
         parts.append('<path d="M34 93h7m18 0h7" stroke="#a99a84" stroke-width="2"/>')
-    return '<svg xmlns="http://www.w3.org/2000/svg" width="192" height="288" viewBox="0 0 96 144"><g shape-rendering="crispEdges">' + ''.join(parts) + '</g></svg>'
+    detail = """
+<g fill="none" stroke="#b4a07d" stroke-width="1.2" shape-rendering="crispEdges">
+ <path d="M25 67h7m38 0h7M28 72h5m32 0h5M31 78h5m26 0h5"/>
+ <path d="M38 92l-2 5m26-5 2 5M41 103h8m6 0h8"/>
+ <path d="M34 32l4-5m12-2 4-4m7 8 4-4"/>
+</g>
+<g fill="#d0bc98"><rect x="34" y="70" width="2" height="2"/><rect x="64" y="70" width="2" height="2"/><rect x="42" y="98" width="2" height="2"/></g>
+"""
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="192" height="288" viewBox="0 0 96 144"><g shape-rendering="crispEdges">' + ''.join(parts) + '</g>' + detail + '</svg>'
 
 def arkady_svg(pose: str) -> str:
     step = -1 if pose == "walk_a" else (1 if pose == "walk_b" else 0)
@@ -149,7 +168,15 @@ def arkady_svg(pose: str) -> str:
         parts.append('<path d="M28 117l6 4m34-4-6 4" stroke="#9ba39a" stroke-width="2"/>')
     else:
         parts.append('<path d="M34 93h7m18 0h7" stroke="#7a817c" stroke-width="2"/>')
-    return '<svg xmlns="http://www.w3.org/2000/svg" width="192" height="288" viewBox="0 0 96 144"><g shape-rendering="crispEdges">' + ''.join(parts) + '</g></svg>'
+    detail = """
+<g fill="none" stroke="#c2ad8b" stroke-width="1.2" shape-rendering="crispEdges">
+ <path d="M25 65l5-5m39 5-5-5M28 74h7m29 0h7M34 83h6m20 0h6"/>
+ <path d="M39 92h7m12 0h7M37 100l-2 5m28-5 2 5"/>
+ <path d="M34 34l-3-5m27 3 5-5m4 8 4-4"/>
+</g>
+<g fill="#d0b38b"><rect x="32" y="69" width="2" height="2"/><rect x="65" y="69" width="2" height="2"/><rect x="42" y="105" width="2" height="2"/><rect x="57" y="105" width="2" height="2"/></g>
+"""
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="192" height="288" viewBox="0 0 96 144"><g shape-rendering="crispEdges">' + ''.join(parts) + '</g>' + detail + '</svg>'
 
 def corpse_svg() -> str:
     """A restrained, non-graphic horizontal body sprite for the restroom discovery."""
