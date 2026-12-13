@@ -78,6 +78,7 @@ if len(sys.argv) > 1:
     manifest_path = Path(sys.argv[1])
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     assert manifest["room_count"] == 22
+    assert manifest["room_logical_size"] == [640, 360], "Room plates must render at the full 640x360 viewport resolution"
     assert manifest["character_count"] == 10
     assert manifest["character_pose_count"] == 480
     assert manifest["mascot_action_frame_count"] == 2040
