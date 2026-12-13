@@ -600,6 +600,28 @@ jobs:
           python3 -m py_compile tools/validate_room_wayfinding_art.py
           python3 tools/validate_room_wayfinding_art.py
 
+      - name: Generate original item animation frames and living-world props
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/generate_item_and_world_art.py
+          python3 tools/generate_item_and_world_art.py "$PROJECT_DIR/art"
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          import os
+          root = Path(os.environ["PROJECT_DIR"]) / "art"
+          frames = list((root / "item_sprites").glob("*/*.svg"))
+          props = list((root / "world_props").glob("*.svg"))
+          if len(frames) != 12 * 8 * 8:
+              raise SystemExit(f"Expected 768 item frames, found {len(frames)}")
+          if len(props) != 12:
+              raise SystemExit(f"Expected 12 world props, found {len(props)}")
+          for path in frames + props:
+              ET.parse(path)
+          print(f"Validated {len(frames)} item animation frames and {len(props)} world props.")
+          PY
+
       - name: Install native 2D pixel gameplay
         shell: bash
         run: |
