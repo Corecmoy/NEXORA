@@ -4021,8 +4021,9 @@ func _draw_day_map() -> void:
         var node := Rect2(center.x - 35, center.y - 12, 70, 24)
         var current := room == id
         var destination := map_destination_room == id
-        draw_rect(node, Color("#75453a") if current else Color("#67522f") if destination else Color("#34443a"))
-        draw_rect(node, Color("#e0c58f") if current or destination else Color("#71816b"), false, 1)
+        var quest_target := day_mode and not day_quest_done and _day_quest_target_room() == id
+        draw_rect(node, Color("#75453a") if current else Color("#67522f") if destination else Color("#80633b") if quest_target else Color("#34443a"))
+        draw_rect(node, Color("#e0c58f") if current or destination or quest_target else Color("#71816b"), false, 1)
         _pixel_text(labels[id], int(node.position.x + 17), int(node.position.y + 15), Color("#f0e2c6"))
         if current:
             draw_circle(center, 3, Color("#f4d7a1"))
@@ -4278,6 +4279,11 @@ func _tick_commute_world(delta: float) -> void:
         audio_listener.position = Vector2(player_x, player_y)
 
 func _draw_commute_scare() -> void:
+    # Every commute is after dark; the fourth night adds authored scare beats on top.
+    draw_rect(Rect2(0, 24, W, 156), Color("#03070b", 0.43))
+    draw_rect(Rect2(24, 45, 28, 4), Color("#b5a078", 0.28))
+    draw_rect(Rect2(143, 38, 34, 4), Color("#b5a078", 0.24))
+    draw_rect(Rect2(263, 48, 28, 4), Color("#b5a078", 0.28))
     if night != 4 or commute_scare_stage <= 0:
         return
     if commute_scare_stage == 1:
