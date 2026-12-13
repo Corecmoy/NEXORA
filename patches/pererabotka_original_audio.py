@@ -260,10 +260,7 @@ if "var ambient_clock := 0.0" not in game:
 
 game = game.replace(
     "var ambient_clock := 0.0",
-    """var ambient_clock := 0.0
-var player_step_clock := 0.0
-var music_player: AudioStreamPlayer
-var current_original_music := """"",
+    "var ambient_clock := 0.0\nvar restroom_drip_clock := 0.0\nvar player_step_clock := 0.0\nvar music_player: AudioStreamPlayer\nvar current_original_music := \"\"",
     1,
 )
 
@@ -283,6 +280,15 @@ func _enter_tree() -> void:
 	music_player.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(music_player)
 	_set_original_music("menu_theme")
+
+func _set_ambient_loop(track: String) -> void:
+	if not sfx_streams.has(track) or ambient_player == null:
+		return
+	var audio_stream = sfx_streams[track]
+	if audio_stream is AudioStreamWAV:
+		audio_stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	ambient_player.stream = audio_stream
+	ambient_player.play()
 
 func _set_original_music(track: String) -> void:
 	if music_player == null or current_original_music == track:
@@ -315,14 +321,19 @@ if "PLAYER_FOOTSTEPS_ORIGINAL_V1" not in game:
 \telse:
 \t\tplayer_step_clock = 0.0
 '''
-    anchor = '''\telse:
-\t\trestroom_drip_clock = 0.0
-\tfor i in range(day_npc_visuals.size()):'''
+    anchor = '''\tfor i in range(day_npc_visuals.size()):'''
     if anchor not in game:
-        raise SystemExit("Could not locate process loop for player footstep integration")
-    game = game.replace(anchor, '''\telse:
+        raise SystemExit("Could not locate process loop for audio integration")
+    room_audio = '''\t# LOCATION_AUDIO_ORIGINAL_V1: the restroom has a slow, spatial drip.
+\tif mode == "night" and player != null and player.global_position.distance_to(Vector3(12, 0, 9.5)) < 4.2:
+\t\trestroom_drip_clock += delta
+\t\tif restroom_drip_clock >= 11.5:
+\t\t\trestroom_drip_clock = 0.0
+\t\t\t_play_sfx("restroom_drip")
+\telse:
 \t\trestroom_drip_clock = 0.0
-''' + step_block + '''\tfor i in range(day_npc_visuals.size()):''', 1)
+'''
+    game = game.replace(anchor, room_audio + step_block + anchor, 1)
 
 # Existing soundscape patch can keep its own park/locker transition logic.
 if "func _start_night(number: int, restore: bool = false) -> void:" in game:
