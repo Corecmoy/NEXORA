@@ -108,6 +108,16 @@ SPECS = {
     "crate": ("container", "#71563d", "#3d382f", "#b18e5e", "medium"),
     "cardboard_box": ("container", "#9a8058", "#514534", "#c6a878", "medium"),
     "rolling_cart": ("vehicle", "#626c65", "#303937", "#b3a27e", "medium"),
+    # Everyday facility details used to make public and staff spaces believable.
+    "water_cooler": ("electronic", "#69756d", "#263432", "#b9c9b0", "medium"),
+    "wall_clock": ("electronic", "#4b514c", "#202827", "#d0bd91", "small"),
+    "fire_alarm": ("electronic", "#9a4037", "#321f1d", "#e0b16c", "small"),
+    "electrical_panel": ("machine", "#59635b", "#222c2a", "#c39a60", "large"),
+    "fire_extinguisher": ("container", "#9b4036", "#3b2825", "#d5b16c", "medium"),
+    "coat_rack": ("furniture", "#554b3d", "#252c29", "#a58b62", "medium"),
+    "park_fence": ("scenery", "#555d50", "#29342e", "#a89a70", "large"),
+    "bike_rack": ("scenery", "#737d75", "#2c3533", "#b9bca9", "medium"),
+    "picnic_table": ("furniture", "#745b3e", "#343b35", "#b49365", "large"),
 }
 
 ACTION_FRAMES = {
@@ -177,6 +187,18 @@ def base_art(name, family, a, b, hi, frame, action):
     elif family == "vehicle":
         pass
     elif family == "furniture":
+        if name == "coat_rack":
+            s += [rect(45,9,6,55,b), line(48,12,28,23,a,4), line(48,12,68,23,a,4),
+                  line(28,23,22,17,hi,2), line(68,23,74,17,hi,2),
+                  circle(22,17,3,"#80624a"), circle(74,17,3,"#80624a"),
+                  rect(28,62,40,4,a), rect(34,65,5,3,"#171d1b"), rect(58,65,5,3,"#171d1b")]
+        elif name == "picnic_table":
+            s += [polygon("10,25 86,25 78,36 18,36",a,'stroke="#171d1b" stroke-width="2"'),
+                  rect(17,37,5,25,b), rect(74,37,5,25,b),
+                  rect(13,44,70,7,a), rect(17,51,5,12,b), rect(74,51,5,12,b),
+                  line(20,29,76,29,hi,1)]
+        else:
+            s += [rect(8,28,80,10,a,'stroke="#171d1b" stroke-width="2"'), rect(14,38,7,26,b), rect(76,38,7,26,b)]
         if name in ("bench","bus_stop"):
             s += [rect(13,31,72,12,a,'stroke="#161d1c" stroke-width="2"'), rect(15,25,68,8,b),
                   rect(19,43,5,19,b), rect(74,43,5,19,b)]
@@ -204,6 +226,23 @@ def base_art(name, family, a, b, hi, frame, action):
         else:
             s += [rect(17,13,62,47,a,'stroke="#151c1b" stroke-width="3"'), rect(22,18,52,12,b), rect(22,34,52,15,hi), rect(24,60,6,6,b), rect(67,60,6,6,b)]
     elif family == "electronic":
+        if name == "water_cooler":
+            s += [rect(34,8,28,21,"#a8c0b5",'stroke="#182322" stroke-width="2"'),
+                  rect(38,11,20,15,"#5f8980"), line(48,28,48,38,b,4),
+                  rect(25,36,46,29,a,'stroke="#141b1a" stroke-width="3"'),
+                  rect(32,42,32,14,b), rect(42,40,5,8,hi), rect(51,40,5,8,"#8aa99b"),
+                  rect(38,58,20,3,"#171f20")]
+        elif name == "wall_clock":
+            s += [circle(48,36,25,b,'stroke="#11191a" stroke-width="4"'),
+                  circle(48,36,20,"#d4c7a8",'stroke="#4a514c" stroke-width="2"),
+                  line(48,36,48,20,"#202725",2), line(48,36,61,41,"#202725",2),
+                  circle(48,36,3,"#9b493c"), rect(45,7,6,3,hi)]
+        elif name == "fire_alarm":
+            s += [rect(24,18,48,43,a,'stroke="#171b1a" stroke-width="3"'),
+                  rect(29,23,38,23,"#6e2926"), rect(34,27,28,5,hi),
+                  rect(38,38,20,6,"#d8c6a1"), rect(40,52,16,4,b)]
+        else:
+            s += [rect(13,12,74,48,a,'stroke="#11191b" stroke-width="3"'), rect(19,18,62,34,b,'stroke="#11191b" stroke-width="2"')]
         s += [rect(13,12,74,48,a,'stroke="#11191b" stroke-width="3"'), rect(19,18,62,34,b,'stroke="#11191b" stroke-width="2"')]
         if name in ("monitor","tablet","phone","hand_camera","cctv_camera","mirror"):
             s += [rect(23,22,54,25,"#101a1c"), rect(26,25,48,2,hi,'opacity=".65"'), line(27,31,68,31,hi,1)]
@@ -248,6 +287,14 @@ def base_art(name, family, a, b, hi, frame, action):
             s += [rect(10,37,76,20,a,'rx="3"'), rect(15,29,30,9,hi), rect(51,30,25,8,b), rect(23,39,45,3,"#d4c7a8")]
             if name == "lunch_tray": s += [rect(19,33,20,5,"#7b886a"), circle(59,34,7,"#9d6847"), rect(69,32,8,5,"#c6b38d")]
     elif family == "container":
+        if name == "fire_extinguisher":
+            s += [rect(35,12,26,52,a,'stroke="#171b1a" stroke-width="3"'),
+                  rect(40,17,16,40,"#a94439"), rect(41,8,14,7,b),
+                  rect(45,5,7,5,hi), line(58,18,68,23,b,2),
+                  line(68,23,70,37,b,2), rect(40,29,16,12,"#d4c7a8"),
+                  rect(44,32,8,6,"#8d3932")]
+        else:
+            s += [rect(22,17,54,47,a,'stroke="#141b1a" stroke-width="3"'), rect(27,22,44,34,b), rect(31,10,36,8,hi), rect(34,28,30,2,hi), rect(34,36,30,2,hi)]
         s += [rect(22,17,54,47,a,'stroke="#141b1a" stroke-width="3"'), rect(27,22,44,34,b), rect(31,10,36,8,hi), rect(34,28,30,2,hi), rect(34,36,30,2,hi)]
         if name in ("cardboard_box","crate","pallet"):
             s += [line(22,17,76,64,b,2), line(76,17,22,64,b,2), rect(18,60,64,5,a)]
@@ -271,6 +318,18 @@ def base_art(name, family, a, b, hi, frame, action):
         if action == "loop":
             s.append(f'<g transform="rotate({frame*45} 48 39)">{line(48,24,48,54,hi,2)}{line(33,39,63,39,hi,2)}</g>')
     elif family == "scenery":
+        if name == "park_fence":
+            s += [rect(8,24,80,4,b), rect(8,49,80,4,b),
+                  rect(12,13,5,53,a), rect(34,13,5,53,a), rect(56,13,5,53,a), rect(78,13,5,53,a),
+                  polygon("12,13 14,5 17,13",hi), polygon("34,13 36,5 39,13",hi),
+                  polygon("56,13 58,5 61,13",hi), polygon("78,13 80,5 83,13",hi)]
+        elif name == "bike_rack":
+            s += [path for path in []]
+            s += [path for path in []]
+            s += [line(13,59,13,30,b,4), line(13,30,27,17,b,4), line(27,17,41,30,b,4),
+                  line(41,30,41,59,b,4), line(53,59,53,30,b,4), line(53,30,67,17,b,4),
+                  line(67,17,81,30,b,4), line(81,30,81,59,b,4), rect(8,60,78,4,a)]
+        elif name in ("tree","bush"):
         if name in ("tree","bush"):
             s += [rect(43,36,12,31,b), circle(38,31,22,a), circle(58,26,19,b), circle(49,16,17,hi,'opacity=".55"'), circle(30,38,12,a)]
             if action == "loop": s.append('<g transform="rotate(' + str(swing) + ' 48 37)">' + circle(65,19,8,hi,'opacity=".45"') + '</g>')
