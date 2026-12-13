@@ -293,6 +293,8 @@ local function play_world_prop_action(self)
     self.world_prop_target=target
     self.world_prop_action=action_name
     self.world_prop_action_timer=0.9
+    self.world_prop_anchor_x=(self.player_x or 160)*2+(self.player_facing or 1)*58
+    self.world_prop_anchor_y=112+(143-(self.player_y or 143))*2
     self.world_active_item=held_item
     self.world_active_item_action=held_action
     self.world_active_item_timer=0.9
@@ -363,8 +365,8 @@ local function update_door_interaction(self)
         return
     end
     local facing=self.player_facing or 1
-    local px=(self.player_x or 160)*2+facing*58
-    local py=112+(143-(self.player_y or 143))*2
+    local px=self.world_prop_anchor_x or ((self.player_x or 160)*2+facing*58)
+    local py=self.world_prop_anchor_y or (112+(143-(self.player_y or 143))*2)
     local compact=(target=="locker" or target=="filing_cabinet" or target=="toolbox" or target=="crate" or target=="first_aid_kit")
     local width=compact and 46 or 64
     local height=compact and 82 or 130
@@ -379,9 +381,13 @@ local function update_door_interaction(self)
     gui.set_position(self.interaction_door_leaf,vmath.vector3(px,py,0))
     gui.set_position(self.interaction_door_inset,vmath.vector3(px+facing*2,py+height*0.20,0))
     gui.set_position(self.interaction_door_handle,vmath.vector3(px+facing*(width*0.36),py,0))
-    gui.set_rotation(self.interaction_door_leaf,vmath.quat_rotation_z(math.rad(angle)))
-    gui.set_rotation(self.interaction_door_inset,vmath.quat_rotation_z(math.rad(angle)))
-    gui.set_rotation(self.interaction_door_handle,vmath.quat_rotation_z(math.rad(angle)))
+    local hinge_pivot=facing>0 and gui.PIVOT_W or gui.PIVOT_E
+    gui.set_pivot(self.interaction_door_leaf,hinge_pivot)
+    gui.set_pivot(self.interaction_door_inset,hinge_pivot)
+    gui.set_pivot(self.interaction_door_handle,hinge_pivot)
+    gui.set_rotation(self.interaction_door_leaf,vmath.quat_rotation_z(math.rad(angle*facing)))
+    gui.set_rotation(self.interaction_door_inset,vmath.quat_rotation_z(math.rad(angle*facing)))
+    gui.set_rotation(self.interaction_door_handle,vmath.quat_rotation_z(math.rad(angle*facing)))
     set_visible(self.interaction_door_frame,true)
     set_visible(self.interaction_door_leaf,true)
     set_visible(self.interaction_door_inset,true)
@@ -2635,6 +2641,7 @@ function update(self,dt)
             end
         end
         gui.set_position(self.player,vmath.vector3(self.player_x*2,112,0))
+        gui.set_scale(self.player,vmath.vector3(self.player_facing or 1,1,1))
         if self.player_x>=294 then
             self.commute_active=false; self.room=0; self.player_x=90; self.player_y=143
             self.night_clock=0
