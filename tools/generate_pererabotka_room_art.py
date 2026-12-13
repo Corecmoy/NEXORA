@@ -728,14 +728,16 @@ def build(index, name):
     # Foreground depth: dark floor edge and selective bounce light.
     a += [rect(0,128,320,3,"#111718","none",0, 'opacity=".7"'),
           rect(0,174,320,6,"#080c0d","none",0, 'opacity=".5"')]
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 320 180">
+    detail = high_detail(index, accent)
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 640 360">
 <defs>
  <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#020607" stop-opacity=".36"/><stop offset=".48" stop-color="#101719" stop-opacity="0"/><stop offset="1" stop-color="#020506" stop-opacity=".48"/></linearGradient>
  <radialGradient id="lamp"><stop offset="0" stop-color="#d7c49a" stop-opacity=".16"/><stop offset="1" stop-color="#d7c49a" stop-opacity="0"/></radialGradient>
  <radialGradient id="roomGlow"><stop offset="0" stop-color="{['#9aaea1','#9eab9a','#b48e63','#9bb9b4','#91a57c','#d49a59','#c3aa7b','#a58a69','#7bb59c','#c7aa78','#9bb2a2','#bdc6b8','#b99163','#9c8869','#bb7159','#91a8bf'][index]}" stop-opacity=".17"/><stop offset="1" stop-color="#05090b" stop-opacity="0"/></radialGradient>
 </defs>
-<g shape-rendering="crispEdges">{"".join(a)}</g>
+<g shape-rendering="crispEdges" transform="scale(2)">{"".join(a)}</g>
 <g><ellipse cx="160" cy="73" rx="120" ry="78" fill="url(#lamp)"/><ellipse cx="{[160,160,160,160,160,160,160,160,160,160,160,160,160,160,160,160][index]}" cy="{[80,72,88,78,66,95,82,75,83,80,77,74,92,90,82,68][index]}" rx="{[150,138,130,142,170,132,142,130,125,145,140,128,136,135,130,160][index]}" ry="{[100,92,88,96,98,88,90,90,86,92,91,88,90,86,92,96][index]}" fill="url(#roomGlow)"/><rect width="320" height="180" fill="url(#shade)"/></g>
+{detail}
 </svg>'''
 
 NAMES=["office","corridor","workshop","restroom","public_park","generator_shed","reception","archive","security_room","cafeteria","locker_room","infirmary","loading_bay","storage","service_tunnel","roof","city_street","ivan_home","mayak_cafe","parts_storage","springlock_room","old_hopper_store"]
