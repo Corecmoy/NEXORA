@@ -163,6 +163,9 @@ var human_side_textures: Array = []
 var human_back_textures: Array = []
 var human_front_textures: Array = []
 var human_animation_textures: Array[Dictionary] = []
+var animation_texture_cache: Dictionary = {}
+var animation_texture_cache_order: Array[String] = []
+const ANIMATION_TEXTURE_CACHE_LIMIT := 192
 var room_background_textures: Array = []
 var item_animation_textures: Dictionary = {}
 var world_prop_textures: Dictionary = {}
@@ -307,7 +310,7 @@ func _load_mascot_sprites() -> void:
             for frame_index in range(24):
                 var frame_path := base_path + "_" + action_name + "_" + str(frame_index).pad_zeros(2)
                 action_frames.append({
-                    "side": _load_sprite_texture(frame_path + "_side")
+                    "side_path": frame_path + "_side"
                 })
             action_library[action_name] = action_frames
         mascot_animation_textures.append(action_library)
@@ -321,6 +324,20 @@ func _load_sprite_texture(base_path: String) -> Texture2D:
             if resource is Texture2D:
                 return resource
     return null
+
+func _load_animation_texture(base_path: String) -> Texture2D:
+    if base_path.is_empty():
+        return null
+    if animation_texture_cache.has(base_path):
+        return animation_texture_cache[base_path] as Texture2D
+    var texture := _load_sprite_texture(base_path)
+    if texture is Texture2D:
+        animation_texture_cache[base_path] = texture
+        animation_texture_cache_order.append(base_path)
+        while animation_texture_cache_order.size() > ANIMATION_TEXTURE_CACHE_LIMIT:
+            var expired_path: String = animation_texture_cache_order.pop_front()
+            animation_texture_cache.erase(expired_path)
+    return texture
 
 func _load_player_sprites() -> void:
     player_sprite_textures.clear()
@@ -1389,11 +1406,13 @@ func _draw_character_gallery_art() -> void:
         if human_animation_textures.size() > human_animation_index:
             var preview_action := "walk" if pose > 0 else "idle"
             var preview_frames: Array = human_animation_textures[human_animation_index].get(preview_action, [])
-            if preview_frames.size() == 8:
+            if preview_frames.size() == 24:
                 var preview_frame: Dictionary = preview_frames[int(floor(t * (7.0 if pose > 0 else 2.2))) % 24]
                 var preview_texture = human_texture
-                if gallery_angle == 1 and preview_frame.get("side") is Texture2D:
-                    preview_texture = preview_frame.get("side")
+                if gallery_angle == 1:
+                    var preview_frame_texture := _load_animation_texture(str(preview_frame.get("side_path", "")))
+                    if preview_frame_texture is Texture2D:
+                        preview_texture = preview_frame_texture
                 elif gallery_angle == 2 and preview_frame.get("back") is Texture2D:
                     preview_texture = preview_frame.get("back")
                 if preview_texture is Texture2D:
@@ -2010,10 +2029,10 @@ func _draw_dialogue_portrait(speaker: String, x: float, y: float) -> void:
         frames = human_animation_textures[3].get("talk", [])
     elif speaker.contains("ИВАН"):
         frames = player_animation_textures.get("talk", [])
-    if frames.size() != 8:
+    if frames.size() != 24:
         return
-    var frame_index := int(floor(ambience_clock * 8.0)) % 24
-    var portrait: Texture2D = frames[frame_index].get("side")
+    var frame_index := int(floor(ambience_clock * 12.0)) % 24
+    var portrait := _load_animation_texture(str(frames[frame_index].get("side_path", "")))
     if portrait is Texture2D:
         draw_rect(Rect2(x - 1, y - 1, 31, 47), Color("#080d10", 0.96))
         draw_texture_rect(portrait, Rect2(x, y, 29, 45), false)
@@ -4863,8 +4882,9 @@ func _draw_player() -> void:
         if player_frames.size() == 24:
             var player_frame: Dictionary = player_frames[int(floor(ambience_clock * (12.0 if player_is_running else (8.5 if moving else 2.4)))) % 24]
             var animated_player = sprite
-            if depth_facing == 0 and player_frame.get("side") is Texture2D:
-                animated_player = player_frame.get("side")
+            var player_frame_texture := _load_animation_texture(str(player_frame.get("side_path", "")))
+            if depth_facing == 0 and player_frame_texture is Texture2D:
+                animated_player = player_frame_texture
             if animated_player is Texture2D:
                 sprite = animated_player
         var depth_scale := lerpf(0.82, 1.0, inverse_lerp(105.0, 143.0, player_y))
@@ -5057,8 +5077,10 @@ func _draw_mascot(index: int, x: float, y: float) -> void:
                     animated_texture = mascot_front_textures[index]
                 elif depth_delta > 3.0 and mascot_back_textures.size() > index and mascot_back_textures[index] is Texture2D:
                     animated_texture = mascot_back_textures[index]
-                elif animation_frame.get("side") is Texture2D:
-                    animated_texture = animation_frame.get("side")
+                else:
+                    var mascot_frame_texture := _load_animation_texture(str(animation_frame.get("side_path", "")))
+                    if mascot_frame_texture is Texture2D:
+                        animated_texture = mascot_frame_texture
                 if animated_texture is Texture2D:
                     directional_texture = animated_texture
         draw_texture_rect(directional_texture, Rect2(-sprite_width * 0.5, -sprite_height, sprite_width, sprite_height), false)
