@@ -54,3 +54,19 @@ key_trigger {
   input: KEY_F
   action: "flashlight"
 }
+key_trigger {
+  input: KEY_W
+  action: "up"
+}
+key_trigger {
+  input: KEY_UP
+  action: "up"
+}
+key_trigger {
+  input: KEY_S
+  action: "down"
+}
+key_trigger {
+  input: KEY_DOWN
+  action: "down"
+}
