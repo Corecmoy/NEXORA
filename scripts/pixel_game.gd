@@ -2236,7 +2236,7 @@ func _update_labels() -> void:
     elif paused:
         prompt_label.text = "ПАУЗА — E: ПРОДОЛЖИТЬ"
     elif map_open:
-        prompt_label.text = "ПЛАН ЗДАНИЯ: КАСАНИЕ СОСЕДНЕЙ КОМНАТЫ — ПЕРЕЙТИ; КАСАНИЕ ТЕКУЩЕЙ — ЗАКРЫТЬ"
+        prompt_label.text = "ПЛАНШЕТ: ВЫБЕРИТЕ ЦЕЛЬ. ПЕРЕХОДЫ ТОЛЬКО ЧЕРЕЗ ДВЕРИ; КАСАНИЕ ТЕКУЩЕЙ — СБРОС МАРШРУТА"
     elif camera_mode:
         prompt_label.text = "КАМЕРЫ 1-15: ТАП ЛЕВО/ПРАВО / C: ВЫЙТИ"
     elif room == 0 and not (flashlight_owned and tablet_owned):
@@ -3673,7 +3673,7 @@ func _draw_map() -> void:
     draw_rect(Rect2(19, 29, 282, 142), Color("#59635e"), false, 1)
     draw_rect(Rect2(24, 34, 272, 13), Color("#202b2b"))
     draw_rect(Rect2(24, 34, 272, 13), Color("#394642"), false, 1)
-    _pixel_text("ПЛАН ЗДАНИЯ / КАСАНИЕ СОСЕДНЕГО ПОМЕЩЕНИЯ", 33, 44, Color("#e0d4bc"))
+    _pixel_text("ПЛАН ЗДАНИЯ / ВЫБЕРИТЕ ЦЕЛЬ МАРШРУТА", 33, 44, Color("#e0d4bc"))
     draw_circle(Vector2(287, 40), 2, Color("#8da28a"))
     # Fifteen rooms physically belonging to the company.
     var room_ids := [0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
