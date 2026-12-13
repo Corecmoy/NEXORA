@@ -1845,6 +1845,7 @@ function update(self,dt)
         if self.springlock_safe_window and not was_safe then play_audio("sfx","springlock_double_click",0.55) end
         if self.springlock_timer>=12 then
             self.springlock_active=false; self.springlock_safe_window=false; self.dead=true
+            set_visible(self.player,true)
             play_audio("sfx","metal_body_shift",0.7); play_audio("sfx","springlock_snap",0.75)
             say(self,"ПРУЖИННЫЙ МЕХАНИЗМ СОРВАЛСЯ. ВЫ НЕ УСПЕЛИ ПОКИНУТЬ КОСТЮМ.",4)
             save_game(self)
