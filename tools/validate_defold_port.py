@@ -48,11 +48,15 @@ if len(sys.argv) > 1:
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     assert manifest["room_count"] == 22
     assert manifest["character_count"] == 10
+    assert manifest["character_pose_count"] == 480
+    assert manifest["mascot_action_frame_count"] == 360
     assert manifest["item_icon_count"] == 12
     assert manifest["world_prop_count"] == 12
     assert manifest["story_chapter_count"] == 12
     for atlas in ["rooms.atlas","characters.atlas","mascot_actions.atlas","items.atlas","props.atlas"]:
         assert (project/"assets"/atlas).is_file(), f"Missing atlas: {atlas}"
+    assert (project/"assets"/"characters.atlas").read_text().count("animations {") == 20
+    assert (project/"assets"/"mascot_actions.atlas").read_text().count("animations {") == 15
     for name in rooms:
         assert (project/"assets"/"rooms"/f"{name}.png").is_file(), f"Missing room PNG: {name}"
     for name in ["ivan","bublik","miss_murr","madam_saldo","ping","hopper"]:
