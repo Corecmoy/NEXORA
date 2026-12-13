@@ -45,6 +45,21 @@ def main():
                     failures.append(f"invalid {path}: {exc}")
             if len(signatures) < 45:
                 failures.append(f"{name}/{action}: only {len(signatures)} distinct frames")
+        if kind == "mascot":
+            # The redesign must survive frame generation, not exist only in a concept file.
+            signature = {
+                "bublik": 'cx="64" cy="123" r="5"',
+                "miss_murr": "M91 145q13 5 9 15",
+                "madam_saldo": "M36 100l-8 9",
+                "ping": "M39 91h50",
+                "hopper": "M43 86h42",
+            }[name]
+            for action, frame in (("idle", 0), ("walk", 30), ("run", 30)):
+                art_path = root / f"{name}_{action}_{frame:02d}.svg"
+                if art_path.is_file():
+                    art = art_path.read_text(encoding="utf-8")
+                    if 'cx="34" cy="104" r="5"' not in art or signature not in art:
+                        failures.append(f"{name}/{action}: missing animatronic endoskeleton/joint details")
         if kind == "mascot" and (root / f"{name}_talk_00.svg").exists():
             failures.append(f"{name}: mascots must not have speech animation")
     if failures:
