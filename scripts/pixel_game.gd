@@ -5217,6 +5217,12 @@ func _draw_mascot(index: int, x: float, y: float) -> void:
             if camera_mode and enemy_room[index] == room and night >= _mascot_unlock_night(index):
                 animation_name = "look_camera"
                 animation_rate = 60.0
+            elif enemy_state[index] == MASCOT_INVESTIGATE and not enemy_walking[index] and sharing_room and fposmod(ambience_clock + float(index) * 1.3, 6.0) < 2.0:
+                animation_name = "track_player"
+                animation_rate = 60.0
+            elif index == 3 and enemy_state[index] == MASCOT_INVESTIGATE and not enemy_walking[index] and room == 5 and fposmod(ambience_clock + float(index), 9.0) < 1.0:
+                animation_name = "yank_cable"
+                animation_rate = 60.0
             elif enemy_state[index] == MASCOT_INVESTIGATE and not enemy_walking[index] and room in [2, 3, 7, 8, 9, 12, 13] and fposmod(ambience_clock + float(index) * 1.7, 9.0) < 1.0:
                 animation_name = "smash_prop"
                 animation_rate = 60.0
