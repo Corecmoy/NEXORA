@@ -3,6 +3,17 @@
 from pathlib import Path
 import sys
 
+def high_res_detail(character: str) -> str:
+    """Extra authored highlights and seams on the 128x192 character canvas."""
+    layers = {
+      "asya": '<g fill="none" stroke="#a9b9ac" stroke-width="1.2" shape-rendering="crispEdges"><path d="M38 88h13m30 0h13M40 94h10m30 0h10M45 109h12m18 0h12M47 125h9m18 0h9"/><path d="M62 88v50m-4-39h8m-8 9h8"/><path d="M43 44l5-6m17 2 5-6m-26 20 4-4"/></g><g fill="#d0c3a9"><rect x="41" y="98" width="2" height="2"/><rect x="87" y="98" width="2" height="2"/><rect x="49" y="139" width="2" height="2"/></g>',
+      "boris": '<g fill="none" stroke="#a7b0a1" stroke-width="1.2" shape-rendering="crispEdges"><path d="M34 88h13m35 0h13M36 94h11m33 0h11M43 111h13m19 0h13M45 127h10m20 0h10"/><path d="M64 89v47m-4-35h8m-8 9h8"/><path d="M39 42l-4-6m35 5 5-6"/></g><g fill="#c6b89a"><rect x="38" y="99" width="2" height="2"/><rect x="90" y="99" width="2" height="2"/><rect x="53" y="139" width="2" height="2"/></g>',
+      "cafe_owner": '<g fill="none" stroke="#c7b28d" stroke-width="1.2" shape-rendering="crispEdges"><path d="M38 89h14m28 0h14M42 96h10m26 0h10M46 109h12m14 0h12M48 124h10m12 0h10"/><path d="M61 91v43m-4-32h8"/><path d="M44 46l5-6m19 3 5-6"/></g><g fill="#ddc59b"><rect x="45" y="101" width="2" height="2"/><rect x="82" y="101" width="2" height="2"/></g>',
+      "arkady": '<g fill="none" stroke="#c2b095" stroke-width="1.3" shape-rendering="crispEdges"><path d="M35 88h14m32 0h14M38 95h11m29 0h11M43 111h13m18 0h13M45 127h10m20 0h10"/><path d="M63 87v50m-4-38h8m-8 9h8"/><path d="M43 43l-4-6m28 5 5-7"/></g><g fill="#d3c2a5"><rect x="39" y="100" width="2" height="2"/><rect x="87" y="100" width="2" height="2"/><rect x="51" y="139" width="2" height="2"/></g>'
+    }
+    return layers.get(character, "")
+
+
 def svg(character: str, pose: str) -> str:
     walking = pose != "idle"
     step = -1 if pose == "walk_a" else (1 if pose == "walk_b" else 0)
@@ -97,7 +108,7 @@ def svg(character: str, pose: str) -> str:
 """
     if character == "boris":
         detail = detail.replace("#91aaa1", "#8a9993").replace("#c6b99e", "#b3a68e").replace("#53504a", "#444847")
-    return '<svg xmlns="http://www.w3.org/2000/svg" width="192" height="288" viewBox="0 0 96 144"><g shape-rendering="crispEdges">' + ''.join(parts) + '</g>' + detail + '</svg>'
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="384" viewBox="0 0 128 192"><g transform="scale(1.333333)" shape-rendering="crispEdges">' + ''.join(parts) + detail + '</g>' + high_res_detail(character) + '</svg>'
 
 def cafe_owner_svg(pose: str) -> str:
     step = -1 if pose == "walk_a" else (1 if pose == "walk_b" else 0)
@@ -137,7 +148,7 @@ def cafe_owner_svg(pose: str) -> str:
 </g>
 <g fill="#d0bc98"><rect x="34" y="70" width="2" height="2"/><rect x="64" y="70" width="2" height="2"/><rect x="42" y="98" width="2" height="2"/></g>
 """
-    return '<svg xmlns="http://www.w3.org/2000/svg" width="192" height="288" viewBox="0 0 96 144"><g shape-rendering="crispEdges">' + ''.join(parts) + '</g>' + detail + '</svg>'
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="384" viewBox="0 0 128 192"><g transform="scale(1.333333)" shape-rendering="crispEdges">' + ''.join(parts) + detail + '</g>' + high_res_detail("cafe_owner") + '</svg>'
 
 def arkady_svg(pose: str) -> str:
     step = -1 if pose == "walk_a" else (1 if pose == "walk_b" else 0)
@@ -176,7 +187,7 @@ def arkady_svg(pose: str) -> str:
 </g>
 <g fill="#d0b38b"><rect x="32" y="69" width="2" height="2"/><rect x="65" y="69" width="2" height="2"/><rect x="42" y="105" width="2" height="2"/><rect x="57" y="105" width="2" height="2"/></g>
 """
-    return '<svg xmlns="http://www.w3.org/2000/svg" width="192" height="288" viewBox="0 0 96 144"><g shape-rendering="crispEdges">' + ''.join(parts) + '</g>' + detail + '</svg>'
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="384" viewBox="0 0 128 192"><g transform="scale(1.333333)" shape-rendering="crispEdges">' + ''.join(parts) + detail + '</g>' + high_res_detail("arkady") + '</svg>'
 
 def corpse_svg() -> str:
     """A restrained, non-graphic horizontal body sprite for the restroom discovery."""
