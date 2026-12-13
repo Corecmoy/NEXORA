@@ -1053,13 +1053,15 @@ function update(self,dt)
     end
     if self.message_time>0 then self.message_time=math.max(0,self.message_time-dt) end
     local move=(self.right and 1 or 0)-(self.left and 1 or 0)
+    local depth_move=(self.down and 1 or 0)-(self.up and 1 or 0)
     if self.touch_dir~=0 then move=self.touch_dir end
+    if self.touch_depth~=0 then depth_move=self.touch_depth end
     if self.camera then move=0; depth_move=0 end
     if (move~=0 or depth_move~=0) and not self.hidden then
         local speed=(self.running and 112 or 76)*(self.fatigue>80 and 0.72 or 1)*(self.power<=0 and 0.75 or 1)
         self.player_x=math.max(28,math.min(292,self.player_x+move*speed*dt))
         self.player_y=math.max(105,math.min(143,self.player_y+depth_move*speed*0.62*dt))
-        self.player_facing=move>0 and 1 or -1
+        if move~=0 then self.player_facing=move>0 and 1 or -1 end
         self.player_noise_timer=self.running and 1.05 or 0.72
         self.player_noise_strength=self.running and 0.92 or 0.58
         local wanted=self.running and "run" or "walk"
@@ -1077,7 +1079,7 @@ function update(self,dt)
     end
     gui.set_position(self.player,vmath.vector3(self.player_x*2,112+(143-self.player_y)*2,0))
     self.ai_clock=self.ai_clock+dt
-    if move~=0 then
+    if move~=0 or depth_move~=0 then
         self.step_clock=(self.step_clock or 0)+dt
         local interval=self.running and 0.28 or 0.48
         if self.step_clock>=interval then
@@ -1085,7 +1087,7 @@ function update(self,dt)
             play_audio("sfx",self.running and "player_step_run" or "player_step",0.28)
         end
     else self.step_clock=0 end
-    if move==0 then
+    if move==0 and depth_move==0 then
         self.player_noise_timer=math.max(0,self.player_noise_timer-dt)
         self.player_noise_strength=math.max(0,self.player_noise_strength-dt*0.8)
     end
