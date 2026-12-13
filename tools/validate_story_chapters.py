@@ -32,7 +32,8 @@ assert '_begin_story("prologue")' in intro_body, "opening cinematic does not ent
 assert 'story_chapter.begins_with("day_")' in source, "day chapter transition is no longer wired"
 assert 'elif story_chapter.begins_with("night_")' in source, "night chapter transition is no longer wired"
 assert "H-01" in json.dumps(by_id["night_5"], ensure_ascii=False), "H-01 reveal is not foreshadowed before the finale"
-assert "резервная копия" in json.dumps(by_id["night_6"], ensure_ascii=False), "Ivan's copy reveal is not seeded before the finale"
+assert "личное дело заведено задолго до моего трудоустройства" in json.dumps(by_id["night_6"], ensure_ascii=False), "Ivan's suspicious pre-employment record is not seeded before the finale"
+assert "андроид" not in json.dumps([c for c in chapters if c.get("id") != "night_6"], ensure_ascii=False).lower(), "Ivan's android identity must not be revealed in the normal story chapters"
 assert "городскому кооперативу" in json.dumps(by_id["day_2"], ensure_ascii=False), "park ownership must remain separate from the company"
 assert "гибели дочери" in json.dumps(by_id["day_5"], ensure_ascii=False), "Hopper's motivation is not explained"
 print(f"Validated {len(by_id)} story chapters, {sum(len(c['lines']) for c in chapters)} dialogue lines, and all runtime chapter transitions.")
