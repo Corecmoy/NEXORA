@@ -2566,8 +2566,8 @@ func _save_progress() -> void:
         "day_mode": day_mode,
         "commute_active": commute_active,
         "day_room": room if day_mode else 16,
-        "day_player_x": player_x if day_mode else 160.0,
-        "day_player_y": player_y if day_mode else 143.0
+        "day_player_x": player_x if day_mode or commute_active else 160.0,
+        "day_player_y": player_y if day_mode or commute_active else 143.0
     }
     var file := FileAccess.open("user://pererabotka_save.json", FileAccess.WRITE)
     if file != null:
@@ -2596,7 +2596,8 @@ func _load_progress() -> void:
     day_mode = bool(data.get("day_mode", false))
     commute_active = bool(data.get("commute_active", false))
     if day_mode or commute_active:
-        room = clampi(int(data.get("day_room", 16)), 16, 18) if day_mode else 16
+        var restored_day_room := int(data.get("day_room", 16))
+        room = restored_day_room if day_mode and restored_day_room in [4, 16, 17, 18] else 16
         player_x = clampf(float(data.get("day_player_x", 160.0 if day_mode else 18.0)), 13.0, 307.0)
         player_y = clampf(float(data.get("day_player_y", 143.0)), 105.0, 143.0)
     night = clampi(int(data.get("night", 1)), 1, 7)
