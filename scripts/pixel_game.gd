@@ -333,7 +333,7 @@ func _load_human_sprites() -> void:
     human_back_textures.clear()
     human_front_textures.clear()
     human_animation_textures.clear()
-    var sprite_names := ["asya_idle", "asya_walk_a", "asya_walk_b", "boris_idle", "boris_walk_a", "boris_walk_b", "unknown_employee_body", "cafe_owner_idle", "cafe_owner_walk_a", "cafe_owner_walk_b"]
+    var sprite_names := ["asya_idle", "asya_walk_a", "asya_walk_b", "boris_idle", "boris_walk_a", "boris_walk_b", "unknown_employee_body", "cafe_owner_idle", "cafe_owner_walk_a", "cafe_owner_walk_b", "arkady_idle", "arkady_walk_a", "arkady_walk_b"]
     for sprite_name in sprite_names:
         var sprite_path: String = "res://art/human_sprites/" + sprite_name + ".svg"
         var side_path: String = "res://art/human_sprites/" + sprite_name + "_side.svg"
@@ -346,6 +346,7 @@ func _load_human_sprites() -> void:
     human_animation_textures.append(_load_character_animation_library("res://art/human_sprites/asya"))
     human_animation_textures.append(_load_character_animation_library("res://art/human_sprites/boris"))
     human_animation_textures.append(_load_character_animation_library("res://art/human_sprites/cafe_owner"))
+    human_animation_textures.append(_load_character_animation_library("res://art/human_sprites/arkady"))
 
 func _load_character_animation_library(base_path: String) -> Dictionary:
     var library: Dictionary = {}
@@ -1454,6 +1455,8 @@ func _draw_dialogue_portrait(speaker: String, x: float, y: float) -> void:
         frames = human_animation_textures[0].get("talk", [])
     elif speaker.contains("ХОЗЯЙКА") and human_animation_textures.size() > 2:
         frames = human_animation_textures[2].get("talk", [])
+    elif speaker.contains("АРКАДИЙ") and human_animation_textures.size() > 3:
+        frames = human_animation_textures[3].get("talk", [])
     elif speaker.contains("ИВАН"):
         frames = player_animation_textures.get("talk", [])
     if frames.size() != 8:
