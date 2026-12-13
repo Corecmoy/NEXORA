@@ -900,6 +900,16 @@ func _process(delta: float) -> void:
                 _play_sound("crt_tone.wav")
             else:
                 _play_sound("door_rattle.wav")
+    if started and not paused and not dead and not won and not intro_active and not story_active:
+        body_audio_clock += delta
+        if body_audio_clock >= 6.5:
+            body_audio_clock = 0.0
+            if psyche < 28.0:
+                _play_sound("heartbeat.wav")
+            elif fatigue > 84.0:
+                _play_sound("player_breath.wav")
+            elif power < 18.0:
+                _play_sound("power_low.wav")
     for touch_button in touch_controls:
         var is_interact := touch_button == touch_interact_button
         var modal_needs_interact := intro_active or story_active or paused or dead or won
@@ -1082,6 +1092,15 @@ func _update_enemies(delta: float) -> void:
             enemy_x[i] = move_toward(enemy_x[i], player_x, pursuit_speed * delta)
             enemy_y[i] = move_toward(enemy_y[i], player_y, pursuit_speed * 0.52 * delta)
             var distance := Vector2(enemy_x[i] - player_x, (enemy_y[i] - player_y) * 1.15).length()
+            if distance < 118.0 and pursuit_speed > 0.0:
+                mascot_step_clocks[i] += delta
+                var mascot_intervals := [0.43, 0.62, 0.72, 0.58, 0.48]
+                var mascot_sounds := ["mascot_step_bublik.wav", "mascot_step_miss_murr.wav", "mascot_step_madam_saldo.wav", "mascot_step_ping.wav", "mascot_step_hopper.wav"]
+                if mascot_step_clocks[i] >= mascot_intervals[i]:
+                    mascot_step_clocks[i] = 0.0
+                    _play_sound(mascot_sounds[i])
+            else:
+                mascot_step_clocks[i] = 0.0
             var danger_radius := 13.0 if i == 4 else 10.0
             if distance < danger_radius:
                 _die(i)
