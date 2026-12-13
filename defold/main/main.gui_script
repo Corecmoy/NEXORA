@@ -1126,6 +1126,7 @@ refresh_props=function(self)
     self.world_prop_action_timer=0
     self.world_prop_target=nil
     self.world_prop_action=nil
+    self.world_prop_state_key=nil
     self.world_prop_anchor_x=nil
     self.world_prop_anchor_y=nil
     local room_props = {
@@ -1139,7 +1140,7 @@ refresh_props=function(self)
         [7]={"shelf","photograph","printer","rolling_cart","filing_cabinet"},
         [8]={"desk","office_chair","monitor","radio","cctv_camera"},
         [9]={"coffee_machine","stool","paper_note","lunch_tray","table"},
-        [10]={"locker","bench","shelf","crate","exit_sign"},
+        [10]={"locker","bench","shelf","crate","locker"},
         [11]={"first_aid_kit","bed","sink","medicine_bottle","medical_cart"},
         [12]={"delivery_truck","road_cone","crate","hand_truck","forklift"},
         [13]={"crate","shelf","endoskeleton","toolbox","mechanical_arm"},
@@ -1192,6 +1193,7 @@ refresh_props=function(self)
             self.prop_base_positions[i]={positions[i][1],prop_y}
             self.prop_base_sizes[i]={size[1],size[2]}
             local prop_key=tostring(self.room)..":"..name
+            if self.room==10 and name=="locker" then prop_key=prop_key..":"..i end
             if self.world_prop_open and self.world_prop_open[prop_key] then
                 if name=="shutter" then
                     gui.set_position(node,vmath.vector3(positions[i][1],prop_y+size[2]*0.55,0))
@@ -1201,6 +1203,7 @@ refresh_props=function(self)
                 if not self.world_prop_target then
                     self.world_prop_target=name
                     self.world_prop_action="open"
+                    self.world_prop_state_key=prop_key
                     self.world_prop_node_index=i
                     self.world_prop_anchor_x=positions[i][1]
                     self.world_prop_anchor_y=prop_y
