@@ -219,6 +219,46 @@ def redraw_view(key: str, direction: str, stem: str, width: float, height: float
             common += [f'<path d="M34 26h30v12H34z" fill="#242321"/>',
                        f'<path d="M33 66h31v26H33z" fill="#46534c"/>',
                        f'<path d="M56 71h9v16h-9z" fill="#b6a681"/>']
+    # Mascot-only exposed endoskeleton: side and rear views must show real joints,
+    # actuators and service panels rather than a smooth animal costume silhouette.
+    if key in ("bublik", "miss_murr", "madam_saldo", "ping", "hopper"):
+        common += [
+            '<g fill="#202629" stroke="#111719" stroke-width="2">',
+            '<circle cx="31" cy="76" r="4"/><circle cx="65" cy="76" r="4"/>',
+            '<circle cx="27" cy="96" r="3.5"/><circle cx="69" cy="96" r="3.5"/>',
+            '<circle cx="39" cy="126" r="4"/><circle cx="59" cy="126" r="4"/>',
+            '</g>',
+            '<g fill="#a9a18f" stroke="#292d2c" stroke-width="1.5">',
+            '<circle cx="31" cy="76" r="1.8"/><circle cx="65" cy="76" r="1.8"/>',
+            '<circle cx="27" cy="96" r="1.5"/><circle cx="69" cy="96" r="1.5"/>',
+            '<circle cx="39" cy="126" r="1.8"/><circle cx="59" cy="126" r="1.8"/>',
+            '</g>',
+            '<path d="M31 80l-3 12m37-12 3 12M39 122l-2-9m22 9 2-9" fill="none" stroke="#a78d68" stroke-width="3"/>',
+            '<path d="M38 81h23v21H38z" fill="#171c1e" stroke="#a99b80" stroke-width="2"/>',
+            '<path d="M42 85h15v12H42z" fill="#35403c"/>',
+            '<path d="M45 87v8m5-8v8m5-8v8" stroke="#bd9b65" stroke-width="2"/>',
+        ]
+        if key == "bublik":
+            common += ['<path d="M29 70l-7 11 7 9m40-20 7 11-7 9" fill="none" stroke="#b68b55" stroke-width="3"/>',
+                       '<circle cx="49" cy="92" r="4" fill="#c18a65" stroke="#30251f" stroke-width="2"/>']
+        elif key == "miss_murr":
+            common += ['<path d="M26 104l-4 14m48-14 4 14" stroke="#b9b3a8" stroke-width="3"/>',
+                       '<path d="M42 72l-4-7m22 7 4-7" stroke="#d4c7b1" stroke-width="2"/>',
+                       '<path d="M64 126q10 3 8 12" fill="none" stroke="#77736f" stroke-width="3"/>']
+        elif key == "madam_saldo":
+            common += ['<path d="M25 80l-9 10 12 7 9-9m30-8 9 10-12 7-9-9" fill="#27715d" stroke="#d5ad61" stroke-width="2"/>',
+                       '<path d="M40 68h20v7H40z" fill="#272b28" stroke="#d5ad61" stroke-width="2"/>',
+                       '<path d="M42 126l-5 9 8 4 7-9m6-4 5 9-8 4-7-9" fill="none" stroke="#d5ad61" stroke-width="3"/>']
+        elif key == "ping":
+            common += ['<path d="M25 83l-8 12 10 7 8-11m34-8 8 12-10 7-8-11" fill="#29343a" stroke="#c6c7bc" stroke-width="3"/>',
+                       '<path d="M41 69h20v8H41z" fill="#1b2328" stroke="#d09b45" stroke-width="2"/>',
+                       '<path d="M36 126h14v8H36zm14 0h14v8H50z" fill="#242c31" stroke="#d09b45" stroke-width="2"/>']
+        elif key == "hopper":
+            common += ['<path d="M39 58h20v8H39z" fill="#262321" stroke="#b4a18c" stroke-width="2"/>',
+                       '<path d="M43 61h12" stroke="#d1c0a3" stroke-width="2"/>',
+                       '<path d="M42 104l-5 19m19-19 5 19" stroke="#b4a18c" stroke-width="3"/>',
+                       '<path d="M42 95h18" stroke="#8d252b" stroke-width="2"/>']
+
     # Shared tailoring and small pixel highlights.
     common += [
         f'<path d="M31 72l7 4m26-4-7 4M34 99h10m14 0h10" stroke="{skin}" stroke-width="1" opacity=".8"/>',
