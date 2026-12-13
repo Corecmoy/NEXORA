@@ -292,6 +292,14 @@ local function play_world_prop_action(self)
         action_name=self.world_prop_open[prop_key] and "close" or "open"
         self.world_prop_open[prop_key]=(action_name=="open")
     end
+    for i,node in ipairs(self.props or {}) do
+        local base=self.prop_base_positions and self.prop_base_positions[i]
+        if base then
+            gui.set_position(node,vmath.vector3(base[1],base[2],0))
+            gui.set_scale(node,vmath.vector3(1,1,1))
+            gui.set_rotation(node,vmath.quat_rotation_z(0))
+        end
+    end
     self.world_prop_target=target
     self.world_prop_action=action_name
     self.world_prop_action_timer=0.9
@@ -361,7 +369,13 @@ local function update_prop_interaction(self)
     local index=self.world_prop_node_index
     local node=index and self.props and self.props[index]
     local base=index and self.prop_base_positions and self.prop_base_positions[index]
-    if not node or not base or (self.world_prop_action_timer or 0)<=0 then return end
+    if not node or not base then return end
+    if (self.world_prop_action_timer or 0)<=0 then
+        gui.set_position(node,vmath.vector3(base[1],base[2],0))
+        gui.set_scale(node,vmath.vector3(1,1,1))
+        gui.set_rotation(node,vmath.quat_rotation_z(0))
+        return
+    end
     local progress=1-self.world_prop_action_timer/0.9
     progress=math.max(0,math.min(1,progress))
     local wave=math.sin(progress*math.pi)
@@ -1039,7 +1053,7 @@ refresh_props=function(self)
             gui.set_size(node,vmath.vector3(size[1],size[2],0))
             gui.set_position(node,vmath.vector3(positions[i][1],positions[i][2],0))
             gui.set_scale(node,vmath.vector3(1,1,1))
-            gui.set_rotation(node,vmath.quat())
+            gui.set_rotation(node,vmath.quat_rotation_z(0))
             self.prop_names[i]=name
             self.prop_base_positions[i]={positions[i][1],positions[i][2]}
             self.prop_base_sizes[i]={size[1],size[2]}
