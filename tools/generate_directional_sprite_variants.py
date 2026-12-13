@@ -265,6 +265,48 @@ def redraw_view(key: str, direction: str, stem: str, width: float, height: float
                        '<path d="M42 104l-5 19m19-19 5 19" stroke="#b4a18c" stroke-width="3"/>',
                        '<path d="M42 95h18" stroke="#8d252b" stroke-width="2"/>']
 
+    # Articulated mascot-specific mechanics: shoulder sockets, elbow pistons,
+    # wrist claws, knee caps, ankle couplings and a hinged jaw/neck assembly.
+    if key in ("bublik", "miss_murr", "madam_saldo", "ping", "hopper"):
+        common += [
+            '<g shape-rendering="crispEdges" stroke-linejoin="miter">',
+            '<path d="M29 77l-4 14m40-14 4 14" stroke="#171c1e" stroke-width="4"/>',
+            '<path d="M29 77l-4 14m40-14 4 14" stroke="#b59a6b" stroke-width="1.5"/>',
+            '<circle cx="25" cy="93" r="4" fill="#252a2b" stroke="#c0ad8e" stroke-width="1.5"/>',
+            '<circle cx="69" cy="93" r="4" fill="#252a2b" stroke="#c0ad8e" stroke-width="1.5"/>',
+            '<path d="M25 97l-3 10m47-10 3 10" stroke="#b7a58a" stroke-width="2"/>',
+            '<path d="M20 107l-3 5 5 3 4-5m43-3 3 5-5 3-4-5" fill="#252a2b" stroke="#b7a58a" stroke-width="1.5"/>',
+            '<path d="M34 108l-3 10m33-10 3 10" stroke="#b59a6b" stroke-width="2"/>',
+            '<circle cx="31" cy="119" r="4" fill="#252a2b" stroke="#c0ad8e" stroke-width="1.5"/>',
+            '<circle cx="65" cy="119" r="4" fill="#252a2b" stroke="#c0ad8e" stroke-width="1.5"/>',
+            '<path d="M31 123l-2 8m36-8 2 8" stroke="#b7a58a" stroke-width="2"/>',
+            '<path d="M28 131h9l2 4H26zm33 0h9l2 4h-11z" fill="#202629" stroke="#a9a18f" stroke-width="1.5"/>',
+            '<path d="M41 49l-4 7 5 5m17-12 4 7-5 5" fill="none" stroke="#a88d60" stroke-width="2"/>',
+            '<circle cx="41" cy="55" r="2" fill="#d0b77e"/><circle cx="58" cy="55" r="2" fill="#d0b77e"/>',
+            '<path d="M44 57q8 5 16 0" fill="none" stroke="#171c1e" stroke-width="3"/>',
+            '<path d="M47 58l-2 5m8-5v6m6-6 2 5" stroke="#c0ad8e" stroke-width="1.5"/>',
+            '</g>',
+        ]
+        if key == "bublik":
+            common += ['<path d="M40 104h17v6H40z" fill="#30251f" stroke="#c18a65" stroke-width="1.5"/>',
+                       '<circle cx="48" cy="107" r="3" fill="#d0a15e"/>',
+                       '<path d="M22 111l-5 5 5 3m51-8 5 5-5 3" fill="none" stroke="#c18a65" stroke-width="2"/>']
+        elif key == "miss_murr":
+            common += ['<path d="M40 103l-5 7m22-7 5 7" stroke="#d4c7b1" stroke-width="2"/>',
+                       '<path d="M63 126q8 5 13 0" fill="none" stroke="#77736f" stroke-width="3"/>',
+                       '<path d="M43 58l-5-8m21 8 5-8" stroke="#d4c7b1" stroke-width="2"/>']
+        elif key == "madam_saldo":
+            common += ['<path d="M39 78l-8 10 9 5m22-15 8 10-9 5" fill="none" stroke="#d5ad61" stroke-width="2.5"/>',
+                       '<path d="M42 111l-7 8 8 4 7-8m6-4 7 8-8 4-7-8" fill="#27715d" stroke="#d5ad61" stroke-width="2"/>']
+        elif key == "ping":
+            common += ['<path d="M35 105h28v8H35z" fill="#151d24" stroke="#c6c7bc" stroke-width="2"/>',
+                       '<path d="M39 107h20m-16 4h12" stroke="#d09b45" stroke-width="2"/>',
+                       '<path d="M20 91l-6 7 8 5m47-12 6 7-8 5" fill="none" stroke="#c6c7bc" stroke-width="3"/>']
+        elif key == "hopper":
+            common += ['<path d="M37 73h22v8H37z" fill="#24201e" stroke="#b4a18c" stroke-width="2"/>',
+                       '<path d="M41 77h14m-10-4v8m8-8v8" stroke="#d1c0a3" stroke-width="1.5"/>',
+                       '<path d="M31 110l-4 12m38-12 4 12" stroke="#8d252b" stroke-width="2"/>',
+                       '<path d="M43 96h14v8H43z" fill="#171313" stroke="#b4a18c" stroke-width="1.5"/>']
     # Shared tailoring and small pixel highlights.
     common += [
         f'<path d="M31 72l7 4m26-4-7 4M34 99h10m14 0h10" stroke="{skin}" stroke-width="1" opacity=".8"/>',
