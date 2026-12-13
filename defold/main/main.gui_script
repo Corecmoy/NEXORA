@@ -815,7 +815,7 @@ local function start_new_game(self)
     self.flashlight_on=false; self.running=false; self.player_facing=1; self.player_noise_timer=0; self.player_noise_strength=0
     self.day_mode=false; self.day_quest_done=false; self.day_target=-1
     self.springlock_active=false; self.springlock_timer=0; self.springlock_stage=0; self.springlock_safe_window=false
-    self.room_clues={}; self.objective_stage={}; self.location_objectives={}; self.notes={}
+    self.room_clues={}; self.objective_stage={}; self.location_objectives={}; self.notes={}; self.camera_mascots={}
     self.tasks_done=0; self.park_clue=false; self.bathroom_body_found=false
     self.canister_pickups={false,false}; self.home_letter=false; self.visible_mascot=nil
     self.boris_call_stage=0; self.boris_call_lines={}; self.boris_call_index=1; self.boris_opening_sent=false; self.boris_midcall_sent=false; self.watch_open=false
@@ -982,6 +982,7 @@ local function toggle_pause(self)
 end
 local function update_mascots(self,dt)
     self.visible_mascot=nil
+    self.camera_mascots={}
     if self.day_mode or self.night==1 then return end -- First night is deliberately silent.
     local closest_distance=100000
     for i,enemy in ipairs(self.mascots) do
@@ -1164,6 +1165,7 @@ local function update_mascots(self,dt)
                 end
                 local display_room=self.camera and (self.camera_channel-1) or self.room
                 if enemy.room==display_room then
+                    if self.camera then self.camera_mascots[#self.camera_mascots+1]=enemy end
                     local d=math.abs(enemy.x-self.player_x)
                     if d<closest_distance then
                         closest_distance=d
@@ -1245,7 +1247,7 @@ local function refresh_ui(self)
     set_text(self.message_node,self.message_time>0 and self.message or "")
     set_visible(self.watch_button,self.started and not self.day_mode and not self.story_active and not self.intro_active)
     set_visible(self.watch_label,self.started and not self.day_mode and not self.story_active and not self.intro_active)
-    local modal_visible=self.intro_active or self.story_active or self.boris_call_stage==2 or self.watch_open or self.inventory or self.map or self.camera or self.paused or self.dead or self.ended or self.gallery_open or self.settings_open or self.credits_open
+    local modal_visible=self.intro_active or self.story_active or self.boris_call_stage==2 or self.watch_open or self.inventory or self.map or self.paused or self.dead or self.ended or self.gallery_open or self.settings_open or self.credits_open
     set_visible(self.modal,modal_visible); set_visible(self.modal_title,modal_visible); set_visible(self.modal_body,modal_visible)
     if self.gallery_open then
         set_text(self.modal_title,"АРХИВ ПЕРСОНАЖЕЙ · "..tostring(self.gallery_selected).."/9")
@@ -1276,10 +1278,8 @@ local function refresh_ui(self)
         set_text(self.modal_title,"ПЛАН ЗДАНИЯ HOPPER INC.")
         set_text(self.modal_body,"0 ОФИС   1 КОРИДОР   2 МАСТЕРСКАЯ   3 ТУАЛЕТ\n4 ПАРК   5 ГЕНЕРАТОРНАЯ   6 РЕСЕПШЕН\n7 АРХИВ   8 ОХРАНА   9 СТОЛОВАЯ\n10 РАЗДЕВАЛКА   11 МЕДПУНКТ\n12 ПОГРУЗОЧНАЯ   13 СКЛАД   14 ТОННЕЛЬ\n15 КРЫША   16 ГОРОД   17 ДОМ ИВАНА\n18 КАФЕ   19 ЗАПЧАСТИ   20 SPRINGLOCK\n21 СТАРЫЙ МАГАЗИН\n\nM / E — ЗАКРЫТЬ")
     elseif self.camera then
-        set_text(self.modal_title,"СИСТЕМА CCTV")
-        local camera_room=self.camera_channel-1
-        local active=self.visible_mascot and ("\nОБЪЕКТ: "..self.visible_mascot.name) or "\nОБЪЕКТЫ НЕ ОБНАРУЖЕНЫ"
-        set_text(self.modal_body,"КАНАЛ "..string.format("%02d",self.camera_channel).." — "..ROOM_NAMES[camera_room+1]..active.."\n\n◀ / ▶ — СМЕНИТЬ КАНАЛ\nC / E — ВЫЙТИ")
+        set_text(self.modal_title,"")
+        set_text(self.modal_body,"")
     elseif self.paused then
         set_text(self.modal_title,"ПАУЗА")
         set_text(self.modal_body,"ИГРА ПРИОСТАНОВЛЕНА\nESC / E — ПРОДОЛЖИТЬ")
@@ -1325,6 +1325,12 @@ function init(self)
     self.enemy=new_box(520,112,64,96,color(255,255,255))
     gui.set_texture(self.enemy,"characters"); gui.play_flipbook(self.enemy,"bublik_idle"); self.enemy_texture="characters"; self.enemy_anim="bublik_idle"
     set_visible(self.enemy,false)
+    self.camera_mascot_nodes={}
+    for i=1,5 do
+        local node=new_box(320,112,64,96,color(255,255,255))
+        gui.set_texture(node,"characters"); gui.play_flipbook(node,MASCOT_DEFS[i].id.."_idle")
+        set_visible(node,false); self.camera_mascot_nodes[i]=node
+    end
     self.top=new_box(320,337,640,46,color(5,10,11,225))
     self.bottom=new_box(320,27,640,54,color(5,10,11,220))
     self.hud=new_text(320,344,"",0.9,color(231,214,177))
@@ -1334,6 +1340,19 @@ function init(self)
     self.cleanup_nodes={new_text(140,86,"▱",1.15,color(214,202,173)),new_text(320,86,"◩",1.15,color(181,151,117)),new_text(500,86,"▱",1.15,color(214,202,173))}
     for _,node in ipairs(self.cleanup_nodes) do set_visible(node,false) end
     self.controls=new_text(320,25,"УПРАВЛЕНИЕ",0.68,color(170,179,164))
+    self.camera_tint=new_box(320,180,640,360,color(104,145,116,24))
+    self.camera_top=new_box(320,342,640,36,color(3,8,9,220))
+    self.camera_bottom=new_box(320,18,640,36,color(3,8,9,225))
+    self.camera_title=new_text(320,347,"HOPPER INC. / CCTV",0.76,color(190,207,187))
+    self.camera_status=new_text(320,15,"CAM 01 · REC ●",0.76,color(205,153,135))
+    self.camera_scanlines={}
+    for i=1,10 do
+        local line=new_box(320,38+i*28,640,1,color(174,207,181,24))
+        self.camera_scanlines[i]=line
+    end
+    set_visible(self.camera_tint,false); set_visible(self.camera_top,false); set_visible(self.camera_bottom,false)
+    set_visible(self.camera_title,false); set_visible(self.camera_status,false)
+    for _,line in ipairs(self.camera_scanlines) do set_visible(line,false) end
     self.watch_button=new_box(490,333,70,30,color(36,31,24,225)); self.watch_label=new_text(490,333,"⌚ Q",0.78,color(229,202,155))
     set_visible(self.watch_button,false); set_visible(self.watch_label,false)
     self.touch_nodes={
