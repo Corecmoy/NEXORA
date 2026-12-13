@@ -115,6 +115,7 @@ jobs:
           func _enter_room_404() -> void:
               player.global_position
           GDSCRIPT
+          printf 'var day_npc_visuals = []\nfunc _process(delta: float) -> void:\n\tfor i in range(day_npc_visuals.size()):\n\t\tpass\n' >> /tmp/pererabotka-audio/scripts/game.gd
           python3 patches/pererabotka_original_audio.py /tmp/pererabotka-audio
           python3 patches/pererabotka_character_audio.py /tmp/pererabotka-audio
           python3 tools/validate_audio_asset_contract.py /tmp/pererabotka-audio/audio scripts/pixel_game.gd
