@@ -172,8 +172,46 @@ def frame_svg(name: str, kind: str, action: str, frame: int, body: str,
         rotation, shift_x, bob = -6.0 + swing, 4.0 * math.sin(progress * math.pi), 0
     elif action == "insert_key":
         rotation, shift_x, bob = 5.0 - progress * 5.0, 3.0 * (1.0-progress), 0
-    # Character source art is transformed as a whole; the overlays below are only
-    # action cues/props, never a second generic character silhouette.
+    # Anatomical action overlays: shoulder-to-elbow-to-wrist arcs and lower-leg
+    # counter-motion keep limbs readable while the authored base silhouette stays intact.
+    arm_swing = math.sin(progress * math.tau * (2.0 if action in ("walk", "run", "patrol") else 1.0))
+    reach = math.sin(progress * math.pi)
+    if action in ("reach", "push", "pull", "use_switch", "insert_key", "item_pickup", "interact"):
+        direction = -1 if action in ("pull", "item_pickup") else 1
+        elbow_x = 77 + direction * (8 + 5 * reach)
+        elbow_y = 97 - 5 * reach
+        wrist_x = 86 + direction * (13 if action in ("reach", "push", "use_switch") else 5) * reach
+        wrist_y = 111 - 12 * reach
+        articulation = (f'<path d="M70 82 L{elbow_x:.1f} {elbow_y:.1f} L{wrist_x:.1f} {wrist_y:.1f}" '
+                        f'fill="none" stroke="{dark}" stroke-width="10" stroke-linecap="square"/>'
+                        f'<path d="M70 82 L{elbow_x:.1f} {elbow_y:.1f} L{wrist_x:.1f} {wrist_y:.1f}" '
+                        f'fill="none" stroke="{light}" stroke-width="6" stroke-linecap="square"/>'
+                        f'<rect x="{wrist_x-2:.1f}" y="{wrist_y-2:.1f}" width="5" height="5" fill="{accent}"/>')
+    elif action in ("walk", "run", "patrol", "crawl", "stumble"):
+        stride = 8 if action in ("run", "crawl") else 5
+        leg_a = math.sin(progress * math.tau * 2.0) * stride
+        leg_b = -leg_a
+        arm_a = arm_swing * (9 if action == "run" else 6)
+        articulation = (f'<path d="M45 113 l{leg_a:.1f} 20 M66 113 l{leg_b:.1f} 20" '
+                        f'fill="none" stroke="{dark}" stroke-width="8" stroke-linecap="square"/>'
+                        f'<path d="M45 113 l{leg_a:.1f} 20 M66 113 l{leg_b:.1f} 20" '
+                        f'fill="none" stroke="{light}" stroke-width="4" stroke-linecap="square"/>'
+                        f'<path d="M37 83 l{-arm_a:.1f} 15 M76 83 l{arm_a:.1f} 15" '
+                        f'fill="none" stroke="{light}" stroke-width="5" stroke-linecap="square"/>')
+    else:
+        articulation = ""
+    # Face acting: independent eye direction, blink aperture and small jaw changes.
+    face = ""
+    if action in ("look_left", "look_right", "peek", "listen", "blink", "talk", "vocalize", "jumpscare"):
+        eye_dx = -2 if action in ("look_left", "peek") else (2 if action == "look_right" else 0)
+        eye_h = 1 if action == "blink" and progress < 0.16 else (5 if action in ("jumpscare", "vocalize") else 3)
+        face = (f'<g fill="{warning}"><rect x="{47+eye_dx}" y="48" width="3" height="{eye_h}"/>'
+                f'<rect x="{61+eye_dx}" y="48" width="3" height="{eye_h}"/></g>')
+        if action in ("talk", "vocalize", "jumpscare"):
+            mouth_h = 2 + round(abs(math.sin(progress * math.tau * 3.0)) * (5 if action == "jumpscare" else 3))
+            face += f'<rect x="52" y="59" width="8" height="{mouth_h}" fill="{dark}"/>'
+    # Character source art is transformed as a whole; articulated overlays add
+    # readable joints, eye acting and interaction reach without replacing its silhouette.
     door = ""
     if action in ("door_open", "door_close"):
         angle = (-88.0 * progress) if action == "door_open" else (-88.0 * (1.0-progress))
@@ -220,7 +258,7 @@ def frame_svg(name: str, kind: str, action: str, frame: int, body: str,
     source_transform = f"scale({source_to_design_x:.6f} {source_to_design_y:.6f}) translate({-x:.2f} {-y:.2f})"
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{width * 2:g}" height="{height * 2:g}" viewBox="{x:g} {y:g} {width:g} {height:g}">'
             f'<g shape-rendering="crispEdges" transform="translate({x:g} {y:g}) scale({scale_x:.6f} {scale_y:.6f})">'
-            f'{door}<g transform="{transform}"><g transform="{source_transform}">{body}</g></g>{cue}</g></svg>')
+            f'{door}<g transform="{transform}"><g transform="{source_transform}">{body}</g></g>{articulation}{face}{cue}</g></svg>')
 
 def main():
     roots = {"mascot": Path("art/mascot_sprites"), "player": Path("art/player_sprites"), "human": Path("art/human_sprites")}
