@@ -1858,7 +1858,7 @@ local function update_lighting(self)
     end
     local active_name=self.world_active_item
     local active_timer=self.world_active_item_timer or 0
-    local active_visible=active_name~=nil and active_name~="" and active_timer>0 and not self.hidden and not self.springlock_active and not self.camera
+    local active_visible=active_name~=nil and active_name~="" and active_timer>0 and not self.hidden and not self.springlock_active and not self.camera and not self.inventory and not self.map and not self.watch_open
     if self.active_item_icon and active_visible then
         local active_animation=active_name.."_"..(self.world_active_item_action or "idle")
         if self.active_item_animation~=active_animation then
