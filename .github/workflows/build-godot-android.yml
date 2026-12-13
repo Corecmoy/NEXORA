@@ -343,6 +343,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          python3 -m py_compile patches/pererabotka_original_audio.py patches/pererabotka_soundscape_expansion.py
           python3 patches/pererabotka_original_audio.py "$PROJECT_DIR"
 
 
@@ -703,6 +704,14 @@ jobs:
           set -euo pipefail
           python3 patches/pererabotka_validation_update.py "$PROJECT_DIR"
           python3 "$PROJECT_DIR/tools/validate_project.py"
+
+      - name: Activate the native 2D pixel-horror game and its audio pack
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile patches/pererabotka_activate_2d.py
+          python3 patches/pererabotka_activate_2d.py "$PROJECT_DIR"
+          echo "2D main scene, original soundtrack, sixteen room ambiences and individual footsteps are now the exported game."
 
       - name: Show source around reported GDScript errors
         if: always()
