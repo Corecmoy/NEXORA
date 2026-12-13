@@ -540,6 +540,19 @@ local function advance_story(self)
     if line then
         self.story_speaker=tostring(line.speaker or "СИСТЕМА")
         self.story_text=tostring(line.text or "")
+        local portrait_name=nil
+        if self.story_speaker:find("БОРИС",1,true) then portrait_name="boris"
+        elseif self.story_speaker:find("АСЯ",1,true) then portrait_name="asya"
+        elseif self.story_speaker:find("ХОЗЯЙКА",1,true) then portrait_name="cafe_owner"
+        elseif self.story_speaker:find("АРКАДИЙ",1,true) then portrait_name="arkady"
+        elseif self.story_speaker:find("ИВАН",1,true) then portrait_name="ivan" end
+        if self.story_portrait and portrait_name then
+            gui.set_texture(self.story_portrait,"human_actions")
+            gui.play_flipbook(self.story_portrait,portrait_name.."_talk")
+            set_visible(self.story_portrait,true)
+        elseif self.story_portrait then
+            set_visible(self.story_portrait,false)
+        end
         self.story_line_clock=0
         self.story_line_duration=math.max(3.6,math.min(9,2.8+#self.story_text/34))
         if self.story_chapter=="hopper_finale" and self.story_index==6 then
@@ -565,6 +578,7 @@ local function advance_story(self)
     self.story_active=false
     self.story_speaker=""
     self.story_text=""
+    set_visible(self.story_portrait,false)
     set_visible(self.enemy,false)
     if chapter=="prologue" then
         begin_story(self,"night_1")
@@ -1838,6 +1852,9 @@ function init(self)
     self.modal_title=new_text(320,275,"",1.2,color(215,181,125))
     self.modal_body=new_text(320,170,"",0.9,color(229,220,199))
     gui.set_line_break(self.modal_body,true)
+    self.story_portrait=new_box(92,162,44,66,color(255,255,255))
+    gui.set_texture(self.story_portrait,"human_actions")
+    set_visible(self.story_portrait,false)
     self.locker_frame={
         new_box(320,340,640,40,color(5,9,10,255)),
         new_box(320,20,640,40,color(5,9,10,255)),
