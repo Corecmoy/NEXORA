@@ -1069,7 +1069,7 @@ func _process(delta: float) -> void:
     for touch_button in touch_controls:
         var is_interact := touch_button == touch_interact_button
         var modal_needs_interact := intro_active or story_active or paused or dead or won
-        touch_button.visible = started and not map_open and not gallery_open and ((is_interact and modal_needs_interact) or (not modal_needs_interact and not intro_active and not story_active and not dead and not won))
+        touch_button.visible = started and not map_open and not gallery_open and not inventory_open and ((is_interact and modal_needs_interact) or (not modal_needs_interact and not intro_active and not story_active and not dead and not won))
     if jumpscare_time > 0.0:
         jumpscare_time = maxf(0.0, jumpscare_time - delta)
     if finale_active:
@@ -3918,6 +3918,9 @@ func _draw_inventory() -> void:
     draw_rect(Rect2(12, 20, 296, 158), Color("#a18e6b"), false, 2)
     draw_rect(Rect2(17, 25, 286, 148), Color("#10191b"))
     _pixel_text("ЛИЧНЫЕ ВЕЩИ ИВАНА", 27, 39, Color("#e0d4bc"))
+    draw_rect(Rect2(277, 27, 18, 15), Color("#482f2b"))
+    draw_rect(Rect2(277, 27, 18, 15), Color("#a98770"), false, 1)
+    _pixel_text("X", 283, 39, Color("#f0d7c2"))
     var tab_names := ["СНАРЯЖ.", "РЕСУРСЫ", "УЛИКИ", "ДОСЬЕ"]
     for tab_index in range(4):
         var tab := Rect2(24 + tab_index * 68, 47, 64, 19)
