@@ -180,10 +180,12 @@ def make_step(kind):
 # Original music themes: uneasy menu, slow night patrol, urgent chase, dawn release and room 404.
 for name, duration, gen in [
     ("menu_theme", 24.0, menu_music),
+    ("prologue_theme", 24.0, menu_music),
     ("night_theme", 28.0, night_music),
     ("chase_theme", 14.0, chase_music),
     ("dawn_theme", 18.0, dawn_music),
     ("room404_theme", 20.0, room404_music),
+    ("finale_theme", 14.0, chase_music),
 ]:
     write_wav(name, duration, gen, True)
 
@@ -240,12 +242,21 @@ ambients = {
     "hum": (8.0, lambda t,d,r: hum(t,d,r,39,.012)),
     "office_hum": (8.0, lambda t,d,r: hum(t,d,r,46,.01)),
     "corridor_hum": (8.0, lambda t,d,r: hum(t,d,r,34,.018)+.025*math.sin(TAU*2.7*t)),
+    "workshop_ambience": (9.0, lambda t,d,r: hum(t,d,r,57,.02)+.045*math.sin(TAU*173*t)*max(0,math.sin(TAU*.21*t))),
+    "restroom_ambience": (10.0, lambda t,d,r: hum(t,d,r,43,.018)+.035*math.sin(TAU*71*t)+.012*math.sin(TAU*1100*t)),
     "generator_ambience": (10.0, lambda t,d,r: hum(t,d,r,31,.02)+.05*math.sin(TAU*18*t)),
+    "reception_ambience": (9.0, lambda t,d,r: hum(t,d,r,48,.009)+.018*math.sin(TAU*310*t)),
+    "archive_ambience": (10.0, lambda t,d,r: hum(t,d,r,36,.012)+.025*math.sin(TAU*125*t)),
+    "security_ambience": (9.0, lambda t,d,r: hum(t,d,r,52,.012)+.025*math.sin(TAU*50*t)),
+    "cafeteria_ambience": (8.0, lambda t,d,r: hum(t,d,r,51,.014)+.018*math.sin(TAU*240*t)),
+    "locker_ambience": (8.0, lambda t,d,r: hum(t,d,r,39,.012)+.07*math.sin(TAU*54*t)*max(0,math.sin(TAU*.85*t))**8),
+    "locker_inside": (8.0, lambda t,d,r: hum(t,d,r,39,.012)+.07*math.sin(TAU*54*t)*max(0,math.sin(TAU*.85*t))**8),
+    "infirmary_ambience": (9.0, lambda t,d,r: hum(t,d,r,44,.009)+.018*math.sin(TAU*880*t)),
+    "loading_bay_ambience": (10.0, lambda t,d,r: hum(t,d,r,63,.02)+.035*math.sin(TAU*28*t)),
+    "storage_ambience": (9.0, lambda t,d,r: hum(t,d,r,38,.016)+.02*math.sin(TAU*137*t)),
     "tunnel_ambience": (12.0, lambda t,d,r: wind(t,d,r,.12)+.07*math.sin(TAU*28*t)),
     "roof_wind": (12.0, lambda t,d,r: wind(t,d,r,.18)),
     "park_ambience": (16.0, lambda t,d,r: wind(t,d,r,.10)+.035*math.sin(TAU*1800*t)*max(0,math.sin(TAU*.13*t))),
-    "locker_inside": (8.0, lambda t,d,r: hum(t,d,r,39,.012)+.07*math.sin(TAU*54*t)*max(0,math.sin(TAU*.85*t))**8),
-    "cafeteria_ambience": (8.0, lambda t,d,r: hum(t,d,r,51,.014)+.018*math.sin(TAU*240*t)),
     "room404_hum": (8.0, lambda t,d,r: hum(t,d,r,27,.02)+.025*math.sin(TAU*713*t)),
 }
 for name, (duration, gen) in ambients.items():
