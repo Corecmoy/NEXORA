@@ -26,7 +26,7 @@ checks = {
     "resources page shows canisters and fuel": '"КАНИСТРЫ"' in draw and '"ТОПЛИВО"' in draw,
     "evidence page shows collected evidence and investigations": '"УЛИКИ"' in draw and '"ОСМОТРЫ"' in draw,
     "case page shows night and task progress": '"СМЕНА: %d / 6"' in draw and '"ВЫПОЛНЕНО: %d / %d ЗАДАЧ"' in draw,
-    "inventory tabs respond to touch and mouse": "_handle_inventory_pointer(event.position)" in input_code,
+    "inventory tabs respond to touch and mouse": "_handle_inventory_pointer(pointer_position)" in input_code and "pointer_position = event.position * 0.5" in input_code,
     "inventory pages support keyboard navigation": "inventory_page = posmod(inventory_page - 1, 5)" in input_code and "inventory_page = posmod(inventory_page + 1, 5)" in input_code,
     "inventory controls do not consume movement input": "if inventory_open and event is InputEventScreenTouch" in input_code,
     "resource use status reflects current shift": "meal_used_this_night" in draw and "medicine_used_this_night" in draw,
