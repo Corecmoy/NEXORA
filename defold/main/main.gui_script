@@ -2353,11 +2353,7 @@ function update(self,dt)
         self.psyche=math.max(0,math.min(100,self.psyche-dt*math.max(0,psyche_drain)))
         if self.power<=0 then
             self.threat=(self.threat or 0)+dt*0.06
-            if self.threat>9 then
-                trigger_jumpscare(self,nil,"ПИТАНИЕ ПОЛНОСТЬЮ ИСЧЕЗЛО. В ТЕМНОТЕ КТО-ТО ПОДОШЁЛ СЛИШКОМ БЛИЗКО.")
-            end
-        else
-            self.threat=0
+            if self.threat>9 then trigger_jumpscare(self,self.mascots and self.mascots[5],"ХОППЕР НАШЁЛ ВАС.") end
         end
         if self.power<=0 then self.flashlight_on=false end
         update_mascots(self,dt)
@@ -2367,7 +2363,7 @@ function update(self,dt)
     if not self.day_mode and self.night_clock>=NIGHT_LENGTH then
         local completed_night=self.night
         self.night_clock=0
-        self.hidden=false; self.generator=false; self.fuel=0; self.threat=0
+        self.hidden=false; self.generator=false; self.fuel=0
         self.meal_used_this_night=false; self.medicine_used_this_night=false
         self.left_shutter=false; self.right_shutter=false
         self.commute_active=false; self.commute_scare_stage=0
