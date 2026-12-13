@@ -13,7 +13,7 @@ This directory is the parallel Defold implementation. The Godot baseline remains
 - Title screen and new/continue flow.
 - Ivan movement, room transitions and the original 22-room adjacency graph.
 - Starter flashlight/tablet, canisters and generator interaction.
-- Five-tab inventory and interactive 22-room map with current position, destination selection, shortest-route highlighting and next-door guidance; CCTV panels with fifteen feeds.
+- Five-tab inventory (gear, resources, evidence, case progress, readable notes) and interactive 22-room map with current position, destination selection, shortest-route highlighting and next-door guidance; CCTV panels with fifteen feeds.
 - Psyche, fatigue, power and evidence counters.
 - Save/load.
 - Locker hiding only in the designated locker room.
