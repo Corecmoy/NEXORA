@@ -1288,7 +1288,7 @@ func _process(delta: float) -> void:
     for touch_button in touch_controls:
         var is_interact := touch_button == touch_interact_button
         var modal_needs_interact := intro_active or story_active or finale_active or boris_call_stage > 0 or paused or dead or won
-        touch_button.visible = started and not map_open and not gallery_open and not inventory_open and ((is_interact and modal_needs_interact) or (not modal_needs_interact and not intro_active and not story_active and not dead and not won))
+        touch_button.visible = started and not newspaper_ending_active and not map_open and not gallery_open and not inventory_open and ((is_interact and modal_needs_interact) or (not modal_needs_interact and not intro_active and not story_active and not dead and not won))
     if jumpscare_time > 0.0:
         jumpscare_time = maxf(0.0, jumpscare_time - delta)
     if finale_active:
@@ -2688,6 +2688,8 @@ func _update_labels() -> void:
         prompt_label.text = "E / ENTER — ПРОДОЛЖИТЬ"
     elif dead:
         prompt_label.text = "НАЖМИТЕ E ДЛЯ ПОВТОРА"
+    elif newspaper_ending_active:
+        prompt_label.text = "КОНЕЦ ПЕРВОЙ ЧАСТИ  /  СИГНАЛ НЕ ОТСЛЕЖЕН"
     elif won:
         prompt_label.text = "ИСТОРИЯ ПРОДОЛЖАЕТСЯ... НАЖМИТЕ E"
     elif paused:
