@@ -3029,7 +3029,7 @@ func _draw_intro_sequence() -> void:
     var cap: Array = captions[clampi(intro_phase, 0, captions.size()-1)]
     _pixel_text(str(cap[0]), 10, 12, Color("#c4ad87"))
     _pixel_text(str(cap[1]), 10, 169, Color("#e0d6c3"))
-    _pixel_text("E / КАСАНИЕ — ПРОДОЛЖИТЬ", 225, 153, Color("#8f9b91"))
+    _pixel_text("СЦЕНА ПРОДОЛЖАЕТСЯ...", 222, 153, Color("#8f9b91"))
 
 func _draw_intro_phone() -> void:
     # Opening call: a cramped apartment at dusk, framed as a quiet 2D cinematic.
