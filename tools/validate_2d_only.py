@@ -102,8 +102,11 @@ for room in rooms:
 
 item_frames = list((project / "art" / "item_sprites").glob("*/*.svg"))
 require(len(item_frames) == 768, f"expected 768 item frames, found {len(item_frames)}")
-world_props = list((project / "art" / "world_props").glob("*.svg"))
-require(len(world_props) >= 90, f"expected at least 90 world props, found {len(world_props)}")
+world_prop_root = project / "art" / "world_props"
+world_prop_dirs = [path for path in world_prop_root.iterdir() if path.is_dir()] if world_prop_root.is_dir() else []
+world_prop_frames = list(world_prop_root.glob("*/*.svg")) if world_prop_root.is_dir() else []
+require(len(world_prop_dirs) >= 90, f"expected at least 90 animated world prop families, found {len(world_prop_dirs)}")
+require(len(world_prop_frames) >= 500, f"expected at least 500 animated world prop frames, found {len(world_prop_frames)}")
 
 # The source pipeline itself must not reintroduce a Blender/GLB dependency.
 for root in (repo / "tools", repo / "patches"):
@@ -120,4 +123,4 @@ if errors:
 
 print("PASS: Node2D Android entry point, 320x180 nearest-neighbour rendering,")
 print("      4,080 authored temporal poses × 3 directions = 12,240 character frame assets,")
-print(f"      {len(item_frames)} item frames, {len(world_props)} world props and all {len(rooms)} room plates.")
+print(f"      {len(item_frames)} item frames, {len(world_prop_dirs)} world prop families and {len(world_prop_frames)} prop frames and all {len(rooms)} room plates.")
