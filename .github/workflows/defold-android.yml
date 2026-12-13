@@ -56,7 +56,7 @@ jobs:
         working-directory: defold
         run: |
           set -euo pipefail
-          java -jar "$RUNNER_TEMP/bob.jar" --platform arm64-android --architectures arm64-android --bundle-format apk --variant debug --bundle-output "$GITHUB_WORKSPACE/build/android" resolve build bundle
+          java -jar "$RUNNER_TEMP/bob.jar" --platform armv7-android --architectures arm64-android --bundle-format apk --variant debug --bundle-output "$GITHUB_WORKSPACE/build/android" resolve build bundle
           find "$GITHUB_WORKSPACE/build/android" -type f -maxdepth 4 -print
           APK="$(find "$GITHUB_WORKSPACE/build/android" -type f -name '*.apk' -print -quit)"
           test -n "$APK"
