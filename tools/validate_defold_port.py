@@ -49,6 +49,10 @@ assert 'local function toggle_map(self)' in lua and 'if not self.tablet then' in
 assert 'self.player_y>=110 and self.player_y<=143' in lua and 'self.player_x>=214 and self.player_x<=244' in lua
 assert 'self.selected_note_index' in lua and 'note.body' in lua
 assert 'self.locker_frame' in lua and 'self.spring_frame' in lua
+assert 'set_visible(self.player,false)' in lua and 'set_visible(self.player,true)' in lua
+assert 'self.player_y>=110 and self.player_y<=143' in lua and 'self.player_x>=214 and self.player_x<=244' in lua
+assert 'self.selected_note_index' in lua and 'note.body' in lua
+assert 'self.locker_frame' in lua and 'self.spring_frame' in lua
 assert 'local function activate_menu_selection(self)' in lua and 'local function continue_game(self)' in lua
 assert 'springlock_double_click' in lua and 'metal_body_shift' in lua
 assert 'local function inventory_page_text(self)' in lua and 'self.inventory_tabs[i]' in lua
