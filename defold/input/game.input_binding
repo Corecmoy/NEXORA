@@ -70,3 +70,8 @@ key_trigger {
   input: KEY_DOWN
   action: "down"
 }
+
+key_trigger {
+  input: KEY_Q
+  action: "watch"
+}
