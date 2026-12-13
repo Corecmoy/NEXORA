@@ -237,6 +237,9 @@ effects = {
     "static": (1.4, lambda t,d,r: noise(r,.32)*(.45+.55*math.sin(TAU*1.7*t)**2)),
     "steps": (.28, lambda t,d,r: impact(t,d,r,96,False,.55)),
     "car_engine_start": (1.45, lambda t,d,r: .22*math.sin(TAU*(38+30*t)*t)*math.exp(-t*1.1)+.09*noise(r,.3)*math.exp(-t)),
+    "car_passby": (3.2, lambda t,d,r: (0.18*math.sin(TAU*(31+22*math.sin(math.pi*t/3.2))*t)+.06*noise(r,.35))*math.sin(math.pi*t/3.2)**2),
+    "tire_roll": (1.35, lambda t,d,r: (.12*noise(r,.7)+.06*math.sin(TAU*170*t))*math.sin(math.pi*t/1.35)**2),
+    "door_hinge_creak": (1.4, lambda t,d,r: .18*math.sin(TAU*(180-100*t)*t)*math.exp(-t*1.3)+.12*noise(r,.25)*math.exp(-t*2)),
     "car_door": (.62, lambda t,d,r: impact(t,d,r,126,True,.72)+.08*noise(r,.2)*math.exp(-t*9)),
     "springlock_snap": (.72, lambda t,d,r: impact(t,d,r,74,True,.92)+.24*math.sin(TAU*39*t)*math.exp(-t*5)+.12*noise(r,.28)*math.exp(-t*8)),
 }
