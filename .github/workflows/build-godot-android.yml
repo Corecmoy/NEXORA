@@ -656,6 +656,13 @@ jobs:
           python3 -m py_compile tools/validate_building_cameras.py
           python3 tools/validate_building_cameras.py scripts/pixel_game.gd
 
+      - name: Verify hiding is restricted to the designated staff locker
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/validate_locker_access.py
+          python3 tools/validate_locker_access.py scripts/pixel_game.gd
+
       - name: Verify all sixteen locations are reachable
         shell: bash
         run: |
