@@ -43,6 +43,8 @@ assert 'local CAMERA_ROOMS = {0,1,2,3,5,6,7,8,9,10,11,12,13,14,15}' in lua
 assert 'camera_mascot_nodes' in lua and 'MOTION DETECTED' in lua and 'camera_scanlines' in lua
 assert 'local function update_mascot_eyes(nodes,mascot,clock,look)' in lua and 'MASCOT_EYE_DATA' in lua
 assert 'local function refresh_map_overlay(self)' in lua and 'local function choose_map_room(self,room)' in lua
+assert 'local function inventory_page_text(self)' in lua and 'self.inventory_tabs[i]' in lua
+assert 'elseif self.inventory then' in lua and 'self.inventory_page' in lua
 assert 'map_destination_room' in lua and 'route_rooms[room]' in lua and 'БЫСТРОГО ПЕРЕМЕЩЕНИЯ НЕТ' in lua
 assert 'elseif not self.camera and enemy.room==self.room then' in lua, "Stunned mascots must remain visible in their room"
 assert 'camera_player_visible' in lua and 'update_mascot_eyes(self.camera_eye_nodes[i]' in lua
@@ -67,6 +69,9 @@ assert 'self.commute_active=true' in lua and 'commute_scare_stage' in lua
 assert 'load_story_data' in lua and 'begin_story' in lua and 'advance_story' in lua
 assert (project/'data/story.json').is_file(), 'Original story chapters must be bundled'
 assert (project/'data/story.lua').is_file(), 'Compiled Lua story module must be generated'
+story_text=(project/"data/story.json").read_text(encoding="utf-8")
+for forbidden in ["личное дело заведено задолго до", "оформили раньше, чем я подписал договор", "ПРОФИЛЬ СОТРУДНИКА АКТИВИРОВАН"]:
+    assert forbidden not in story_text, f"Deferred Ivan-origin reveal leaked into first game: {forbidden}"
 assert 'function set_room' in lua
 assert 'ROOM_NAMES' in lua and 'LINKS' in lua
 if len(sys.argv) > 1:
