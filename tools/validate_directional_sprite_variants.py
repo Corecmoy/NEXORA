@@ -39,7 +39,7 @@ for root in roots:
                 errors.append(f"side view does not mask the frontal face: {target}")
             checked += 1
         import re
-        match = re.match(r"^(.*)_(idle|walk|run|turn|investigate|attack|jumpscare|locker_search|damaged|death)_(\\d{2})$", source.stem)
+        match = re.match(r"^(.*)_(idle|walk|run|turn|investigate|attack|jumpscare|locker_search|damaged|death)_(\d{2})$", source.stem)
         if match:
             character, action, frame = match.groups()
             side_path = root / f"{source.stem}_side.svg"
