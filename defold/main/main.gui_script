@@ -1299,6 +1299,31 @@ local function choose_map_room(self,room)
     end
     refresh_ui(self)
 end
+local function inventory_page_text(self)
+    local notes=self.notes or {}
+    if self.inventory_page==1 then
+        return string.format("ОСНОВНОЕ СНАРЯЖЕНИЕ\n\nФОНАРИК: %s\nСОСТОЯНИЕ: %s\nПЛАНШЕТ: %s\n\nF — ВКЛЮЧИТЬ / ВЫКЛЮЧИТЬ ФОНАРЬ\nC — ОТКРЫТЬ КАМЕРЫ · M — КАРТА",
+            self.flashlight and "ПОЛУЧЕН" or "НЕ ПОЛУЧЕН",self.flashlight_on and "ВКЛЮЧЁН" or "ВЫКЛЮЧЕН",self.tablet and "ПОЛУЧЕН" or "НЕ ПОЛУЧЕН")
+    elseif self.inventory_page==2 then
+        return string.format("ПЕРЕНОСИМЫЕ РЕСУРСЫ\n\nКАНИСТРЫ: %d / 2\nГЕНЕРАТОР: %s\nПИТАНИЕ ОБЪЕКТА: %d%%\n\nПСИХИКА: %d%%\nУСТАЛОСТЬ: %d%%",
+            self.canisters or 0,self.generator and "РАБОТАЕТ" or "ОСТАНОВЛЕН",math.floor(self.power),math.floor(self.psyche),math.floor(self.fatigue))
+    elseif self.inventory_page==3 then
+        return string.format("СОБРАННЫЕ МАТЕРИАЛЫ\n\nУЛИКИ: %d\nОБЪЕКТЫ РАССЛЕДОВАНИЯ: %d / 10\nПАРКОВАЯ ЗАПИСЬ: %s\nАРХИВНОЕ ДОКАЗАТЕЛЬСТВО: %s\n\nПРОВЕРЯЙТЕ ПОМЕЩЕНИЯ И ЗАПИСЫВАЙТЕ НАХОДКИ.",
+            self.clues or 0,self.tasks_done or 0,self.park_clue and "ЕСТЬ" or "НЕТ",self.evidence and "ЕСТЬ" or "НЕТ")
+    elseif self.inventory_page==4 then
+        return string.format("ТЕКУЩЕЕ ДЕЛО\n\nНОЧЬ: %d / 6\nВЫПОЛНЕНО ЗАДАЧ: %d\nТЕКУЩЕЕ МЕСТО: %s\nЦЕЛЬ ДНЯ: %s\n\nПРОГРЕСС СОХРАНЯЕТСЯ АВТОМАТИЧЕСКИ.",
+            self.night,self.tasks_done or 0,ROOM_NAMES[self.room+1] or "—",self.day_mode and (ROOM_NAMES[(self.day_target or 0)+1] or "—") or "НОЧНАЯ СМЕНА")
+    else
+        local out={"ЛИЧНЫЙ БЛОКНОТ · НАЙДЕНО: "..#notes}
+        if #notes==0 then out[#out+1]="\n\nПОКА НЕТ ЗАПИСЕЙ. ИЩИТЕ ДОКУМЕНТЫ И УЛИКИ."
+        else
+            local first=math.max(1,#notes-4)
+            for i=first,#notes do out[#out+1]="\n\n• "..tostring(notes[i].title or "ЗАПИСЬ") end
+            out[#out+1]="\n\nПОЛНЫЕ СВЕДЕНИЯ СОХРАНЕНЫ В ЖУРНАЛЕ."
+        end
+        return table.concat(out)
+    end
+end
 local function refresh_ui(self)
     set_text(self.hud,string.format("СМЕНА %d/6     %s     ПИТАНИЕ %02d%%",self.night,ROOM_NAMES[self.room+1],math.floor(self.power)))
     set_text(self.stats,string.format("ПСИХИКА %02d%%     УСТАЛОСТЬ %02d%%     УЛИКИ %d",math.floor(self.psyche),math.floor(self.fatigue),self.clues))
@@ -1368,6 +1393,7 @@ local function refresh_ui(self)
     set_visible(self.settings_label,not self.started and not menu_overlay_open)
     set_visible(self.credits_label,not self.started and not menu_overlay_open)
     set_visible(self.gallery_preview,self.gallery_open)
+    if not self.inventory then for i=1,5 do set_visible(self.inventory_tabs[i],false); set_visible(self.inventory_tab_labels[i],false) end end
     local cctv=self.started and self.camera
     set_visible(self.camera_tint,cctv); set_visible(self.camera_top,cctv); set_visible(self.camera_bottom,cctv)
     set_visible(self.camera_title,cctv); set_visible(self.camera_status,cctv)
@@ -1417,8 +1443,14 @@ local function refresh_ui(self)
         set_text(self.modal_title,"НАРУЧНЫЕ ЧАСЫ · HOPPER INC.")
         set_text(self.modal_body,string.format("СМЕНА %d/6\nВРЕМЯ СМЕНЫ %02d:%02d\nПИТАНИЕ %02d%%\nПСИХИКА %02d%%\nУСТАЛОСТЬ %02d%%\nУЛИКИ %d\n\nQ / E — ЗАКРЫТЬ",self.night,math.floor(elapsed/60),elapsed%60,math.floor(self.power),math.floor(self.psyche),math.floor(self.fatigue),self.clues))
     elseif self.inventory then
-        set_text(self.modal_title,"ИНВЕНТАРЬ ИВАНА")
-        set_text(self.modal_body,string.format("ФОНАРИК: %s\nПЛАНШЕТ: %s\nКАНИСТРЫ: %d\nУЛИКИ: %d\n\nTAB / E — ЗАКРЫТЬ",self.flashlight and "ЕСТЬ" or "НЕТ",self.tablet and "ЕСТЬ" or "НЕТ",self.canisters,self.clues))
+        local titles={"СНАРЯЖЕНИЕ","РЕСУРСЫ","УЛИКИ","ДЕЛО","ЗАПИСКИ"}
+        set_text(self.modal_title,"ЛИЧНЫЕ ВЕЩИ ИВАНА · "..titles[self.inventory_page or 1])
+        set_text(self.modal_body,inventory_page_text(self).."\n\n◀ / ▶ ИЛИ КАСАНИЕ ВКЛАДКИ · TAB / E — ЗАКРЫТЬ")
+        for i=1,5 do
+            set_visible(self.inventory_tabs[i],true); set_visible(self.inventory_tab_labels[i],true)
+            gui.set_color(self.inventory_tabs[i],i==(self.inventory_page or 1) and color(104,76,43,255) or color(31,45,39,255))
+            gui.set_color(self.inventory_tab_labels[i],i==(self.inventory_page or 1) and color(255,226,178,255) or color(174,190,170,255))
+        end
     elseif self.map then
         set_text(self.modal_title,"ПЛАН ЗДАНИЯ HOPPER INC.")
         set_text(self.modal_body,"0 ОФИС   1 КОРИДОР   2 МАСТЕРСКАЯ   3 ТУАЛЕТ\n4 ПАРК   5 ГЕНЕРАТОРНАЯ   6 РЕСЕПШЕН\n7 АРХИВ   8 ОХРАНА   9 СТОЛОВАЯ\n10 РАЗДЕВАЛКА   11 МЕДПУНКТ\n12 ПОГРУЗОЧНАЯ   13 СКЛАД   14 ТОННЕЛЬ\n15 КРЫША   16 ГОРОД   17 ДОМ ИВАНА\n18 КАФЕ   19 ЗАПЧАСТИ   20 SPRINGLOCK\n21 СТАРЫЙ МАГАЗИН\n\nM / E — ЗАКРЫТЬ")
@@ -1531,21 +1563,30 @@ function init(self)
     self.modal_title=new_text(320,275,"",1.2,color(215,181,125))
     self.modal_body=new_text(320,170,"",0.9,color(229,220,199))
     gui.set_line_break(self.modal_body,true)
-    self.map_panel=new_box(320,180,570,278,color(5,11,12,248))
-    self.map_heading=new_text(320,309,"HOPPER INC. / ПЛАН МАРШРУТОВ",0.9,color(224,205,164))
-    self.map_route_text=new_text(320,24,"",0.62,color(210,205,177))
+    self.map_panel=new_box(320,180,570,320,color(5,11,12,248))
+    self.map_heading=new_text(320,326,"HOPPER INC. / ПЛАН МАРШРУТОВ",0.9,color(224,205,164))
+    self.map_route_text=new_text(320,28,"",0.58,color(210,205,177))
     self.map_nodes={}; self.map_labels={}
     for i=1,22 do
         local col=(i-1)%4
         local row=math.floor((i-1)/4)
         local x=95+col*150
-        local y=270-row*45
+        local y=270-row*43
         self.map_nodes[i]=new_box(x,y,132,34,color(28,42,38,245))
         self.map_labels[i]=new_text(x,y,MAP_SHORT[i],0.7,color(195,207,187))
     end
     set_visible(self.map_panel,false); set_visible(self.map_heading,false); set_visible(self.map_route_text,false)
     for i=1,22 do set_visible(self.map_nodes[i],false); set_visible(self.map_labels[i],false) end
     gui.set_leading(self.modal_body,1.15)
+    self.inventory_tabs={}; self.inventory_tab_labels={}
+    local tab_titles={"СНАРЯЖЕНИЕ","РЕСУРСЫ","УЛИКИ","ДЕЛО","ЗАПИСКИ"}
+    for i=1,5 do
+        local x=112+(i-1)*96
+        self.inventory_tabs[i]=new_box(x,226,88,25,color(31,45,39,255))
+        self.inventory_tab_labels[i]=new_text(x,226,tab_titles[i],0.56,color(190,201,181))
+        set_visible(self.inventory_tabs[i],false); set_visible(self.inventory_tab_labels[i],false)
+    end
+    self.inventory_page=1
     self.gallery_preview=new_box(500,205,64,96,color(255,255,255)); gui.set_texture(self.gallery_preview,"characters"); set_visible(self.gallery_preview,false)
     set_visible(self.modal,false); set_visible(self.modal_title,false); set_visible(self.modal_body,false)
     self.gallery_open=false; self.settings_open=false; self.credits_open=false; self.gallery_selected=1
@@ -1797,12 +1838,14 @@ end
 
 function on_input(self,action_id,action)
     if action_id==hash("left") then
-        if action.pressed and self.map then choose_map_room(self,math.max(0,(self.map_destination_room>=0 and self.map_destination_room or self.room)-1))
+        if action.pressed and self.inventory then self.inventory_page=math.max(1,(self.inventory_page or 1)-1); refresh_ui(self)
+        elseif action.pressed and self.map then choose_map_room(self,math.max(0,(self.map_destination_room>=0 and self.map_destination_room or self.room)-1))
         elseif action.pressed and self.camera then set_camera_channel(self,self.camera_channel-1)
         elseif action.pressed and not self.started and self.gallery_open then select_gallery_character(self,self.gallery_selected-1)
         else self.left=action.pressed end
     elseif action_id==hash("right") then
-        if action.pressed and self.map then choose_map_room(self,math.min(21,(self.map_destination_room>=0 and self.map_destination_room or self.room)+1))
+        if action.pressed and self.inventory then self.inventory_page=math.min(5,(self.inventory_page or 1)+1); refresh_ui(self)
+        elseif action.pressed and self.map then choose_map_room(self,math.min(21,(self.map_destination_room>=0 and self.map_destination_room or self.room)+1))
         elseif action.pressed and self.camera then set_camera_channel(self,self.camera_channel+1)
         elseif action.pressed and not self.started and self.gallery_open then select_gallery_character(self,self.gallery_selected+1)
         else self.right=action.pressed end
@@ -1851,6 +1894,11 @@ function on_input(self,action_id,action)
                 elseif action.y<=25 then self.credits_open=true
                 else start_new_game(self); set_visible(self.title_back,false); set_visible(self.title,false); set_visible(self.brand,false); set_visible(self.start_label,false); set_visible(self.continue_label,false); set_visible(self.gallery_label,false); set_visible(self.settings_label,false); set_visible(self.credits_label,false); set_visible(self.player,not self.intro_active) end
             elseif self.intro_active then advance_intro(self)
+            elseif self.inventory then
+                if action.y>=210 and action.y<=245 then
+                    local page=math.floor((action.x-64)/96)+1
+                    self.inventory_page=math.max(1,math.min(5,page)); refresh_ui(self)
+                elseif action.y<70 then self.inventory=false; refresh_ui(self) end
             elseif self.map then
                 local col=math.floor((action.x-20)/150)
                 local row=math.floor((300-action.y)/45)
