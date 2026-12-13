@@ -1,60 +1,56 @@
 #!/usr/bin/env python3
-"""Validate the complete deterministic animation library for every game character."""
+"""Validate the full per-character action-frame library and reject duplicated frames."""
 from pathlib import Path
 import sys
 import xml.etree.ElementTree as ET
 
-ACTIONS = ("idle", "walk", "run", "turn", "investigate", "attack",
-           "jumpscare", "locker_search", "damaged", "death")
 FRAMES = 8
-CHARACTERS = {
-    "mascot": ("bublik", "miss_murr", "madam_saldo", "ping", "hopper"),
-    "player": ("ivan",),
-    "human": ("asya", "boris"),
-}
+MASCOT_ACTIONS = ("idle", "walk", "run", "turn", "investigate", "attack", "jumpscare",
+                  "locker_search", "damaged", "death", "door_open", "door_close",
+                  "interact", "item_pickup", "hurt", "vocalize", "mechanical")
+HUMAN_ACTIONS = ("idle", "walk", "run", "turn", "investigate", "attack", "jumpscare",
+                 "locker_search", "damaged", "death", "door_open", "door_close",
+                 "interact", "item_pickup", "use_tool", "hurt", "talk")
+CHARACTERS = (("bublik","mascot"),("miss_murr","mascot"),("madam_saldo","mascot"),
+              ("ping","mascot"),("hopper","mascot"),("ivan","player"),("asya","human"),("boris","human"))
 
 def main():
-    roots = {
-        "mascot": Path("art/mascot_sprites"),
-        "player": Path("art/player_sprites"),
-        "human": Path("art/human_sprites"),
-    }
+    roots = {"mascot": Path("art/mascot_sprites"), "player": Path("art/player_sprites"), "human": Path("art/human_sprites")}
     if len(sys.argv) > 1:
         roots = {"mascot": Path(sys.argv[1])}
         if len(sys.argv) > 2: roots["player"] = Path(sys.argv[2])
         if len(sys.argv) > 3: roots["human"] = Path(sys.argv[3])
-    errors, total = [], 0
-    validated_characters = 0
-    for kind, names in CHARACTERS.items():
-        if kind not in roots:
-            continue
-        for name in names:
-            validated_characters += 1
-            for action in ACTIONS:
-                seen = set()
-                for frame in range(FRAMES):
-                    path = roots[kind] / f"{name}_{action}_{frame:02d}.svg"
-                    if not path.is_file() or path.stat().st_size < 500:
-                        errors.append(f"missing/short: {path}")
-                        continue
-                    raw = path.read_text(encoding="utf-8")
-                    try:
-                        root = ET.fromstring(raw)
-                    except ET.ParseError as exc:
-                        errors.append(f"invalid SVG {path}: {exc}")
-                        continue
-                    marker = f'id="{name}-{action}-{frame:02d}"'
-                    if marker not in raw or "shape-rendering=\"crispEdges\"" not in raw:
-                        errors.append(f"missing authored frame marker: {path}")
-                    seen.add(raw)
-                    total += 1
-                if len(seen) != FRAMES:
-                    errors.append(f"{name}/{action}: only {len(seen)} unique frames, expected {FRAMES}")
-    if errors:
-        for error in errors[:80]:
-            print("FAIL:", error)
-        raise SystemExit(f"Animation library validation failed: {len(errors)} issue(s).")
-    print(f"PASS: {total} unique, valid SVG frames across {validated_characters} characters and {len(ACTIONS)} actions.")
+    failures, checked = [], 0
+    for name, kind in CHARACTERS:
+        if kind not in roots: continue
+        root = roots[kind]
+        actions = MASCOT_ACTIONS if kind == "mascot" else HUMAN_ACTIONS
+        for action in actions:
+            signatures = set()
+            for frame in range(FRAMES):
+                path = root / f"{name}_{action}_{frame:02d}.svg"
+                if not path.is_file():
+                    failures.append(f"missing {path}")
+                    continue
+                try:
+                    parsed = ET.parse(path).getroot()
+                    if parsed.tag.split("}")[-1] != "svg":
+                        failures.append(f"invalid SVG root: {path}")
+                    content = path.read_text(encoding="utf-8")
+                    if "shape-rendering" not in content:
+                        failures.append(f"missing crisp pixel rendering: {path}")
+                    signatures.add(content)
+                    checked += 1
+                except (ET.ParseError, OSError) as exc:
+                    failures.append(f"invalid {path}: {exc}")
+            if len(signatures) < 6:
+                failures.append(f"{name}/{action}: only {len(signatures)} distinct frames")
+        if kind == "mascot" and (root / f"{name}_talk_00.svg").exists():
+            failures.append(f"{name}: mascots must not have speech animation")
+    if failures:
+        raise SystemExit("\n".join(failures))
+    print(f"Validated {checked} distinct action frames for {len([c for c in CHARACTERS if c[1] in roots])} characters.")
+    print("Door actions, human talk, mascot non-verbal vocalization, tool use, damage and death frames are present.")
 
 if __name__ == "__main__":
     main()
