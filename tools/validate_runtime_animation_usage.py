@@ -14,8 +14,9 @@ checks = {
     "player renderer loads the selected directional frame": "var player_frame_texture := _load_animation_texture(player_frame_path)" in source,
     "gallery uses full idle cycles for mascots": "mascot_gallery_frames.size() == 60" in source,
     "gallery uses full idle/walk cycles for humans": "preview_frames.size() == 60" in source and "preview_direction + \"_path\"" in source,
-    "dialogue portrait uses 24 talk frames": "if frames.size() != 60:" in source and "frames[frame_index].get(\"side_path\"" in source,
-    "game render cap is set to 60 FPS": "Engine.max_fps = 60" in source,\n    "animation frames are lazy-loaded through a bounded cache": "_load_animation_texture(" in source and "ANIMATION_TEXTURE_CACHE_LIMIT" in source,
+    "dialogue portrait uses 60 talk frames": "if frames.size() != 60:" in source and "frames[frame_index].get(\"side_path\"" in source,
+    "game render cap is set to 60 FPS": "Engine.max_fps = 60" in source,
+    "animation frames are lazy-loaded through a bounded cache": "_load_animation_texture(" in source and "ANIMATION_TEXTURE_CACHE_LIMIT" in source,
 }
 failed = [name for name, ok in checks.items() if not ok]
 for name, ok in checks.items():
