@@ -165,7 +165,7 @@ var human_front_textures: Array = []
 var human_animation_textures: Array[Dictionary] = []
 var animation_texture_cache: Dictionary = {}
 var animation_texture_cache_order: Array[String] = []
-const ANIMATION_TEXTURE_CACHE_LIMIT := 192
+const ANIMATION_TEXTURE_CACHE_LIMIT := 256
 var room_background_textures: Array = []
 var item_animation_textures: Dictionary = {}
 var world_prop_textures: Dictionary = {}
@@ -333,8 +333,21 @@ func _load_animation_texture(base_path: String) -> Texture2D:
     if base_path.is_empty():
         return null
     if animation_texture_cache.has(base_path):
+        # Promote frequently used frames so the bounded cache behaves as LRU.
+        animation_texture_cache_order.erase(base_path)
+        animation_texture_cache_order.append(base_path)
         return animation_texture_cache[base_path] as Texture2D
-    var texture := _load_sprite_texture(base_path)
+    var texture: Texture2D
+    # Ignore Godot's process-wide ResourceLoader cache for transient animation
+    # frames. Otherwise evicted frames stay resident and memory grows toward
+    # the size of the entire 30,600-file animation library.
+    for extension in [".svg", ".png"]:
+        var texture_path: String = base_path + str(extension)
+        if ResourceLoader.exists(texture_path):
+            var resource = ResourceLoader.load(texture_path, "", ResourceLoader.CACHE_MODE_IGNORE)
+            if resource is Texture2D:
+                texture = resource
+                break
     if texture is Texture2D:
         animation_texture_cache[base_path] = texture
         animation_texture_cache_order.append(base_path)
