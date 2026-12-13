@@ -423,10 +423,21 @@ func _draw_world_props() -> void:
         _:
             placements = [{"name":"pipe_bundle","x":278,"y":90,"w":25,"h":38},{"name":"vent_fan","x":18,"y":42,"w":27,"h":28}]
     for placement in placements:
-        var texture = world_prop_textures.get(str(placement.name))
+        var prop_name := str(placement.name)
+        var texture = world_prop_textures.get(prop_name)
         if texture is Texture2D:
             var size := Vector2(float(placement.w), float(placement.h))
-            draw_texture_rect(texture, Rect2(Vector2(float(placement.x), float(placement.y)), size), false)
+            var origin := Vector2(float(placement.x), float(placement.y))
+            if prop_name == "vent_fan":
+                var center := origin + size * 0.5
+                draw_set_transform(center, ambience_clock * 2.8, size / Vector2(96.0, 104.0))
+                draw_texture_rect(texture, Rect2(-48, -52, 96, 104), false)
+                draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+            else:
+                draw_texture_rect(texture, Rect2(origin, size), false)
+            if prop_name == "park_lamp":
+                var lamp_flicker := 0.72 + 0.20 * absf(sin(ambience_clock * 3.2))
+                draw_circle(origin + Vector2(size.x * 0.5, size.y * 0.42), 8.0, Color("#e5c98d", 0.035 * lamp_flicker))
 
 func _draw_held_item() -> void:
     if in_locker or camera_mode or springlock_inside:
@@ -438,10 +449,21 @@ func _draw_held_item() -> void:
         item_name = "tablet"
     if item_name.is_empty():
         return
-    var frames: Array = item_animation_textures.get(item_name, {}).get("idle", [])
+    var action_name := "idle"
+    if player_action_override == "interact":
+        action_name = "use"
+    elif player_action_override == "item_pickup":
+        action_name = "pickup"
+    elif player_action_override == "hurt":
+        action_name = "damaged"
+    elif player_action_override == "investigate":
+        action_name = "inspect"
+    var item_actions: Dictionary = item_animation_textures.get(item_name, {})
+    var frames: Array = item_actions.get(action_name, item_actions.get("idle", []))
     if frames.is_empty():
         return
-    var frame_index := int(floor(ambience_clock * 2.0)) % frames.size()
+    var frame_rate := 9.0 if action_name != "idle" else 2.0
+    var frame_index := int(floor(ambience_clock * frame_rate)) % frames.size()
     var texture = frames[frame_index]
     if texture is Texture2D:
         draw_texture_rect(texture, Rect2(player_x + float(facing) * 8.0 - 4.0, player_y - 27.0, 9.0, 13.0), false)
