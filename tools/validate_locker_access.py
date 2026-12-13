@@ -8,7 +8,7 @@ source = Path(sys.argv[1]).read_text(encoding="utf-8")
 
 
 def function_body(name: str) -> str:
-    match = re.search(r"(?m)^func " + re.escape(name) + r"\\([^\\n]*\\)(?:\\s*->\\s*[^\\n]+)?:\\n", source)
+    match = re.search(r"(?m)^func " + re.escape(name) + r"\([^\n]*\)(?:\s*->\s*[^\n]+)?:\n", source)
     if not match:
         return ""
     following = re.search(r"(?m)^func ", source[match.end():])
