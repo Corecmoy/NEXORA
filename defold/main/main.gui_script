@@ -1110,7 +1110,8 @@ local function interact(self)
             }
             local title=day_titles[self.night] or "ДНЕВНАЯ УЛИКА"
             local body=day_notes[self.night] or "ДНЕВНАЯ УЛИКА ДОБАВЛЕНА В БЛОКНОТ."
-            add_note(self,"day_"..self.night,title,body)
+            add_note(self,"day_history_"..self.night,title,body)
+            play_audio("sfx","pickup",0.6)
             say(self,(day_dialogues[self.night] or "УЛИКА СОХРАНЕНА.").." ДОБАВЛЕНО В БЛОКНОТ: "..title..". ТЕПЕРЬ ДОМОЙ — СПАТЬ.",5)
             save_game(self); return
         end
