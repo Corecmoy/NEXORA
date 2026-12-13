@@ -138,6 +138,7 @@ var mascot_sprite_textures: Array = []
 var mascot_side_textures: Array = []
 var mascot_front_textures: Array = []
 var mascot_back_textures: Array = []
+var mascot_animation_textures: Array[Dictionary] = []
 var mascot_walk_a_textures: Array = []
 var mascot_walk_a_side_textures: Array = []
 var mascot_walk_a_front_textures: Array = []
@@ -256,7 +257,9 @@ func _load_mascot_sprites() -> void:
             mascot_walk_a_textures, mascot_walk_a_side_textures, mascot_walk_a_front_textures, mascot_walk_a_back_textures,
             mascot_walk_b_textures, mascot_walk_b_side_textures, mascot_walk_b_front_textures, mascot_walk_b_back_textures]:
         textures.clear()
+    mascot_animation_textures.clear()
     var sprite_names := ["bublik", "miss_murr", "madam_saldo", "ping", "hopper"]
+    var animation_names := ["idle", "walk", "run", "turn", "investigate", "attack", "jumpscare", "locker_search", "damaged", "death"]
     for sprite_name in sprite_names:
         var base_path := "res://art/mascot_sprites/" + sprite_name
         mascot_sprite_textures.append(_load_sprite_texture(base_path))
@@ -279,7 +282,19 @@ func _load_mascot_sprites() -> void:
                 mascot_walk_b_side_textures.append(side_texture)
                 mascot_walk_b_front_textures.append(front_texture)
                 mascot_walk_b_back_textures.append(back_texture)
-
+        var action_library: Dictionary = {}
+        for action_name in animation_names:
+            var action_frames: Array = []
+            for frame_index in range(8):
+                var frame_path := base_path + "_" + action_name + "_" + str(frame_index).pad_zeros(2)
+                action_frames.append({
+                    "base": _load_sprite_texture(frame_path),
+                    "side": _load_sprite_texture(frame_path + "_side"),
+                    "front": _load_sprite_texture(frame_path + "_front"),
+                    "back": _load_sprite_texture(frame_path + "_back")
+                })
+            action_library[action_name] = action_frames
+        mascot_animation_textures.append(action_library)
 
 func _load_sprite_texture(base_path: String) -> Texture2D:
     # Prefer the compact AI-assisted raster frames; keep SVG as an offline fallback.
@@ -4246,6 +4261,49 @@ func _draw_mascot(index: int, x: float, y: float) -> void:
                 directional_texture = mascot_back_textures[index]
             elif closing_distance and mascot_front_textures.size() > index and mascot_front_textures[index] is Texture2D:
                 directional_texture = mascot_front_textures[index]
+        # Select a genuinely authored animation set from the mascot's current AI state.
+        if mascot_animation_textures.size() > index:
+            var animation_name := "walk" if enemy_walking[index] else "idle"
+            var animation_rate := 5.0
+            if jumpscare_time > 0.0 and last_death_index == index:
+                animation_name = "jumpscare"
+                animation_rate = 13.0
+            elif enemy_stun_timer[index] > 0.0:
+                animation_name = "damaged"
+                animation_rate = 5.0
+            elif enemy_state[index] == MASCOT_SEARCH:
+                animation_name = "locker_search"
+                animation_rate = 6.0
+            elif enemy_state[index] == MASCOT_INVESTIGATE:
+                animation_name = "investigate"
+                animation_rate = 5.5
+            elif enemy_state[index] == MASCOT_CHASE:
+                if absf(player_x - x) < 34.0:
+                    animation_name = "attack"
+                    animation_rate = 10.0
+                else:
+                    animation_name = "run"
+                    animation_rate = 12.0
+            elif enemy_state[index] == MASCOT_RETURN:
+                animation_name = "walk"
+                animation_rate = 6.5
+            elif not enemy_walking[index]:
+                animation_name = "idle"
+                animation_rate = 2.8
+            var animation_library: Dictionary = mascot_animation_textures[index]
+            var animation_frames: Array = animation_library.get(animation_name, [])
+            if animation_frames.size() == 8:
+                var animation_frame_index := int(floor(ambience_clock * animation_rate + float(index) * 1.7)) % 8
+                var animation_frame: Dictionary = animation_frames[animation_frame_index]
+                var animated_texture = animation_frame.get("side")
+                if depth_delta < -3.0 and animation_frame.get("front") is Texture2D:
+                    animated_texture = animation_frame.get("front")
+                elif depth_delta > 3.0 and animation_frame.get("back") is Texture2D:
+                    animated_texture = animation_frame.get("back")
+                elif animation_frame.get("side") is Texture2D:
+                    animated_texture = animation_frame.get("side")
+                if animated_texture is Texture2D:
+                    directional_texture = animated_texture
         draw_texture_rect(directional_texture, Rect2(-sprite_width * 0.5, -sprite_height, sprite_width, sprite_height), false)
         draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
         # Face overlays are only drawn on the frontal sprite; side/rear views
