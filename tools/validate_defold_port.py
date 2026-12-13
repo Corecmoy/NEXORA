@@ -60,5 +60,8 @@ if len(sys.argv) > 1:
     for name in rooms:
         assert (project/"assets"/"rooms"/f"{name}.png").is_file(), f"Missing room PNG: {name}"
     for name in ["ivan","bublik","miss_murr","madam_saldo","ping","hopper"]:
-        assert (project/"assets"/"characters"/f"{name}_idle.png").is_file()
+        assert (project/"assets"/"characters"/f"{name}_idle_00.png").is_file()
+        assert (project/"assets"/"characters"/f"{name}_walk_23.png").is_file()
+    for name in ["bublik","miss_murr","madam_saldo","ping","hopper"]:
+        assert (project/"assets"/"mascot_actions"/f"{name}_jumpscare_23.png").is_file()
 print("Defold migration static checks passed: 22-room graph, staged mascot AI, restricted locker, saves and generated art contracts.")
