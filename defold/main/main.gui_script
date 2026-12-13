@@ -458,9 +458,9 @@ local function begin_story(self,chapter_id)
             {speaker="ИВАН",text="Аркадий?.."},
             {speaker="АСЯ",text="Не подходи. Мы слышали, как сработал механизм. Здесь больше нечего спасать."}
         }
-        local complete_objectives=type(self.location_objectives)=="table" and #self.location_objectives==10
+        local complete_objectives=type(self.location_objectives)=="table"
         if complete_objectives then
-            for i=1,10 do if not self.location_objectives[i] then complete_objectives=false; break end end
+            for room=6,15 do if not self.location_objectives[room] then complete_objectives=false; break end end
         end
         local secret_ending=self.evidence and self.bathroom_body_found and self.park_clue
             and self.old_store_searched and self.home_letter and self.cafe_clue_heard
