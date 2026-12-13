@@ -62,7 +62,15 @@ def motion_profile(stem: str) -> tuple[int, int, int, int, int]:
         "vocalize": [(-2,20,3,0,-2),(-1,22,4,1,-1),(0,24,5,2,0),(1,26,6,3,1),(2,28,7,2,2),(1,30,8,1,1),(0,32,9,0,0),(-1,34,10,1,-1)],
         "mechanical": [(-2,4,-4,0,-2),(-1,5,-3,1,-1),(0,6,-2,2,0),(1,7,-1,3,1),(2,8,1,2,2),(1,9,2,1,1),(0,10,3,0,0),(-1,11,4,1,-1)],
     }
-    return profiles[action][f]
+    # Interpolate authored key poses to 24 temporal samples. This keeps the
+    # directional redraws synchronized with the full-resolution action cycle.
+    keyframes = profiles[action]
+    position = f * (len(keyframes) - 1) / 23.0
+    left = int(position)
+    right = min(len(keyframes) - 1, left + 1)
+    amount = position - left
+    return tuple(round(keyframes[left][axis] * (1.0 - amount) + keyframes[right][axis] * amount)
+                 for axis in range(5))
 
 def redraw_view(key: str, direction: str, stem: str, width: float, height: float) -> str:
     hair, skin, mid, dark, accent = PALETTES[key]
