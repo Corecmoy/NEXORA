@@ -22,8 +22,7 @@ MASCOTS = ["bublik", "miss_murr", "madam_saldo", "ping", "hopper"]
 HUMANS = ["asya", "boris", "cafe_owner", "arkady"]
 ITEMS = ["flashlight", "tablet", "keyring", "notebook", "canister", "medicine",
          "drink", "toolbox", "cassette", "badge", "fuse", "springlock_tool"]
-PROPS = ["bench", "street_car", "park_lamp", "trash_bin", "vending_machine", "wall_clock",
-         "vent_fan", "pipe_bundle", "plant_pot", "wet_floor_sign", "poster_frame", "road_barrier"]
+PROPS: list[str] = []
 
 def run_generator(filename: str, *args: Path) -> None:
     subprocess.run([sys.executable, str(ROOT / "tools" / filename), *map(str, args)], check=True)
@@ -95,6 +94,10 @@ def main() -> None:
     run_generator("validate_world_asset_library.py", world_library_svg)
     world_library_manifest = json.loads((world_library_svg / "manifest.json").read_text(encoding="utf-8"))
     world_prop_source_frame_count = world_library_manifest["frame_count"]
+    PROPS = list(world_library_manifest["props"].keys())
+    size_map = {"small": [56, 42], "medium": [84, 63], "large": [112, 84]}
+    prop_sizes = {name: size_map[entry["size"]] for name, entry in world_library_manifest["props"].items()}
+    (OUT / "data" / "props.lua").write_text("return " + lua_literal(prop_sizes) + "\\n", encoding="utf-8")
 
     room_images = []
     for name in ROOM_NAMES:
@@ -182,11 +185,11 @@ def main() -> None:
 
     prop_images = []
     for name in PROPS:
-        src = prop_svg / f"{name}.svg"
+        src = world_library_svg / name / "idle_00.svg"
         dst = ASSETS / "props" / f"{name}.png"
         if not src.is_file():
-            raise SystemExit(f"Missing world prop: {src}")
-        render(src, dst, 96, 104)
+            raise SystemExit(f"Missing generated world prop frame: {src}")
+        render(src, dst, 128, 96)
         prop_images.append(f"/assets/props/{name}.png")
 
     write_atlas(ASSETS / "rooms.atlas", room_images)
