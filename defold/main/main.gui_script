@@ -291,6 +291,7 @@ local function add_note(self,id,title,body)
     self.notes=self.notes or {}
     for _,note in ipairs(self.notes) do if note.id==id then return end end
     self.notes[#self.notes+1]={id=id,title=title,body=body}
+    self.selected_note_index=#self.notes
 end
 local function journal_preview(self)
     local notes=self.notes or {}
@@ -340,7 +341,7 @@ local function save_game(self)
         story_active=self.story_active, story_chapter=self.story_chapter, story_index=self.story_index,
         room_clues=self.room_clues, ended=self.ended,
         objective_stage=self.objective_stage, location_objectives=self.location_objectives,
-        notes=self.notes, tasks_done=self.tasks_done, park_clue=self.park_clue,
+        notes=self.notes, selected_note_index=self.selected_note_index, tasks_done=self.tasks_done, park_clue=self.park_clue,
         run_habit=self.run_habit, flashlight_habit=self.flashlight_habit,
         bathroom_body_found=self.bathroom_body_found, canister_pickups=self.canister_pickups,
         night_clock=self.night_clock, mascots=self.mascots,
@@ -376,6 +377,7 @@ local function load_game(self)
         self.objective_stage=data.objective_stage or self.objective_stage or {}
         self.location_objectives=data.location_objectives or self.location_objectives or {}
         self.notes=data.notes or self.notes or {}
+        self.selected_note_index=math.max(1,math.min(#self.notes,data.selected_note_index or #self.notes))
         self.tasks_done=data.tasks_done or 0
         self.run_habit=data.run_habit or 0
         self.flashlight_habit=data.flashlight_habit or 0
@@ -1013,7 +1015,7 @@ local function interact(self)
         say(self,"ГЕНЕРАТОР ЗАПУЩЕН. ПИТАНИЕ СТАБИЛИЗИРОВАНО.",3)
         save_game(self); return
     end
-    if self.room==10 and self.player_x>210 and self.player_x<245 then
+    if self.room==10 and self.player_x>=214 and self.player_x<=244 and self.player_y>=110 and self.player_y<=143 then
         self.hidden=true; self.mascot_search=0
         say(self,"ВЫ СПРЯТАЛИСЬ В ШКАФЧИК H-04. НЕ ШУМИТЕ.",3)
         return
@@ -1372,8 +1374,14 @@ local function inventory_page_text(self)
         if #notes==0 then out[#out+1]="\n\nПОКА НЕТ ЗАПИСЕЙ. ИЩИТЕ ДОКУМЕНТЫ И УЛИКИ."
         else
             local first=math.max(1,#notes-4)
-            for i=first,#notes do out[#out+1]="\n\n• "..tostring(notes[i].title or "ЗАПИСЬ") end
-            out[#out+1]="\n\nПОЛНЫЕ СВЕДЕНИЯ СОХРАНЕНЫ В ЖУРНАЛЕ."
+            for i=first,#notes do
+                local marker=i==(self.selected_note_index or #notes) and "▶ " or "• "
+                out[#out+1]="\n"..marker..tostring(notes[i].title or "ЗАПИСЬ")
+            end
+            local selected=math.max(first,math.min(#notes,self.selected_note_index or #notes))
+            self.selected_note_index=selected
+            local note=notes[selected]
+            out[#out+1]="\n\n━━━━━━━━━━━━━━━━\n"..tostring(note.title or "ЗАПИСЬ").."\n\n"..tostring(note.body or "ТЕКСТ НЕ СОХРАНЁН")
         end
         return table.concat(out)
     end
@@ -1425,7 +1433,7 @@ local function refresh_ui(self)
         elseif self.room==5 and self.canisters>0 and not self.generator then hint="E — ЗАПУСТИТЬ ГЕНЕРАТОР"
         elseif self.room==0 and self.player_x<66 then hint=self.left_shutter and "E — ОТКРЫТЬ ЛЕВУЮ ДВЕРЬ" or "E — ЗАКРЫТЬ ЛЕВУЮ ДВЕРЬ"
         elseif self.room==0 and self.player_x>250 then hint=self.right_shutter and "E — ОТКРЫТЬ ПРАВУЮ ДВЕРЬ" or "E — ЗАКРЫТЬ ПРАВУЮ ДВЕРЬ"
-        elseif self.room==10 and self.player_x>210 and self.player_x<245 then hint="E — СПРЯТАТЬСЯ В ШКАФЧИК H-04"
+        elseif self.room==10 and self.player_x>=214 and self.player_x<=244 and self.player_y>=110 and self.player_y<=143 then hint="E — СПРЯТАТЬСЯ В ШКАФЧИК H-04"
         elseif self.room==9 then hint="E — ПЕРЕКУСИТЬ / ВОССТАНОВИТЬ СИЛЫ"
         elseif self.room==11 then hint="E — ВЗЯТЬ УСПОКАИВАЮЩЕЕ"
         elseif self.room>=6 and self.room<=15 and not self.room_clues[self.room] then hint="E — ИЗУЧИТЬ ПРЕДМЕТЫ И СОБРАТЬ УЛИКУ"
@@ -1651,7 +1659,7 @@ function init(self)
     self.inventory_page=1
     self.gallery_preview=new_box(500,205,64,96,color(255,255,255)); gui.set_texture(self.gallery_preview,"characters"); set_visible(self.gallery_preview,false)
     set_visible(self.modal,false); set_visible(self.modal_title,false); set_visible(self.modal_body,false)
-    self.gallery_open=false; self.settings_open=false; self.credits_open=false; self.gallery_selected=1; self.menu_selection=1
+    self.gallery_open=false; self.settings_open=false; self.credits_open=false; self.gallery_selected=1; self.menu_selection=1; self.inventory_page=1; self.selected_note_index=1
     self.title_back=new_box(320,180,640,360,color(3,8,9,220))
     self.title=new_text(320,255,"П Е Р Е Р А Б О Т К А",1.55,color(231,207,166))
     self.brand=new_text(320,222,"HOPPER INC.  /  NIGHT OPERATIONS",0.82,color(166,180,161))
@@ -1916,10 +1924,12 @@ function on_input(self,action_id,action)
         elseif action.pressed and not self.started and self.gallery_open then select_gallery_character(self,self.gallery_selected+1)
         else self.right=action.pressed end
     elseif action_id==hash("up") then
-        if action.pressed and not self.started and not (self.gallery_open or self.settings_open or self.credits_open) then self.menu_selection=math.max(1,(self.menu_selection or 1)-1); refresh_ui(self)
+        if action.pressed and self.inventory and self.inventory_page==5 then self.selected_note_index=math.max(1,(self.selected_note_index or #self.notes)-1); refresh_ui(self)
+        elseif action.pressed and not self.started and not (self.gallery_open or self.settings_open or self.credits_open) then self.menu_selection=math.max(1,(self.menu_selection or 1)-1); refresh_ui(self)
         else self.up=action.pressed end
     elseif action_id==hash("down") then
-        if action.pressed and not self.started and not (self.gallery_open or self.settings_open or self.credits_open) then self.menu_selection=math.min(5,(self.menu_selection or 1)+1); refresh_ui(self)
+        if action.pressed and self.inventory and self.inventory_page==5 then self.selected_note_index=math.min(#(self.notes or {}),(self.selected_note_index or 0)+1); refresh_ui(self)
+        elseif action.pressed and not self.started and not (self.gallery_open or self.settings_open or self.credits_open) then self.menu_selection=math.min(5,(self.menu_selection or 1)+1); refresh_ui(self)
         else self.down=action.pressed end
     elseif action_id==hash("interact") and action.pressed then
         if not self.started then
@@ -1959,6 +1969,10 @@ function on_input(self,action_id,action)
                 if action.y>=210 and action.y<=245 then
                     local page=math.floor((action.x-64)/96)+1
                     self.inventory_page=math.max(1,math.min(5,page)); refresh_ui(self)
+                elseif self.inventory_page==5 and action.y>=95 and action.y<=205 and #(self.notes or {})>0 then
+                    local first=math.max(1,#self.notes-4)
+                    local row=math.max(0,math.min(4,math.floor((205-action.y)/22)))
+                    self.selected_note_index=math.max(first,math.min(#self.notes,first+row)); refresh_ui(self)
                 elseif action.y<70 then self.inventory=false; refresh_ui(self) end
             elseif self.map then
                 local col=math.floor((action.x-20)/150)
