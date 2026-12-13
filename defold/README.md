@@ -39,11 +39,11 @@ This directory is the parallel Defold implementation. The Godot baseline remains
 - Dialogue lines and the five-stage opening cinematic use timed progression; 24-frame speaker portraits loop while each character speaks.
 
 ## Build
-The GitHub Actions workflow `.github/workflows/defold-android.yml` generates atlases and builds a debug APK with Defold Bob 1.14.2.
+The GitHub Actions workflow `.github/workflows/defold-android.yml` is **manual-only (`workflow_dispatch`)**. Source-port commits do not package an APK. Do not start the workflow until the user explicitly requests a build; it generates atlases and builds a debug APK with Defold Bob 1.14.2.
 
 ## Porting rules
 1. Keep the backup branch `backup/pererabotka-2d-rework-2026-12-13 unchanged.
 2. Do not remove the Godot source until Defold passes feature parity and Android device testing.
 3. Convert gameplay systems deliberately into Lua modules; do not claim GDScript files have been automatically translated.
 4. Keep room art, character frames and item art in separate atlases. Load only the required content in each gameplay phase.
-5. The current Lua script is a playable migration build. Opening/commute scenes, the menu gallery/settings, CCTV feeds, mascot eye gaze/blinking, and interactive map route selection are ported into Defold. Remaining work is a complete interaction/story parity audit against the preserved Godot source, any remaining mascot-specific edge cases, and Android device profiling; a successful CI APK proves compilation and bundling, not full parity or on-device validation. The generated APK is still a migration test build until those parity checks pass.
+5. The current Lua script is a playable migration implementation, not a finished parity port. Opening/commute scenes, menu gallery/settings, CCTV feeds, mascot eye gaze/blinking, interactive map route selection, item animations and the finale character actions are implemented. Continue the source-to-Defold audit across every room interaction, day/night transition, save field, mascot edge case, story branch and ending. Do not build an APK or begin device profiling until the user explicitly requests the build.
