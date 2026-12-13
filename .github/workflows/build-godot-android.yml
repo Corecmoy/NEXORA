@@ -476,13 +476,6 @@ jobs:
           python3 -m py_compile patches/pererabotka_physical_security_cameras.py
           python3 patches/pererabotka_physical_security_cameras.py "$PROJECT_DIR"
 
-      - name: Rebuild human NPCs and animatronic character models
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 -m py_compile patches/pererabotka_real_character_overhaul.py
-          python3 patches/pererabotka_real_character_overhaul.py "$PROJECT_DIR"
-
       - name: Repair map collision shell and tune atmospheric lighting
         shell: bash
         run: |
