@@ -287,7 +287,7 @@ local function unlocked_mascot(night,index)
 end
 local function save_game(self)
     local data = {
-        night=self.night, room=self.room, player_x=self.player_x, power=self.power,
+        night=self.night, room=self.room, player_x=self.player_x, player_y=self.player_y, power=self.power,
         psyche=self.psyche, fatigue=self.fatigue, clues=self.clues,
         flashlight=self.flashlight, flashlight_on=self.flashlight_on, tablet=self.tablet, canisters=self.canisters,
         generator=self.generator, evidence=self.evidence,
