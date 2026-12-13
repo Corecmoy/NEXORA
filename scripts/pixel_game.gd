@@ -2921,7 +2921,15 @@ func _draw_room_foreground() -> void:
         draw_rect(Rect2(204, floor_y + 11, 58, 1), Color("#a5a18a", 0.08))
         draw_line(Vector2(82, 149), Vector2(91, 147), Color("#121817", 0.65), 1)
         draw_line(Vector2(244, 164), Vector2(255, 162), Color("#111716", 0.6), 1)
-    if room == 2:
+    if room == 0:
+        # Monitor phosphor and radio pilot lamps pulse independently in the office.
+        for monitor_index in range(5):
+            var monitor_pulse := 0.18 + 0.18 * absf(sin(ambience_clock * (1.1 + monitor_index * 0.19) + monitor_index))
+            draw_rect(Rect2(106 + monitor_index * 22, 75, 15, 2), Color("#8ab6a1", monitor_pulse))
+        var radio_pulse := 0.18 + 0.48 * absf(sin(ambience_clock * 1.7))
+        draw_circle(Vector2(276, 111), 2.0, Color("#b34b3f", radio_pulse))
+        draw_line(Vector2(274, 113), Vector2(280, 116), Color("#9b8b6a", 0.28), 1)
+    elif room == 2:
         for i in range(3):
             var blink := 0.35 + 0.65 * absf(sin(ambience_clock * 2.1 + i * 1.7))
             draw_circle(Vector2(112.0 + i * 14.0, 71.0), 1.5, Color(0.82, 0.48, 0.22, blink))
@@ -2986,8 +2994,8 @@ func _draw_room_foreground() -> void:
     elif room == 10:
         # One locker door gives a barely visible metallic shiver.
         var locker_rattle := absf(sin(ambience_clock * 19.0)) if sin(ambience_clock * 0.31) > 0.94 else 0.0
-        draw_line(Vector2(278, 58), Vector2(278 + locker_rattle, 115), Color("#b2b9ae", 0.18 + locker_rattle * 0.28), 1)
-        draw_rect(Rect2(281, 84, 2, 3), Color("#c5a36d", 0.25 + locker_rattle * 0.5))
+        draw_line(Vector2(233, 58), Vector2(233 + locker_rattle, 115), Color("#b2b9ae", 0.18 + locker_rattle * 0.28), 1)
+        draw_rect(Rect2(236, 84, 2, 3), Color("#c5a36d", 0.25 + locker_rattle * 0.5))
     elif room == 11:
         # Medical monitor heartbeat trace, with a quiet pulse in the status lamp.
         var beat := fposmod(ambience_clock * 1.15, 1.0)
