@@ -7,6 +7,8 @@ import sys
 audio_root = Path(sys.argv[1])
 source = Path(sys.argv[2]).read_text(encoding="utf-8")
 required = set(re.findall(r'["\']([a-zA-Z0-9_]+\.wav)["\']', source))
+# This is a suffix concatenated to each mascot name, not a standalone file.
+required.discard("_jumpscare.wav")
 
 # Track names are assembled with a .wav suffix at runtime.
 room_tracks_match = re.search(r'var room_tracks\s*:=\s*\[(.*?)\]', source, re.S)
