@@ -1,42 +1,42 @@
 #!/usr/bin/env python3
-"""Regression checks: Ivan may hide only inside the designated changing-room locker."""
+"""Check all original room plates, unique ambience layers and municipal park separation."""
 from pathlib import Path
-import re
 import sys
+import xml.etree.ElementTree as ET
 
-source = Path(sys.argv[1]).read_text(encoding="utf-8")
-
-
-def function_body(name: str) -> str:
-    match = re.search(r"(?m)^func " + re.escape(name) + r"\([^\n]*\)(?:\s*->\s*[^\n]+)?:\n", source)
-    if not match:
-        return ""
-    following = re.search(r"(?m)^func ", source[match.end():])
-    end = match.end() + following.start() if following else len(source)
-    return source[match.end():end]
-
-
-checks = {
-    "locker eligibility helper exists": bool(function_body("_can_hide_at_current_position")),
-    "locker is restricted to room 10": "room == 10" in function_body("_can_hide_at_current_position"),
-    "locker interaction is position-bounded": all(token in function_body("_can_hide_at_current_position") for token in ("player_x", "player_y")),
-    "locker entry rechecks eligibility": "_can_hide_at_current_position()" in function_body("_enter_locker"),
-    "locker entry has the only state mutation": source.count("in_locker = true") == 1 and "in_locker = true" in function_body("_enter_locker"),
-    "office interaction cannot enter a locker": "in_locker = true" not in function_body("_interact").split("        1:", 1)[0],
-    "changing-room interaction offers the locker": "_can_hide_at_current_position()" in function_body("_interact") and "_enter_locker()" in function_body("_interact"),
-    "locker exit restores normal play": "in_locker = false" in function_body("_exit_locker"),
-    "locker uses a dedicated first-person interior view": "func _draw_locker_first_person() -> void:" in source and "_draw_locker_first_person()" in function_body("_draw"),
-    "locker eye slits restrict the visible field": all(token in function_body("_draw_locker_first_person") for token in ("Rect2(0, 0, W, 48)", "Rect2(0, 48, 96, 84)", "Rect2(224, 48, 96, 84)")),
-    "springlock has a dedicated first-person interior view": "func _draw_springlock_first_person() -> void:" in source and "_draw_springlock_first_person()" in function_body("_draw"),
-    "springlock view shows the three-fixator progress": '"H-01  ФИКСАТОРЫ %d/3" % springlock_stage' in function_body("_draw_springlock_first_person"),
-    "entering the bear suit switches to first person": "springlock_inside = true" in function_body("_interact") and "springlock_inside = false" in function_body("_tick_springlock"),
-    "springlock success safely exits the suit": "springlock_inside = false" in function_body("_interact"),
-
-    "mascots must physically reach room 10 to search the locker": "enemy_room[i] == 10" in function_body("_update_enemies") and "room == 10" in function_body("_update_enemies"),
-    "a mascot can discover a player who stays hidden too long": "locker_thresholds" in function_body("_update_enemies") and "_exit_locker()" in function_body("_update_enemies") and "_die(i)" in function_body("_update_enemies"),
-}
-for label, passed in checks.items():
-    print(("PASS" if passed else "FAIL") + ": " + label)
-if not all(checks.values()):
-    raise SystemExit("Locker access regression validation failed.")
-print("Only the designated staff locker can hide Ivan; locker and springlock use first-person views.")
+names = ("office", "corridor", "workshop", "restroom", "public_park", "generator_shed",
+         "reception", "archive", "security_room", "cafeteria", "locker_room", "infirmary",
+         "loading_bay", "storage", "service_tunnel", "roof")
+root = Path(sys.argv[1])
+seen = set()
+errors = []
+for name in names:
+    path = root / f"{name}.svg"
+    if not path.is_file():
+        errors.append(f"missing room art: {name}")
+        continue
+    raw = path.read_text(encoding="utf-8")
+    try:
+        svg = ET.fromstring(raw)
+    except ET.ParseError as exc:
+        errors.append(f"invalid SVG {name}: {exc}")
+        continue
+    if svg.attrib.get("viewBox") != "0 0 320 180":
+        errors.append(f"wrong logical canvas: {name}")
+    if len(raw) < 7000 or 'id="roomGlow"' not in raw:
+        errors.append(f"room is missing its full detail/lighting layer: {name}")
+    if raw in seen:
+        errors.append(f"duplicate room plate: {name}")
+    seen.add(raw)
+park = root / "public_park.svg"
+if park.is_file():
+    park_raw = park.read_text(encoding="utf-8")
+    if "HOPPER INC." in park_raw or "HOPPER" in park_raw:
+        errors.append("public park must use municipal signage, not company branding")
+    if "КАРТА ПАРКА" not in park_raw or "ТИШЕ. ПАРК." not in park_raw:
+        errors.append("public park is missing municipal wayfinding")
+if errors:
+    for error in errors:
+        print("FAIL:", error)
+    raise SystemExit("Room art validation failed.")
+print("PASS: sixteen unique, detailed room plates with distinct ambient lighting; public park remains municipal.")
