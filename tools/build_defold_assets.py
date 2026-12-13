@@ -87,8 +87,12 @@ def main() -> None:
     run_generator("generate_ivan_pixel_sprites.py", player_svg)
     run_generator("generate_human_pixel_sprites.py", human_svg)
     run_generator("generate_item_and_world_art.py", SVG)
+    # Keep the complete 60-frame vector source library editable and reproducible.
+    run_generator("generate_mascot_animation_frames.py", mascot_svg, player_svg, human_svg)
+    run_generator("validate_mascot_animation_frames.py", mascot_svg, player_svg, human_svg)
     world_library_svg = SVG / "world_prop_library"
     run_generator("generate_world_asset_library.py", world_library_svg)
+    run_generator("validate_world_asset_library.py", world_library_svg)
     world_library_manifest = json.loads((world_library_svg / "manifest.json").read_text(encoding="utf-8"))
     world_prop_source_frame_count = world_library_manifest["frame_count"]
 
@@ -167,7 +171,7 @@ def main() -> None:
                 dst = ASSETS / "items" / f"{name}_{action}_{frame:02}.png"
                 if not src.is_file():
                     raise SystemExit(f"Missing item animation frame: {src}")
-                render(src, dst, 96, 128)
+                render(src, dst, 72, 96)
                 frame_path = f"/assets/items/{name}_{action}_{frame:02}.png"
                 item_images.append(frame_path)
                 frame_paths.append(frame_path)
@@ -224,7 +228,7 @@ def main() -> None:
         "human_action_atlas": "assets/human_actions.atlas",
         "item_atlas": "assets/items.atlas",
         "prop_atlas": "assets/props.atlas",
-        "notes": "Original SVG generators remain the editable source of truth. Room plates are rasterized at 640x360 for 1:1 viewport detail. Runtime contains 60-frame idle/walk cycles and every authored 60-frame action for all ten characters (38 mascot actions and 41 human actions), plus all 768 eight-frame item-action frames and a 96-frame-per-action world-prop source library in 96 looping/one-shot atlas animations."
+        "notes": "Original SVG generators remain the editable source of truth. Room plates are rasterized at 640x360 for 1:1 viewport detail. Runtime contains 60-frame idle/walk cycles and every authored 60-frame action for all ten characters (39 mascot actions and 41 human actions), plus all 768 eight-frame item-action frames and a 96-frame-per-action world-prop source library in 96 looping/one-shot atlas animations."
     }
     (OUT / "migration" / "asset_manifest.json").parent.mkdir(parents=True, exist_ok=True)
     (OUT / "migration" / "asset_manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
