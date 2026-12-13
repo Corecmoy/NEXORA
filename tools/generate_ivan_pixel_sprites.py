@@ -85,7 +85,19 @@ def sprite(pose: str) -> str:
             '<path d="M37 45h5m13 0h5" stroke="#d3b99e" stroke-width="1"/>',
             '<path d="M30 92h6m29-6h5" stroke="#66736c" stroke-width="1"/>',
         ]
-    return '<svg xmlns="http://www.w3.org/2000/svg" width="192" height="288" viewBox="0 0 96 144"><g shape-rendering="crispEdges">' + ''.join(p) + '</g></svg>'
+    detail = """
+<g shape-rendering="crispEdges" fill="none" stroke-linecap="square">
+ <path d="M25 62l7-4m-5 8 6-4m39 0-6-4m4 8-6-4" stroke="#66736c" stroke-width="1.2"/>
+ <path d="M32 72h8m19 0h8M31 76h7m22 0h7" stroke="#8b9588" stroke-width="1"/>
+ <path d="M39 80l4 4m15-4-4 4M36 88h7m17 0h7" stroke="#b3a68e" stroke-width="1"/>
+ <path d="M34 96h8m18 0h8M35 100h6m20 0h6" stroke="#69766e" stroke-width="1.2"/>
+ <path d="M40 107l-2 4m18-4 2 4" stroke="#a49a83" stroke-width="1"/>
+ <path d="M38 27l4-5m9-7 5-4m5 9 4 4" stroke="#555552" stroke-width="1.2"/>
+</g>
+<g fill="#c2b69b"><rect x="34" y="65" width="2" height="2"/><rect x="63" y="65" width="2" height="2"/><rect x="30" y="103" width="2" height="2"/><rect x="65" y="103" width="2" height="2"/></g>
+<path d="M46 76h5v2h-5m-2 5h9" fill="none" stroke="#d0b99d" stroke-width="1"/>
+"""
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="192" height="288" viewBox="0 0 96 144"><g shape-rendering="crispEdges">' + ''.join(p) + '</g>' + detail + '</svg>'
 
 
 def main():
