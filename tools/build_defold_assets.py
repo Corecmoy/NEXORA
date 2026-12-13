@@ -150,13 +150,25 @@ def main() -> None:
             target_animations.append(animation(f"{name}_{action}", frame_paths, fps, playback))
 
     item_images = []
+    item_animations: list[str] = []
+    item_animation_frame_count = 0
+    item_actions = ("idle", "pickup", "use", "inspect", "drop", "damaged", "open", "close")
     for name in ITEMS:
-        src = SVG / "item_sprites" / name / "idle_00.svg"
-        dst = ASSETS / "items" / f"{name}.png"
-        if not src.is_file():
-            raise SystemExit(f"Missing item icon: {src}")
-        render(src, dst, 96, 128)
-        item_images.append(f"/assets/items/{name}.png")
+        for action in item_actions:
+            frame_paths = []
+            for frame in range(8):
+                src = SVG / "item_sprites" / name / f"{action}_{frame:02}.svg"
+                dst = ASSETS / "items" / f"{name}_{action}_{frame:02}.png"
+                if not src.is_file():
+                    raise SystemExit(f"Missing item animation frame: {src}")
+                render(src, dst, 96, 128)
+                frame_path = f"/assets/items/{name}_{action}_{frame:02}.png"
+                item_images.append(frame_path)
+                frame_paths.append(frame_path)
+                item_animation_frame_count += 1
+            fps = 6 if action in ("idle", "inspect") else 12
+            playback = "PLAYBACK_LOOP_FORWARD" if action in ("idle", "inspect") else "PLAYBACK_ONCE_FORWARD"
+            item_animations.append(animation(f"{name}_{action}", frame_paths, fps, playback))
 
     prop_images = []
     for name in PROPS:
@@ -171,7 +183,7 @@ def main() -> None:
     write_atlas(ASSETS / "characters.atlas", [], char_animations)
     write_atlas(ASSETS / "mascot_actions.atlas", [], mascot_action_animations)
     write_atlas(ASSETS / "human_actions.atlas", [], human_action_animations)
-    write_atlas(ASSETS / "items.atlas", item_images)
+    write_atlas(ASSETS / "items.atlas", item_images, item_animations)
     write_atlas(ASSETS / "props.atlas", prop_images)
 
     story_json = OUT / "data" / "story.json"
@@ -190,7 +202,10 @@ def main() -> None:
         "human_action_frame_count": human_action_frame_count,
         "mascot_action_group_count": len(mascot_action_animations),
         "human_action_group_count": len(human_action_animations),
-        "item_icon_count": len(item_images),
+        "item_icon_count": len(ITEMS),
+        "item_animation_frame_count": item_animation_frame_count,
+        "item_animation_group_count": len(item_animations),
+        "item_atlas_frame_count": len(item_images),
         "world_prop_count": len(prop_images),
         "story_chapter_count": len(story_data.get("chapters", [])),
         "room_logical_size": [640, 360],
@@ -201,7 +216,7 @@ def main() -> None:
         "human_action_atlas": "assets/human_actions.atlas",
         "item_atlas": "assets/items.atlas",
         "prop_atlas": "assets/props.atlas",
-        "notes": "Original SVG generators remain the editable source of truth. Room plates are rasterized at 640x360 for 1:1 viewport detail. Runtime contains 24-frame idle/walk cycles and every authored 24-frame action for all ten characters (17 mascot actions and 19 human actions)."
+        "notes": "Original SVG generators remain the editable source of truth. Room plates are rasterized at 640x360 for 1:1 viewport detail. Runtime contains 24-frame idle/walk cycles and every authored 24-frame action for all ten characters (17 mascot actions and 19 human actions), plus all 768 eight-frame item-action frames in 96 looping/one-shot atlas animations."
     }
     (OUT / "migration" / "asset_manifest.json").parent.mkdir(parents=True, exist_ok=True)
     (OUT / "migration" / "asset_manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
