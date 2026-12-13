@@ -49,7 +49,40 @@ if "window/size/viewport_width" not in config:
         config = config.replace(section, section + "\n" + settings, 1)
     else:
         config += "\n[display]\n" + settings
+# Remove the retired 3D prototype from the exported project. The active 2D
+# game is self-contained: it reads only the authored SVG art, WAV audio and story JSON.
+config = re.sub(r"(?ms)^\\[autoload\\]\\s*\\n.*?(?=^\\[|\\Z)", "", config)
+config = re.sub(r"(?ms)^\\[editor_plugins\\]\\s*\\n.*?(?=^\\[|\\Z)", "", config)
+config = re.sub(r"(?m)^rendering/environment/default_environment=.*\\n?", "", config)
 project_file.write_text(config, encoding="utf-8")
+
+for relative in ("models", "materials", "shaders", "environment"):
+    legacy = project / relative
+    if legacy.is_dir():
+        shutil.rmtree(legacy)
+    elif legacy.is_file():
+        legacy.unlink()
+
+def keep_only(parent: Path, allowed: set[str]) -> None:
+    if not parent.is_dir():
+        return
+    for child in parent.iterdir():
+        if child.name in allowed:
+            continue
+        if child.is_dir():
+            shutil.rmtree(child)
+        else:
+            child.unlink()
+
+keep_only(project / "scenes", {"pererabotka_2d.tscn"})
+keep_only(project / "scripts", {"pixel_game.gd"})
+keep_only(project / "art", {
+    "mascot_sprites", "player_sprites", "human_sprites",
+    "room_backgrounds", "item_sprites", "world_props",
+})
+for legacy_asset in project.rglob("*"):
+    if legacy_asset.is_file() and legacy_asset.suffix.lower() in {".glb", ".blend"}:
+        legacy_asset.unlink()
 
 # Fail early if any of the authored room, character or sound resources are absent.
 required = [
