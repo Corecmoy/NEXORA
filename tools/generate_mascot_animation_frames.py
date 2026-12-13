@@ -142,6 +142,10 @@ def main():
                 target = root / f"{name}_{action}_{frame:02d}.svg"
                 target.write_text(rendered, encoding="utf-8")
                 written += 1
+        # Preserve the two legacy walk filenames used by older renderer paths.
+        # They are distinct authored cycle poses, not mirrored copies.
+        (root / f"{name}_walk_a.svg").write_text((root / f"{name}_walk_00.svg").read_text(encoding="utf-8"), encoding="utf-8")
+        (root / f"{name}_walk_b.svg").write_text((root / f"{name}_walk_04.svg").read_text(encoding="utf-8"), encoding="utf-8")
     if missing:
         raise SystemExit("Missing original character base art: " + ", ".join(missing))
     print(f"Generated {written} deterministic animation frames: {len(CHARACTERS)} characters x {len(ACTIONS)} actions x {FRAMES} frames.")
