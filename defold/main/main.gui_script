@@ -2132,7 +2132,7 @@ function update(self,dt)
     dt=math.min(dt,0.05)
     self.player_action_timer=math.max(0,(self.player_action_timer or 0)-dt)
     if self.started and not self.paused and not self.dead and not self.ended and not self.camera then
-        local ambient_rooms={[3]="restroom_drip",[4]="steps",[8]="crt_tone",[10]="door_rattle",[14]="radio_static",[16]="car_engine_start",[18]="paper_rustle",[21]="door_rattle"}
+        local ambient_rooms={[3]="restroom_drip",[4]="steps",[8]="crt_tone",[10]="door_rattle",[14]="radio_static",[16]="car_passby",[18]="paper_rustle",[21]="door_hinge_creak"}
         local ambient_sound=ambient_rooms[self.room]
         if ambient_sound then
             self.ambience_event_clock=(self.ambience_event_clock or 0)+dt
@@ -2140,6 +2140,7 @@ function update(self,dt)
             if self.ambience_event_clock>=interval then
                 self.ambience_event_clock=0
                 play_audio("sfx",ambient_sound,0.25)
+                if self.room==16 then play_audio("sfx","tire_roll",0.18) end
             end
         else
             self.ambience_event_clock=0
