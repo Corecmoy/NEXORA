@@ -35,16 +35,16 @@ CHARACTERS = (
 )
 FACE_LAYOUTS = {
     # eye-left, eye-right, eye-y, mouth-x, mouth-y; coordinates are in the shared 128x192 canvas.
-    "bublik": (49, 80, 72, 61, 94),
-    "miss_murr": (50, 79, 62, 57, 78),
-    "madam_saldo": (55, 80, 63, 68, 82),
-    "ping": (52, 78, 72, 60, 86),
-    "hopper": (47, 83, 77, 60, 95),
-    "ivan": (55, 75, 55, 62, 63),
-    "asya": (57, 75, 57, 61, 65),
-    "boris": (58, 77, 58, 64, 66),
-    "cafe_owner": (57, 75, 57, 63, 66),
-    "arkady": (59, 77, 58, 64, 67),
+    "bublik": (49, 80, 72, 61, 94, "#d0a16c"),
+    "miss_murr": (50, 79, 62, 57, 78, "#b9b3a8"),
+    "madam_saldo": (55, 80, 63, 68, 82, "#3c9b78"),
+    "ping": (52, 78, 72, 60, 86, "#c6c7bc"),
+    "hopper": (47, 83, 77, 60, 95, "#716054"),
+    "ivan": (55, 75, 55, 62, 63, "#b08e77"),
+    "asya": (57, 75, 57, 61, 65, "#ad8a70"),
+    "boris": (58, 77, 58, 64, 66, "#a17f65"),
+    "cafe_owner": (57, 75, 57, 63, 66, "#c19a7b"),
+    "arkady": (59, 77, 58, 64, 67, "#a17e68"),
 }
 
 COLORS = {
@@ -220,11 +220,13 @@ def frame_svg(name: str, kind: str, action: str, frame: int, body: str,
     # Face acting: independent eye direction, blink aperture and small jaw changes.
     face = ""
     if action in ("look_left", "look_right", "peek", "listen", "blink", "talk", "vocalize", "jumpscare"):
-        left_eye,right_eye,eye_y,mouth_x,mouth_y=FACE_LAYOUTS.get(name,(48,62,48,54,60))
+        left_eye,right_eye,eye_y,mouth_x,mouth_y,face_color=FACE_LAYOUTS.get(name,(48,62,48,54,60,"#8b7867"))
         eye_dx = -2 if action in ("look_left", "peek") else (2 if action == "look_right" else 0)
         if action == "blink" and progress < 0.16:
-            face = (f'<path d="M{left_eye+eye_dx} {eye_y+2}h6 M{right_eye+eye_dx} {eye_y+2}h6" '
-                    f'fill="none" stroke="{light}" stroke-width="2"/>')
+            face = (f'<g><rect x="{left_eye+eye_dx-1}" y="{eye_y-1}" width="7" height="6" fill="{face_color}"/>'
+                    f'<rect x="{right_eye+eye_dx-1}" y="{eye_y-1}" width="7" height="6" fill="{face_color}"/>'
+                    f'<path d="M{left_eye+eye_dx} {eye_y+2}h6 M{right_eye+eye_dx} {eye_y+2}h6" '
+                    f'fill="none" stroke="{dark}" stroke-width="2"/></g>')
         else:
             eye_h = 5 if action in ("jumpscare", "vocalize") else 3
             face = (f'<g fill="{dark}"><rect x="{left_eye+eye_dx+1}" y="{eye_y}" width="3" height="{eye_h}"/>'
