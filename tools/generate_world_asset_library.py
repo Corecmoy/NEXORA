@@ -300,6 +300,24 @@ def base_art(name, family, a, b, hi, frame, action):
     if family not in ("scenery","paper","food"):
         for px,py in ((20,18),(76,18),(20,59),(76,59)): s.append(circle(px,py,1.3,hi,'opacity=".68"'))
     s.append(rect(18,66,60,1,"#080d0e",'opacity=".45"'))
+    # Added high-density authored pixel clusters: edge wear, stitching and material-specific microdetail.
+    # Coordinates stay on the original design grid; the 2x output preserves crisp pixel edges.
+    if family in ("machine", "electronic", "door", "vehicle"):
+        s += [line(22,13,39,13,hi,0.65), line(57,62,74,62,"#11191a",0.7),
+              circle(24,22,0.85,hi,'opacity=".72"'), circle(72,22,0.85,hi,'opacity=".72"')]
+    elif family in ("furniture", "container"):
+        s += [line(22,16,38,16,hi,0.65), line(58,62,74,62,"#171d1b",0.7),
+              rect(24,18,1.2,0.65,hi), rect(71,58,1.2,0.65,hi)]
+    elif family == "toy":
+        s += [line(36,16,42,13,hi,0.7), line(54,13,61,16,hi,0.7),
+              circle(27,39,0.8,hi,'opacity=".65"'), circle(69,39,0.8,hi,'opacity=".65"')]
+    elif family == "paper":
+        s += [line(27,18,43,18,hi,0.65), line(28,61,48,61,"#6e6556",0.55),
+              rect(72,22,1.0,1.0,"#8d3932")]
+    elif family == "food":
+        s += [line(24,56,40,58,hi,0.65), circle(70,31,0.8,hi,'opacity=".7"')]
+    else:
+        s += [line(20,19,34,17,hi,0.6), line(62,60,76,58,"#171d1b",0.6)]
     s.append("</g>")
     if action == "damaged":
         crack = frame / 7.0
@@ -307,11 +325,11 @@ def base_art(name, family, a, b, hi, frame, action):
               line(23,51,32,46,"#8c3931",1), rect(69,57,5,2,"#8c3931", 'opacity=".65"')]
     elif action == "use":
         s += [circle(83,15,2+frame%3,hi, f'opacity="{0.12+0.08*(frame%4):.2f}"')]
-    return '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="72" viewBox="0 0 96 72"><g shape-rendering="crispEdges">' + ''.join(s) + '</g></svg>'
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="192" height="144" viewBox="0 0 96 72"><g shape-rendering="crispEdges">' + ''.join(s) + '</g></svg>'
 
 def main(out: Path) -> int:
     total = 0
-    manifest = {"schema": 1, "render_size": [96,72], "props": {}}
+    manifest = {"schema": 1, "render_size": [192,144], "props": {}}
     for name, spec in SPECS.items():
         family, a, b, hi, size = spec
         actions = ACTION_FRAMES[family]
