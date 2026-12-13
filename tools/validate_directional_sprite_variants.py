@@ -37,6 +37,17 @@ for root in roots:
                 errors.append(f"rear view does not mask the frontal face: {target}")
             if direction == "side" and 'id="profile-face-mask"' not in rendered:
                 errors.append(f"side view does not mask the frontal face: {target}")
+            if root.name == "mascot_sprites" and direction in ("back", "side"):
+                hardware = {
+                    "bublik": "M29 70l-7 11",
+                    "miss_murr": "M26 104l-4 14",
+                    "madam_saldo": "M25 80l-9 10",
+                    "ping": "M25 83l-8 12",
+                    "hopper": "M39 58h20",
+                }
+                character = next((name for name in hardware if source.stem.startswith(name)), "")
+                if character and ('cx="31" cy="76" r="4"' not in rendered or hardware[character] not in rendered):
+                    errors.append(f"{direction} view lacks {character} mechanical joints: {target}")
             checked += 1
         import re
         match = re.match(r"^(.*)_(idle|walk|run|turn|investigate|attack|jumpscare|locker_search|damaged|death|door_open|door_close|interact|item_pickup|use_tool|hurt|talk|vocalize|mechanical)_(\d{2})$", source.stem)
