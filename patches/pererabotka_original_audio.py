@@ -236,6 +236,8 @@ effects = {
     "phone_ring": (1.85, lambda t,d,r: (0.18*math.sin(TAU*740*t)+0.12*math.sin(TAU*880*t))*((1.0 if (t%0.72)<0.42 else 0.0))*min(1.0,t*12)),
     "static": (1.4, lambda t,d,r: noise(r,.32)*(.45+.55*math.sin(TAU*1.7*t)**2)),
     "steps": (.28, lambda t,d,r: impact(t,d,r,96,False,.55)),
+    "car_engine_start": (1.45, lambda t,d,r: .22*math.sin(TAU*(38+30*t)*t)*math.exp(-t*1.1)+.09*noise(r,.3)*math.exp(-t)),
+    "car_door": (.62, lambda t,d,r: impact(t,d,r,126,True,.72)+.08*noise(r,.2)*math.exp(-t*9)),
 }
 for name, (duration, gen) in effects.items():
     write_wav(name, duration, gen)
@@ -243,6 +245,7 @@ for name, (duration, gen) in effects.items():
 # Room-specific continuous beds. These are separate from the music player.
 ambients = {
     "hum": (8.0, lambda t,d,r: hum(t,d,r,39,.012)),
+    "car_drive": (10.0, lambda t,d,r: .08*math.sin(TAU*38*t)+.035*math.sin(TAU*71*t)+.045*noise(r,.25)+.025*math.sin(TAU*3.2*t)),
     "office_hum": (8.0, lambda t,d,r: hum(t,d,r,46,.01)),
     "corridor_hum": (8.0, lambda t,d,r: hum(t,d,r,34,.018)+.025*math.sin(TAU*2.7*t)),
     "workshop_ambience": (9.0, lambda t,d,r: hum(t,d,r,57,.02)+.045*math.sin(TAU*173*t)*max(0,math.sin(TAU*.21*t))),
