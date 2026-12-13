@@ -1217,7 +1217,8 @@ local function interact(self)
         self.inventory=false; self.map=false; self.camera=false; return
     end
 
-    play_player_action(self,"interact",0.55)
+    play_audio("sfx","character_cloth_rustle",0.35)
+    play_player_action(self,"interact",0.48)
     if self.day_mode then
         if self.room==self.day_target and not self.day_quest_done then
             self.day_quest_done=true
@@ -1290,7 +1291,6 @@ local function interact(self)
         return
     end
     if self.room==0 and self.player_x>=202 and self.player_x<=246 and not self.flashlight then
-        play_player_action(self,"item_pickup",0.7)
         self.flashlight=true; self.tablet=true
         play_audio("sfx","pickup",0.6)
         say(self,"ПОЛУЧЕНО: ФОНАРИК И ПЛАНШЕТ. КАМЕРЫ ДОСТУПНЫ ПО КЛАВИШЕ C.",4)
@@ -1314,7 +1314,6 @@ local function interact(self)
             say(self,"ЭТА КАНИСТРА УЖЕ ЗАБРАНА. ПРОВЕРЬТЕ ДРУГОЙ СТЕЛЛАЖ.",2.5)
             return
         end
-        play_player_action(self,"item_pickup",0.7)
         self.canister_pickups[pickup_index]=true
         self.canisters=math.min(2,self.canisters+1)
         self.tasks_done=self.tasks_done+1
@@ -1324,7 +1323,6 @@ local function interact(self)
     end
     if self.room==5 and self.player_x>=40 and self.player_x<=260 then
         if self.canisters>0 and not self.generator then
-            play_player_action(self,"use_tool",0.8)
             self.generator=true; self.canisters=self.canisters-1; self.fuel=150
             play_audio("sfx","generator_start",0.65)
             say(self,"ГЕНЕРАТОР ЗАПУЩЕН. ТОПЛИВО: 150 СЕК.",3)
@@ -1850,7 +1848,7 @@ local function update_lighting(self)
     if self.held_item and held_visible then
         if self.held_item_name~=held_name then
             gui.set_texture(self.held_item,"items")
-            gui.play_flipbook(self.held_item,held_name)
+            gui.play_flipbook(self.held_item,held_name.."_idle")
             self.held_item_name=held_name
         end
         gui.set_position(self.held_item,vmath.vector3(px+facing*18,py-16,0))
@@ -1858,6 +1856,25 @@ local function update_lighting(self)
     elseif self.held_item then
         set_visible(self.held_item,false)
         self.held_item_name=nil
+    end
+    local active_name=self.world_active_item
+    local active_timer=self.world_active_item_timer or 0
+    local active_visible=active_name~=nil and active_name~="" and active_timer>0 and not self.hidden and not self.springlock_active and not self.camera
+    if self.active_item_icon and active_visible then
+        local active_animation=active_name.."_"..(self.world_active_item_action or "idle")
+        if self.active_item_animation~=active_animation then
+            gui.set_texture(self.active_item_icon,"items")
+            gui.play_flipbook(self.active_item_icon,active_animation)
+            self.active_item_animation=active_animation
+        end
+        local elapsed=0.9-active_timer
+        local item_y=py+8+math.sin((self.ai_clock or 0)*5)*2
+        if self.world_active_item_action=="pickup" then item_y=item_y+elapsed*18 end
+        gui.set_position(self.active_item_icon,vmath.vector3(px+facing*25,item_y,0))
+        set_visible(self.active_item_icon,true)
+    elseif self.active_item_icon then
+        set_visible(self.active_item_icon,false)
+        self.active_item_animation=nil
     end
     for _,node in ipairs(self.edge_vignette or {}) do set_visible(node,not self.camera) end
     local commute_view=self.commute_active and not self.camera
@@ -2108,6 +2125,9 @@ function init(self)
     self.held_item=new_box(0,0,18,24,color(255,255,255))
     gui.set_texture(self.held_item,"items"); set_visible(self.held_item,false)
     self.held_item_name=nil
+    self.active_item_icon=new_box(0,0,22,28,color(255,255,255))
+    gui.set_texture(self.active_item_icon,"items"); set_visible(self.active_item_icon,false)
+    self.active_item_animation=nil
     self.enemy=new_box(520,112,64,96,color(255,255,255))
     gui.set_texture(self.enemy,"characters"); gui.play_flipbook(self.enemy,"bublik_idle"); self.enemy_texture="characters"; self.enemy_anim="bublik_idle"
     set_visible(self.enemy,false)
@@ -2299,6 +2319,8 @@ end
 function update(self,dt)
     dt=math.min(dt,0.05)
     self.player_action_timer=math.max(0,(self.player_action_timer or 0)-dt)
+    self.world_active_item_timer=math.max(0,(self.world_active_item_timer or 0)-dt)
+    self.world_prop_action_timer=math.max(0,(self.world_prop_action_timer or 0)-dt)
     if self.started and not self.paused and not self.dead and not self.ended and not self.camera then
         local ambient_rooms={[3]="restroom_drip",[4]="steps",[8]="crt_tone",[10]="door_rattle",[14]="radio_static",[16]="car_passby",[18]="paper_rustle",[21]="door_hinge_creak"}
         local ambient_sound=ambient_rooms[self.room]
