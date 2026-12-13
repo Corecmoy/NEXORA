@@ -1277,6 +1277,7 @@ func _toggle_wristwatch() -> void:
         boris_line_clock = 0.0
         if not boris_call_lines.is_empty():
             boris_line_duration = clampf(3.2 + boris_call_lines[0].length() / 18.0, 4.0, 9.0)
+            _play_dialogue_voice("БОРИС")
         watch_open = true
         _play_sound("camera_switch.wav")
         queue_redraw()
@@ -4421,7 +4422,7 @@ func _draw_mascot(index: int, x: float, y: float) -> void:
                 animation_name = "locker_search"
                 animation_rate = 6.0
             elif enemy_state[index] == MASCOT_INVESTIGATE:
-                animation_name = "investigate"
+                animation_name = "vocalize"
                 animation_rate = 5.5
             elif enemy_state[index] == MASCOT_CHASE:
                 if absf(player_x - x) < 34.0:
