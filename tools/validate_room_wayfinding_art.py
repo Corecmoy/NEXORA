@@ -56,7 +56,7 @@ for index, name in enumerate(module.NAMES):
         if index in (16, 17, 18, 19, 20, 21) and "HOPPER INC." in svg:
             errors.append(f"{name}: independent/non-company location incorrectly carries company branding")
         if index == 21:
-            for clue in ("МАГАЗИН ХОППЕРА", "#4b211f", "ДЕТСКИЙ"):
+            for clue in ("МАГАЗИН ХОППЕРА", "#4b211f", "#c9bea0"):
                 if clue not in svg:
                     errors.append(f"old Hopper shop: missing abandoned-store clue detail: {clue}")
         if index == 20 and "НЕ ВХОДИТЬ" not in svg:
