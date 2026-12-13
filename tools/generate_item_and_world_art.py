@@ -35,11 +35,24 @@ def svg_item(name, frame, action, label, main, dark, kind):
       "fuse":'<rect x="35" y="20" width="30" height="82" rx="6"/><rect x="29" y="18" width="42" height="12" fill="#d5c7a1"/><rect x="29" y="93" width="42" height="12" fill="#d5c7a1"/><path d="M50 34v54" stroke="#d2a35d" stroke-width="5"/>',
       "tool":'<path d="M28 27a17 17 0 0 0 22 22l24 33-13 13-27-33a17 17 0 0 0-6-35z"/>'
     }[kind]
+    details = {
+      "cylinder": '<path d="M37 33h22m-22 5h22M38 47h20m-20 4h20M37 91h22m-20 5h18" stroke="#d7d1bd" stroke-width="1.2" fill="none"/><rect x="43" y="58" width="10" height="3" fill="#b9a77f"/><path d="M39 106h18" stroke="#111719" stroke-width="2"/>',
+      "screen": '<path d="M29 34h30m-30 5h24m-24 5h30M29 78h17m-17 5h26" stroke="#d0dfce" stroke-width="1.2" fill="none"/><rect x="65" y="31" width="3" height="3" fill="#d5b978"/><path d="M26 101h44" stroke="#9eaa9f" stroke-width="1.2"/>',
+      "keys": '<circle cx="40" cy="52" r="7" fill="none" stroke="#e0c47c" stroke-width="2"/><path d="M52 73l13 13m-8-18 7 7m-2-12 7 7" stroke="#e7d5a5" stroke-width="1.5" fill="none"/>',
+      "book": '<path d="M27 33h39M27 40h32M27 47h35M27 90h38" stroke="#e6d6b7" stroke-width="1.2" fill="none"/><path d="M48 22v85" stroke="#5b3e2d" stroke-width="2"/><rect x="31" y="54" width="26" height="3" fill="#b49b72"/>',
+      "can": '<path d="M34 33h28m-28 5h28M35 92h26m-24 5h22" stroke="#e0b48d" stroke-width="1.3" fill="none"/><rect x="40" y="54" width="16" height="14" fill="#282d29" stroke="#d2b88a" stroke-width="1"/><path d="M43 59h10m-10 4h7" stroke="#d2b88a" stroke-width="1"/>',
+      "box": '<path d="M26 36h44m-44 6h44M29 92h38" stroke="#eee5cf" stroke-width="1.1" fill="none"/><rect x="42" y="53" width="12" height="16" fill="#b9aa89"/><path d="M45 58h6m-6 4h6" stroke="#5b5143" stroke-width="1.2"/>',
+      "bottle": '<path d="M40 31h16m-17 6h18M38 91h20" stroke="#e3d3a9" stroke-width="1.2" fill="none"/><rect x="42" y="57" width="12" height="16" fill="#d8c98f" opacity=".8"/><path d="M44 60h8m-8 4h8" stroke="#6b6b4d" stroke-width="1"/>',
+      "tape": '<circle cx="39" cy="59" r="10" fill="none" stroke="#c7c2ae" stroke-width="2"/><circle cx="57" cy="59" r="10" fill="none" stroke="#c7c2ae" stroke-width="2"/><path d="M39 45h18m-18 29h18M29 88h38" stroke="#c7c2ae" stroke-width="1.2" fill="none"/>',
+      "card": '<path d="M27 38h42m-42 6h34" stroke="#f0e2c3" stroke-width="1.2" fill="none"/><rect x="32" y="58" width="10" height="12" fill="#c6ad79"/><path d="M48 60h17m-17 5h13m-13 5h17" stroke="#ddd0b0" stroke-width="1.2"/>',
+      "fuse": '<path d="M35 35h26m-26 5h26M37 92h22" stroke="#e4d7b6" stroke-width="1.2" fill="none"/><rect x="42" y="55" width="12" height="17" fill="#d6c89c" stroke="#343a36" stroke-width="1"/><path d="M48 58v10" stroke="#9b554b" stroke-width="2"/>',
+      "tool": '<path d="M35 38l9-8m-4 14 9-8m10 41 12 13m-8-18 11 11" stroke="#e0d0a8" stroke-width="1.4" fill="none"/><circle cx="42" cy="47" r="3" fill="#d0c19a"/>'
+    }[kind]
     if action=="damaged": extra='<path d="M25 28l48 73M73 28L25 101" stroke="#b94d42" stroke-width="3"/>'
     elif action=="use": extra='<path d="M82 34l9-8M84 48h12M82 62l9 8" stroke="#e0c47c" stroke-width="3"/>'
     else: extra=""
     return f'''<svg xmlns="http://www.w3.org/2000/svg" width="192" height="256" viewBox="0 0 96 128">
-<rect width="96" height="128" fill="none"/><g transform="translate(0 {bob}) rotate({rot} 48 64)" fill="{main}" stroke="{dark}" stroke-width="4" stroke-linejoin="round">{body}</g>{extra}
+<rect width="96" height="128" fill="none"/><g transform="translate(0 {bob}) rotate({rot} 48 64)" fill="{main}" stroke="{dark}" stroke-width="4" stroke-linejoin="round">{body}{details}</g>{extra}
 <path d="M12 116h72" stroke="#ffffff" opacity=".12" stroke-width="2"/><path d="M25 29l5-3m36 74 5-2M27 88h4m34-52h5" stroke="#f0dfb8" stroke-width=".8" opacity=".55" fill="none"/>
 </svg>'''
 for name,(label,main,dark,kind) in items.items():
