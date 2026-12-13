@@ -36,7 +36,7 @@ checks = {
     "non-dictionary save roots are rejected": "not (parser.data is Dictionary)" in load,
     "old saves missing notebook data remain compatible": 'data.get("readable_notes", [])' in load,
     "selected notebook index is clamped to available notes": "selected_note_index = clampi" in load,
-    "save data is versioned and newer saves are protected": '"save_version": 3' in save and 'if save_version > 3:' in load,
+    "save data is versioned and newer saves are protected": '"save_version": 4' in save and 'if save_version > 4:' in load,
     "newer saves cannot be overwritten by normal autosaves": "if incompatible_save_detected:" in save and "incompatible_save_detected = true" in load,
     "continue is blocked until the player chooses a new run": "if incompatible_save_detected:" in body("_start_game") and "incompatible_save_detected = false" in body("_start_new_game"),
 }
