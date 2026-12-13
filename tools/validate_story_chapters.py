@@ -24,7 +24,7 @@ for chapter in chapters:
 required = {"prologue", *(f"night_{n}" for n in range(1, 7)), *(f"day_{n}" for n in range(1, 6))}
 missing = sorted(required - set(by_id))
 assert not missing, f"missing runtime chapters: {missing}"
-assert 'file = FileAccess.open("res://data/story.json", FileAccess.READ)' in source, "runtime loader path changed without updating this contract"
+assert 'FileAccess.open("res://data/story.json", FileAccess.READ)' in source, "runtime loader path changed without updating this contract"
 intro_start = source.find("func _advance_intro(")
 intro_end = source.find("\\nfunc ", intro_start + 6)
 intro_body = source[intro_start:] if intro_end < 0 else source[intro_start:intro_end]
