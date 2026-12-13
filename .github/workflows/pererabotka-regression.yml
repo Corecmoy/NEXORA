@@ -9,6 +9,7 @@ on:
       - 'tools/generate_mascot_animation_frames.py'
       - 'tools/generate_pixel_mascot_art.py'
       - 'tools/generate_directional_sprite_variants.py'
+      - 'tools/generate_pererabotka_room_art.py'
       - '.github/workflows/pererabotka-regression.yml'
   pull_request:
     branches: [main]
@@ -39,3 +40,11 @@ jobs:
           python3 tools/validate_mascot_animation_frames.py /tmp/pererabotka-mascots
           python3 tools/generate_directional_sprite_variants.py /tmp/pererabotka-mascots
           for file in /tmp/pererabotka-mascots/*_walk_{a,b}_{front,back,side}.svg; do test -s "$file"; done
+      - name: Generate and validate all sixteen room art plates
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/generate_pererabotka_room_art.py tools/validate_pererabotka_room_art.py
+          mkdir -p /tmp/pererabotka-rooms
+          python3 tools/generate_pererabotka_room_art.py /tmp/pererabotka-rooms
+          python3 tools/validate_pererabotka_room_art.py /tmp/pererabotka-rooms
