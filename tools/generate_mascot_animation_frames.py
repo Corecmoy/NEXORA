@@ -193,7 +193,8 @@ def frame_svg(name: str, kind: str, action: str, frame: int, body: str,
     # counter-motion keep limbs readable while the authored base silhouette stays intact.
     arm_swing = math.sin(progress * math.tau * (2.0 if action in ("walk", "run", "patrol") else 1.0))
     reach = math.sin(progress * math.pi)
-    if action in ("reach", "push", "pull", "use_switch", "insert_key", "item_pickup", "interact"):
+    if action in ("reach", "push", "pull", "use_switch", "insert_key", "item_pickup", "interact",
+                  "door_open", "door_close", "use_tool", "boris_sacrifice", "arkady_springlock_failure"):
         direction = -1 if action in ("pull", "item_pickup") else 1
         elbow_x = 77 + direction * (8 + 5 * reach)
         elbow_y = 97 - 5 * reach
