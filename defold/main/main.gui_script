@@ -106,7 +106,8 @@ local function save_game(self)
         psyche=self.psyche, fatigue=self.fatigue, clues=self.clues,
         flashlight=self.flashlight, tablet=self.tablet, canisters=self.canisters,
         generator=self.generator, evidence=self.evidence,
-        day_mode=self.day_mode, day_quest_done=self.day_quest_done, home_letter=self.home_letter
+        day_mode=self.day_mode, day_quest_done=self.day_quest_done, home_letter=self.home_letter,
+        story_active=self.story_active, story_chapter=self.story_chapter, story_index=self.story_index
     }
     local ok,err = pcall(sys.save,"/pererabotka.save",data)
     if ok then self.has_save=true else print("[SAVE] "..tostring(err)) end
@@ -130,6 +131,9 @@ local function load_game(self)
         self.day_quest_done = data.day_quest_done or false
         self.home_letter = data.home_letter or false
         self.day_target = DAY_TARGETS[self.night] or -1
+        self.saved_story_active = data.story_active or false
+        self.saved_story_chapter = data.story_chapter
+        self.saved_story_index = data.story_index or 1
         self.has_save=true
         return true
     end
@@ -210,6 +214,7 @@ local function advance_story(self)
         self.story_speaker=tostring(line.speaker or "СИСТЕМА")
         self.story_text=tostring(line.text or "")
         self.story_index=self.story_index+1
+        save_game(self)
         return
     end
     local chapter=self.story_chapter
@@ -628,7 +633,17 @@ function on_input(self,action_id,action)
         if action.pressed then
             self.touch_id=action.id
             if not self.started then
-                if self.has_save and action.y>75 and action.y<118 then load_game(self); self.started=true; self.dead=false; self.ended=false; self.mascots={}; for i,d in ipairs(MASCOT_DEFS) do self.mascots[i]={id=d.id,name=d.name,room=d.room,x=d.x,speed=d.speed,think=8+i*2,attack=0,search=0} end; gui.play_flipbook(self.bg,ROOM_ART[self.room+1]); refresh_props(self); set_visible(self.title_back,false); set_visible(self.title,false); set_visible(self.brand,false); set_visible(self.start_label,false); set_visible(self.continue_label,false); set_visible(self.player,true)
+                if self.has_save and action.y>75 and action.y<118 then
+                    load_game(self); self.started=true; self.dead=false; self.ended=false
+                    self.mascots={}
+                    for i,d in ipairs(MASCOT_DEFS) do self.mascots[i]={id=d.id,name=d.name,room=d.room,x=d.x,speed=d.speed,think=8+i*2,attack=0,search=0} end
+                    gui.play_flipbook(self.bg,ROOM_ART[self.room+1]); refresh_props(self)
+                    if self.saved_story_active and self.saved_story_chapter then
+                        begin_story(self,self.saved_story_chapter)
+                        self.story_index=self.saved_story_index or 1
+                        advance_story(self)
+                    end
+                    set_visible(self.title_back,false); set_visible(self.title,false); set_visible(self.brand,false); set_visible(self.start_label,false); set_visible(self.continue_label,false); set_visible(self.player,true)
                 else start_new_game(self); set_visible(self.title_back,false); set_visible(self.title,false); set_visible(self.brand,false); set_visible(self.start_label,false); set_visible(self.continue_label,false); set_visible(self.player,true) end
             elseif action.y<90 and action.x<140 then self.touch_dir=-1
             elseif action.y<90 and action.x<250 then self.touch_dir=1
@@ -637,7 +652,7 @@ function on_input(self,action_id,action)
             elseif action.y>260 and action.x<280 then self.map=not self.map
             elseif action.y>260 and action.x>500 then toggle_pause(self)
             else
-                if self.inventory or self.map or self.camera or self.paused then interact(self) end
+                if self.story_active or self.inventory or self.map or self.camera or self.paused then interact(self) end
             end
         elseif action.released then
             if self.touch_id==action.id then self.touch_dir=0; self.touch_id=nil end
