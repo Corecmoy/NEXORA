@@ -34,6 +34,11 @@ const MASCOT_COLORS := [Color("#b77c43"), Color("#b7b1a2"), Color("#398f83"), Co
 
 var room := 0
 var day_mode := false
+var day_quest_done := false
+var commute_active := false
+var sleep_transition_timer := 0.0
+var commute_scare_stage := 0
+var commute_scare_flash := 0.0
 var home_letter_read := false
 var cafe_clue_heard := false
 var springlock_stage := 0
@@ -1118,8 +1123,25 @@ func _process(delta: float) -> void:
     queue_redraw()
 
 func _tick_game(delta: float) -> void:
+    if sleep_transition_timer > 0.0:
+        sleep_transition_timer = maxf(0.0, sleep_transition_timer - delta)
+        if sleep_transition_timer <= 0.0:
+            day_mode = false
+            commute_active = true
+            commute_scare_stage = 0
+            commute_scare_flash = 0.0
+            room = 16
+            player_x = 18.0
+            player_y = 143.0
+            _set_room_ambience()
+            _set_music("night_theme")
+            _say("НОЧЬ. ИВАН ИДЁТ К КОМПАНИИ. УЛИЦЫ ПОЧТИ ПУСТЫ.", 4.0)
+        return
     if day_mode:
         _tick_day_world(delta)
+        return
+    if commute_active:
+        _tick_commute_world(delta)
         return
     if room == 20:
         _tick_springlock(delta)
@@ -1951,6 +1973,8 @@ func _interact() -> void:
         4:
             if player_x < 45.0:
                 _change_room(16 if day_mode else 1)
+            elif day_mode and _day_quest_target_room() == 4 and not day_quest_done:
+                _complete_day_quest()
             elif not park_clue_collected:
                 park_clue_collected = true
                 clues += 1
@@ -2018,13 +2042,13 @@ func _interact() -> void:
                 _change_room(17)
             elif player_x < 220.0:
                 _change_room(18)
+            elif day_mode:
+                if not day_quest_done:
+                    _say("СНАЧАЛА ВЫПОЛНИТЕ ДНЕВНОЕ ДЕЛО. ВЕЧЕРОМ ИВАН ДОЛЖЕН ВЕРНУТЬСЯ ДОМОЙ.", 3.5)
+                else:
+                    _say("ПОЗДНО. ПОРА ДОМОЙ, ПЕРЕОДЕТЬСЯ И ЛЕЧЬ СПАТЬ.", 3.0)
             else:
-                day_mode = false
-                room = 0
-                player_x = 90.0
-                night_clock = 0.0
-                _set_room_ambience()
-                _begin_story("night_%d" % night)
+                _say("ДО КОМПАНИИ ОСТАЛОСЬ НЕМНОГО. НЕ ОГЛЯДЫВАЙТЕСЬ.", 2.5)
         17:
             if player_x < 55.0:
                 _change_room(16)
@@ -2032,11 +2056,21 @@ func _interact() -> void:
                 home_letter_read = true
                 _add_readable_note("ivan_home_letter", "ПИСЬМО ИЗ ДОМА", "Иван, я нашла старую фотографию у папы. На обороте написано: «Медведь не должен был покидать склад». Не отдавай компании семейные документы. — Мама.")
                 _say("ПОД СЕМЕЙНОЙ ФОТОГРАФИЕЙ ЛЕЖАЛО ПИСЬМО. ДОБАВЛЕНО В ЗАПИСКИ.", 3.0)
+                _save_progress()
+            elif day_mode and day_quest_done and player_x >= 90.0 and player_x <= 245.0:
+                _say("ИВАН ЗАПИРАЕТ ДВЕРЬ, ОТКЛАДЫВАЕТ ЗАПИСКИ И ЛОЖИТСЯ СПАТЬ. ЧЕРЕЗ НЕСКОЛЬКО ЧАСОВ — НОВАЯ СМЕНА.", 4.0)
+                _set_music("dawn_theme")
+                sleep_transition_timer = 2.2
+                _save_progress()
+            elif day_mode and not day_quest_done:
+                _say("ДЕЛО НА СЕГОДНЯ ЕЩЁ НЕ ЗАКОНЧЕНО. " + _day_quest_prompt(), 3.5)
             else:
                 _say("ТИХИЙ ДОМ. НА СТЕНЕ — ФОТО ИВАНА ДО УСТРОЙСТВА В HOPPER INC.", 2.5)
         18:
             if player_x < 55.0:
                 _change_room(16)
+            elif day_mode and _day_quest_target_room() == 18 and not day_quest_done:
+                _complete_day_quest()
             elif not cafe_clue_heard:
                 cafe_clue_heard = true
                 _add_readable_note("cafe_owner", "РАССКАЗ ХОЗЯЙКИ КАФЕ", "Хозяйка узнала старую форму компании. «Того медведя привезли ночью, а утром увезли уже без головы. Мужики говорили про пружины внутри. Борис спрашивал, почему детский парк стоит на отдельном балансе».")
@@ -2100,7 +2134,7 @@ func _change_room(next_room: int) -> void:
     if day_mode and next_room not in [4, 16, 17, 18]:
         _say("ДНЁМ ДОСТУПНЫ ТОЛЬКО ГОРОД, ДОМ, КАФЕ И ПАРК.", 3.0)
         return
-    if not day_mode and next_room in [16, 17, 18]:
+    if not day_mode and next_room in [16, 17, 18] and not (commute_active and next_room == 16):
         _say("ГОРОДСКИЕ МЕСТА ДОСТУПНЫ ТОЛЬКО УТРОМ.", 2.5)
         return
     var destination := clampi(next_room, 0, ROOM_NAMES.size() - 1)
@@ -2140,6 +2174,11 @@ func _finish_night() -> void:
     night_clock = 0.0
     var completed_night := night
     night += 1
+    day_quest_done = false
+    commute_active = false
+    sleep_transition_timer = 0.0
+    commute_scare_stage = 0
+    commute_scare_flash = 0.0
     power = 100.0
     psyche = minf(100.0, psyche + 22.0)
     fatigue = maxf(0.0, fatigue - 28.0)
@@ -2250,7 +2289,8 @@ func _save_progress() -> void:
         "selected_note_index": selected_note_index,
         "home_letter_read": home_letter_read,
         "cafe_clue_heard": cafe_clue_heard,
-        "spare_parts_taken": spare_parts_taken
+        "spare_parts_taken": spare_parts_taken,
+        "day_quest_done": day_quest_done
     }
     var file := FileAccess.open("user://pererabotka_save.json", FileAccess.WRITE)
     if file != null:
@@ -2270,6 +2310,7 @@ func _load_progress() -> void:
     home_letter_read = bool(data.get("home_letter_read", false))
     cafe_clue_heard = bool(data.get("cafe_clue_heard", false))
     spare_parts_taken = bool(data.get("spare_parts_taken", false))
+    day_quest_done = bool(data.get("day_quest_done", false))
     night = clampi(int(data.get("night", 1)), 1, 7)
     clues = maxi(0, int(data.get("clues", 0)))
     tasks_done = maxi(0, int(data.get("tasks_done", 0)))
@@ -2454,6 +2495,8 @@ func _draw() -> void:
         _draw_finale_scene()
     else:
         _draw_room()
+    if commute_active:
+        _draw_commute_scare()
     if intro_active:
         _draw_intro_sequence()
         return
@@ -4137,6 +4180,125 @@ func _draw_new_location_art() -> void:
                 draw_line(Vector2(145, y), Vector2(151, y + 3), Color("#c7b18b"), 2)
                 draw_line(Vector2(169, y + 3), Vector2(175, y), Color("#c7b18b"), 2)
             _pixel_text("H-01 / SPRINGLOCK", 113, 127, Color("#c9a977"))
+
+func _day_quest_target_room() -> int:
+    match night:
+        2, 4, 6:
+            return 18
+        3, 5:
+            return 4
+    return -1
+
+func _day_quest_prompt() -> String:
+    match night:
+        2: return "КАФЕ «У МАЯКА»: СПРОСИТЕ О НОЧНОЙ ПОСТАВКЕ СТАРОГО КОСТЮМА."
+        3: return "ПАРК: ПРОВЕРЬТЕ СТАРУЮ КНИГУ У СЛУЖЕБНОГО ВХОДА."
+        4: return "КАФЕ: УЗНАЙТЕ, КТО РАБОТАЛ В КОМПАНИИ ДО БОРИСА."
+        5: return "ПАРК: НАЙДИТЕ СТАРУЮ ПАМЯТНУЮ ТАБЛИЧКУ."
+        6: return "КАФЕ: УЗНАЙТЕ, С ЧЕГО НАЧАЛАСЬ HOPPER INC."
+    return "ВЕРНИТЕСЬ ДОМОЙ, КОГДА ЗАКОНЧИТЕ."
+
+func _complete_day_quest() -> void:
+    if day_quest_done:
+        return
+    var title := ""
+    var body := ""
+    var dialogue := ""
+    match night:
+        2:
+            title = "НАКЛАДНАЯ 17-Б"
+            body = "В кафе хозяйка показывает копию накладной: в ночь перед исчезновением Бориса на склад доставили костюм H-01. Получатель — лично Аркадий Хоппер. В графе возврата стоит подпись Бориса, хотя он уже числился уволенным."
+            dialogue = "«Костюм привезли после закрытия. Борис сказал, что его нельзя надевать. Наутро он исчез»."
+        3:
+            title = "КНИГА ПАРКА"
+            body = "В старой книге посетителей сказано: парк принадлежал городскому кооперативу и никогда не входил в Hopper Inc. В день закрытия аттракционов кто-то вписал: «Не отдавать ключи людям из цеха». Подпись — Ася."
+            dialogue = "«Они пытались присвоить парк на бумаге. Но парк был отдельным. Ася это доказала»."
+        4:
+            title = "СПИСОК СМЕН"
+            body = "Хозяйка кафе помнит троих ночных работников, которых нет в кадровом архиве. Их смены отмечены символом H-04. В списке рядом с фамилиями стоит дата аварии, но саму аварию компания официально отрицает."
+            dialogue = "«Они приходили сюда молча. После той ночи никто из троих больше не заходил»."
+        5:
+            title = "ПАМЯТНАЯ ТАБЛИЧКА"
+            body = "Под слоем краски обнаружена надпись: «Мастерская механических артистов. Основана рабочими парка». Hopper Inc. появилась позднее и выкупила мастерскую вместе с незавершёнными костюмами."
+            dialogue = "«Сначала это была маленькая мастерская. Хоппер купил её, а потом переписал всю историю под себя»."
+        6:
+            title = "ПЕРВАЯ КНИГА HOPPER INC."
+            body = "В старом журнале кафе сохранилась копия первой страницы учредительной книги. Компания начиналась как семейная мастерская при парке. Ася вела записи, Борис отвечал за механизмы, а Хоппер позже вычеркнул их имена. На полях: «Если Иван это читает — ищи оригинал в архиве»."
+            dialogue = "«Хоппер не создал это место. Он забрал его у тех, кто построил его своими руками»."
+    day_quest_done = true
+    clues += 1
+    tasks_done += 1
+    _add_readable_note("day_history_%d" % night, title, body)
+    _play_sound("pickup.wav")
+    _say(dialogue + " ДОБАВЛЕНО В БЛОКНОТ: " + title + ". ТЕПЕРЬ ДОМОЙ — СПАТЬ.", 5.0)
+    _save_progress()
+
+func _tick_commute_world(delta: float) -> void:
+    commute_scare_flash = maxf(0.0, commute_scare_flash - delta)
+    var axis := (1.0 if touch_right_held else 0.0) - (1.0 if touch_left_held else 0.0)
+    if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+        axis = -1.0
+    elif Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+        axis = 1.0
+    player_move_axis = axis
+    player_x = clampf(player_x + axis * move_speed * 0.78 * delta, 13.0, 307.0)
+    if absf(axis) > 0.01:
+        facing = 1 if axis > 0.0 else -1
+    if night == 4:
+        if commute_scare_stage == 0 and player_x >= 76.0:
+            commute_scare_stage = 1
+            _say("В ОКНЕ ЗАКРЫТОГО МАГАЗИНА СТОИТ КТО-ТО В МАСКОТНОЙ ГОЛОВЕ. МОРГНИТЕ — ОКНО ПУСТОЕ.", 4.0)
+            _play_sound("camera_switch.wav")
+        elif commute_scare_stage == 1 and player_x >= 151.0:
+            commute_scare_stage = 2
+            _say("ЗА СПИНОЙ РАЗДАЮТСЯ ТЯЖЁЛЫЕ ШАГИ. КОГДА ИВАН ОБОРАЧИВАЕТСЯ, УЛИЦА ПУСТА.", 4.0)
+            _play_sound("door_open.wav")
+        elif commute_scare_stage == 2 and player_x >= 226.0:
+            commute_scare_stage = 3
+            commute_scare_flash = 0.62
+            _say("НА СЕКУНДУ ПЕРЕД ЛИЦОМ ВОЗНИКАЕТ МОРДА МЕДВЕДЯ. ЭТО НЕ МОГ БЫТЬ ОТРАЖЕНИЕМ.", 4.5)
+            _add_readable_note("night4_commute", "ЗАПИСЬ ПЕРЕД СМЕНОЙ 4", "На улице перед четвёртой сменой Иван увидел силуэт в окне, услышал шаги за спиной и на мгновение — лицо старого медведя прямо перед собой. Камеры компании не зафиксировали никого у входа.")
+            _play_sound("springlock_snap.wav")
+            _save_progress()
+    if player_x >= 294.0:
+        commute_active = false
+        room = 0
+        player_x = 90.0
+        player_y = 143.0
+        night_clock = 0.0
+        _set_room_ambience()
+        _begin_story("night_%d" % night)
+        return
+    if absf(axis) > 0.01:
+        player_step_clock += delta
+        if player_step_clock >= 0.52:
+            player_step_clock = 0.0
+            _play_positioned_sound(_player_footstep_file(), Vector2(player_x, player_y), player_step_player)
+    if audio_listener != null:
+        audio_listener.position = Vector2(player_x, player_y)
+
+func _draw_commute_scare() -> void:
+    if night != 4 or commute_scare_stage <= 0:
+        return
+    if commute_scare_stage == 1:
+        draw_rect(Rect2(225, 58, 24, 49), Color("#111719"))
+        draw_circle(Vector2(237, 49), 14, Color("#111719"))
+        draw_circle(Vector2(229, 39), 6, Color("#111719"))
+        draw_circle(Vector2(245, 39), 6, Color("#111719"))
+        draw_rect(Rect2(232, 46, 3, 3), Color("#a84f42"))
+        draw_rect(Rect2(240, 46, 3, 3), Color("#a84f42"))
+    elif commute_scare_stage >= 2:
+        draw_rect(Rect2(0, 24, W, 156), Color("#030608", 0.13))
+        if commute_scare_flash > 0.0:
+            draw_rect(Rect2(0, 24, W, 156), Color("#a9b0a1", clampf(commute_scare_flash * 0.65, 0.0, 0.42)))
+            draw_circle(Vector2(160, 88), 39, Color("#171311"))
+            draw_circle(Vector2(143, 69), 13, Color("#34251f"))
+            draw_circle(Vector2(177, 69), 13, Color("#34251f"))
+            draw_rect(Rect2(139, 86, 42, 27), Color("#684332"))
+            draw_rect(Rect2(147, 91, 8, 6), Color("#e5c9a1"))
+            draw_rect(Rect2(166, 91, 8, 6), Color("#e5c9a1"))
+            draw_rect(Rect2(157, 103, 7, 5), Color("#151515"))
+
 func _tick_day_world(delta: float) -> void:
     var axis := (1.0 if touch_right_held else 0.0) - (1.0 if touch_left_held else 0.0)
     if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
