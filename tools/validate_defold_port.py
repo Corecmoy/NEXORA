@@ -177,6 +177,8 @@ for sound in ("key_jingle","drawer_open","drawer_close","door_handle_turn","glas
     assert f'"{sound}"' in audio_builder, f"Missing generated prop sound: {sound}"
 assert 'save_version=4' in lua and 'local function safe_save_number' in lua
 assert 'Unsupported save version' in lua and 'flashlight_owned=self.flashlight' in lua
+assert 'world_prop_open=self.world_prop_open' in lua and 'player_facing=self.player_facing' in lua
+assert 'for key,value in pairs(saved_open) do' in lua
 assert 'tablet_owned=self.tablet' in lua and 'evidence_collected=self.evidence' in lua
 assert 'park_clue_collected=self.park_clue' in lua and 'readable_notes=self.notes' in lua
 assert 'source_location_objectives[room-5]=self.location_objectives[room]==true' in lua
