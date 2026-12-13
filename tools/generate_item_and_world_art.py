@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate deterministic, original pixel-art item animations and living-world props."""
 from pathlib import Path
-import sys, html
+import sys, html, math
 
 ROOT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("art")
 items = {
@@ -22,8 +22,8 @@ actions=("idle","pickup","use","inspect","drop","damaged","open","close")
 def svg_item(name, frame, action, label, main, dark, kind):
     progress = frame / 23.0
     phase = progress * 6.283185307179586
-    bob = round(__import__("math").sin(phase) * 2) if action=="idle" else round(-__import__("math").sin(progress*3.141592653589793) * 7) if action=="pickup" else round(__import__("math").sin(phase*2) * 2) if action in ("use","inspect") else round(__import__("math").sin(progress*3.141592653589793) * 3) if action in ("open","close") else 0
-    rot = round(__import__("math").sin(phase) * 2) if action in ("idle","inspect") else round(__import__("math").sin(progress*3.141592653589793) * 9 - 4) if action=="use" else round(__import__("math").sin(progress*3.141592653589793) * 3) if action in ("pickup","drop","open","close") else 0
+    bob = round(math.sin(phase) * 2) if action=="idle" else round(-math.sin(progress*3.141592653589793) * 7) if action=="pickup" else round(math.sin(phase*2) * 2) if action in ("use","inspect") else round(math.sin(progress*3.141592653589793) * 3) if action in ("open","close") else 0
+    rot = round(math.sin(phase) * 2) if action in ("idle","inspect") else round(math.sin(progress*3.141592653589793) * 9 - 4) if action=="use" else round(math.sin(progress*3.141592653589793) * 3) if action in ("pickup","drop","open","close") else 0
     body = {
       "cylinder":'<rect x="35" y="23" width="26" height="88" rx="8"/><rect x="31" y="18" width="34" height="14" rx="4" fill="#d6d0b8"/><rect x="39" y="38" width="18" height="7" fill="#20282a"/>',
       "screen":'<rect x="19" y="20" width="58" height="88" rx="7"/><rect x="25" y="27" width="46" height="68" fill="#8ca49a"/><path d="M30 42h35M30 51h29M30 60h34M30 69h20" stroke="#283b39" stroke-width="3"/><circle cx="48" cy="101" r="3" fill="#c6b58d"/>',
@@ -52,10 +52,10 @@ def svg_item(name, frame, action, label, main, dark, kind):
     }[kind]
     if action=="damaged":
         crack_x = 48 + round(progress * 15)
-        flash = 0.18 + 0.42 * abs(__import__("math").sin(progress * 18.8496))
+        flash = 0.18 + 0.42 * abs(math.sin(progress * 18.8496))
         extra=f'<path d="M25 28l{crack_x} 49L25 101M73 28L{crack_x} 49 73 101" stroke="#b94d42" stroke-width="3" opacity="{flash:.2f}"/>'
     elif action=="use":
-        flash = 0.22 + 0.55 * abs(__import__("math").sin(progress * 18.8496))
+        flash = 0.22 + 0.55 * abs(math.sin(progress * 18.8496))
         extra=f'<path d="M82 34l9-8M84 48h12M82 62l9 8" stroke="#e0c47c" stroke-width="3" opacity="{flash:.2f}"/>'
     elif action=="drop":
         extra=f'<path d="M24 {95+round(progress*10)}h48" stroke="#c5b28a" stroke-width="2" opacity="{0.5*(1-progress):.2f}"/><path d="M42 16l6 8 6-8" stroke="#e0c47c" stroke-width="2" opacity="{progress:.2f}"/>'
@@ -63,8 +63,8 @@ def svg_item(name, frame, action, label, main, dark, kind):
         lid_progress = progress if action=="open" else 1-progress
         extra=f'<path d="M24 28l{round(lid_progress*10)} -{round(lid_progress*8)}" stroke="#d8c8a6" stroke-width="2"/><circle cx="75" cy="27" r="2" fill="#d0bd8d" opacity="{lid_progress:.2f}"/>'
     else: extra=""
-    micro_bob = __import__("math").sin(phase*3.0+0.2)*0.35 + __import__("math").cos(phase*5.0+0.4)*0.18
-    micro_rot = __import__("math").sin(phase*4.0+0.5)*0.22
+    micro_bob = math.sin(phase*3.0+0.2)*0.35 + math.cos(phase*5.0+0.4)*0.18
+    micro_rot = math.sin(phase*4.0+0.5)*0.22
     bob += micro_bob
     rot += micro_rot
     return f'''<svg xmlns="http://www.w3.org/2000/svg" width="192" height="256" viewBox="0 0 96 128">
