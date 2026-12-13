@@ -136,7 +136,8 @@ def main() -> None:
                     frame_paths.append(f"/assets/mascot_actions/{name}_{action}_{frame:02}.png")
                     mascot_action_frame_count += 1
                 fps = 8 if action == "locker_search" else 12
-                mascot_action_animations.append(animation(f"{name}_{action}", frame_paths, fps, "PLAYBACK_LOOP_FORWARD"))
+                playback = "PLAYBACK_LOOP_FORWARD" if action == "locker_search" else "PLAYBACK_ONCE_FORWARD"
+                mascot_action_animations.append(animation(f"{name}_{action}", frame_paths, fps, playback))
 
     item_images = []
     for name in ITEMS:
