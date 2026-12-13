@@ -1042,6 +1042,7 @@ func _mascot_unlock_night(index: int) -> int:
     return [1, 2, 3, 4, 4][index]
 
 func _update_enemies(delta: float) -> void:
+    var chase_nearby := false
     for i in range(5):
         if night < _mascot_unlock_night(i):
             continue
@@ -1103,9 +1104,15 @@ func _update_enemies(delta: float) -> void:
                     _play_sound(mascot_sounds[i])
             else:
                 mascot_step_clocks[i] = 0.0
+            if distance < 108.0:
+                chase_nearby = true
             var danger_radius := 13.0 if i == 4 else 10.0
             if distance < danger_radius:
                 _die(i)
+    if chase_nearby and not dead and not won:
+        _set_music("chase_theme")
+    elif current_music == "chase_theme" and not dead and not won and not finale_active:
+        _set_music("night_theme")
 
 func _schedule_office_cleanup() -> void:
     # Not every shift has this chore. When it happens, the timing is unpredictable.
