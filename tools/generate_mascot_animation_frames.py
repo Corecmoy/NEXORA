@@ -14,7 +14,7 @@ MASCOT_ACTIONS = ("idle", "walk", "run", "turn", "investigate", "attack",
 HUMAN_ACTIONS = ("idle", "walk", "run", "turn", "investigate", "attack",
                  "jumpscare", "locker_search", "damaged", "death",
                  "door_open", "door_close", "interact", "item_pickup",
-                 "use_tool", "hurt", "talk")
+                 "use_tool", "hurt", "talk", "boris_sacrifice", "arkady_springlock_failure")
 CHARACTERS = (
     ("bublik", "mascot", "bublik.svg"),
     ("miss_murr", "mascot", "miss_murr.svg"),
@@ -87,6 +87,22 @@ def frame_svg(name: str, kind: str, action: str, frame: int, body: str,
         rotation, shift_x, bob = -8.0 + swing * 3, -2, 4
     elif action == "death":
         rotation, shift_x, bob = progress * 62.0, round(progress * 8), round(progress * 15)
+    elif action == "boris_sacrifice":
+        if progress < 0.30:
+            rotation, shift_x, bob = -5.0 + progress * 18.0, -2, 0
+        elif progress < 0.68:
+            rotation, shift_x, bob = 8.0 + math.sin(progress * 46.0) * 2.0, -5, 1
+        else:
+            fall = (progress - 0.68) / 0.32
+            rotation, shift_x, bob = 12.0 + fall * 72.0, -5 + fall * 7.0, round(fall * 13.0)
+    elif action == "arkady_springlock_failure":
+        if progress < 0.25:
+            rotation, shift_x, bob = math.sin(progress * 48.0) * 5.0, -2, 1
+        elif progress < 0.55:
+            rotation, shift_x, bob = (-1 if frame % 2 else 1) * 9.0, 0, 2
+        else:
+            fall = (progress - 0.55) / 0.45
+            rotation, shift_x, bob = -8.0 + fall * 78.0, 2, round(fall * 14.0)
     elif action == "door_open":
         rotation, shift_x = -5.0 - progress * 5.0, round(progress * 3)
     elif action == "door_close":
