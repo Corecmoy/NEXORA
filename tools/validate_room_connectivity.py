@@ -23,9 +23,9 @@ for i, header in enumerate(headers):
     block = body[header.end():block_end]
     graph[room_id] = {int(x) for x in re.findall(r"_change_room\((\d+)\)", block)}
 
-expected_rooms = set(range(16))
+expected_rooms = set(range(22))
 checks = {
-    "all sixteen locations have interaction handlers": set(graph) == expected_rooms,
+    "all twenty-two locations have interaction handlers": set(graph) == expected_rooms,
     "all room transitions target valid location IDs": all(target in expected_rooms for edges in graph.values() for target in edges),
 }
 reachable = set()
@@ -45,4 +45,4 @@ if not all(checks.values()):
     print("Room graph:", {key: sorted(value) for key, value in sorted(graph.items())})
     print("Reachable:", sorted(reachable))
     raise SystemExit("Room connectivity validation failed.")
-print("All sixteen locations are reachable from the office.")
+print("All twenty-two locations are reachable from the office.")
