@@ -125,6 +125,26 @@ local function say(self,message,seconds)
     self.message=message
     self.message_time=seconds or 3
 end
+local function refresh_props(self)
+    local room_props = {
+        [4]={"bench","park_lamp","plant_pot"},
+        [9]={"vending_machine","wall_clock","wet_floor_sign"},
+        [14]={"pipe_bundle","vent_fan","road_barrier"},
+        [6]={"poster_frame","plant_pot","wall_clock"},
+        [12]={"street_car","road_barrier","trash_bin"}
+    }
+    local chosen=room_props[self.room]
+    for i,node in ipairs(self.props or {}) do
+        if chosen and chosen[i] then
+            gui.set_texture(node,"props")
+            gui.play_flipbook(node,chosen[i])
+            gui.set_position(node,vmath.vector3((70+i*125),88,0))
+            gui.set_enabled(node,true)
+        else
+            gui.set_enabled(node,false)
+        end
+    end
+end
 local function set_room(self,next_room)
     if next_room == nil or next_room < 0 or next_room > 21 then return end
     local previous=self.room
@@ -331,8 +351,8 @@ function init(self)
     self.message=""; self.message_time=0; self.ai_clock=0
     self.has_save=load_game(self)
     self.bg=new_box(320,180,640,360,color(5,9,10))
-    gui.set_texture(self.bg,"rooms"); gui.play_flipbook(self.bg,"office")
-    self.player=new_box(320,112,64,96,color(255,255,255))
+    gui.set_texture(self.bg,"rooms"); gui.play_flipbook(self.bg,"office"); refresh_props(self)
+    self.props={new_box(120,88,92,96,color(255,255,255)),new_box(320,88,92,96,color(255,255,255)),new_box(520,88,92,96,color(255,255,255))}\n    for _,node in ipairs(self.props) do gui.set_texture(node,"props"); set_visible(node,false) end\n    self.player=new_box(320,112,64,96,color(255,255,255))
     gui.set_texture(self.player,"characters"); gui.play_flipbook(self.player,"ivan_idle")
     self.enemy=new_box(520,112,64,96,color(255,255,255))
     gui.set_texture(self.enemy,"characters"); gui.play_flipbook(self.enemy,"bublik_idle")
@@ -422,7 +442,7 @@ function on_input(self,action_id,action)
         if action.pressed then
             self.touch_id=action.id
             if not self.started then
-                if self.has_save and action.y>75 and action.y<118 then load_game(self); self.started=true; self.dead=false; self.ended=false; self.mascots={}; for i,d in ipairs(MASCOT_DEFS) do self.mascots[i]={id=d.id,name=d.name,room=d.room,x=d.x,speed=d.speed,think=8+i*2,attack=0,search=0} end; gui.play_flipbook(self.bg,ROOM_ART[self.room+1]); set_visible(self.title_back,false); set_visible(self.title,false); set_visible(self.brand,false); set_visible(self.start_label,false); set_visible(self.continue_label,false); set_visible(self.player,true)
+                if self.has_save and action.y>75 and action.y<118 then load_game(self); self.started=true; self.dead=false; self.ended=false; self.mascots={}; for i,d in ipairs(MASCOT_DEFS) do self.mascots[i]={id=d.id,name=d.name,room=d.room,x=d.x,speed=d.speed,think=8+i*2,attack=0,search=0} end; gui.play_flipbook(self.bg,ROOM_ART[self.room+1]); refresh_props(self); set_visible(self.title_back,false); set_visible(self.title,false); set_visible(self.brand,false); set_visible(self.start_label,false); set_visible(self.continue_label,false); set_visible(self.player,true)
                 else start_new_game(self); set_visible(self.title_back,false); set_visible(self.title,false); set_visible(self.brand,false); set_visible(self.start_label,false); set_visible(self.continue_label,false); set_visible(self.player,true) end
             elseif action.y<90 and action.x<140 then self.touch_dir=-1
             elseif action.y<90 and action.x<250 then self.touch_dir=1
