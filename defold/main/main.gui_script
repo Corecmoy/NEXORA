@@ -352,7 +352,9 @@ function init(self)
     self.has_save=load_game(self)
     self.bg=new_box(320,180,640,360,color(5,9,10))
     gui.set_texture(self.bg,"rooms"); gui.play_flipbook(self.bg,"office"); refresh_props(self)
-    self.props={new_box(120,88,92,96,color(255,255,255)),new_box(320,88,92,96,color(255,255,255)),new_box(520,88,92,96,color(255,255,255))}\n    for _,node in ipairs(self.props) do gui.set_texture(node,"props"); set_visible(node,false) end\n    self.player=new_box(320,112,64,96,color(255,255,255))
+    self.props={new_box(120,88,92,96,color(255,255,255)),new_box(320,88,92,96,color(255,255,255)),new_box(520,88,92,96,color(255,255,255))}
+    for _,node in ipairs(self.props) do gui.set_texture(node,"props"); set_visible(node,false) end
+    self.player=new_box(320,112,64,96,color(255,255,255))
     gui.set_texture(self.player,"characters"); gui.play_flipbook(self.player,"ivan_idle")
     self.enemy=new_box(520,112,64,96,color(255,255,255))
     gui.set_texture(self.enemy,"characters"); gui.play_flipbook(self.enemy,"bublik_idle")
