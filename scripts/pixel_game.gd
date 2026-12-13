@@ -5428,9 +5428,13 @@ func _tick_commute_world(delta: float) -> void:
         return
     if absf(axis) > 0.01:
         player_step_clock += delta
-        if player_step_clock >= 0.52:
+        if player_step_clock >= (0.31 if player_is_running else 0.52):
             player_step_clock = 0.0
             _play_positioned_sound(_player_footstep_file(), Vector2(player_x, player_y), player_step_player)
+        if player_is_running:
+            fatigue = clampf(fatigue + delta * 0.08, 0.0, 100.0)
+    else:
+        player_step_clock = 0.0
     if audio_listener != null:
         audio_listener.position = Vector2(player_x, player_y)
 
@@ -5483,6 +5487,15 @@ func _tick_day_world(delta: float) -> void:
         facing = 1 if axis > 0.0 else -1
     if Input.is_action_just_pressed("interact"):
         _interact()
+    if day_moving:
+        player_step_clock += delta
+        if player_step_clock >= (0.31 if player_is_running else 0.52):
+            player_step_clock = 0.0
+            _play_positioned_sound(_player_footstep_file(), Vector2(player_x, player_y), player_step_player)
+        if player_is_running:
+            fatigue = clampf(fatigue + delta * 0.10, 0.0, 100.0)
+    else:
+        player_step_clock = 0.0
     if audio_listener != null:
         audio_listener.position = Vector2(player_x, player_y)
 
