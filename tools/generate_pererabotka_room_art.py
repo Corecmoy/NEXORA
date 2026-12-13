@@ -286,6 +286,55 @@ def high_detail(index, accent):
             x = (i * 71 + index * 29) % 624 + 8
             y = 82 + (i * 31) % 146
             parts.append(line(x, y, x + 2, y + 5, "#a18b68", 0.7, 'opacity=".25"'))
+    # Secondary horror-detail pass: exposed conduits, damaged fixtures,
+    # loose hardware, warning lamps and small environmental storytelling clues.
+    for i in range(7):
+        x = (index * 71 + i * 89 + 17) % 594 + 12
+        y = 62 + (i * 31 + index * 13) % 178
+        parts.append(rect(x, y, 2 + i % 3, 1, wall_lo, "none", 0, 'opacity=".72"'))
+        if i % 2 == 0:
+            parts.append(line(x - 3, y + 3, x + 5, y + 1, wall_hi, 0.8, 'opacity=".32"'))
+    # Cable trays and hanging leads are concentrated in service-heavy rooms.
+    if index in (1, 2, 5, 7, 8, 12, 13, 14, 19, 20, 21):
+        parts += [
+            line(18, 54, 622, 54, "#111819", 4, 'opacity=".85"'),
+            line(18, 52, 622, 52, "#7b806f", 1, 'opacity=".46"'),
+            line(94, 54, 94, 73, "#171e1d", 3),
+            line(94, 73, 105, 82, "#171e1d", 2),
+            line(105, 82, 105, 99, accent, 1.4, 'opacity=".62"'),
+            rect(84, 48, 20, 8, "#252e2b", "#0c1213", 1),
+            rect(86, 50, 16, 3, accent, "none", 0, 'opacity=".55"'),
+        ]
+        for x in (74, 214, 354, 494):
+            parts.append(rect(x, 47, 3, 12, "#8b8068", "#111819", 0.7))
+    # Damaged panels and cracked safety glass: each room gets a different pattern.
+    if index in (3, 7, 8, 11, 13, 14, 20, 21):
+        cx = 82 + (index * 37) % 470
+        cy = 104 + (index * 19) % 86
+        parts += [
+            line(cx, cy, cx + 9, cy + 12, "#b7ad91", 0.9, 'opacity=".48"'),
+            line(cx + 9, cy + 12, cx + 4, cy + 23, "#b7ad91", 0.8, 'opacity=".42"'),
+            line(cx + 9, cy + 12, cx + 20, cy + 16, "#b7ad91", 0.8, 'opacity=".42"'),
+            line(cx + 4, cy + 23, cx - 4, cy + 31, "#b7ad91", 0.7, 'opacity=".34"'),
+            rect(cx + 23, cy + 4, 5, 2, "#7c4a3e", "none", 0, 'opacity=".42"'),
+        ]
+    # A few broken fixture fragments sit on the foreground floor, not as random noise.
+    for i in range(5):
+        x = (index * 43 + i * 113 + 31) % 612 + 4
+        y = 300 + (i * 11 + index * 7) % 47
+        parts.append(poly([(x, y), (x + 5 + i % 4, y - 2), (x + 10, y + 1), (x + 3, y + 3)],
+                          "#4b5048", "#171e1d", 0.6))
+    # Room-specific emergency/service indicators provide readable focal pixels.
+    if index in (0, 1, 5, 8, 12, 14, 20):
+        label = ("ПИТАНИЕ", "ВЫХОД", "ГЕНЕРАТОР", "КАМЕРЫ", "ПОГРУЗКА", "СЕРВИС", "H-01")[index if index in (0, 1, 5, 8, 12, 14, 20) else 0]
+        lx = 462 if index % 2 == 0 else 24
+        parts += [
+            rect(lx, 286, 151, 20, "#121a1b", "#687064", 1),
+            rect(lx + 4, 290, 7, 11, accent, "#111819", 0.7),
+            circle(lx + 7, 295, 1.5, "#e0c58f", "none", 0),
+            wall_text(lx + 17, 299, label, 5, "#d8c8a7"),
+            circle(lx + 140, 296, 2, "#9a3c31" if index in (5, 8, 14, 20) else "#879b7e", "none", 0),
+        ]
     return "".join(parts)
 
 
