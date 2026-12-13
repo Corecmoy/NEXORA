@@ -138,7 +138,7 @@ local function save_game(self)
     local data = {
         night=self.night, room=self.room, player_x=self.player_x, power=self.power,
         psyche=self.psyche, fatigue=self.fatigue, clues=self.clues,
-        flashlight=self.flashlight, tablet=self.tablet, canisters=self.canisters,
+        flashlight=self.flashlight, flashlight_on=self.flashlight_on, tablet=self.tablet, canisters=self.canisters,
         generator=self.generator, evidence=self.evidence,
         day_mode=self.day_mode, day_quest_done=self.day_quest_done, home_letter=self.home_letter,
         story_active=self.story_active, story_chapter=self.story_chapter, story_index=self.story_index,
@@ -158,6 +158,7 @@ local function load_game(self)
         self.fatigue = data.fatigue or 0
         self.clues = data.clues or 0
         self.flashlight = data.flashlight or false
+        self.flashlight_on = data.flashlight_on or false
         self.tablet = data.tablet or false
         self.canisters = data.canisters or 0
         self.generator = data.generator or false
@@ -327,8 +328,9 @@ local function start_new_game(self)
     set_touch_controls(self,true)
     self.night=1; self.room=0; self.player_x=160; self.night_clock=0
     self.power=100; self.psyche=100; self.fatigue=0; self.clues=0
-    self.flashlight=false; self.tablet=false; self.canisters=0; self.generator=false
+    self.flashlight=false; self.flashlight_on=false; self.tablet=false; self.canisters=0; self.generator=false
     self.evidence=false; self.hidden=false; self.inventory=false; self.map=false; self.camera=false; self.player_anim="idle"
+    self.flashlight_on=false; self.running=false; self.player_facing=1; self.player_noise_timer=0; self.player_noise_strength=0
     self.day_mode=false; self.day_quest_done=false; self.day_target=-1
     self.room_clues={}; self.home_letter=false; self.visible_mascot=nil
     self.mascots=create_mascot_states()
@@ -706,7 +708,7 @@ function init(self)
     self.room_clues={}; self.mascots={}
     self.day_mode=false; self.day_quest_done=false; self.day_target=-1
     self.story_active=false; self.story_chapter=nil; self.story_lines={}; self.story_index=1; self.story_speaker=""; self.story_text=""
-    self.message=""; self.message_time=0; self.ai_clock=0
+    self.message=""; self.message_time=0; self.ai_clock=0; self.player_noise_timer=0; self.player_noise_strength=0; self.player_facing=1; self.running=false
     self.story_data=load_story_data()
     self.has_save=load_game(self)
     self.bg=new_box(320,180,640,360,color(5,9,10))
@@ -729,12 +731,16 @@ function init(self)
         new_box(70,32,76,44,color(18,26,25,220)),
         new_box(180,32,76,44,color(18,26,25,220)),
         new_box(560,32,92,44,color(62,42,30,230)),
+        new_box(340,32,72,44,color(18,26,25,220)),
+        new_box(445,32,72,44,color(18,26,25,220)),
         new_box(70,333,72,30,color(18,26,25,220)),
         new_box(200,333,76,30,color(18,26,25,220)),
         new_box(580,333,72,30,color(18,26,25,220)),
         new_text(70,32,"◀",1.0,color(230,216,185)),
         new_text(180,32,"▶",1.0,color(230,216,185)),
         new_text(560,32,"E",0.9,color(245,219,176)),
+        new_text(340,32,"RUN",0.65,color(190,205,186)),
+        new_text(445,32,"F",0.85,color(190,205,186)),
         new_text(70,333,"INV",0.65,color(190,205,186)),
         new_text(200,333,"MAP",0.65,color(190,205,186)),
         new_text(580,333,"Ⅱ",0.85,color(190,205,186))
@@ -767,20 +773,29 @@ function update(self,dt)
     local move=(self.right and 1 or 0)-(self.left and 1 or 0)
     if self.touch_dir~=0 then move=self.touch_dir end
     if move~=0 and not self.hidden then
-        local speed=76*(self.fatigue>80 and 0.72 or 1)*(self.power<=0 and 0.75 or 1)
+        local speed=(self.running and 112 or 76)*(self.fatigue>80 and 0.72 or 1)*(self.power<=0 and 0.75 or 1)
         self.player_x=math.max(28,math.min(292,self.player_x+move*speed*dt))
+        self.player_facing=move>0 and 1 or -1
+        self.player_noise_timer=self.running and 1.05 or 0.72
+        self.player_noise_strength=self.running and 0.92 or 0.58
         if self.player_anim~="walk" then gui.play_flipbook(self.player,"ivan_walk"); self.player_anim="walk" end
     else
         if self.player_anim~="idle" then gui.play_flipbook(self.player,"ivan_idle"); self.player_anim="idle" end
     end
     gui.set_position(self.player,vmath.vector3(self.player_x*2,112,0))
+    self.ai_clock=self.ai_clock+dt
+    if move==0 then
+        self.player_noise_timer=math.max(0,self.player_noise_timer-dt)
+        self.player_noise_strength=math.max(0,self.player_noise_strength-dt*0.8)
+    end
+    if self.power<=0 then self.flashlight_on=false end
 
     if self.day_mode then
-        self.fatigue=math.min(100,self.fatigue+0.035*dt)
+        self.fatigue=math.min(100,self.fatigue+0.035*dt+(self.running and 0.12*dt or 0))
     else
         self.night_clock=self.night_clock+dt
-        self.power=math.max(0,self.power-(self.generator and 0.035 or 0.075)*dt)
-        self.fatigue=math.min(100,self.fatigue+0.12*dt)
+        self.power=math.max(0,self.power-(self.generator and 0.035 or 0.075+(self.flashlight_on and 0.085 or 0))*dt)
+        self.fatigue=math.min(100,self.fatigue+0.12*dt+(self.running and 0.22*dt or 0))
         if self.power<=0 then self.psyche=math.max(0,self.psyche-0.012*dt) end
         update_mascots(self,dt)
     end
@@ -848,6 +863,9 @@ function on_input(self,action_id,action)
     elseif action_id==hash("camera") and action.pressed and self.started then
         if self.tablet then self.camera=not self.camera; self.map=false; self.inventory=false else say(self,"СНАЧАЛА ЗАБЕРИТЕ ПЛАНШЕТ В ОФИСЕ.",2) end
     elseif action_id==hash("pause") and action.pressed then toggle_pause(self)
+    elseif action_id==hash("flashlight") and action.pressed then
+        if self.flashlight and self.power>0 then self.flashlight_on=not self.flashlight_on else say(self,"ФОНАРИК ЕЩЁ НЕ ПОЛУЧЕН ИЛИ НЕТ ПИТАНИЯ.",2) end
+    elseif action_id==hash("run") then self.running=action.pressed
     elseif action_id==hash("touch") then
         if action.pressed then
             self.touch_id=action.id
@@ -865,6 +883,9 @@ function on_input(self,action_id,action)
                 else start_new_game(self); set_visible(self.title_back,false); set_visible(self.title,false); set_visible(self.brand,false); set_visible(self.start_label,false); set_visible(self.continue_label,false); set_visible(self.player,true) end
             elseif action.y<90 and action.x<140 then self.touch_dir=-1
             elseif action.y<90 and action.x<250 then self.touch_dir=1
+            elseif action.y<90 and action.x<420 then self.running=true
+            elseif action.y<90 and action.x<480 then
+                if self.flashlight and self.power>0 then self.flashlight_on=not self.flashlight_on end
             elseif action.y<100 and action.x>480 then interact(self)
             elseif action.y>260 and action.x<150 then self.inventory=not self.inventory
             elseif action.y>260 and action.x<280 then self.map=not self.map
@@ -873,7 +894,7 @@ function on_input(self,action_id,action)
                 if self.story_active or self.inventory or self.map or self.camera or self.paused then interact(self) end
             end
         elseif action.released then
-            if self.touch_id==action.id then self.touch_dir=0; self.touch_id=nil end
+            if self.touch_id==action.id then self.touch_dir=0; self.running=false; self.touch_id=nil end
         end
     end
 end
