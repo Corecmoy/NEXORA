@@ -270,6 +270,15 @@ local function load_game(self)
         self.home_letter = data.home_letter or false
         self.day_target = DAY_TARGETS[self.night] or -1
         self.room_clues = data.room_clues or self.room_clues or {}
+        self.objective_stage=data.objective_stage or self.objective_stage or {}
+        self.location_objectives=data.location_objectives or self.location_objectives or {}
+        self.notes=data.notes or self.notes or {}
+        self.tasks_done=data.tasks_done or 0
+        self.park_clue=data.park_clue or false
+        self.bathroom_body_found=data.bathroom_body_found or false
+        self.canister_pickups=data.canister_pickups or {false,false}
+        self.night_clock=data.night_clock or 0
+        if type(data.mascots)=="table" and #data.mascots==5 then self.mascots=data.mascots end
         self.ended = data.ended or false
         self.saved_story_active = data.story_active or false
         self.saved_story_chapter = data.story_chapter
@@ -434,7 +443,9 @@ local function start_new_game(self)
     self.evidence=false; self.hidden=false; self.inventory=false; self.map=false; self.camera=false; self.player_anim="idle"
     self.flashlight_on=false; self.running=false; self.player_facing=1; self.player_noise_timer=0; self.player_noise_strength=0
     self.day_mode=false; self.day_quest_done=false; self.day_target=-1
-    self.room_clues={}; self.home_letter=false; self.visible_mascot=nil
+    self.room_clues={}; self.objective_stage={}; self.location_objectives={}; self.notes={}
+    self.tasks_done=0; self.park_clue=false; self.bathroom_body_found=false
+    self.canister_pickups={false,false}; self.home_letter=false; self.visible_mascot=nil
     self.mascots=create_mascot_states()
     gui.play_flipbook(self.bg,"office")
     refresh_props(self)
@@ -808,7 +819,8 @@ function init(self)
     self.evidence=false; self.home_letter=false; self.hidden=false
     self.inventory=false; self.map=false; self.camera=false
     self.left=false; self.right=false; self.touch_dir=0; self.touch_id=nil
-    self.room_clues={}; self.mascots={}
+    self.room_clues={}; self.objective_stage={}; self.location_objectives={}; self.notes={}
+    self.tasks_done=0; self.park_clue=false; self.bathroom_body_found=false; self.canister_pickups={false,false}; self.mascots={}
     self.day_mode=false; self.day_quest_done=false; self.day_target=-1
     self.story_active=false; self.story_chapter=nil; self.story_lines={}; self.story_index=1; self.story_speaker=""; self.story_text=""
     self.message=""; self.message_time=0; self.ai_clock=0; self.player_noise_timer=0; self.player_noise_strength=0; self.player_facing=1; self.running=false
