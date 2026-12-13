@@ -409,7 +409,7 @@ func _draw_world_props() -> void:
     var placements: Array[Dictionary] = []
     match room:
         2, 13, 19:
-            placements = [{"name":"toolbox","x":42,"y":126,"w":34,"h":36},{"name":"pipe_bundle","x":268,"y":85,"w":32,"h":44},{"name":"vent_fan","x":242,"y":42,"w":28,"h":29}]
+            placements = [{"name":"trash_bin","x":42,"y":126,"w":24,"h":30},{"name":"pipe_bundle","x":268,"y":85,"w":32,"h":44},{"name":"vent_fan","x":242,"y":42,"w":28,"h":29}]
         3, 10, 11:
             placements = [{"name":"wet_floor_sign","x":245,"y":119,"w":25,"h":29},{"name":"plant_pot","x":36,"y":119,"w":25,"h":27},{"name":"wall_clock","x":263,"y":42,"w":22,"h":22}]
         4, 16:
