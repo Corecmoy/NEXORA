@@ -14,6 +14,7 @@ on:
       - 'tools/generate_world_asset_library.py'
       - 'patches/pererabotka_character_audio.py'
       - '.github/workflows/pererabotka-regression.yml'
+      - '.github/workflows/build-godot-android.yml'
   pull_request:
     branches: [main]
     paths:
