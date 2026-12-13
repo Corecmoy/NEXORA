@@ -207,7 +207,7 @@ local function player_step_sound(self,is_running)
     if self.room==4 or self.room==21 then return "player_step_gravel" end
     if self.room==3 or self.room==6 or self.room==9 or self.room==10 or self.room==11 then return "player_step_tile" end
     if self.room==2 or self.room==5 or self.room==8 or self.room==12 or self.room==13 or self.room==14 or self.room==15 then return "player_step_metal" end
-    return "player_step"
+    return "player_step_tile"
 end
 
 local function play_player_action(self,action,duration)
@@ -2228,18 +2228,16 @@ function update(self,dt)
         if self.commute_pause_timer<=0 then
             local axis=(self.right and 1 or 0)-(self.left and 1 or 0)
             if self.touch_dir~=0 then axis=self.touch_dir end
-            if self.running and math.abs(axis)>0.01 and self.fatigue<96 then
-                self.player_x=math.max(18,math.min(294,self.player_x+axis*112*dt*0.78))
-                self.fatigue=math.min(100,self.fatigue+0.12*dt)
-            else
-                self.player_x=math.max(18,math.min(294,self.player_x+axis*76*dt*0.78))
-            end
+            local is_running=self.running and math.abs(axis)>0.01 and self.fatigue<96
+            local commute_speed=62*(is_running and 1.55 or 1.0)
+            self.player_x=math.max(13,math.min(307,self.player_x+axis*commute_speed*dt*0.78))
+            if is_running then self.fatigue=math.min(100,self.fatigue+0.08*dt) end
             if axis~=0 then
                 self.player_facing=axis>0 and 1 or -1
                 self.step_clock=(self.step_clock or 0)+dt
-                if self.step_clock>=(self.running and 0.31 or 0.52) then
+                if self.step_clock>=(is_running and 0.31 or 0.52) then
                     self.step_clock=0
-                    play_audio("sfx",self.running and "player_step_run" or "player_step",0.3)
+                    play_audio("sfx",player_step_sound(self,is_running),0.3)
                 end
             else self.step_clock=0 end
             if self.night==4 then
