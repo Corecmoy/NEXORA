@@ -246,6 +246,18 @@ local function reset_mascots_for_new_shift(self)
     end
 end
 
+local LOCATION_HOTSPOTS = {
+    [6]={120,226},[7]={125,230},[8]={125,230},[9]={145,215},[10]={130,205},
+    [11]={130,155},[12]={130,205},[13]={130,230},[14]={130,230},[15]={175,230}
+}
+local LOCATION_HOTSPOT_LABELS = {
+    [6]={"ЖУРНАЛ","НАСТОЛЬНАЯ ЛАМПА"},[7]={"ПРИНТЕР","ТЕЛЕЖКА С ПАПКАМИ"},
+    [8]={"МОНИТОРЫ","КАМЕРА НАБЛЮДЕНИЯ"},[9]={"ЗАПИСКА","СТОЛИК"},
+    [10]={"СКАМЬЯ","ЯЩИК У ШКАФЧИКОВ"},[11]={"АПТЕЧКА","ФЛАКОН"},
+    [12]={"ГРУЗОВОЙ ЯЩИК","ПОГРУЗЧИК"},[13]={"ЭНДОСКЕЛЕТ","МЕХАНИЧЕСКАЯ РУКА"},
+    [14]={"АВАРИЙНЫЙ ЩИТОК","ВЕНТИЛЯТОР"},[15]={"РАЦИЯ","АНТЕННА"}
+}
+local LOCATION_UNLOCK_NIGHT = {[6]=1,[7]=2,[8]=2,[9]=3,[10]=3,[11]=3,[12]=4,[13]=4,[14]=5,[15]=6}
 local LOCATION_FIRST_ACTIONS = {
     "ТЕРМИНАЛ РЕСЕПШЕНА: ПИТАНИЕ ЕСТЬ, НО ЖУРНАЛ ДОСТУПА ЗАБЛОКИРОВАН.",
     "АРХИВ: НАЙДЕНА ПАПКА ХОППЕРА. ФОТОГРАФИЯ СНЯТА С КАРТОЧКИ.",
@@ -348,6 +360,13 @@ local function advance_location_objective(self,room)
     local idx=room-6
     if idx<0 or idx>=10 or self.location_objectives[room] then return false end
     local stage=self.objective_stage[room] or 0
+    local points=LOCATION_HOTSPOTS[room]
+    local target_x=points and points[stage+1]
+    if not target_x or math.abs(self.player_x-target_x)>13 then return false end
+    if self.night<(LOCATION_UNLOCK_NIGHT[room] or 99) then
+        say(self,"УЛИКА ПОКА НЕДОСТУПНА. ВЕРНИТЕСЬ ПОСЛЕ НУЖНОГО СОБЫТИЯ.",2.5)
+        return true
+    end
     if stage==0 then
         self.objective_stage[room]=1
         add_note(self,"room_"..room.."_stage1",LOCATION_NOTE_TITLES[idx+1][1],LOCATION_NOTE_BODIES[idx+1][1])
@@ -362,6 +381,7 @@ local function advance_location_objective(self,room)
         play_audio("sfx","task_success",0.55)
         say(self,LOCATION_SECOND_ACTIONS[idx+1],4.5)
     end
+    play_player_action(self,stage==0 and "investigate" or "item_pickup",0.75)
     save_game(self)
     return true
 end
