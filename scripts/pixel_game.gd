@@ -514,6 +514,7 @@ func _build_ui() -> void:
     story_panel.add_child(story_text)
 
 func _style_menu_button(button: Button, highlighted: bool) -> void:
+    button.pressed.connect(func(): _play_sound("ui_select.wav"))
     button.add_theme_font_size_override("font_size", 10)
     button.alignment = HORIZONTAL_ALIGNMENT_CENTER
     button.focus_mode = Control.FOCUS_NONE
@@ -583,6 +584,7 @@ func _make_touch_button(label_text: String, pos: Vector2, action: String) -> voi
     b.add_theme_color_override("font_color", Color("#e0d9c8"))
     b.add_theme_stylebox_override("normal", _style(Color("#11191dcc"), Color("#768087")))
     b.add_theme_stylebox_override("pressed", _style(Color("#5b3028"), Color("#c58c69")))
+    b.pressed.connect(func(): _play_sound("ui_select.wav"))
     ui.add_child(b)
     touch_controls.append(b)
     if action == "interact":
@@ -1241,7 +1243,7 @@ func _complete_location_objective(location_id: int) -> void:
     location_objectives[objective_index] = true
     tasks_done += 1
     clues += 1
-    _play_sound("pickup.wav")
+    _play_sound("paper_rustle.wav")
     _save_progress()
     _say(discoveries[objective_index], 4.0)
 
@@ -1261,7 +1263,7 @@ func _toggle_flashlight() -> void:
         _say("ФОНАРЯ НЕТ. ЗАБЕРИТЕ ЕГО ИЗ СВОЕГО ШКАФЧИКА В ОФИСЕ.", 3.0)
         return
     flashlight = not flashlight
-    _play_sound("pickup.wav")
+    _play_sound("flashlight_click.wav")
 
 func _toggle_tablet_camera() -> void:
     if not tablet_owned:
@@ -1271,7 +1273,10 @@ func _toggle_tablet_camera() -> void:
     if camera_mode:
         map_open = false
         inventory_open = false
-        _play_sound("camera.wav")
+        _play_sound("tablet_open.wav")
+        _play_sound("camera_switch.wav")
+    else:
+        _play_sound("tablet_close.wav")
 
 func _toggle_tablet_map() -> void:
     if not tablet_owned:
@@ -1281,7 +1286,9 @@ func _toggle_tablet_map() -> void:
     if map_open:
         camera_mode = false
         inventory_open = false
-        _play_sound("camera.wav")
+        _play_sound("tablet_open.wav")
+    else:
+        _play_sound("tablet_close.wav")
 
 func _interact() -> void:
     if intro_active:
@@ -1301,6 +1308,8 @@ func _interact() -> void:
         return
     if in_locker:
         in_locker = false
+        _play_sound("door_open.wav")
+        _set_room_ambience()
         _say("ВЫ ВЫШЛИ ИЗ ШКАФА.", 2.0)
         return
     # Recovery stations: the cafeteria restores stamina; the infirmary steadies Ivan's nerves.
@@ -1346,11 +1355,11 @@ func _interact() -> void:
                 _collect_office_equipment()
             elif player_x < 66.0:
                 left_shutter = not left_shutter
-                _play_sound("door_rattle.wav")
+                _play_sound("shutter_move.wav")
                 _say("ЛЕВАЯ ДВЕРЬ: " + ("ЗАКРЫТА" if left_shutter else "ОТКРЫТА"), 2.0)
             elif player_x > 250.0:
                 right_shutter = not right_shutter
-                _play_sound("door_rattle.wav")
+                _play_sound("shutter_move.wav")
                 _say("ПРАВАЯ ДВЕРЬ: " + ("ЗАКРЫТА" if right_shutter else "ОТКРЫТА"), 2.0)
             elif player_x > 125.0 and player_x < 194.0:
                 if tablet_owned:
@@ -1483,7 +1492,7 @@ func _interact() -> void:
                 canisters -= 1
                 fuel += 150.0
                 generator_on = true
-                _play_sound("power.wav")
+                _play_sound("generator_start.wav")
                 _say("ГЕНЕРАТОР ЗАПУЩЕН. ТОПЛИВО: 150 СЕК.", 3.0)
             else:
                 _say("ГЕНЕРАТОРУ НУЖНА КАНИСТРА.", 2.5)
@@ -1518,6 +1527,7 @@ func _finish_night() -> void:
         night = 7
         _start_hopper_finale()
     else:
+        _set_music("dawn_theme")
         _say("РАССВЕТ. СМЕНА %d ПЕРЕЖИТА." % completed_night, 5.0)
         room = 0
         _begin_story("day_%d" % completed_night)
