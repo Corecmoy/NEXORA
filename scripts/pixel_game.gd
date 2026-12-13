@@ -729,19 +729,29 @@ func _trigger_room_prop_action() -> void:
             _play_sound("door_hinge_creak.wav")
     elif action_name == "pickup":
         _play_sound("pickup.wav")
-        if held_item == "notebook" or held_item == "cassette":
+        if target == "photograph" or target == "notebook" or target == "cassette":
             _play_sound("paper_rustle.wav")
+        elif target == "coffee_cup" or target == "lunch_tray":
+            _play_sound("glass_clink.wav")
         elif held_item == "keyring":
             _play_sound("key_jingle.wav")
         else:
             _play_sound("object_drop.wav")
+    elif target == "bench":
+        _play_sound("bench_creak.wav")
+    elif target == "office_chair" or target == "stool":
+        _play_sound("chair_creak.wav")
+    elif target == "crate" or target == "cardboard_box":
+        _play_sound("crate_drag.wav")
+    elif target == "endoskeleton" or target == "mechanical_arm" or target == "gear":
+        _play_sound("tool_clank.wav")
     elif room == 20:
         _play_sound("springlock_double_click.wav")
         _play_sound("mechanical_whirr.wav")
     elif room == 5:
         _play_sound("generator_switch.wav")
         _play_sound("mechanical_whirr.wav")
-    elif room == 9:
+    elif target == "vending_machine":
         _play_sound("vending_dispense.wav")
     elif room == 17:
         _play_sound("paper_rustle.wav")
