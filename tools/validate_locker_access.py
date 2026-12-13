@@ -25,6 +25,8 @@ checks = {
     "office interaction cannot enter a locker": "in_locker = true" not in function_body("_interact").split("        1:", 1)[0],
     "changing-room interaction offers the locker": "_can_hide_at_current_position()" in function_body("_interact") and "_enter_locker()" in function_body("_interact"),
     "locker exit restores normal play": "in_locker = false" in function_body("_exit_locker"),
+    "mascots must physically reach room 10 to search the locker": "enemy_room[i] == 10" in function_body("_update_enemies") and "room == 10" in function_body("_update_enemies"),
+    "a mascot can discover a player who stays hidden too long": "locker_thresholds" in function_body("_update_enemies") and "_exit_locker()" in function_body("_update_enemies") and "_die(i)" in function_body("_update_enemies"),
 }
 for label, passed in checks.items():
     print(("PASS" if passed else "FAIL") + ": " + label)
