@@ -137,6 +137,7 @@ assert 'tablet_owned=self.tablet' in lua and 'evidence_collected=self.evidence' 
 assert 'park_clue_collected=self.park_clue' in lua and 'readable_notes=self.notes' in lua
 assert 'cleanup_event_checked=self.cleanup_checked' in lua and 'cleanup_spots=self.cleanup_done' in lua
 assert 'home_letter_read=self.home_letter' in lua and 'day_intro_pending=self.day_intro_pending' in lua
+assert 'day_target=self.day_target' in lua and 'self.day_target=math.floor(safe_save_number(data.day_target,DAY_TARGETS[self.night] or -1,-1,21))' in lua
 assert 'safe_save_boolean(data.flashlight_owned,data.flashlight or false)' in lua
 assert 'safe_save_boolean(data.evidence_collected,data.evidence or false)' in lua
 assert 'safe_save_boolean(data.park_clue_collected,data.park_clue or false)' in lua
