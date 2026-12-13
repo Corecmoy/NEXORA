@@ -1,0 +1,36 @@
+name: Defold migration asset audit
+
+on:
+  push:
+    branches: [engine/defold-2d-migration]
+    paths:
+      - 'defold/**'
+      - 'tools/inspect_godot_archive_for_defold.py'
+      - 'pererabotka_godot_godot_project.zip'
+      - '.github/workflows/defold-migration-audit.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inventory original game archive
+        run: |
+          python3 tools/inspect_godot_archive_for_defold.py pererabotka_godot_godot_project.zip > defold_asset_inventory.json
+          cat defold_asset_inventory.json
+      - name: Verify Defold bootstrap structure
+        run: |
+          test -s defold/game.project
+          test -s defold/main/main.collection
+          test -s defold/main/main.script
+          test -s defold/input/game.input_binding
+          grep -q 'main_collection = /main/main.collectionc' defold/game.project
+      - uses: actions/upload-artifact@v4
+        with:
+          name: defold-migration-asset-inventory
+          path: defold_asset_inventory.json
+          if-no-files-found: error
