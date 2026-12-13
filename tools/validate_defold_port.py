@@ -30,6 +30,7 @@ assert "main_collection = /main/main.collectionc" in (project/"game.project").re
 assert 'texture: "/assets/rooms.atlas"' in gui
 assert 'texture: "/assets/characters.atlas"' in gui
 assert 'texture: "/assets/items.atlas"' in gui
+assert 'texture: "/assets/mascot_actions.atlas"' in gui
 assert 'texture: "/assets/props.atlas"' in gui
 assert 'if self.day_mode or self.night==1 then return' in lua, "First night and daytime must keep mascots stationary"
 for expected in ['unlock=2','unlock=3','unlock=4','unlock=5','unlock=6']:
@@ -50,7 +51,7 @@ if len(sys.argv) > 1:
     assert manifest["item_icon_count"] == 12
     assert manifest["world_prop_count"] == 12
     assert manifest["story_chapter_count"] == 12
-    for atlas in ["rooms.atlas","characters.atlas","items.atlas","props.atlas"]:
+    for atlas in ["rooms.atlas","characters.atlas","mascot_actions.atlas","items.atlas","props.atlas"]:
         assert (project/"assets"/atlas).is_file(), f"Missing atlas: {atlas}"
     for name in rooms:
         assert (project/"assets"/"rooms"/f"{name}.png").is_file(), f"Missing room PNG: {name}"
