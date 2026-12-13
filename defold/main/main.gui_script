@@ -1174,6 +1174,7 @@ local function update_mascots(self,dt)
                         enemy.search=enemy.locker_search
                         if enemy.locker_search>=MASCOT_LOCKER_TIME[i] then
                             self.hidden=false
+                            set_visible(self.player,true)
                             self.dead=true
                             say(self,enemy.name.." ОБНАРУЖИЛ ВАС В ШКАФЧИКЕ.",4)
                         end
