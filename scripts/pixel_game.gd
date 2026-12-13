@@ -5157,6 +5157,30 @@ func _draw_mascot_animation_overlay(index: int, x: float, y: float) -> void:
         draw_rect(Rect2(x - 14.0, y - 35.0, 3.0, 2.0), Color(0.78, 0.68, 0.51, metal_flash))
         draw_rect(Rect2(x + 11.0, y - 42.0, 2.0, 3.0), Color(0.78, 0.68, 0.51, metal_flash))
 
+    # Subtle under-shell anatomy: neck bearings, shoulder pivots, elbows and knee caps.
+    # The marks are deliberately sparse so the mascots still read as worn costumes,
+    # not exposed skeletons. Walking changes the joint highlights with each stride.
+    var gait := sin(ambience_clock * (7.0 + float(index) * 0.35) + float(index) * 1.9) if enemy_walking[index] else 0.0
+    var joint_tone: Color = [Color("#8d7457"), Color("#aaa39a"), Color("#78977c"), Color("#9eb8b7"), Color("#b49a70")][index]
+    var joint_shadow := Color("#171a19", 0.72)
+    var arm_swing := gait * [2.4, 1.7, 1.5, 2.0, 0.8][index]
+    var leg_swing := -gait * [2.0, 1.3, 1.4, 1.8, 0.7][index]
+    # Neck ring and rear collar shadow give the head a believable mechanical pivot.
+    draw_rect(Rect2(x - 4.0, y - 39.0, 8.0, 2.0), joint_shadow)
+    draw_rect(Rect2(x - 3.0, y - 38.0, 6.0, 1.0), Color(joint_tone, 0.46))
+    # Shoulder-to-elbow seams follow the arm swing; tiny pins catch the practical light.
+    for side in [-1.0, 1.0]:
+        var shoulder := Vector2(x + side * 11.0, y - 31.0)
+        var elbow := Vector2(x + side * (16.0 + arm_swing), y - 18.0)
+        draw_line(shoulder, elbow, joint_shadow, 2.0)
+        draw_circle(elbow, 2.0, joint_shadow)
+        draw_rect(Rect2(elbow.x - 1.0, elbow.y - 1.0, 1.0, 1.0), Color(joint_tone, 0.55))
+        var hip := Vector2(x + side * 5.0, y - 13.0)
+        var knee := Vector2(x + side * (6.0 + leg_swing), y - 7.0)
+        draw_line(hip, knee, joint_shadow, 2.0)
+        draw_circle(knee, 1.8, joint_shadow)
+        draw_rect(Rect2(knee.x, knee.y, 1.0, 1.0), Color(joint_tone, 0.42))
+
 func _draw_mascot(index: int, x: float, y: float) -> void:
     # Before its story activation, each mascot is a motionless physical display
     # prop in its home room. The introductory night stays completely safe.
