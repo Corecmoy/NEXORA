@@ -3409,13 +3409,13 @@ func _update_labels() -> void:
     elif map_open:
         prompt_label.text = "ПЛАНШЕТ: ВЫБЕРИТЕ ЦЕЛЬ. ПЕРЕХОДЫ ТОЛЬКО ЧЕРЕЗ ДВЕРИ; КАСАНИЕ ТЕКУЩЕЙ — СБРОС МАРШРУТА"
     elif camera_mode:
-        prompt_label.text = "КАМЕРЫ 1-15: ТАП ЛЕВО/ПРАВО / C: ВЫЙТИ"
+        prompt_label.text = "КАМЕРЫ: НИЖНИЕ НОМЕРА — ВЫБОР / ◀ ▶ — ПЕРЕКЛЮЧИТЬ / C — ВЫЙТИ"
     elif room == 0 and not (flashlight_owned and tablet_owned):
         prompt_label.text = "НАЙДИТЕ СВОЙ ШКАФЧИК СПРАВА И ЗАБЕРИТЕ СНАРЯЖЕНИЕ"
     elif room == 0 and cleanup_active:
         prompt_label.text = "УБОРКА: НАЖМИТЕ E У МУСОРА  (%d/%d)  %02dС" % [cleanup_spots_total - _cleanup_remaining(), cleanup_spots_total, ceili(cleanup_deadline)]
     elif room == 0:
-        prompt_label.text = "A/D — ДВИЖЕНИЕ  E — ДЕЙСТВИЕ  F — ФОНАРЬ  Q/⌚ — ЧАСЫ"
+        prompt_label.text = "A/D — ХОДЬБА  SHIFT/БЕГ — УСКОРИТЬСЯ  E — ДЕЙСТВИЕ  F — ФОНАРЬ  Q — ЧАСЫ"
     elif room == 10 and _can_hide_at_current_position():
         prompt_label.text = "E — СПРЯТАТЬСЯ В ШКАФЧИКЕ H-04"
     elif room >= 6 and room <= 15 and not location_objectives[room - 6]:
@@ -3430,7 +3430,7 @@ func _update_labels() -> void:
     elif room == 11:
         prompt_label.text = "E У ШКАФЧИКА — ВОССТАНОВИТЬ ПСИХИКУ  |  " + _room_route_hint(room)
     else:
-        prompt_label.text = _room_route_hint(room) + "  |  A/D ИЛИ ◀ ▶ — ИДТИ  E — ДЕЙСТВИЕ  M — КАРТА"
+        prompt_label.text = _room_route_hint(room) + "  |  A/D ИЛИ ◀ ▶ — ИДТИ  SHIFT/БЕГ — БЫСТРЕЕ  E — ДЕЙСТВИЕ  M — КАРТА"
 
 func _draw() -> void:
     if not started:
