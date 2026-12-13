@@ -1046,6 +1046,27 @@ func _build_ui() -> void:
     title.add_theme_font_size_override("font_size", 22)
     title.add_theme_color_override("font_color", Color("#e6ddd0"))
     menu_panel.add_child(title)
+    var company_logo := TextureRect.new()
+    company_logo.texture = load("res://art/brand/hopper_inc_mark.svg")
+    company_logo.position = Vector2(198, 7)
+    company_logo.size = Vector2(20, 20)
+    company_logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+    company_logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+    menu_panel.add_child(company_logo)
+    var company_wordmark := Label.new()
+    company_wordmark.text = "HOPPER INC."
+    company_wordmark.position = Vector2(220, 8)
+    company_wordmark.size = Vector2(91, 12)
+    company_wordmark.add_theme_font_size_override("font_size", 9)
+    company_wordmark.add_theme_color_override("font_color", Color("#c7b38b"))
+    menu_panel.add_child(company_wordmark)
+    var company_division := Label.new()
+    company_division.text = "PARKS & ENTERTAINMENT"
+    company_division.position = Vector2(220, 20)
+    company_division.size = Vector2(92, 9)
+    company_division.add_theme_font_size_override("font_size", 5)
+    company_division.add_theme_color_override("font_color", Color("#7d8980"))
+    menu_panel.add_child(company_division)
     var subtitle := Label.new()
     subtitle.text = "ТВОЯ СМЕНА НИКОГДА НЕ ЗАКОНЧИТСЯ..."
     subtitle.position = Vector2(14, 33)
@@ -4300,7 +4321,11 @@ func _draw_menu_backdrop() -> void:
     draw_circle(Vector2(154, 68), 2, Color("#e3d8bf"))
     draw_circle(Vector2(162, 68), 2, Color("#e3d8bf"))
     draw_rect(Rect2(152, 74, 12, 3), Color("#9d3a32"))
-    _pixel_text("HOPPER INC.", 125, 92, Color("#171a19"))
+    draw_rect(Rect2(116, 79, 12, 12), Color("#172221"), false, 1)
+    draw_rect(Rect2(119, 81, 2, 8), Color("#b6a27a"))
+    draw_rect(Rect2(123, 81, 2, 8), Color("#b6a27a"))
+    draw_rect(Rect2(119, 84, 6, 2), Color("#b6a27a"))
+    _pixel_text("HOPPER INC.", 132, 92, Color("#171a19"))
     # Reception desk, monitor and mug.
     draw_rect(Rect2(0, 128, W, 52), Color("#101313"))
     draw_rect(Rect2(82, 119, 165, 34), Color("#211d1c"))
