@@ -685,8 +685,15 @@ local function load_game(self)
     self.objective_stage={}
     for room=6,15 do
         local index=room-5
-        local objective_value=legacy_target_layout and saved_objectives[room] or (has_room_keyed_objectives and saved_objectives[room] or saved_objectives[index])
-        local stage_value=legacy_target_layout and saved_stages[room] or (has_room_keyed_objectives and saved_stages[room] or saved_stages[index])
+        local objective_value
+        local stage_value
+        if legacy_target_layout or has_room_keyed_objectives then
+            objective_value=saved_objectives[room]
+            stage_value=saved_stages[room]
+        else
+            objective_value=saved_objectives[index]
+            stage_value=saved_stages[index]
+        end
         self.location_objectives[room]=safe_save_boolean(objective_value,false)
         self.objective_stage[room]=math.floor(safe_save_number(stage_value,self.location_objectives[room] and 2 or 0,0,2))
     end
