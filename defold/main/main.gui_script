@@ -731,11 +731,11 @@ local function apply_intro_phase(self,phase)
     elseif phase==1 then
         self.room=16; gui.play_flipbook(self.bg,"city_street"); refresh_props(self)
         gui.set_texture(self.props[1],"props"); gui.play_flipbook(self.props[1],"street_car"); set_visible(self.props[1],true)
-        play_audio("ambience","car_drive",0.35)
+        play_audio("amb","car_drive",0.35)
     elseif phase==2 then
         self.room=16; gui.play_flipbook(self.bg,"city_street"); refresh_props(self)
         set_visible(self.player,false); set_visible(self.enemy,false)
-        play_audio("ambience","park_ambience",0.25)
+        play_audio("amb","park_ambience",0.25)
     elseif phase==3 then
         self.room=6; gui.play_flipbook(self.bg,"reception"); refresh_props(self)
         gui.set_texture(self.player,"characters"); gui.play_flipbook(self.player,"ivan_idle")
@@ -743,13 +743,13 @@ local function apply_intro_phase(self,phase)
         gui.set_texture(self.enemy,"human_actions"); gui.play_flipbook(self.enemy,"boris_talk")
         gui.set_position(self.enemy,vmath.vector3(430,112,0)); set_visible(self.enemy,true)
         self.enemy_texture="human_actions"; self.enemy_anim="boris_talk"
-        play_audio("ambience","reception_ambience",0.35)
+        play_audio("amb","reception_ambience",0.35)
     elseif phase==4 then
         self.room=0; gui.play_flipbook(self.bg,"office"); refresh_props(self)
         gui.set_texture(self.player,"characters"); gui.play_flipbook(self.player,"ivan_idle")
         gui.set_position(self.player,vmath.vector3(320,112,0)); set_visible(self.player,true)
         set_visible(self.enemy,false)
-        play_audio("ambience","office_hum",0.35)
+        play_audio("amb","office_hum",0.35)
     end
 end
 local function start_intro(self)
