@@ -105,6 +105,21 @@ story_text=(project/"data/story.json").read_text(encoding="utf-8")
 for forbidden in ["личное дело заведено задолго до", "оформили раньше, чем я подписал договор", "ПРОФИЛЬ СОТРУДНИКА АКТИВИРОВАН", "сотрудник с моим именем, хотя я пришёл сюда только сейчас"]:
     assert forbidden not in story_text, f"Deferred Ivan-origin reveal leaked into first game: {forbidden}"
 assert 'function set_room' in lua
+assert 'id="madam_saldo", name="Мадам Сальдо", unlock=5, room=4' in lua
+assert 'id="ping", name="Пинг", unlock=4, room=3' in lua
+assert 'local MASCOT_VISION = {66,58,62,68,102}' in lua
+assert 'local MASCOT_HEARING = {122,88,138,108,116}' in lua
+assert 'local MASCOT_LOCKER_TIME = {5.2,3.7,4.6,6.8,3.0}' in lua
+assert 'local function reset_mascots_for_new_shift(self)' in lua
+assert 'enemy.cooldown=12+(i-1)*3' in lua
+assert 'self.tasks_done=(self.tasks_done or 0)+1' in lua
+assert 'for room=6,15 do if not self.location_objectives[room]' in lua
+assert 'NPC UNIT 13F' in lua and 'андроид, созданный Аркадием Хоппером' in lua
+assert 'local function play_player_action(self,action,duration)' in lua
+assert 'gui.play_flipbook(self.player,"ivan_"..action)' in lua
+assert 'self.story_line_duration=math.max(3.6,math.min(9,2.8+#self.story_text/34))' in lua
+assert 'local phase_lengths={9,13,8,22,9}' in lua
+assert 'self.story_portrait' in lua
 assert 'ROOM_NAMES' in lua and 'LINKS' in lua
 if len(sys.argv) > 1:
     manifest_path = Path(sys.argv[1])
