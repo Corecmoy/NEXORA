@@ -1393,14 +1393,6 @@ func _draw_character_gallery_art() -> void:
             var mascot_gallery_texture := _load_animation_texture(mascot_gallery_path)
             if mascot_gallery_texture is Texture2D:
                 mascot_view = mascot_gallery_texture
-        var mascot_gallery_frames: Array = mascot_animation_textures[idx].get("idle", []) if mascot_animation_textures.size() > idx else []
-        if mascot_gallery_frames.size() == 24:
-            var mascot_gallery_frame: Dictionary = mascot_gallery_frames[int(floor(t * 2.4 + float(idx))) % 24]
-            var mascot_gallery_direction := "front" if gallery_angle == 0 else ("side" if gallery_angle == 1 else "back")
-            var mascot_gallery_path := str(mascot_gallery_frame.get(mascot_gallery_direction + "_path", ""))
-            var mascot_gallery_texture := _load_animation_texture(mascot_gallery_path)
-            if mascot_gallery_texture is Texture2D:
-                mascot_view = mascot_gallery_texture
         draw_set_transform(Vector2(x + sway, y + bob - gait), sin(t * 0.8 + float(idx)) * 0.018, Vector2(1.0 + gait * 0.004, 1.0 - gait * 0.004))
         draw_texture_rect(mascot_view, Rect2(-31, -100, 62, 100), false)
         draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -1413,6 +1405,13 @@ func _draw_character_gallery_art() -> void:
             player_view = player_side_textures[0]
         elif gallery_angle == 2 and player_back_textures.size() > 0 and player_back_textures[0] is Texture2D:
             player_view = player_back_textures[0]
+        var player_gallery_frames: Array = player_animation_textures.get("idle", [])
+        if player_gallery_frames.size() == 24:
+            var player_gallery_frame: Dictionary = player_gallery_frames[int(floor(t * 2.3)) % 24]
+            var player_gallery_direction := "front" if gallery_angle == 0 else ("side" if gallery_angle == 1 else "back")
+            var player_gallery_texture := _load_animation_texture(str(player_gallery_frame.get(player_gallery_direction + "_path", "")))
+            if player_gallery_texture is Texture2D:
+                player_view = player_gallery_texture
         draw_set_transform(Vector2(x, y + bob), sin(t * 1.1) * 0.008, Vector2.ONE)
         draw_texture_rect(player_view, Rect2(-26, -76, 52, 76), false)
         draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
