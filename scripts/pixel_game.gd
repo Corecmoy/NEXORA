@@ -692,9 +692,11 @@ func _make_touch_button(label_text: String, pos: Vector2, action: String) -> voi
     elif action == "up":
         b.button_down.connect(func(): depth_up_held = true)
         b.button_up.connect(func(): depth_up_held = false)
+        b.mouse_exited.connect(func(): depth_up_held = false)
     elif action == "down":
         b.button_down.connect(func(): depth_down_held = true)
         b.button_up.connect(func(): depth_down_held = false)
+        b.mouse_exited.connect(func(): depth_down_held = false)
     elif action == "flash":
         b.pressed.connect(func(): _toggle_flashlight())
     elif action == "camera":
@@ -1007,6 +1009,13 @@ func _unhandled_input(event: InputEvent) -> void:
         get_viewport().set_input_as_handled()
 
 func _process(delta: float) -> void:
+    # Release held mobile directions whenever gameplay input is unavailable.
+    # This prevents a finger leaving a button or opening a modal from trapping movement.
+    if not started or paused or dead or won or intro_active or story_active or map_open or gallery_open or camera_mode or in_locker or watch_open or inventory_open:
+        touch_left_held = false
+        touch_right_held = false
+        depth_up_held = false
+        depth_down_held = false
     ambience_clock += delta
     flicker = 0.92 + 0.08 * sin(ambience_clock * 3.1)
     if started and not paused and not dead and not won and not camera_mode and room in [3, 8, 10, 14]:
