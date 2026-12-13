@@ -67,10 +67,11 @@ def apply(root: Path) -> None:
         return
 
     old_list = '["hum", "static", "knock", "steps", "sting", "power", "alarm", "metal", "whisper", "camera", "restroom_drip", "door_rattle", "crt_tone", "room404_hum"]'
-    new_list = '["hum", "static", "knock", "steps", "sting", "power", "alarm", "metal", "whisper", "camera", "restroom_drip", "door_rattle", "crt_tone", "room404_hum", "park_ambience", "locker_inside"]'
-    if game.count(old_list) != 1:
-        raise SystemExit("Could not locate audio stream list")
-    game = game.replace(old_list, new_list, 1)
+    new_list = old_list[:-1] + ', "park_ambience", "locker_inside"]'
+    if '"park_ambience"' not in game:
+        if old_list not in game:
+            raise SystemExit("Could not locate audio stream list")
+        game = game.replace(old_list, new_list, 1)
 
     game = game.replace('''\tmode = "cinematic_intro"
 \tending_layer.visible = false''','''\tmode = "cinematic_intro"
