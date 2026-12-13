@@ -438,7 +438,7 @@ func _world_prop_texture(prop_name: String, action_name: String, frame_index: in
     var cache_key := prop_name + "|" + action_name + "|" + str(frame_index)
     if world_prop_textures.has(cache_key):
         return world_prop_textures[cache_key] as Texture2D
-    var frame_path := "res://art/world_props/" + prop_name + "/" + action_name + "_" + str(frame_index).pad_zeros(2) + ".svg"
+    var frame_path: String = "res://art/world_props/" + prop_name + "/" + action_name + "_" + str(frame_index).pad_zeros(2) + ".svg"
     if not ResourceLoader.exists(frame_path) and action_name != "idle":
         frame_path = "res://art/world_props/" + prop_name + "/idle_00.svg"
     if not ResourceLoader.exists(frame_path):
