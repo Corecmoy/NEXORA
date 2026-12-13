@@ -557,7 +557,7 @@ jobs:
           test -s "$PROJECT_DIR/art/human_sprites/cafe_owner_idle.svg"
           python3 tools/validate_human_sprites.py scripts/pixel_game.gd
 
-      - name: Generate complete deterministic animation library for all eight characters
+      - name: Generate complete deterministic animation library for all nine characters
         shell: bash
         run: |
           set -euo pipefail
@@ -572,7 +572,7 @@ jobs:
           set -euo pipefail
           python3 -m py_compile tools/generate_directional_sprite_variants.py
           python3 tools/generate_directional_sprite_variants.py "$PROJECT_DIR/art/player_sprites" "$PROJECT_DIR/art/human_sprites" "$PROJECT_DIR/art/mascot_sprites"
-          for file in "$PROJECT_DIR"/art/player_sprites/ivan_idle_{front,back,side}.svg "$PROJECT_DIR"/art/human_sprites/asya_idle_{front,back,side}.svg "$PROJECT_DIR"/art/human_sprites/boris_idle_{front,back,side}.svg "$PROJECT_DIR"/art/mascot_sprites/hopper_{front,back,side}.svg; do
+          for file in "$PROJECT_DIR"/art/player_sprites/ivan_idle_{front,back,side}.svg "$PROJECT_DIR"/art/human_sprites/asya_idle_{front,back,side}.svg "$PROJECT_DIR"/art/human_sprites/boris_idle_{front,back,side}.svg "$PROJECT_DIR"/art/human_sprites/cafe_owner_idle_{front,back,side}.svg "$PROJECT_DIR"/art/mascot_sprites/hopper_{front,back,side}.svg; do
             test -s "$file"
           done
           echo "Generated front, rear and side variants for all character sprites."
