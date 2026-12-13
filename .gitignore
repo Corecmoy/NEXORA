@@ -17,3 +17,7 @@ defold/assets/*.atlas
 defold/migration/asset_manifest.json
 defold/data/story.lua
 defold/build/
+# Generated Defold audio files and sound component bank
+defold/audio/*.wav
+defold/audio/*.sound
+defold/audio/audio.go
