@@ -74,7 +74,7 @@ def motion_profile(stem: str) -> tuple[int, int, int, int, int]:
         left = int(position) % len(keyframes)
         right = (left + 1) % len(keyframes)
     else:
-        position = f * (len(keyframes) - 1) / 23.0
+        position = f * (len(keyframes) - 1) / 59.0
         left = int(position)
         right = min(len(keyframes) - 1, left + 1)
     amount = position - int(position)
