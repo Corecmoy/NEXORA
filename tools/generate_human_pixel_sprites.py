@@ -120,6 +120,37 @@ def cafe_owner_svg(pose: str) -> str:
         parts.append('<path d="M34 93h7m18 0h7" stroke="#a99a84" stroke-width="2"/>')
     return '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="144" viewBox="0 0 96 144"><g shape-rendering="crispEdges">' + ''.join(parts) + '</g></svg>'
 
+def arkady_svg(pose: str) -> str:
+    step = -1 if pose == "walk_a" else (1 if pose == "walk_b" else 0)
+    left = step * 7
+    right = -step * 7
+    parts = [
+      '<ellipse cx="48" cy="132" rx="27" ry="5" fill="#050708" opacity=".68"/>',
+      f'<path d="M32 94h14l{left} 28-3 9H27l2-8z M51 94h14l{right} 28-3 9H48l2-8z" fill="#171c1e" stroke="#080d0f" stroke-width="3"/>',
+      '<path d="M27 126h19l2 5H23z M49 126h20l4 5H49z" fill="#090d0f" stroke="#050708" stroke-width="2"/>',
+      '<path d="M24 55h48l8 16-7 36-10 8H30l-9-10-4-31z" fill="#25292a" stroke="#090e10" stroke-width="4"/>',
+      '<path d="M31 60h34l7 12-6 30H28l-5-30z" fill="#3a4140" stroke="#151b1c" stroke-width="2"/>',
+      '<path d="M39 59h19l-5 15-5 7-7-8z" fill="#b9a58c"/>',
+      '<path d="M47 78h5v27h-5z" fill="#1b2223"/>',
+      '<path d="M24 67l-9 20 6 9 12-17z M72 67l9 18-6 10-12-16z" fill="#202627" stroke="#0c1112" stroke-width="2"/>',
+      f'<path d="M15 {87+left}l-3 8 6 6 7-5-2-8z M83 {87+right}l3 8-6 6-7-5 2-8z" fill="#a17f68" stroke="#30231e" stroke-width="2"/>',
+      '<path d="M39 29h23v29H39z" fill="#a17e68" stroke="#332722" stroke-width="3"/>',
+      '<path d="M34 31q0-23 18-26 18 2 24 20l-4 19-9-9-7 5-7-9-11 11z" fill="#77736d" stroke="#202426" stroke-width="3"/>',
+      '<path d="M34 31l-9 13 5 17 10-8-3-15z M65 27l11 9-3 19-9-7 3-13z" fill="#5c5b57" stroke="#202426" stroke-width="2"/>',
+      '<path d="M41 42h7v3h-7z M54 42h7v3h-7z" fill="#111517"/><path d="M43 43h2v2h-2z M56 43h2v2h-2z" fill="#e1d3b8"/>',
+      '<path d="M48 49h5v5h-5z" fill="#735044"/><path d="M43 56h14" stroke="#47342f" stroke-width="2"/>',
+      '<path d="M34 58h31" stroke="#777b75" stroke-width="2"/>',
+      '<path d="M30 74l7 3m29-3-7 3M29 98l8 2m22-2-8 2" stroke="#626b68" stroke-width="2"/>',
+      '<path d="M51 79h14v19H51z" fill="#101819" stroke="#080d0f" stroke-width="1"/><path d="M54 82h8v10h-8z" fill="#b5a27e"/>',
+      '<path d="M30 70l-5 13m45-13 5 13" stroke="#7c8179" stroke-width="1"/>',
+      '<path d="M25 107l11 5m35-5-11 5" stroke="#8d252b" stroke-width="2" opacity=".65"/>',
+    ]
+    if step:
+        parts.append('<path d="M28 117l6 4m34-4-6 4" stroke="#9ba39a" stroke-width="2"/>')
+    else:
+        parts.append('<path d="M34 93h7m18 0h7" stroke="#7a817c" stroke-width="2"/>')
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="144" viewBox="0 0 96 144"><g shape-rendering="crispEdges">' + ''.join(parts) + '</g></svg>'
+
 def corpse_svg() -> str:
     """A restrained, non-graphic horizontal body sprite for the restroom discovery."""
     shapes = [
@@ -150,8 +181,9 @@ def main():
             (out / f"{person}_{pose}.svg").write_text(svg(person, pose), encoding="utf-8")
     for pose in ("idle", "walk_a", "walk_b"):
         (out / f"cafe_owner_{pose}.svg").write_text(cafe_owner_svg(pose), encoding="utf-8")
+        (out / f"arkady_{pose}.svg").write_text(arkady_svg(pose), encoding="utf-8")
     (out / "unknown_employee_body.svg").write_text(corpse_svg(), encoding="utf-8")
-    print("Generated Asya, Boris and cafe-owner base poses plus the restroom body sprite.")
+    print("Generated Asya, Boris, cafe-owner and Arkady base poses plus the restroom body sprite.")
 
 if __name__ == "__main__":
     main()
