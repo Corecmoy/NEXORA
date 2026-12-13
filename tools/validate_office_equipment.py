@@ -12,7 +12,7 @@ checks = {
     "pickup is saved": "_save_progress()" in source[source.index("func _collect_office_equipment"):source.index("func _toggle_flashlight")],
     "flashlight is blocked until pickup": 'if not flashlight_owned:' in source[source.index("func _toggle_flashlight"):source.index("func _toggle_tablet_camera")],
     "tablet camera is blocked until pickup": 'if not tablet_owned:' in source[source.index("func _toggle_tablet_camera"):source.index("func _toggle_tablet_map")],
-    "tablet map is blocked until pickup": 'if not tablet_owned:' in source[source.index("func _toggle_tablet_map"):source.index("func _interact")],
+    "tablet map is blocked until pickup": 'if not tablet_owned:' in source[source.index("func _toggle_tablet_map"):source.index("func _interact() -> void:")],
     "keyboard camera control uses ownership gate": '_toggle_tablet_camera()' in source[source.index('if Input.is_action_just_pressed("ui_accept")'):source.index("if room == 0:", source.index('if Input.is_action_just_pressed("ui_accept")'))],
     "save file persists equipment ownership": '"flashlight_owned": flashlight_owned' in source and '"tablet_owned": tablet_owned' in source,
     "load restores equipment ownership": 'data.get("flashlight_owned", false)' in source and 'data.get("tablet_owned", false)' in source,
