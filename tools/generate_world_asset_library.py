@@ -58,7 +58,7 @@ SPECS = {
     "door": ("door", "#4a514b", "#242b2a", "#b59a6b", "large"),
     "window": ("door", "#475955", "#182527", "#9ab6a9", "large"),
     "shutter": ("door", "#59615b", "#252d2d", "#a99c7b", "large"),
-    "filing_cabinet": ("furniture", "#59605a", "#303735", "#b5a27c", "large"),
+    "filing_cabinet": ("container", "#59605a", "#303735", "#b5a27c", "large"),
     "bed": ("furniture", "#9a9a88", "#414a46", "#d0c9b4", "large"),
     "medical_cart": ("furniture", "#69756d", "#343d39", "#c0b89f", "medium"),
     "vending_machine": ("electronic", "#4b5750", "#111a1b", "#8eb39e", "large"),
@@ -121,7 +121,7 @@ ACTION_FRAMES = {
     "machine": {"idle": 4, "use": 8, "loop": 8, "damaged": 8},
     "furniture": {"idle": 4, "use": 8, "damaged": 8},
     "scenery": {"idle": 4, "loop": 8, "damaged": 8},
-    "vehicle": {"idle": 4, "loop": 8, "damaged": 8},
+    "vehicle": {"idle": 4, "loop": 8, "open": 8, "close": 8, "damaged": 8},
     "toy": {"idle": 4, "pickup": 6, "use": 8, "damaged": 8},
 }
 
@@ -157,6 +157,9 @@ def base_art(name, family, a, b, hi, frame, action):
             s += [rect(79,15,4,39,"#4a514b"), rect(85,18,3,36,"#4a514b"), rect(74,49,18,3,hi)]
         if name in ("city_bus","delivery_truck","car_van"):
             s += [rect(15,29,69,2,hi), rect(18,33,12,8,"#263d3d"), rect(34,33,12,8,"#263d3d"), rect(50,33,12,8,"#263d3d"), rect(66,33,12,8,"#263d3d")]
+        if action in ("open","close"):
+            door_lift = frame * 2 if action == "open" else (7-frame) * 2
+            s.append('<g transform="translate(0 ' + str(-door_lift) + ')">' + rect(48,24,17,22,b,'stroke="#11191a" stroke-width="2"') + '</g>')
     elif family == "door":
         s += [rect(20,8,60,57,b,'stroke="#11191a" stroke-width="3"'),
               rect(25,13,50,46,a,'stroke="#171e1d" stroke-width="2"'),
@@ -255,6 +258,9 @@ def base_art(name, family, a, b, hi, frame, action):
             s.append('<g transform="translate(0 ' + str(open_y) + ')">' + rect(19,9,60,11,a,'stroke="#141b1a" stroke-width="2"') + '</g>')
         if name == "medicine_bottle":
             s += [rect(36,8,28,10,hi), rect(31,25,38,29,"#8ba08c"), rect(45,31,10,15,"#d7d1bb")]
+        if name == "filing_cabinet":
+            s += [rect(24,22,48,11,a), rect(24,38,48,11,a), rect(24,54,48,8,a)]
+            for y in (27,43,57): s.append(rect(44,y,9,2,hi))
     elif family == "machine":
         s += [rect(14,17,68,45,a,'stroke="#141b1a" stroke-width="3"'), rect(20,23,56,31,b), circle(32,37,8,"#1a2323"), circle(32,37,4,hi), rect(48,29,21,3,hi), rect(48,37,17,3,"#a18b62"), rect(48,45,24,3,"#252d2b")]
         if name in ("generator","springlock_suit","endoskeleton"):
