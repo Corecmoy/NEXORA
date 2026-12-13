@@ -653,7 +653,7 @@ local function advance_story(self)
         self.day_target=DAY_TARGETS[self.night] or 18
         self.room=16
         set_room_ambience(self)
-        self.player_x=160
+        self.player_x=160; self.player_y=143
         gui.play_flipbook(self.bg,"city_street")
         refresh_props(self)
         say(self,DAY_PROMPTS[self.night] or "ВЫПОЛНИТЕ ДНЕВНОЕ ЗАДАНИЕ И ВЕРНИТЕСЬ ДОМОЙ.",6)
