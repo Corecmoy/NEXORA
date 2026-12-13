@@ -755,6 +755,7 @@ end
 local function start_intro(self)
     self.intro_active=true
     self.intro_phase=0
+    set_music(self,"prologue_theme")
     apply_intro_phase(self,0)
 end
 local function advance_intro(self)
@@ -1177,7 +1178,7 @@ local function refresh_ui(self)
     set_text(self.stats,string.format("ПСИХИКА %02d%%     УСТАЛОСТЬ %02d%%     УЛИКИ %d",math.floor(self.psyche),math.floor(self.fatigue),self.clues))
     local hint=""
     if not self.started then
-        hint="ENTER / КОСНИТЕСЬ ЭКРАНА — НАЧАТЬ"
+        hint=(self.gallery_open or self.settings_open or self.credits_open) and "E / КАСАНИЕ — НАЗАД" or "ENTER / КОСНИТЕСЬ ЭКРАНА — НАЧАТЬ"
     elseif self.intro_active then
         hint="E / КАСАНИЕ — ПРОДОЛЖИТЬ СЦЕНУ"
     elseif self.story_active then
