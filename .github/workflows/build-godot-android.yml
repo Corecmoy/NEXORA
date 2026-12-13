@@ -809,29 +809,34 @@ jobs:
           python3 -m py_compile tools/validate_2d_only.py
           python3 tools/validate_2d_only.py "$PROJECT_DIR"
 
-      - name: Show source around reported GDScript errors
+      - name: Show active 2D game source and Android export settings
         if: always()
         shell: bash
         run: |
-          echo "===== game.gd lines 340-425 ====="
-          nl -ba "$PROJECT_DIR/scripts/game.gd" | sed -n '340,425p'
-          echo "===== mascot.gd lines 1-180 ====="
-          nl -ba "$PROJECT_DIR/scripts/mascot.gd" | sed -n '1,180p'
-          echo "===== player.gd lines 1-220 ====="
-          nl -ba "$PROJECT_DIR/scripts/player.gd" | sed -n '1,220p'
+          set +e
+          echo "===== ACTIVE PIXEL GAME SOURCE ====="
+          if [ -f "$PROJECT_DIR/scripts/pixel_game.gd" ]; then
+            nl -ba "$PROJECT_DIR/scripts/pixel_game.gd" | sed -n '1,260p' || true
+          else
+            echo "pixel_game.gd is missing."
+          fi
           echo "===== ANDROID EXPORT PRESET ====="
-          cat "$PROJECT_DIR/export_presets.cfg"
+          if [ -f "$PROJECT_DIR/export_presets.cfg" ]; then
+            cat "$PROJECT_DIR/export_presets.cfg" || true
+          else
+            echo "export_presets.cfg is missing."
+          fi
           echo "===== ANDROID SDK PACKAGES ====="
           if [ -x "${ANDROID_HOME:-}/cmdline-tools/latest/bin/sdkmanager" ]; then
-            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --list_installed | tail -80
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --list_installed | tail -80 || true
           else
-            echo "Android SDK inspection skipped: APK export is release-only."
+            echo "Android SDK inspection is unavailable in this run."
           fi
           echo "===== GODOT EDITOR SETTINGS ====="
           if [ -f "$HOME/.config/godot/editor_settings-4.4.tres" ]; then
-            cat "$HOME/.config/godot/editor_settings-4.4.tres"
+            cat "$HOME/.config/godot/editor_settings-4.4.tres" || true
           else
-            echo "Android export settings are not installed on validation runs."
+            echo "No custom editor settings file is installed."
           fi
 
 
