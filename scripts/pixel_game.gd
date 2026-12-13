@@ -283,7 +283,7 @@ func _load_mascot_sprites() -> void:
         textures.clear()
     mascot_animation_textures.clear()
     var sprite_names := ["bublik", "miss_murr", "madam_saldo", "ping", "hopper"]
-    var animation_names := ["idle", "walk", "run", "turn", "investigate", "attack", "jumpscare", "locker_search", "damaged", "death", "door_open", "door_close", "interact", "item_pickup", "hurt", "vocalize", "mechanical"]
+    var animation_names := ["idle", "walk", "run", "turn", "investigate", "attack", "jumpscare", "locker_search", "damaged", "death", "door_open", "door_close", "interact", "item_pickup", "hurt", "vocalize", "mechanical", "look_camera", "track_player", "listen", "smash_prop", "yank_cable", "collapse"]
     for sprite_name in sprite_names:
         var base_path: String = "res://art/mascot_sprites/" + str(sprite_name)
         mascot_sprite_textures.append(_load_sprite_texture(base_path))
@@ -309,7 +309,7 @@ func _load_mascot_sprites() -> void:
         var action_library: Dictionary = {}
         for action_name in animation_names:
             var action_frames: Array = []
-            for frame_index in range(60):
+            for frame_index in range(90):
                 var frame_path: String = base_path + "_" + str(action_name) + "_" + str(frame_index).pad_zeros(2)
                 action_frames.append({
                     "side_path": frame_path + "_side",
@@ -398,7 +398,7 @@ func _load_character_animation_library(base_path: String) -> Dictionary:
     var animation_names := ["idle", "walk", "run", "turn", "investigate", "attack", "jumpscare", "locker_search", "damaged", "death", "door_open", "door_close", "interact", "item_pickup", "use_tool", "hurt", "talk"]
     for animation_name in animation_names:
         var frames: Array = []
-        for frame_index in range(60):
+        for frame_index in range(90):
             var frame_path: String = base_path + "_" + str(animation_name) + "_" + str(frame_index).pad_zeros(2)
             frames.append({
                 "side_path": frame_path + "_side",
@@ -1405,7 +1405,7 @@ func _draw_character_gallery_art() -> void:
             hopper_view = mascot_back_textures[4]
         var hopper_frames: Array = mascot_animation_textures[4].get("idle", []) if mascot_animation_textures.size() > 4 else []
         if hopper_frames.size() == 60:
-            var hopper_frame: Dictionary = hopper_frames[int(floor(t * 60.0)) % 60]
+            var hopper_frame: Dictionary = hopper_frames[int(floor(t * 60.0)) % 90]
             var hopper_direction := "front" if gallery_angle == 0 else ("side" if gallery_angle == 1 else "back")
             var hopper_texture := _load_animation_texture(str(hopper_frame.get(hopper_direction + "_path", "")))
             if hopper_texture is Texture2D:
@@ -1430,7 +1430,7 @@ func _draw_character_gallery_art() -> void:
             sway = sin(t * 0.38) * 0.12
         var mascot_gallery_frames: Array = mascot_animation_textures[idx].get("idle", []) if mascot_animation_textures.size() > idx else []
         if mascot_gallery_frames.size() == 60:
-            var mascot_gallery_frame: Dictionary = mascot_gallery_frames[int(floor(t * 60.0 + float(idx))) % 60]
+            var mascot_gallery_frame: Dictionary = mascot_gallery_frames[int(floor(t * 60.0 + float(idx))) % 90]
             var mascot_gallery_direction := "front" if gallery_angle == 0 else ("side" if gallery_angle == 1 else "back")
             var mascot_gallery_path := str(mascot_gallery_frame.get(mascot_gallery_direction + "_path", ""))
             var mascot_gallery_texture := _load_animation_texture(mascot_gallery_path)
@@ -1450,7 +1450,7 @@ func _draw_character_gallery_art() -> void:
             player_view = player_back_textures[0]
         var player_gallery_frames: Array = player_animation_textures.get("idle", [])
         if player_gallery_frames.size() == 60:
-            var player_gallery_frame: Dictionary = player_gallery_frames[int(floor(t * 60.0)) % 60]
+            var player_gallery_frame: Dictionary = player_gallery_frames[int(floor(t * 60.0)) % 90]
             var player_gallery_direction := "front" if gallery_angle == 0 else ("side" if gallery_angle == 1 else "back")
             var player_gallery_texture := _load_animation_texture(str(player_gallery_frame.get(player_gallery_direction + "_path", "")))
             if player_gallery_texture is Texture2D:
@@ -1476,7 +1476,7 @@ func _draw_character_gallery_art() -> void:
             var preview_action := "walk" if pose > 0 else "idle"
             var preview_frames: Array = human_animation_textures[human_animation_index].get(preview_action, [])
             if preview_frames.size() == 60:
-                var preview_frame: Dictionary = preview_frames[int(floor(t * 60.0)) % 60]
+                var preview_frame: Dictionary = preview_frames[int(floor(t * 60.0)) % 90]
                 var preview_texture = human_texture
                 var preview_direction := "front" if gallery_angle == 0 else ("side" if gallery_angle == 1 else "back")
                 var preview_frame_texture := _load_animation_texture(str(preview_frame.get(preview_direction + "_path", "")))
@@ -2161,7 +2161,7 @@ func _draw_dialogue_portrait(speaker: String, x: float, y: float) -> void:
         frames = player_animation_textures.get("talk", [])
     if frames.size() != 60:
         return
-    var frame_index := int(floor(ambience_clock * 60.0)) % 60
+    var frame_index := int(floor(ambience_clock * 60.0)) % 90
     var portrait := _load_animation_texture(str(frames[frame_index].get("side_path", "")))
     if portrait is Texture2D:
         draw_rect(Rect2(x - 1, y - 1, 31, 47), Color("#080d10", 0.96))
@@ -3741,7 +3741,7 @@ func _draw_wristwatch() -> void:
     var remaining := maxf(0.0, NIGHT_LENGTH - night_clock)
     var total_seconds := ceili(remaining)
     var minutes := int(total_seconds / 60)
-    var seconds := total_seconds % 60
+    var seconds := total_seconds % 90
     var urgency := clampf(1.0 - remaining / NIGHT_LENGTH, 0.0, 1.0)
     var glow := 0.10 + 0.06 * absf(sin(ambience_clock * 2.2))
     draw_rect(Rect2(0, 0, W, H), Color("#030609", 0.68))
@@ -3981,7 +3981,7 @@ func _draw_intro_phone() -> void:
         draw_line(Vector2(x, 20), Vector2(x, 119), Color("#11191a", 0.42), 1)
     for i in range(17):
         var stain_x := float((i * 47 + 13) % W)
-        var stain_y := float(26 + (i * 29) % 607)
+        var stain_y := float(26 + (i * 29) % 907)
         draw_rect(Rect2(stain_x, stain_y, 2 + i % 3, 1), Color("#879087", 0.10))
 
     # Rain-dark window and distant apartment blocks.
@@ -4747,7 +4747,7 @@ func _draw_surface_wear() -> void:
     # Layered grime, worn paint, ceiling fixtures and floor scuffs to break the flat block look.
     for i in range(18):
         var sx := float((i * 47 + room * 19) % 310) + 5.0
-        var sy := float(40 + (i * 29 + room * 11) % 604)
+        var sy := float(40 + (i * 29 + room * 11) % 904)
         var width := float(3 + (i * 7) % 13)
         draw_line(Vector2(sx, sy), Vector2(sx + width, sy + float((i % 3) - 1)), Color(0.025, 0.03, 0.028, 0.22), 1)
     for x in [42, 160, 278]:
@@ -5004,7 +5004,7 @@ func _draw_player() -> void:
         var player_action := player_action_override if not player_action_override.is_empty() else ("run" if player_is_running else ("walk" if moving else "idle"))
         var player_frames: Array = player_animation_textures.get(player_action, [])
         if player_frames.size() == 60:
-            var player_frame: Dictionary = player_frames[int(floor(ambience_clock * 60.0)) % 60]
+            var player_frame: Dictionary = player_frames[int(floor(ambience_clock * 60.0)) % 90]
             var animated_player = sprite
             var player_frame_path := str(player_frame.get("side_path", ""))
             if depth_facing < 0:
@@ -5212,13 +5212,24 @@ func _draw_mascot(index: int, x: float, y: float) -> void:
             elif not enemy_walking[index]:
                 animation_name = "idle"
                 animation_rate = 60.0
+            # Surveillance changes the behavior: every active mascot notices the lens
+            # and deliberately turns its eyes toward it. The intro-night display stays still.
+            if camera_mode and enemy_room[index] == room and night >= _mascot_unlock_night(index):
+                animation_name = "look_camera"
+                animation_rate = 60.0
+            elif enemy_state[index] == MASCOT_INVESTIGATE and not enemy_walking[index] and room in [2, 3, 7, 8, 9, 12, 13] and fposmod(ambience_clock + float(index) * 1.7, 9.0) < 1.0:
+                animation_name = "smash_prop"
+                animation_rate = 60.0
+            elif enemy_state[index] == MASCOT_INVESTIGATE and not enemy_walking[index]:
+                animation_name = "listen"
+                animation_rate = 60.0
             if index == 4 and hopper_was_watched:
-                animation_name = "idle"
+                animation_name = "look_camera"
                 animation_rate = 60.0
             var animation_library: Dictionary = mascot_animation_textures[index]
             var animation_frames: Array = animation_library.get(animation_name, [])
-            if animation_frames.size() == 60:
-                var animation_frame_index := int(floor(ambience_clock * animation_rate + float(index) * 1.7)) % 60
+            if animation_frames.size() == 90:
+                var animation_frame_index := int(floor(ambience_clock * animation_rate + float(index) * 1.7)) % 90
                 var animation_frame: Dictionary = animation_frames[animation_frame_index]
                 var animated_texture = directional_texture
                 var mascot_frame_path := str(animation_frame.get("side_path", ""))
