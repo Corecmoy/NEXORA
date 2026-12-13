@@ -1391,10 +1391,14 @@ func _tick_mascot_audio(delta: float) -> void:
     var names := ["bublik", "miss_murr", "madam_saldo", "ping", "hopper"]
     for i in range(5):
         mascot_sound_cooldowns[i] = maxf(0.0, mascot_sound_cooldowns[i] - delta)
-        if night < _mascot_unlock_night(i) or enemy_room[i] != room or camera_mode or in_locker:
+        if night < _mascot_unlock_night(i) or camera_mode:
+            continue
+        var same_room := enemy_room[i] == room
+        var behind_door := not same_room and _room_neighbors(room).has(enemy_room[i])
+        if not same_room and not behind_door:
             continue
         var distance := Vector2(enemy_x[i] - player_x, (enemy_y[i] - player_y) * 1.15).length()
-        if distance > 180.0:
+        if same_room and distance > 180.0:
             continue
         var sound_kind := ""
         var cooldown := 9.0
@@ -1410,12 +1414,17 @@ func _tick_mascot_audio(delta: float) -> void:
         elif enemy_stun_timer[i] > 0.0 or enemy_walking[i]:
             sound_kind = "servo"
             cooldown = 5.0
-        elif distance < 145.0:
+        elif behind_door or distance < 145.0:
             sound_kind = "idle"
-            cooldown = 11.0
+            cooldown = 11.0 if same_room else 13.5
         if not sound_kind.is_empty() and mascot_sound_cooldowns[i] <= 0.0:
+            var sound_position := Vector2(enemy_x[i], enemy_y[i])
+            mascot_voice_players[i].volume_db = -15.0 if behind_door else (-13.0 if in_locker else -8.0)
+            if behind_door:
+                var doorway_x := _mascot_exit_x(room, enemy_room[i])
+                sound_position = Vector2(doorway_x if doorway_x >= 0.0 else (18.0 if enemy_x[i] < 160.0 else 302.0), player_y)
             _play_positioned_sound("mascot_" + names[i] + "_" + sound_kind + ".wav",
-                Vector2(enemy_x[i], enemy_y[i]), mascot_voice_players[i])
+                sound_position, mascot_voice_players[i])
             if sound_kind == "servo":
                 _play_sound("servo_motor_short.wav")
             mascot_sound_cooldowns[i] = cooldown
