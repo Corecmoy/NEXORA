@@ -662,7 +662,8 @@ local function refresh_ui(self)
         elseif self.room==9 then hint="E — ПЕРЕКУСИТЬ / ВОССТАНОВИТЬ СИЛЫ"
         elseif self.room==11 then hint="E — ВЗЯТЬ УСПОКАИВАЮЩЕЕ"
         elseif self.room>=6 and self.room<=15 and not self.room_clues[self.room] then hint="E — ИЗУЧИТЬ ПРЕДМЕТЫ И СОБРАТЬ УЛИКУ"
-        elseif door and target then hint="E — ДВЕРЬ: "..ROOM_NAMES[target+1] end
+        elseif door and target then hint="E — ДВЕРЬ: "..ROOM_NAMES[target+1]
+        elseif self.flashlight then hint=self.flashlight_on and "F — ВЫКЛЮЧИТЬ ФОНАРИК" or "F — ВКЛЮЧИТЬ ФОНАРИК" end
     end
     set_text(self.hint,hint)
     set_text(self.message_node,self.message_time>0 and self.message or "")
@@ -766,12 +767,13 @@ end
 function update(self,dt)
     dt=math.min(dt,0.05)
     if not self.started then return end
-    if self.story_active or self.paused or self.inventory or self.map or self.camera or self.dead or self.ended then
+    if self.story_active or self.paused or self.inventory or self.map or self.dead or self.ended then
         refresh_ui(self); return
     end
     if self.message_time>0 then self.message_time=math.max(0,self.message_time-dt) end
     local move=(self.right and 1 or 0)-(self.left and 1 or 0)
     if self.touch_dir~=0 then move=self.touch_dir end
+    if self.camera then move=0 end
     if move~=0 and not self.hidden then
         local speed=(self.running and 112 or 76)*(self.fatigue>80 and 0.72 or 1)*(self.power<=0 and 0.75 or 1)
         self.player_x=math.max(28,math.min(292,self.player_x+move*speed*dt))
@@ -795,7 +797,7 @@ function update(self,dt)
     else
         self.night_clock=self.night_clock+dt
         self.power=math.max(0,self.power-(self.generator and 0.035 or 0.075+(self.flashlight_on and 0.085 or 0))*dt)
-        self.fatigue=math.min(100,self.fatigue+0.12*dt+(self.running and 0.22*dt or 0))
+        self.fatigue=math.min(100,self.fatigue+0.12*dt+(self.running and move~=0 and 0.22*dt or 0))
         if self.power<=0 then self.psyche=math.max(0,self.psyche-0.012*dt) end
         update_mascots(self,dt)
     end
