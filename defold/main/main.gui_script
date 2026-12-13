@@ -260,7 +260,7 @@ local function play_world_prop_action(self)
         else target="endoskeleton"; held_item="springlock_tool" end
     elseif self.room==14 then
         if x>215 then target="vent_fan"; held_item="springlock_tool"
-        elseif x>110 then target="shutter"; held_item="springlock_tool"
+        elseif x>110 then target="shutter"; action_name="open"; held_item="springlock_tool"
         else target="battery"; action_name="pickup"; held_item="fuse"; held_action="pickup" end
     elseif self.room==15 then
         if x>220 then target="antenna"; held_item="fuse"
@@ -354,7 +354,8 @@ local function update_door_interaction(self)
     local target=self.world_prop_target
     local active=(action=="open" or action=="close") and (self.world_prop_action_timer or 0)>0
         and (target=="door" or target=="locker" or target=="filing_cabinet" or target=="toolbox"
-            or target=="crate" or target=="shutter" or target=="old_store_door")
+            or target=="crate" or target=="shutter" or target=="old_store_door"
+            or target=="first_aid_kit" or target=="car_sedan" or target=="delivery_truck")
     if not active then
         for _,node in ipairs({self.interaction_door_frame,self.interaction_door_leaf,self.interaction_door_inset,self.interaction_door_handle}) do
             if node then set_visible(node,false) end
@@ -364,7 +365,7 @@ local function update_door_interaction(self)
     local facing=self.player_facing or 1
     local px=(self.player_x or 160)*2+facing*58
     local py=112+(143-(self.player_y or 143))*2
-    local compact=(target=="locker" or target=="filing_cabinet" or target=="toolbox" or target=="crate")
+    local compact=(target=="locker" or target=="filing_cabinet" or target=="toolbox" or target=="crate" or target=="first_aid_kit")
     local width=compact and 46 or 64
     local height=compact and 82 or 130
     local frame_width=width+12
