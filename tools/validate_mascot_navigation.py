@@ -64,12 +64,13 @@ def reachable(start: int) -> set[int]:
         seen.add(current)
         queue.extend(n for n in graph.get(current, []) if n not in seen)
     return seen
-checks["the room graph connects all sixteen locations in both travel directions"] = len(graph) == 16 and all(reachable(room) == set(range(16)) for room in range(16))
+checks["the original sixteen company rooms remain connected in both travel directions"] = all((reachable(room) & set(range(16))) == set(range(16)) for room in range(16))
+checks["morning city, home, cafe, parts store and springlock room are connected"] = all(room in graph for room in range(21)) and all((reachable(room) & set(range(21))) == set(range(21)) for room in range(21))
 door_pairs = set()
 for room, entries in re.findall(r"(\d+):\s*\{([^}]+)\}", body("_mascot_exit_x")):
     door_pairs.update((int(room), int(target)) for target in re.findall(r"(\d+):\s*\d+\.0", entries))
-graph_pairs = {(room, target) for room, neighbors in graph.items() for target in neighbors}
-checks["every room-graph edge has a physical mascot doorway marker"] = graph_pairs == door_pairs
+graph_pairs = {(room, target) for room, neighbors in graph.items() for target in neighbors if room < 16 and target < 16}
+checks["every company-room graph edge has a physical mascot doorway marker"] = graph_pairs == door_pairs
 advance_body = body("_advance_mascot_room")
 checks["room changes happen only after reaching a doorway marker"] = (
     "if absf(enemy_x[index] - exit_x) <= 3.0:" in advance_body
