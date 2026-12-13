@@ -1,0 +1,33 @@
+#!/usr/bin/env python3
+"""Regression checks for tolerant loading of older or partially damaged saves."""
+from pathlib import Path
+import sys
+source = Path(sys.argv[1] if len(sys.argv) > 1 else "scripts/pixel_game.gd").read_text(encoding="utf-8")
+start = source.find("func _load_progress(")
+end = source.find("\nfunc ", start + 6)
+load = source[start:end] if start >= 0 else ""
+fields = {
+    "canister pickup flags": "canister_pickups",
+    "investigation completion flags": "location_objectives",
+    "investigation stage values": "objective_stage",
+    "office cleanup flags": "cleanup_spots",
+    "evidence notebook": "readable_notes",
+}
+for label, key in fields.items():
+    expected = f'data.get("{key}"'
+    line = next((x.strip() for x in load.splitlines() if expected in x and "var saved_" in x), "")
+    passed = " is Array else " in line
+    print(("PASS" if passed else "FAIL") + " — malformed " + label + " falls back safely")
+    if not passed:
+        raise SystemExit(1)
+checks = {
+    "invalid JSON is rejected before state restoration": "parser.parse(file.get_as_text()) != OK" in load,
+    "non-dictionary save roots are rejected": "not (parser.data is Dictionary)" in load,
+    "old saves missing notebook data remain compatible": 'data.get("readable_notes", [])' in load,
+    "selected notebook index is clamped to available notes": "selected_note_index = clampi" in load,
+}
+for label, passed in checks.items():
+    print(("PASS" if passed else "FAIL") + " — " + label)
+    if not passed:
+        raise SystemExit(1)
+print(f"Validated {len(fields) + len(checks)} save-recovery contracts.")
