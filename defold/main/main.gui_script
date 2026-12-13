@@ -1046,6 +1046,9 @@ say=function(self,message,seconds)
     self.message_time=seconds or 3
 end
 refresh_props=function(self)
+    self.world_prop_node_index=nil
+    self.world_prop_action_timer=0
+    self.world_prop_target=nil
     local room_props = {
         [0]={"desk","office_chair","monitor","desk_lamp","filing_cabinet"},
         [1]={"door","exit_sign","ceiling_light","cctv_camera","locker"},
