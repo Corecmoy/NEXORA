@@ -3921,9 +3921,9 @@ func _handle_inventory_pointer(pointer: Vector2) -> void:
         inventory_page = clampi(int((pointer.x - 24.0) / 54.4), 0, 4)
         _play_sound("camera_switch.wav")
     elif inventory_page == 4 and pointer.y >= 82.0 and pointer.y <= 128.0:
-        var row_index := int((pointer.y - 82.0) / 16.0)
-        if row_index >= 0 and row_index < mini(3, readable_notes.size()):
-            selected_note_index = clampi(row_index + maxi(0, readable_notes.size() - 3), 0, readable_notes.size() - 1)
+        var row_index := int((pointer.y - 82.0) / 19.0)
+        if row_index >= 0 and row_index < mini(2, readable_notes.size()):
+            selected_note_index = clampi(row_index + maxi(0, readable_notes.size() - 2), 0, readable_notes.size() - 1)
             _play_sound("paper_rustle.wav")
     elif pointer.x >= 278.0 and pointer.y <= 48.0:
         inventory_open = false
@@ -3993,16 +3993,16 @@ func _draw_inventory() -> void:
                 _pixel_text("ПОКА НЕТ ЗАПИСОК. ИЩИТЕ БУМАГИ,", 29, 111, Color("#aab2a4"))
                 _pixel_text("ЖУРНАЛЫ И СООБЩЕНИЯ В ЗДАНИИ.", 29, 125, Color("#aab2a4"))
             else:
-                var first_visible := maxi(0, mini(selected_note_index - 2, readable_notes.size() - 3))
-                for row_index in range(mini(3, readable_notes.size())):
+                var first_visible := maxi(0, mini(selected_note_index - 1, readable_notes.size() - 2))
+                for row_index in range(mini(2, readable_notes.size())):
                     var note_index := first_visible + row_index
                     var note: Dictionary = readable_notes[note_index]
-                    var row_y := 88 + row_index * 15
-                    draw_rect(Rect2(26, row_y - 10, 268, 13), Color("#56452d", 0.78) if note_index == selected_note_index else Color("#202c29", 0.9))
+                    var row_y := 89 + row_index * 17
+                    draw_rect(Rect2(26, row_y - 10, 268, 14), Color("#56452d", 0.78) if note_index == selected_note_index else Color("#202c29", 0.9))
                     _pixel_text(str(note.get("title", "ЗАПИСЬ")), 31, row_y, Color("#f0dfbd") if note_index == selected_note_index else Color("#aab2a4"))
                 var selected: Dictionary = readable_notes[selected_note_index]
-                draw_line(Vector2(27, 132), Vector2(293, 132), Color("#786b53"), 1)
-                _pixel_text(str(selected.get("body", "")), 29, 145, Color("#d2d0bd"))
+                draw_line(Vector2(27, 115), Vector2(293, 115), Color("#786b53"), 1)
+                _pixel_text(str(selected.get("body", "")), 29, 151, Color("#d2d0bd"))
                 _pixel_text("↑ / ↓ — ВЫБРАТЬ ЗАПИСЬ", 29, 168, Color("#91a18e"))
     if inventory_page != 4:
         _pixel_text("◀ ▶ / КАСАНИЕ ВКЛАДКИ · TAB — ЗАКРЫТЬ", 29, 169, Color("#8d998f"))
