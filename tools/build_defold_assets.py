@@ -86,7 +86,8 @@ def main() -> None:
     run_generator("generate_ivan_pixel_sprites.py", player_svg)
     run_generator("generate_human_pixel_sprites.py", human_svg)
     run_generator("generate_item_and_world_art.py", SVG)
-    # Keep the complete 60-frame vector source library editable and reproducible.
+    run_generator("validate_item_animation_frames.py", item_svg)
+    # Keep the complete 150-frame vector source library editable and reproducible.
     run_generator("generate_mascot_animation_frames.py", mascot_svg, player_svg, human_svg)
     run_generator("validate_mascot_animation_frames.py", mascot_svg, player_svg, human_svg)
     world_library_svg = SVG / "world_prop_library"
