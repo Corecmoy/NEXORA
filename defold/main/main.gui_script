@@ -229,7 +229,7 @@ local function play_world_prop_action(self)
         else target="monitor"; held_item="tablet" end
     elseif self.room==1 then target="door"; action_name="open"; held_item="keyring"
     elseif self.room==2 then
-        if x<150 then target="canister"; action_name="pickup"; held_item="canister"; held_action="pickup"
+        if x<=250 then target="canister"; action_name="pickup"; held_item="canister"; held_action="pickup"
         else target="toolbox"; action_name="open"; held_item="springlock_tool" end
     elseif self.room==3 then
         if x>=220 then target="toilet"
@@ -250,15 +250,17 @@ local function play_world_prop_action(self)
         if x>220 then target="cctv_camera"; held_item="tablet"
         else target="monitor"; held_item="tablet" end
     elseif self.room==9 then
-        if x>205 then target="table"; held_item="notebook"; held_action="inspect"
+        if x>=225 and x<=250 and not self.meal_used_this_night then
+            target="lunch_tray"; action_name="pickup"; held_item="drink"; held_action="pickup"
+        elseif x>205 then target="table"; held_item="notebook"; held_action="inspect"
         else target="paper_note"; held_item="notebook"; held_action="inspect" end
     elseif self.room==10 then
         if x>235 or x<65 then target="locker"; action_name="open"; held_item="keyring"
         elseif x>=195 then target="crate"; action_name="open"; held_item="keyring"
         else target="bench"; held_item="keyring" end
     elseif self.room==11 then
-        if x>215 then target="medical_cart"; held_item="medicine"
-        elseif x>145 then target="medicine_bottle"; action_name="pickup"; held_item="medicine"; held_action="pickup"
+        if x>250 then target="medical_cart"; held_item="medicine"
+        elseif x>=200 then target="medicine_bottle"; action_name="pickup"; held_item="medicine"; held_action="pickup"
         else target="first_aid_kit"; action_name="open"; held_item="medicine" end
     elseif self.room==12 then
         if x>185 then target="forklift"; action_name="loop"; held_item="toolbox"
@@ -323,8 +325,19 @@ local function play_world_prop_action(self)
     self.world_prop_action=action_name
     self.world_prop_action_timer=0.9
     self.world_prop_node_index=nil
-    for i,name in ipairs(self.prop_names or {}) do
-        if name==target then self.world_prop_node_index=i; break end
+    if self.room==2 and target=="canister" then
+        local preferred=self.player_x<160 and 2 or 4
+        if self.prop_names and self.prop_names[preferred]=="canister" then self.world_prop_node_index=preferred end
+    else
+        local best_distance=math.huge
+        for i=1,5 do
+            local name=self.prop_names and self.prop_names[i]
+            local base=self.prop_base_positions and self.prop_base_positions[i]
+            if name==target then
+                local distance=base and math.abs(base[1]-(self.player_x or 160)*2) or 0
+                if distance<best_distance then self.world_prop_node_index=i; best_distance=distance end
+            end
+        end
     end
     local prop_base=self.world_prop_node_index and self.prop_base_positions and self.prop_base_positions[self.world_prop_node_index]
     self.world_prop_anchor_x=prop_base and prop_base[1] or ((self.player_x or 160)*2+(self.player_facing or 1)*58)
@@ -1086,7 +1099,7 @@ refresh_props=function(self)
     local room_props = {
         [0]={"desk","office_chair","monitor","filing_cabinet","locker"},
         [1]={"exit_sign","cctv_camera","door","ceiling_light","locker"},
-        [2]={"canister","generator","endoskeleton","canister","toolbox"},
+        [2]={"generator","canister","endoskeleton","canister","toolbox"},
         [3]={"sink","ceiling_light","mirror","medicine_bottle","toilet"},
         [4]={"bench","tree","park_sign","bush","street_lamp"},
         [5]={"canister","vent_fan","generator","cable_spool","battery"},
@@ -1694,6 +1707,7 @@ local function interact(self)
         self.tasks_done=self.tasks_done+1
         play_audio("sfx","pickup",0.5)
         say(self,"НАЙДЕНА КАНИСТРА. ("..self.canisters.."/2)",2.5)
+        refresh_props(self)
         save_game(self); return
     end
     if self.room==5 and self.player_x>=40 and self.player_x<=260 then
@@ -1722,6 +1736,7 @@ local function interact(self)
             self.meal_used_this_night=true; self.fatigue=math.max(0,self.fatigue-42)
             play_audio("sfx","pickup",0.5); say(self,"ИВАН ПЕРЕКУСИЛ. УСТАЛОСТЬ -42%.",3)
         end
+        refresh_props(self)
         save_game(self); return
     end
     if self.room==11 and self.player_x>=200 and self.player_x<=250 then
@@ -1731,6 +1746,7 @@ local function interact(self)
             self.medicine_used_this_night=true; self.psyche=math.min(100,self.psyche+38)
             play_audio("sfx","pickup",0.5); say(self,"ИВАН НАШЁЛ УСПОКАИВАЮЩЕЕ. ПСИХИКА +38%.",3)
         end
+        refresh_props(self)
         save_game(self); return
     end
     if self.room>=6 and self.room<=15 then
