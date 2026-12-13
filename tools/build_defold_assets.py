@@ -94,7 +94,7 @@ def main() -> None:
         dst = ASSETS / "rooms" / f"{name}.png"
         if not src.is_file():
             raise SystemExit(f"Missing generated room plate: {src}")
-        render(src, dst, 320, 180)
+        render(src, dst, 640, 360)
         room_images.append(f"/assets/rooms/{name}.png")
 
     char_animations: list[str] = []
@@ -193,7 +193,7 @@ def main() -> None:
         "item_icon_count": len(item_images),
         "world_prop_count": len(prop_images),
         "story_chapter_count": len(story_data.get("chapters", [])),
-        "room_logical_size": [320, 180],
+        "room_logical_size": [640, 360],
         "character_frame_size": [64, 96],
         "room_atlas": "assets/rooms.atlas",
         "character_atlas": "assets/characters.atlas",
@@ -201,7 +201,7 @@ def main() -> None:
         "human_action_atlas": "assets/human_actions.atlas",
         "item_atlas": "assets/items.atlas",
         "prop_atlas": "assets/props.atlas",
-        "notes": "Original SVG generators remain the editable source of truth. Runtime contains 24-frame idle/walk cycles and every authored 24-frame action for all ten characters (17 mascot actions and 17 human actions)."
+        "notes": "Original SVG generators remain the editable source of truth. Room plates are rasterized at 640x360 for 1:1 viewport detail. Runtime contains 24-frame idle/walk cycles and every authored 24-frame action for all ten characters (17 mascot actions and 17 human actions)."
     }
     (OUT / "migration" / "asset_manifest.json").parent.mkdir(parents=True, exist_ok=True)
     (OUT / "migration" / "asset_manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
