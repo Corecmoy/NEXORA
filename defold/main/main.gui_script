@@ -994,7 +994,7 @@ local function start_new_game(self)
     self.flashlight=false; self.flashlight_on=false; self.tablet=false; self.canisters=0; self.generator=false
     self.evidence=false; self.hidden=false; self.inventory=false; self.map=false; self.camera=false; self.map_destination_room=-1; self.player_anim="idle"
     self.flashlight_on=false; self.running=false; self.player_facing=1; self.player_noise_timer=0; self.player_noise_strength=0
-    self.day_mode=false; self.day_quest_done=false; self.day_target=-1
+    self.day_mode=false; self.day_quest_done=false; self.day_target=-1; self.sleep_transition_timer=0
     self.springlock_active=false; self.springlock_timer=0; self.springlock_stage=0; self.springlock_safe_window=false
     self.room_clues={}; self.objective_stage={}; self.location_objectives={}; self.notes={}; self.camera_mascots={}; self.spare_parts_taken=false; self.old_store_searched=false; self.cafe_clue_heard=false
     self.meal_used_this_night=false; self.medicine_used_this_night=false
@@ -1112,8 +1112,8 @@ local function interact(self)
         end
         if self.room==17 and self.day_quest_done and not self.home_letter then
             self.home_letter=true; self.clues=self.clues+1
-            add_note(self,"arkady_letter","ПИСЬМО АРКАДИЯ","«Если ты читаешь это, значит, архив снова открыт. Не доверяй голосу из старого магазина. Я должен был остановить ночные испытания раньше». На обороте — схема служебного входа.")
-            say(self,"ПИСЬМО АРКАДИЯ: «ТЫ ДОЛЖЕН БЫЛ ОСТАТЬСЯ В АРХИВЕ».",4)
+            add_note(self,"ivan_home_letter","ПИСЬМО ИЗ ДОМА","Иван, я нашла старую фотографию у папы. На обороте написано: «Медведь не должен был покидать склад». Не отдавай компании семейные документы. — Мама.")
+            say(self,"ПОД СЕМЕЙНОЙ ФОТОГРАФИЕЙ ЛЕЖАЛО ПИСЬМО. ДОБАВЛЕНО В ЗАПИСКИ.",3)
             save_game(self); return
         end
         if self.room==18 and not self.cafe_clue_heard and (self.day_quest_done or self.day_target~=18) then
@@ -1122,15 +1122,10 @@ local function interact(self)
             say(self,"ХОЗЯЙКА ВСПОМНИЛА СТАРУЮ ПОСТАВКУ. ЗАПИСЬ ДОБАВЛЕНА В БЛОКНОТ.",3.5)
             save_game(self); return
         end
-        if self.room==17 and self.day_quest_done and self.home_letter and self.player_x>90 and self.player_x<245 then
-            self.day_mode=false
-            self.room=16; self.player_x=18; self.player_y=143; self.hidden=false
-            self.night_clock=0; self.power=100; self.generator=false
-            self.commute_active=true; self.commute_scare_stage=0; self.commute_pause_timer=0; self.commute_scare_flash=0
-            gui.play_flipbook(self.bg,"city_street"); refresh_props(self)
-            self.mascots=create_mascot_states()
-            set_music(self,"night_theme"); set_room_ambience(self)
-            say(self,"НОЧЬ. ИВАН ИДЁТ К КОМПАНИИ. УЛИЦЫ ПОЧТИ ПУСТЫ.",4)
+        if self.room==17 and self.day_quest_done and self.home_letter and self.player_x>=90 and self.player_x<=245 then
+            say(self,"ИВАН ЗАПИРАЕТ ДВЕРЬ, ОТКЛАДЫВАЕТ ЗАПИСКИ И ЛОЖИТСЯ СПАТЬ. ЧЕРЕЗ НЕСКОЛЬКО ЧАСОВ — НОВАЯ СМЕНА.",4)
+            set_music(self,"dawn_theme")
+            self.sleep_transition_timer=2.2
             save_game(self); return
         end
         local door,target=nearest_door(self.room,self.player_x)
@@ -2135,6 +2130,24 @@ function update(self,dt)
         refresh_ui(self); return
     end
     if self.message_time>0 then self.message_time=math.max(0,self.message_time-dt) end
+    if (self.sleep_transition_timer or 0)>0 then
+        self.sleep_transition_timer=math.max(0,self.sleep_transition_timer-dt)
+        if self.sleep_transition_timer<=0 then
+            self.day_mode=false
+            self.commute_active=true
+            self.commute_scare_stage=0
+            self.commute_pause_timer=0
+            self.commute_scare_flash=0
+            self.room=16; self.player_x=18; self.player_y=143
+            self.night_clock=0
+            gui.play_flipbook(self.bg,"city_street"); refresh_props(self)
+            self.mascots=create_mascot_states()
+            set_room_ambience(self); set_music(self,"night_theme")
+            say(self,"НОЧЬ. ИВАН ИДЁТ К КОМПАНИИ. УЛИЦЫ ПОЧТИ ПУСТЫ.",4)
+            save_game(self)
+        end
+        refresh_ui(self); return
+    end
     if self.commute_active then
         self.commute_scare_flash=math.max(0,(self.commute_scare_flash or 0)-dt)
         self.commute_pause_timer=math.max(0,(self.commute_pause_timer or 0)-dt)
