@@ -48,7 +48,7 @@ assert 'function update_mascots' in lua
 assert 'local function start_boris_call(self,midcall)' in lua
 assert 'local function start_intro(self)' in lua and 'local function advance_intro(self)' in lua
 assert 'local function select_gallery_character(self,index)' in lua
-assert 'gallery_signature_action' in lua and 'gallery_pose~=pose' in lua
+assert 'gallery_signature_action' in lua and 'pose~=self.gallery_pose' in lua
 assert 'mascot_actions' in lua and 'human_actions' in lua
 assert r"\\n" not in lua, "Lua strings must contain real line-break escapes, not literal backslash-n text"
 assert 'НАСТРОЙКИ И УПРАВЛЕНИЕ' in lua and 'АРХИВ ПЕРСОНАЖЕЙ' in lua
