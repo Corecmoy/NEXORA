@@ -134,7 +134,7 @@ assert 'total_source_frame_count' in builder
 assert 'self.world_prop_open[prop_key]=(action_name=="open")' in lua
 assert 'save_game(self)' in lua[lua.index('local function play_world_prop_action'):lua.index('local function play_player_action')]
 assert 'local persistent_open=open_key and self.world_prop_open and self.world_prop_open[open_key]' in lua
-assert 'if self.world_prop_open and self.world_prop_open[prop_key] and not self.world_prop_target then' in lua
+assert 'if self.world_prop_open and self.world_prop_open[prop_key] then' in lua
 assert 'world_prop_source_frame_count = world_library_manifest["frame_count"]' in builder
 assert 'generate_mascot_animation_frames.py' in builder and 'validate_mascot_animation_frames.py' in builder
 assert 'generate_world_asset_library.py' in builder and 'validate_world_asset_library.py' in builder
