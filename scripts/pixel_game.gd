@@ -1003,7 +1003,7 @@ func _advance_intro() -> void:
         player_x = 160.0
         night_clock = 0.0
         _set_room_ambience()
-        _begin_story("night_1")
+        _begin_story("prologue")
 
 func _begin_story(chapter_id: String) -> void:
     var file := FileAccess.open("res://data/story.json", FileAccess.READ)
