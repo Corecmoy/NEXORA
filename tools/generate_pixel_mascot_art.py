@@ -7,6 +7,69 @@ import sys
 OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("art/mascot_sprites")
 OUT.mkdir(parents=True, exist_ok=True)
 
+def detail_layer(name):
+    """Character-specific pixel detailing; kept inside the 128x192 source canvas."""
+    layers = {
+      "bublik": """
+<g shape-rendering="crispEdges" fill="none" stroke-linecap="square">
+ <path d="M37 99h8m-8 4h6m43-4h-8m8 4h-6" stroke="#e0b783" stroke-width="1.5"/>
+ <path d="M43 119h9m24 0h9M45 123h7m24 0h7" stroke="#c79b6b" stroke-width="1"/>
+ <path d="M42 132l-3 7m8-6-2 8m40-9 3 7m-8-6 2 8" stroke="#d7ae7d" stroke-width="1.2"/>
+ <path d="M47 115h7m20 0h7" stroke="#30231e" stroke-width="2"/>
+ <path d="M34 59l5-4m-3 9 5-4m53-1-5-4m3 9-5-4" stroke="#d2a06b" stroke-width="1.2"/>
+ <path d="M55 115h4m12 0h4" stroke="#f0d7b2" stroke-width="1"/>
+</g>
+<g fill="#e1c49b"><rect x="39" y="106" width="2" height="2"/><rect x="87" y="106" width="2" height="2"/><rect x="47" y="143" width="2" height="2"/><rect x="79" y="143" width="2" height="2"/></g>
+<path d="M45 128h7v2h-7m24 0h7v2h-7" fill="none" stroke="#30231e" stroke-width="1.5"/>
+""",
+      "miss_murr": """
+<g shape-rendering="crispEdges" fill="none" stroke-linejoin="miter">
+ <path d="M45 54l5 4-3 5 5 4-3 5m31-18-5 4 3 5-5 4 3 5" stroke="#ddd2bd" stroke-width="1.4"/>
+ <path d="M50 83h7m15 0h7M46 86h5m27 0h5" stroke="#e0d4c0" stroke-width="1"/>
+ <path d="M40 107h8m32 0h8M42 112h5m34 0h5" stroke="#d0c4ae" stroke-width="1"/>
+ <path d="M47 118l-3 7m9-7-2 8m29-8 3 7m-9-7 2 8" stroke="#e0d2b9" stroke-width="1.2"/>
+ <path d="M33 44l5-4m53 4-5-4" stroke="#d3c4aa" stroke-width="1.4"/>
+</g>
+<g fill="#d0b77e"><rect x="42" y="95" width="2" height="2"/><rect x="84" y="95" width="2" height="2"/><rect x="61" y="101" width="2" height="2"/><rect x="68" y="101" width="2" height="2"/></g>
+<path d="M53 91h5m13 0h5" stroke="#f0e5d0" stroke-width="1"/>
+""",
+      "madam_saldo": """
+<g shape-rendering="crispEdges" fill="none" stroke-linecap="square">
+ <path d="M42 48l-4 9m11-12-3 10m35-7 5 9m-12-13 3 10" stroke="#a9d0ad" stroke-width="1.4"/>
+ <path d="M45 62l-5 8m13-8-3 8m29-8 5 8m-13-8 3 8" stroke="#d9bd79" stroke-width="1.2"/>
+ <path d="M48 103h8m17 0h8M47 107h7m19 0h7" stroke="#e1b66b" stroke-width="1"/>
+ <path d="M45 119l-3 8m10-8-2 8m30-8 3 8m-10-8 2 8" stroke="#9bc5a8" stroke-width="1.3"/>
+ <path d="M58 132h12m-10 4h8" stroke="#241f1c" stroke-width="1.5"/>
+</g>
+<g fill="#e0c27b"><rect x="39" y="93" width="2" height="2"/><rect x="87" y="93" width="2" height="2"/><rect x="52" y="139" width="2" height="2"/><rect x="75" y="139" width="2" height="2"/></g>
+<path d="M51 114h7m12 0h7" stroke="#d9c18c" stroke-width="1.5"/>
+""",
+      "ping": """
+<g shape-rendering="crispEdges" fill="none" stroke-linecap="square">
+ <path d="M43 102h7m27 0h7M43 106h5m31 0h5" stroke="#eef0df" stroke-width="1.2"/>
+ <path d="M47 113l-3 8m10-8-2 8m29-8 3 8m-10-8 2 8" stroke="#e2e0d0" stroke-width="1.2"/>
+ <path d="M40 91h8m32 0h8M42 95h6m32 0h6" stroke="#aeb9b5" stroke-width="1"/>
+ <path d="M29 117h7m-7 4h5m57-4h7m-7 4h5" stroke="#d2b16e" stroke-width="1.3"/>
+ <path d="M49 134h7m17 0h7" stroke="#9ca9aa" stroke-width="1.4"/>
+</g>
+<g fill="#d7d9cf"><rect x="45" y="96" width="2" height="2"/><rect x="81" y="96" width="2" height="2"/><rect x="52" y="139" width="2" height="2"/><rect x="75" y="139" width="2" height="2"/></g>
+<path d="M58 114h12v2H58z" fill="#1a2328"/>
+""",
+      "hopper": """
+<g shape-rendering="crispEdges" fill="none" stroke-linecap="square">
+ <path d="M35 69l7-5m-6 10 7-5m48 0-7-5m6 10-7-5" stroke="#c1ad8e" stroke-width="1.4"/>
+ <path d="M33 108h8m47 0h8M35 112h6m43 0h6" stroke="#bca98c" stroke-width="1.3"/>
+ <path d="M29 120l-4 7m10-7-3 8m65-8 4 7m-10-7 3 8" stroke="#c8b493" stroke-width="1.3"/>
+ <path d="M48 143h8m18 0h8M50 147h6m14 0h6" stroke="#8e806c" stroke-width="1.2"/>
+ <path d="M47 105l4 3m26-3-4 3" stroke="#d6c6a9" stroke-width="1.2"/>
+</g>
+<g fill="#d2c1a2"><rect x="29" y="89" width="2" height="2"/><rect x="96" y="89" width="2" height="2"/><rect x="39" y="137" width="2" height="2"/><rect x="87" y="137" width="2" height="2"/></g>
+<g stroke="#b5a58b" stroke-width="1.5" fill="none"><circle cx="34" cy="117" r="2"/><circle cx="94" cy="117" r="2"/><circle cx="44" cy="151" r="2"/><circle cx="84" cy="151" r="2"/></g>
+"""
+    }
+    return layers.get(name, "")
+
+
 def svg(name, label, body):
     # All geometry is aligned to a 2px grid and rendered with crisp edges.
     content = f'''<svg xmlns="http://www.w3.org/2000/svg" width="256" height="384" viewBox="0 0 128 192" shape-rendering="crispEdges">
@@ -16,6 +79,7 @@ def svg(name, label, body):
  <linearGradient id="fur" x2="0" y2="1"><stop stop-color="#8a7563"/><stop offset="1" stop-color="#39302c"/></linearGradient>
 </defs>
 {body}
+{detail_layer(name)}
 </svg>'''
     (OUT / f"{name}.svg").write_text(content, encoding="utf-8")
 
