@@ -39,6 +39,7 @@ var commute_active := false
 var sleep_transition_timer := 0.0
 var commute_scare_stage := 0
 var commute_scare_flash := 0.0
+var commute_pause_timer := 0.0
 var home_letter_read := false
 var cafe_clue_heard := false
 var springlock_stage := 0
@@ -1130,6 +1131,7 @@ func _tick_game(delta: float) -> void:
             commute_active = true
             commute_scare_stage = 0
             commute_scare_flash = 0.0
+            commute_pause_timer = 0.0
             room = 16
             player_x = 18.0
             player_y = 143.0
@@ -2179,6 +2181,7 @@ func _finish_night() -> void:
     sleep_transition_timer = 0.0
     commute_scare_stage = 0
     commute_scare_flash = 0.0
+    commute_pause_timer = 0.0
     power = 100.0
     psyche = minf(100.0, psyche + 22.0)
     fatigue = maxf(0.0, fatigue - 28.0)
@@ -4236,6 +4239,9 @@ func _complete_day_quest() -> void:
 
 func _tick_commute_world(delta: float) -> void:
     commute_scare_flash = maxf(0.0, commute_scare_flash - delta)
+    if commute_pause_timer > 0.0:
+        commute_pause_timer = maxf(0.0, commute_pause_timer - delta)
+        return
     var axis := (1.0 if touch_right_held else 0.0) - (1.0 if touch_left_held else 0.0)
     if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
         axis = -1.0
@@ -4249,14 +4255,17 @@ func _tick_commute_world(delta: float) -> void:
         if commute_scare_stage == 0 and player_x >= 76.0:
             commute_scare_stage = 1
             _say("В ОКНЕ ЗАКРЫТОГО МАГАЗИНА СТОИТ КТО-ТО В МАСКОТНОЙ ГОЛОВЕ. МОРГНИТЕ — ОКНО ПУСТОЕ.", 4.0)
+            commute_pause_timer = 1.35
             _play_sound("camera_switch.wav")
         elif commute_scare_stage == 1 and player_x >= 151.0:
             commute_scare_stage = 2
             _say("ЗА СПИНОЙ РАЗДАЮТСЯ ТЯЖЁЛЫЕ ШАГИ. КОГДА ИВАН ОБОРАЧИВАЕТСЯ, УЛИЦА ПУСТА.", 4.0)
+            commute_pause_timer = 1.55
             _play_sound("door_open.wav")
         elif commute_scare_stage == 2 and player_x >= 226.0:
             commute_scare_stage = 3
             commute_scare_flash = 0.62
+            commute_pause_timer = 1.1
             _say("НА СЕКУНДУ ПЕРЕД ЛИЦОМ ВОЗНИКАЕТ МОРДА МЕДВЕДЯ. ЭТО НЕ МОГ БЫТЬ ОТРАЖЕНИЕМ.", 4.5)
             _add_readable_note("night4_commute", "ЗАПИСЬ ПЕРЕД СМЕНОЙ 4", "На улице перед четвёртой сменой Иван увидел силуэт в окне, услышал шаги за спиной и на мгновение — лицо старого медведя прямо перед собой. Камеры компании не зафиксировали никого у входа.")
             _play_sound("springlock_snap.wav")
