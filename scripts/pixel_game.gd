@@ -718,6 +718,7 @@ func _start_game() -> void:
     started = true
     paused = false
     night_clock = 0.0
+    _set_music("finale_theme" if night >= 7 else "prologue_theme")
     menu_panel.visible = false
     if night >= 7:
         _start_hopper_finale()
@@ -727,6 +728,7 @@ func _start_game() -> void:
         _begin_story("night_%d" % night)
 
 func _start_intro_sequence() -> void:
+    _set_music("prologue_theme")
     intro_active = true
     intro_phase = 0
     intro_clock = 0.0
@@ -786,8 +788,10 @@ func _advance_story() -> void:
         elif story_chapter == "prologue":
             _begin_story("night_1")
         elif story_chapter.begins_with("day_"):
+            _set_music("dawn_theme")
             _begin_story("night_%d" % night)
         elif story_chapter.begins_with("night_"):
+            _set_music("night_theme")
             _say("СМЕНА %d НАЧАЛАСЬ. ПРОВЕРЯЙТЕ КАМЕРЫ." % night, 4.0)
         elif story_chapter == "hopper_finale":
             finale_active = false
@@ -966,6 +970,14 @@ func _tick_game(delta: float) -> void:
             _say("ГЕНЕРАТОР ОСТАНОВИЛСЯ.", 3.0)
     power = clampf(power, 0.0, 100.0)
     var is_moving := absf(player_move_axis) > 0.01 or absf(player_depth_axis) > 0.01
+    if is_moving and not movement_locked:
+        player_step_clock += delta
+        var step_interval := 0.49 if fatigue < 65.0 else 0.57
+        if player_step_clock >= step_interval:
+            player_step_clock = 0.0
+            _play_sound(_player_footstep_file())
+    else:
+        player_step_clock = 0.0
     fatigue = clampf(fatigue + delta * (0.075 + (0.045 if is_moving else 0.0)), 0.0, 100.0)
     var psyche_drain := 0.012
     if power < 25.0: psyche_drain += 0.045
@@ -1458,6 +1470,7 @@ func _interact() -> void:
                 _say("ГЕНЕРАТОРУ НУЖНА КАНИСТРА.", 2.5)
 
 func _change_room(next_room: int) -> void:
+    _play_sound("door_open.wav")
     room = clampi(next_room, 0, ROOM_NAMES.size() - 1)
     _set_room_ambience()
     player_x = 160.0
@@ -1496,6 +1509,7 @@ func _finish_night() -> void:
             enemy_cooldown[i] = 12.0 + float(i) * 3.0
 
 func _start_hopper_finale() -> void:
+    _set_music("finale_theme")
     finale_active = true
     finale_clock = 0.0
     story_panel.position = Vector2(18, 129)
@@ -1546,7 +1560,8 @@ func _die(index: int) -> void:
     dead = true
     jumpscare_time = 1.15
     jumpscare_variant = randf()
-    _play_sound("sting.wav")
+    _set_music("chase_theme")
+    _play_sound("jumpscare_sting.wav")
     _say("%s НАШЁЛ ВАС." % MASCOTS[index], 999.0)
 
 func _save_progress() -> void:
