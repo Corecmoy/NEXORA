@@ -148,6 +148,22 @@ svg("hopper", "Хоппер — Аркадий в старом спрингло�
 </g>
 <g fill="#d0c2a5"><rect x="30" y="72" width="3" height="3"/><rect x="94" y="72" width="3" height="3"/><rect x="44" y="137" width="4" height="3"/><rect x="80" y="137" width="4" height="3"/></g>
 <g fill="#17191a"><rect x="57" y="135" width="14" height="4"/><rect x="60" y="132" width="8" height="3"/></g>
+<!-- Arkady's suit-specific details: crooked teeth, whiskers, bow tie, HOPPER badge and exposed spring hardware. -->
+<g shape-rendering="crispEdges" stroke="#191717" stroke-width="2" stroke-linejoin="miter">
+ <path d="M47 95l10-2 4 5-8 4-7-3z M69 94l11 1 4 5-10 3-7-4z" fill="#d8cbb1"/>
+ <path d="M55 97v5m8-6v6m8-6v5" stroke="#302a27" stroke-width="2"/>
+ <path d="M40 94l-17-4m18 8-20 5m60-9 18-5m-18 9 20 5" fill="none" stroke="#c1b19a"/>
+ <path d="M48 111l-10 7 11 4 7-7z M78 111l10 7-11 4-7-7z" fill="#9b252d"/>
+ <path d="M58 111h11v13H58z" fill="#b52d34"/>
+ <path d="M68 126h22v13H68z" fill="#b5a58b"/>
+ <path d="M70 128h18v9H70z" fill="#272322"/>
+ <path d="M72 130h3v2h-3m5 0h5v2h-5m-5 2h10" stroke="#e2d5bb" stroke-width="1"/>
+ <path d="M24 113h12v24H24z M92 113h12v24H92z" fill="#2b2926"/>
+ <path d="M27 116h6v4h-6m0 5h6v4h-6m62-9h6v4h-6m0 5h6v4h-6" fill="none" stroke="#c2b49b" stroke-width="2"/>
+ <path d="M30 118l-6 4 6 5-5 5m65-14 6 4-6 5 5 5" fill="none" stroke="#c0ad8e" stroke-width="2"/>
+ <path d="M37 62l-8-7 7-4 8 7m42 4 8-7-7-4-8 7" fill="none" stroke="#9e8d77" stroke-width="3"/>
+ <path d="M36 17l-5-8 10 5m45 3 8-9-1 13" fill="none" stroke="#b7a58a" stroke-width="2"/>
+</g>
 """)
 
 print("Generated five original transparent pixel-edged mascot portraits:", ", ".join(p.name for p in sorted(OUT.glob("*.svg"))))
