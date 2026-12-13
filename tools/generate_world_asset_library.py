@@ -220,7 +220,7 @@ def base_art(name, family, a, b, hi, frame, action):
             s += [rect(18,8,64,57,a,'stroke="#151c1b" stroke-width="3"')]
             for y in (15,32,49):
                 s += [rect(22,y,56,13,b), rect(46,y+4,12,3,hi), line(26,y+9,72,y+9,"#252c2a",1)]
-        else:
+        elif name not in ("coat_rack","picnic_table"):
             s += [rect(17,13,62,47,a,'stroke="#151c1b" stroke-width="3"'), rect(22,18,52,12,b), rect(22,34,52,15,hi), rect(24,60,6,6,b), rect(67,60,6,6,b)]
     elif family == "electronic":
         if name == "water_cooler":
@@ -240,10 +240,11 @@ def base_art(name, family, a, b, hi, frame, action):
                   rect(38,38,20,6,"#d8c6a1"), rect(40,52,16,4,b)]
         else:
             s += [rect(13,12,74,48,a,'stroke="#11191b" stroke-width="3"'), rect(19,18,62,34,b,'stroke="#11191b" stroke-width="2"')]
-        if name in ("monitor","tablet","phone","hand_camera","cctv_camera","mirror"):
-            s += [rect(23,22,54,25,"#101a1c"), rect(26,25,48,2,hi,'opacity=".65"'), line(27,31,68,31,hi,1)]
-        else:
-            s += [rect(22,21,34,22,"#10191a"), rect(60,22,15,5,hi), circle(67,39,5,"#252e2c"), circle(67,39,2,hi)]
+        if name not in ("water_cooler","wall_clock","fire_alarm"):
+            if name in ("monitor","tablet","phone","hand_camera","cctv_camera","mirror"):
+                s += [rect(23,22,54,25,"#101a1c"), rect(26,25,48,2,hi,'opacity=".65"'), line(27,31,68,31,hi,1)]
+            else:
+                s += [rect(22,21,34,22,"#10191a"), rect(60,22,15,5,hi), circle(67,39,5,"#252e2c"), circle(67,39,2,hi)]
         if action == "loop":
             glow = 0.25 + 0.65 * ((frame % 4) / 3)
             s.append(rect(25,24,46,19,hi, f'opacity="{glow:.2f}"'))
