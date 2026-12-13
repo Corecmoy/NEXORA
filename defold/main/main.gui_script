@@ -830,6 +830,9 @@ local function start_boris_call(self,midcall)
         self.boris_opening_sent=true
     end
     self.boris_call_index=1
+    self.boris_ring_clock=0
+    self.boris_line_clock=0
+    self.boris_line_duration=4
     self.boris_call_stage=1
     self.boris_call_mid=midcall
     self.message="ВХОДЯЩИЙ ЗВОНОК: БОРИС. НАЖМИ Q / ЧАСЫ, ЧТОБЫ ОТВЕТИТЬ."
@@ -839,6 +842,9 @@ end
 local function answer_boris_call(self)
     if self.boris_call_stage==1 then
         self.boris_call_stage=2
+        self.boris_line_clock=0
+        local line=self.boris_call_lines[self.boris_call_index] or ""
+        self.boris_line_duration=math.max(4,math.min(9,3.2+#line/36))
         self.watch_open=true
         play_audio("sfx","camera_switch",0.45)
     end
@@ -854,6 +860,9 @@ local function advance_boris_call(self)
         say(self,"ЗВОНОК ЗАВЕРШЁН.",2)
         play_audio("sfx","camera_switch",0.4)
     else
+        self.boris_line_clock=0
+        local line=self.boris_call_lines[self.boris_call_index] or ""
+        self.boris_line_duration=math.max(4,math.min(9,3.2+#line/36))
         play_audio("sfx","ui_select",0.4)
     end
 end
@@ -1804,6 +1813,7 @@ function init(self)
     self.intro_active=false; self.intro_phase=0; self.intro_clock=0; self.intro_title=""; self.intro_text=""
     self.story_line_clock=0; self.story_line_duration=3.6
     self.boris_call_stage=0; self.boris_call_lines={}; self.boris_call_index=1; self.boris_opening_sent=true; self.boris_midcall_sent=false; self.watch_open=false
+    self.boris_ring_clock=0; self.boris_line_clock=0; self.boris_line_duration=4
     self.commute_active=false; self.commute_scare_stage=0; self.commute_pause_timer=0; self.commute_scare_flash=0
     self.message=""; self.message_time=0; self.ai_clock=0; self.player_noise_timer=0; self.player_noise_strength=0; self.player_facing=1; self.running=false
     self.story_data=load_story_data()
@@ -1972,6 +1982,16 @@ end
 function update(self,dt)
     dt=math.min(dt,0.05)
     self.player_action_timer=math.max(0,(self.player_action_timer or 0)-dt)
+    if self.boris_call_stage==1 then
+        self.boris_ring_clock=(self.boris_ring_clock or 0)+dt
+        if self.boris_ring_clock>=1.65 then
+            self.boris_ring_clock=0
+            play_audio("sfx","camera_switch",0.35)
+        end
+    elseif self.boris_call_stage==2 then
+        self.boris_line_clock=(self.boris_line_clock or 0)+dt
+        if self.boris_line_clock>=(self.boris_line_duration or 4) then advance_boris_call(self) end
+    end
     if self.intro_active then
         self.intro_clock=(self.intro_clock or 0)+dt
         local phase_lengths={9,13,8,22,9}
