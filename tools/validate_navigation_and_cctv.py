@@ -13,6 +13,8 @@ def body(name: str) -> str:
     return source[start:] if end < 0 else source[start:end]
 
 checks = {
+    "quest interactions expose contextual prompts": "_interaction_hint_text()" in body("_draw_interaction_hint") and "E — ПОДНЯТЬ КАНИСТРУ" in body("_interaction_hint_text") and "E — ИЗУЧИТЬ ИГРУШКИ И ДОКУМЕНТЫ" in body("_interaction_hint_text"),
+    "two-stage investigation prompts reflect the active stage": "E — ОСМОТРЕТЬ ЛЕВУЮ ЧАСТЬ" in body("_interaction_hint_text") and "E — ПРОВЕРИТЬ ПРАВУЮ ЧАСТЬ" in body("_interaction_hint_text"),
     "route guidance uses the real shortest room path": "_find_room_path(room, map_destination_room)" in body("_draw_navigation_guidance"),
     "route guidance highlights the next physical door": "_player_route_door_x(room, next_room)" in body("_draw_navigation_guidance"),
     "route guidance names the next room": '"ДАЛЕЕ: " + ROOM_NAMES[next_room]' in body("_draw_navigation_guidance"),
