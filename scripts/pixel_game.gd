@@ -152,6 +152,11 @@ var player_side_textures: Array = []
 var player_back_textures: Array = []
 var player_front_textures: Array = []
 var player_animation_textures: Dictionary = {}
+var player_action_override := ""
+var player_action_timer := 0.0
+var player_action_next := ""
+var mascot_voice_players: Array[AudioStreamPlayer2D] = []
+var mascot_sound_cooldowns: Array[float] = [8.0, 10.0, 12.0, 14.0, 16.0]
 var human_sprite_textures: Array = []
 var human_side_textures: Array = []
 var human_back_textures: Array = []
@@ -261,7 +266,7 @@ func _load_mascot_sprites() -> void:
         textures.clear()
     mascot_animation_textures.clear()
     var sprite_names := ["bublik", "miss_murr", "madam_saldo", "ping", "hopper"]
-    var animation_names := ["idle", "walk", "run", "turn", "investigate", "attack", "jumpscare", "locker_search", "damaged", "death"]
+    var animation_names := ["idle", "walk", "run", "turn", "investigate", "attack", "jumpscare", "locker_search", "damaged", "death", "door_open", "door_close", "interact", "item_pickup", "hurt", "vocalize", "mechanical"]
     for sprite_name in sprite_names:
         var base_path := "res://art/mascot_sprites/" + sprite_name
         mascot_sprite_textures.append(_load_sprite_texture(base_path))
@@ -342,7 +347,7 @@ func _load_human_sprites() -> void:
 
 func _load_character_animation_library(base_path: String) -> Dictionary:
     var library: Dictionary = {}
-    var animation_names := ["idle", "walk", "run", "turn", "investigate", "attack", "jumpscare", "locker_search", "damaged", "death"]
+    var animation_names := ["idle", "walk", "run", "turn", "investigate", "attack", "jumpscare", "locker_search", "damaged", "death", "door_open", "door_close", "interact", "item_pickup", "use_tool", "hurt", "talk"]
     for animation_name in animation_names:
         var frames: Array = []
         for frame_index in range(8):
@@ -417,6 +422,16 @@ func _setup_audio() -> void:
         step_player.attenuation = 1.25
         add_child(step_player)
         mascot_step_players.append(step_player)
+
+    mascot_voice_players.clear()
+    for mascot_index in range(5):
+        var voice_player := AudioStreamPlayer2D.new()
+        voice_player.name = "MascotVoice_%d" % mascot_index
+        voice_player.volume_db = -8.0
+        voice_player.max_distance = 235.0
+        voice_player.attenuation = 1.35
+        add_child(voice_player)
+        mascot_voice_players.append(voice_player)
 
     _set_room_ambience()
     _set_music("menu_theme")
