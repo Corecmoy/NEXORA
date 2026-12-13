@@ -1335,6 +1335,7 @@ func _advance_boris_call() -> void:
         return
     _play_sound("ui_select.wav")
     if boris_call_index < boris_call_lines.size():
+        _play_dialogue_voice("БОРИС")
         boris_line_duration = clampf(3.2 + boris_call_lines[boris_call_index].length() / 18.0, 4.0, 9.0)
     queue_redraw()
 
@@ -1350,9 +1351,10 @@ func _draw_boris_call_overlay() -> void:
     elif boris_call_stage == 2 and not boris_call_lines.is_empty():
         draw_rect(Rect2(18, 106, 284, 70), Color("#070d10", 0.98))
         draw_rect(Rect2(18, 106, 284, 70), Color("#8d9b91"), false, 1.0)
-        _pixel_text("СОЕДИНЕНИЕ  //  БОРИС  //  НОЧЬ %d" % boris_call_night, 28, 122, Color("#a8c4ad"))
-        _pixel_text(boris_call_lines[boris_call_index], 28, 153, Color("#e1dac9"), 260.0, 3)
-        _pixel_text("СООБЩЕНИЕ %d/%d" % [boris_call_index + 1, boris_call_lines.size()], 116, 170, Color("#c59b78"))
+        _draw_dialogue_portrait("БОРИС", 23, 117)
+        _pixel_text("СОЕДИНЕНИЕ  //  БОРИС  //  НОЧЬ %d" % boris_call_night, 60, 122, Color("#a8c4ad"))
+        _pixel_text(boris_call_lines[boris_call_index], 60, 153, Color("#e1dac9"), 218.0, 3)
+        _pixel_text("СООБЩЕНИЕ %d/%d" % [boris_call_index + 1, boris_call_lines.size()], 137, 170, Color("#c59b78"))
 
 func _set_player_action(action: String, duration: float, next_action: String = "") -> void:
     player_action_override = action
@@ -2239,6 +2241,7 @@ func _interact() -> void:
     if in_locker:
         _exit_locker()
         return
+    _set_player_action("interact", 0.48)
     if _can_hide_at_current_position():
         _enter_locker()
         return
@@ -2562,6 +2565,9 @@ func _change_room(next_room: int) -> void:
     else:
         player_x = _mascot_entry_x(destination, previous_room)
     player_y = clampf(player_y, 112.0, 143.0)
+    _set_player_action("door_open", 0.38, "door_close")
+    _play_sound("door_handle_turn.wav")
+    _play_sound("door_hinge_creak.wav")
     _play_sound("door_open.wav")
     player_noise_timer = 1.25
     player_noise_strength = 1.0
@@ -2686,6 +2692,8 @@ func _die(index: int) -> void:
     jumpscare_time = 1.15
     jumpscare_variant = randf()
     _set_music("chase_theme")
+    _play_positioned_sound("mascot_" + ["bublik", "miss_murr", "madam_saldo", "ping", "hopper"][index] + "_jumpscare.wav",
+        Vector2(enemy_x[index], enemy_y[index]), mascot_voice_players[index])
     _play_sound("jumpscare_sting.wav")
     _say("%s НАШЁЛ ВАС." % MASCOTS[index], 999.0)
 
@@ -2960,6 +2968,8 @@ func _draw() -> void:
     if intro_active:
         _draw_intro_sequence()
         return
+    if story_active:
+        _draw_dialogue_portrait(story_speaker.text, 2, 102)
     if camera_mode:
         _draw_camera_feed()
     if map_open:
