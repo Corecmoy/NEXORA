@@ -122,10 +122,12 @@ def main():
         if len(sys.argv) > 3: roots["human"] = Path(sys.argv[3])
     missing = []
     written = 0
+    processed_characters = 0
     for name, kind, filename in CHARACTERS:
         if kind not in roots:
             continue
         root = roots[kind]
+        processed_characters += 1
         source_path = root / filename
         if not source_path.is_file():
             missing.append(str(source_path))
@@ -148,7 +150,7 @@ def main():
         (root / f"{name}_walk_b.svg").write_text((root / f"{name}_walk_04.svg").read_text(encoding="utf-8"), encoding="utf-8")
     if missing:
         raise SystemExit("Missing original character base art: " + ", ".join(missing))
-    print(f"Generated {written} deterministic animation frames: {len(CHARACTERS)} characters x {len(ACTIONS)} actions x {FRAMES} frames.")
+    print(f"Generated {written} deterministic animation frames: {processed_characters} characters x {len(ACTIONS)} actions x {FRAMES} frames.")
     print("Actions: " + ", ".join(ACTIONS))
 
 if __name__ == "__main__":
