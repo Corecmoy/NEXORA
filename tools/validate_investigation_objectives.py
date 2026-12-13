@@ -24,7 +24,7 @@ checks = {
     "fifteen objectives are declared": "var task_total := 15" in source,
     "ten facility evidence slots are initialized": "location_objectives: Array[bool] = [false, false, false, false, false, false, false, false, false, false]" in source,
     "all ten company rooms have unique evidence descriptions": "var discoveries := [" in completion and completion.count('",') >= 9,
-    "objective interaction is available in every facility room": "room >= 6 and room <= 15" in interaction and "player_x >= 126.0 and player_x <= 194.0" in interaction,
+    "objective interaction uses dedicated physical hotspots": "room >= 6 and room <= 15" in interaction and "_investigation_hotspot_x(room, objective_stage[objective_index])" in interaction,
     "collecting evidence increments tasks and clues": "tasks_done += 1" in completion and "clues += 1" in completion,
     "evidence is saved persistently": '"location_objectives": location_objectives' in save,
     "old saves safely initialize missing evidence slots": 'data.get("location_objectives", [])' in load and "range(10)" in load,
