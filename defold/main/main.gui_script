@@ -691,6 +691,7 @@ end
 local function answer_boris_call(self)
     if self.boris_call_stage==1 then
         self.boris_call_stage=2
+        self.watch_open=true
         play_audio("sfx","camera_switch",0.45)
     end
 end
@@ -699,6 +700,7 @@ local function advance_boris_call(self)
     self.boris_call_index=self.boris_call_index+1
     if self.boris_call_index>#self.boris_call_lines then
         self.boris_call_stage=0
+        self.watch_open=false
         self.boris_call_lines={}
         self.boris_call_index=1
         say(self,"ЗВОНОК ЗАВЕРШЁН.",2)
@@ -721,7 +723,7 @@ local function start_new_game(self)
     self.room_clues={}; self.objective_stage={}; self.location_objectives={}; self.notes={}
     self.tasks_done=0; self.park_clue=false; self.bathroom_body_found=false
     self.canister_pickups={false,false}; self.home_letter=false; self.visible_mascot=nil
-    self.boris_call_stage=0; self.boris_call_lines={}; self.boris_call_index=1; self.boris_opening_sent=false; self.boris_midcall_sent=false
+    self.boris_call_stage=0; self.boris_call_lines={}; self.boris_call_index=1; self.boris_opening_sent=false; self.boris_midcall_sent=false; self.watch_open=false
     schedule_office_cleanup(self)
     self.mascots=create_mascot_states()
     gui.play_flipbook(self.bg,"office")
@@ -733,6 +735,7 @@ local function start_new_game(self)
 end
 local function interact(self)
     if self.boris_call_stage==2 then advance_boris_call(self); return end
+    if self.watch_open then self.watch_open=false; return end
     if self.story_active then advance_story(self); return end
     if not self.started then start_new_game(self); return end
     if self.dead or self.ended then start_new_game(self); return end
@@ -1132,7 +1135,7 @@ local function refresh_ui(self)
     set_text(self.message_node,self.message_time>0 and self.message or "")
     set_visible(self.watch_button,self.started and not self.day_mode and not self.story_active)
     set_visible(self.watch_label,self.started and not self.day_mode and not self.story_active)
-    local modal_visible=self.story_active or self.boris_call_stage==2 or self.inventory or self.map or self.camera or self.paused or self.dead or self.ended
+    local modal_visible=self.story_active or self.boris_call_stage==2 or self.watch_open or self.inventory or self.map or self.camera or self.paused or self.dead or self.ended
     set_visible(self.modal,modal_visible); set_visible(self.modal_title,modal_visible); set_visible(self.modal_body,modal_visible)
     if self.story_active then
         set_text(self.modal_title,self.story_speaker)
@@ -1140,6 +1143,10 @@ local function refresh_ui(self)
     elseif self.boris_call_stage==2 then
         set_text(self.modal_title,"ВХОДЯЩИЙ ЗВОНОК · БОРИС")
         set_text(self.modal_body,self.boris_call_lines[self.boris_call_index].."\\n\\nQ / E / ЧАСЫ — СЛЕДУЮЩАЯ ФРАЗА")
+    elseif self.watch_open then
+        local elapsed=math.floor(self.night_clock)
+        set_text(self.modal_title,"НАРУЧНЫЕ ЧАСЫ · HOPPER INC.")
+        set_text(self.modal_body,string.format("СМЕНА %d/6\\nВРЕМЯ СМЕНЫ %02d:%02d\\nПИТАНИЕ %02d%%\\nПСИХИКА %02d%%\\nУСТАЛОСТЬ %02d%%\\nУЛИКИ %d\\n\\nQ / E — ЗАКРЫТЬ",self.night,math.floor(elapsed/60),elapsed%60,math.floor(self.power),math.floor(self.psyche),math.floor(self.fatigue),self.clues))
     elseif self.inventory then
         set_text(self.modal_title,"ИНВЕНТАРЬ ИВАНА")
         set_text(self.modal_body,string.format("ФОНАРИК: %s\nПЛАНШЕТ: %s\nКАНИСТРЫ: %d\nУЛИКИ: %d\n\nTAB / E — ЗАКРЫТЬ",self.flashlight and "ЕСТЬ" or "НЕТ",self.tablet and "ЕСТЬ" or "НЕТ",self.canisters,self.clues))
@@ -1180,7 +1187,7 @@ function init(self)
     self.run_habit=0; self.flashlight_habit=0
     self.day_mode=false; self.day_quest_done=false; self.day_target=-1
     self.story_active=false; self.story_chapter=nil; self.story_lines={}; self.story_index=1; self.story_speaker=""; self.story_text=""
-    self.boris_call_stage=0; self.boris_call_lines={}; self.boris_call_index=1; self.boris_opening_sent=true; self.boris_midcall_sent=false
+    self.boris_call_stage=0; self.boris_call_lines={}; self.boris_call_index=1; self.boris_opening_sent=true; self.boris_midcall_sent=false; self.watch_open=false
     self.commute_active=false; self.commute_scare_stage=0; self.commute_pause_timer=0; self.commute_scare_flash=0
     self.message=""; self.message_time=0; self.ai_clock=0; self.player_noise_timer=0; self.player_noise_strength=0; self.player_facing=1; self.running=false
     self.story_data=load_story_data()
@@ -1250,7 +1257,7 @@ end
 function update(self,dt)
     dt=math.min(dt,0.05)
     if not self.started then return end
-    if self.story_active or self.boris_call_stage==2 or self.paused or self.inventory or self.map or self.dead or self.ended then
+    if self.story_active or self.boris_call_stage==2 or self.watch_open or self.paused or self.inventory or self.map or self.dead or self.ended then
         refresh_ui(self); return
     end
     if self.message_time>0 then self.message_time=math.max(0,self.message_time-dt) end
@@ -1447,7 +1454,7 @@ function on_input(self,action_id,action)
         if self.tablet then set_camera(self,not self.camera); self.map=false; self.inventory=false; play_audio("sfx","camera_switch",0.45) else say(self,"СНАЧАЛА ЗАБЕРИТЕ ПЛАНШЕТ В ОФИСЕ.",2) end
     elseif action_id==hash("pause") and action.pressed then toggle_pause(self)
     elseif action_id==hash("watch") and action.pressed then
-        if self.boris_call_stage==1 then answer_boris_call(self) elseif self.boris_call_stage==2 then advance_boris_call(self) end
+        if self.boris_call_stage==1 then answer_boris_call(self) elseif self.boris_call_stage==2 then advance_boris_call(self) else self.watch_open=not self.watch_open end
     elseif action_id==hash("flashlight") and action.pressed then
         if self.flashlight and self.power>0 then self.flashlight_on=not self.flashlight_on; play_audio("sfx","flashlight_click",0.45) else say(self,"ФОНАРИК ЕЩЁ НЕ ПОЛУЧЕН ИЛИ НЕТ ПИТАНИЯ.",2) end
     elseif action_id==hash("run") then self.running=action.pressed
@@ -1479,7 +1486,7 @@ function on_input(self,action_id,action)
             elseif action.y>260 and action.x>330 and action.x<460 then
                 if self.tablet then set_camera(self,not self.camera) else say(self,"СНАЧАЛА ЗАБЕРИТЕ ПЛАНШЕТ В ОФИСЕ.",2) end
             elseif action.y>260 and action.x>=455 and action.x<530 then
-                if self.boris_call_stage==1 then answer_boris_call(self) elseif self.boris_call_stage==2 then advance_boris_call(self) end
+                if self.boris_call_stage==1 then answer_boris_call(self) elseif self.boris_call_stage==2 then advance_boris_call(self) else self.watch_open=not self.watch_open end
             elseif action.y>260 and action.x>500 then toggle_pause(self)
             else
                 if self.story_active or self.inventory or self.map or self.camera or self.paused then interact(self) end
