@@ -3409,7 +3409,7 @@ func _update_labels() -> void:
     elif map_open:
         prompt_label.text = "ПЛАНШЕТ: ВЫБЕРИТЕ ЦЕЛЬ. ПЕРЕХОДЫ ТОЛЬКО ЧЕРЕЗ ДВЕРИ; КАСАНИЕ ТЕКУЩЕЙ — СБРОС МАРШРУТА"
     elif camera_mode:
-        prompt_label.text = "КАМЕРЫ: НИЖНИЕ НОМЕРА — ВЫБОР / ◀ ▶ — ПЕРЕКЛЮЧИТЬ / C — ВЫЙТИ"
+        prompt_label.text = "КАМЕРЫ: ВЕРХНИЕ НОМЕРА — ВЫБОР / ◀ ▶ — ПЕРЕКЛЮЧИТЬ / C — ВЫЙТИ"
     elif room == 0 and not (flashlight_owned and tablet_owned):
         prompt_label.text = "НАЙДИТЕ СВОЙ ШКАФЧИК СПРАВА И ЗАБЕРИТЕ СНАРЯЖЕНИЕ"
     elif room == 0 and cleanup_active:
