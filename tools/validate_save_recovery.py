@@ -3,6 +3,14 @@
 from pathlib import Path
 import sys
 source = Path(sys.argv[1] if len(sys.argv) > 1 else "scripts/pixel_game.gd").read_text(encoding="utf-8")
+
+def body(name: str) -> str:
+    start = source.find(f"func {name}(")
+    if start < 0:
+        return ""
+    end = source.find("\nfunc ", start + 6)
+    return source[start:end] if end >= 0 else source[start:]
+
 start = source.find("func _load_progress(")
 end = source.find("\nfunc ", start + 6)
 load = source[start:end] if start >= 0 else ""
@@ -29,6 +37,8 @@ checks = {
     "old saves missing notebook data remain compatible": 'data.get("readable_notes", [])' in load,
     "selected notebook index is clamped to available notes": "selected_note_index = clampi" in load,
     "save data is versioned and newer saves are protected": '"save_version": 2' in save and 'if save_version > 2:' in load,
+    "newer saves cannot be overwritten by normal autosaves": "if incompatible_save_detected:" in save and "incompatible_save_detected = true" in load,
+    "continue is blocked until the player chooses a new run": "if incompatible_save_detected:" in body("_start_game") and "incompatible_save_detected = false" in body("_start_new_game"),
 }
 for label, passed in checks.items():
     print(("PASS" if passed else "FAIL") + " — " + label)
