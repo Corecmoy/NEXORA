@@ -1772,6 +1772,9 @@ func _interact() -> void:
     if room >= 6 and room <= 15 and player_x >= 126.0 and player_x <= 194.0:
         var objective_index := room - 6
         if not location_objectives[objective_index]:
+            if not _quest_room_unlocked(room):
+                _say("ЭТА ЧАСТЬ РАССЛЕДОВАНИЯ ПОКА ЗАКРЫТА. ПРОВЕРЬТЕ ДОСЬЕ ПОСЛЕ СЛЕДУЮЩЕЙ СМЕНЫ.", 3.0)
+                return
             # Two distinct interaction positions make each investigation a real two-step task.
             # The centre gap prevents completing both stages without physically repositioning.
             if objective_stage[objective_index] == 0 and player_x > 150.0:
@@ -3680,6 +3683,24 @@ func _map_room_center(room_id: int) -> Vector2:
         return Vector2(252.0, 157.0)
     return Vector2.ZERO
 
+func _quest_room_unlocked(room_id: int) -> bool:
+    # Investigation chain unfolds over seven shifts; later evidence cannot be
+    # collected before the story has introduced the relevant threat.
+    var required_night := {
+        6: 1,  # Reception: access log and first anomaly.
+        7: 2,  # Archive: altered personnel file.
+        8: 2,  # Security: the impossible door recording.
+        9: 3,  # Cafeteria: warning about the third call.
+        10: 3, # Locker room: H-04 identity tag.
+        11: 3, # Infirmary: falsified medical record.
+        12: 4, # Loading bay: undocumented spring shipment.
+        13: 4, # Storage: H-01 suit component.
+        14: 5, # Service tunnel: unauthorized descent.
+        15: 6  # Roof: Asya's recovered radio message.
+    }
+    return room_id >= 6 and room_id <= 15 and night >= int(required_night.get(room_id, 99))
+
+
 func _map_room_has_objective(room_id: int) -> bool:
     match room_id:
         0:
@@ -3693,7 +3714,7 @@ func _map_room_has_objective(room_id: int) -> bool:
         5:
             return not generator_on and canisters > 0
         6, 7, 8, 9, 10, 11, 12, 13, 14, 15:
-            return not location_objectives[room_id - 6]
+            return _quest_room_unlocked(room_id) and not location_objectives[room_id - 6]
     return false
 
 func _map_room_objective_stage(room_id: int) -> int:
