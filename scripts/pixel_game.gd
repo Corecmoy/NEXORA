@@ -1,6 +1,6 @@
 extends Node2D
 ## PERERABOTKA — native 2D pixel-horror mode.
-## All gameplay is drawn at the 320x180 logical resolution and enlarged with nearest filtering.
+## 320x180 gameplay coordinates are rendered on a 640x360 viewport for finer pixel detail.
 
 const W := 320
 const H := 180
@@ -256,7 +256,8 @@ var touch_controls: Array[Button] = []
 var touch_interact_button: Button
 
 func _ready() -> void:
-    get_window().content_scale_size = Vector2i(W, H)
+    scale = Vector2(2.0, 2.0)
+    get_window().content_scale_size = Vector2i(W * 2, H * 2)
     get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
     get_viewport().canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
     _build_ui()
@@ -972,6 +973,7 @@ func _player_footstep_file() -> String:
 
 func _build_ui() -> void:
     ui = CanvasLayer.new()
+    ui.transform = Transform2D(Vector2(2.0, 0.0), Vector2(0.0, 2.0), Vector2.ZERO)
     add_child(ui)
     var panel := Panel.new()
     panel.position = Vector2(4, 4)
@@ -1837,17 +1839,20 @@ func _camera_room_for_channel(channel: int) -> int:
     return feeds[clampi(channel - 1, 0, feeds.size() - 1)]
 
 func _unhandled_input(event: InputEvent) -> void:
+    var pointer_position := Vector2.ZERO
+    if event is InputEventScreenTouch or event is InputEventMouseButton:
+        pointer_position = pointer_position * 0.5
     var direct_interact: bool = event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_E, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]
     if intro_active or story_active or finale_active or newspaper_ending_active or boris_call_stage == 2:
         # Cinematic scenes and recorded dialogue play to completion; all input is ignored.
         get_viewport().set_input_as_handled()
         return
     if inventory_open and event is InputEventScreenTouch and event.pressed:
-        _handle_inventory_pointer(event.position)
+        _handle_inventory_pointer(pointer_position)
         get_viewport().set_input_as_handled()
         return
     if inventory_open and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-        _handle_inventory_pointer(event.position)
+        _handle_inventory_pointer(pointer_position)
         get_viewport().set_input_as_handled()
         return
     if inventory_open and event is InputEventKey and event.pressed and not event.echo:
@@ -1871,24 +1876,24 @@ func _unhandled_input(event: InputEvent) -> void:
             get_viewport().set_input_as_handled()
             return
     if map_open and event is InputEventScreenTouch and event.pressed:
-        var picked_room := _map_room_at(event.position)
+        var picked_room := _map_room_at(pointer_position)
         if picked_room >= 0:
             _travel_from_map(picked_room)
             get_viewport().set_input_as_handled()
             return
     if map_open and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-        var picked_room := _map_room_at(event.position)
+        var picked_room := _map_room_at(pointer_position)
         if picked_room >= 0:
             _travel_from_map(picked_room)
             get_viewport().set_input_as_handled()
             return
     if camera_mode and event is InputEventScreenTouch and event.pressed:
-        var logical_size := get_viewport_rect().size
-        if event.position.y <= 36.0:
+        var logical_size := Vector2(W, H)
+        if pointer_position.y <= 36.0:
             var segment_width := logical_size.x / 15.0
-            camera_channel = clampi(int(event.position.x / segment_width) + 1, 1, 15)
+            camera_channel = clampi(int(pointer_position.x / segment_width) + 1, 1, 15)
         else:
-            camera_channel = clampi(camera_channel + (1 if event.position.x >= logical_size.x * 0.5 else -1), 1, 15)
+            camera_channel = clampi(camera_channel + (1 if pointer_position.x >= logical_size.x * 0.5 else -1), 1, 15)
         _play_sound("camera.wav")
         get_viewport().set_input_as_handled()
         return
