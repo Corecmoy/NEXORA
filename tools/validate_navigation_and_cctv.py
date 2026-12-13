@@ -14,7 +14,8 @@ def body(name: str) -> str:
 
 checks = {
     "quest interactions expose contextual prompts": "_interaction_hint_text()" in body("_draw_interaction_hint") and "E — ПОДНЯТЬ КАНИСТРУ" in body("_interaction_hint_text") and "E — ИЗУЧИТЬ ИГРУШКИ И ДОКУМЕНТЫ" in body("_interaction_hint_text"),
-    "two-stage investigation prompts reflect the active stage": "E — ОСМОТРЕТЬ ЛЕВУЮ ЧАСТЬ" in body("_interaction_hint_text") and "E — ПРОВЕРИТЬ ПРАВУЮ ЧАСТЬ" in body("_interaction_hint_text"),
+    "two-stage investigation prompts reflect dedicated room hotspots": "E — ОСМОТРЕТЬ ПРЕДМЕТ (%d/2)" in body("_interaction_hint_text") and "_investigation_hotspot_x(room, objective_stage[objective_index])" in body("_interaction_hint_text"),
+    "nearby building exits expose their destination": "_nearby_room_exit()" in body("_interaction_hint_text") and "E — ДВЕРЬ:" in body("_interaction_hint_text"),
     "route guidance uses the real shortest room path": "_find_room_path(room, map_destination_room)" in body("_draw_navigation_guidance"),
     "route guidance highlights the next physical door": "_player_route_door_x(room, next_room)" in body("_draw_navigation_guidance"),
     "route guidance names the next room": '"ДАЛЕЕ: " + ROOM_NAMES[next_room]' in body("_draw_navigation_guidance"),
