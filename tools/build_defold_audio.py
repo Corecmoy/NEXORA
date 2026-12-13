@@ -19,7 +19,7 @@ for wav in wav_files:
     }
     sound_file=AUDIO/f"{name}.sound"
     sound_file.write_text(
-        f'sound: "/audio/{name}.wav"\\nlooping: {str(looping).lower()}\\nloopcount: 0\\ngain: 1.0\\npan: 0.0\\nspeed: 1.0\\n',
+        f'sound: "/audio/{name}.wav"\nlooping: {str(looping).lower()}\nloopcount: 0\ngain: 1.0\npan: 0.0\nspeed: 1.0\n',
         encoding="utf-8"
     )
     component_id=("music_" if name.endswith("_theme") else "amb_" if looping else "sfx_")+name
