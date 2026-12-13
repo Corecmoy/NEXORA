@@ -95,8 +95,7 @@ def apply(root: Path) -> None:
     game = game.replace('''\tplayer.hidden_in_locker = false
 \tplayer.visible = true''','''\tplayer.hidden_in_locker = false
 \tif sfx_streams.has("hum"):
-\t\tambient_player.stream = sfx_streams["hum"]
-\t\tambient_player.play()
+\t\t_set_ambient_loop("hum")
 \tplayer.visible = true''', 1)
 
     if "HOPPER_SOUNDSCAPE_EXPANSION_V1" not in game:
