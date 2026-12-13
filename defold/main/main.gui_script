@@ -1774,8 +1774,13 @@ function refresh_ui(self)
         local door,target=nearest_door(self.room,self.player_x)
         if self.room==0 and self.player_x>=202 and self.player_x<=246 and not self.flashlight then hint="E — ЗАБРАТЬ ФОНАРЬ И ПЛАНШЕТ"
         elseif self.room==0 and self.player_x>125 and self.player_x<194 then hint=self.tablet and "E — ОТКРЫТЬ СИСТЕМУ КАМЕР" or "СНАЧАЛА ЗАБЕРИТЕ ПЛАНШЕТ"
-        elseif self.room==2 and self.canisters<2 then hint="E — ПОДНЯТЬ КАНИСТРУ"
-        elseif self.room==5 and self.canisters>0 and not self.generator then hint="E — ЗАПУСТИТЬ ГЕНЕРАТОР"
+        elseif self.room==2 and self.player_x>=38 and self.player_x<=250 then
+            local pickup_index=self.player_x<160 and 1 or 2
+            hint=(self.canister_pickups and self.canister_pickups[pickup_index]) and "ЭТА КАНИСТРА УЖЕ ЗАБРАНА" or "E — ПОДНЯТЬ КАНИСТРУ"
+        elseif self.room==5 and self.player_x>=40 and self.player_x<=260 and self.generator then
+            hint="ГЕНЕРАТОР РАБОТАЕТ · ТОПЛИВО "..math.ceil(self.fuel or 0).." СЕК."
+        elseif self.room==5 and self.player_x>=40 and self.player_x<=260 then
+            hint=self.canisters>0 and "E — ЗАПУСТИТЬ ГЕНЕРАТОР" or "E — НУЖНА КАНИСТРА ДЛЯ ГЕНЕРАТОРА"
         elseif self.room==0 and self.player_x<66 then hint=self.left_shutter and "E — ОТКРЫТЬ ЛЕВУЮ ДВЕРЬ" or "E — ЗАКРЫТЬ ЛЕВУЮ ДВЕРЬ"
         elseif self.room==0 and self.player_x>250 then hint=self.right_shutter and "E — ОТКРЫТЬ ПРАВУЮ ДВЕРЬ" or "E — ЗАКРЫТЬ ПРАВУЮ ДВЕРЬ"
         elseif self.room==10 and self.player_x>=214 and self.player_x<=244 and self.player_y>=110 and self.player_y<=143 then hint="E — СПРЯТАТЬСЯ В ШКАФЧИК H-04"
