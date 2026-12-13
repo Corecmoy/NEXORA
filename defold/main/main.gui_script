@@ -549,6 +549,8 @@ local function advance_story(self)
     if line then
         self.story_speaker=tostring(line.speaker or "СИСТЕМА")
         self.story_text=tostring(line.text or "")
+        self.story_line_clock=0
+        self.story_line_duration=math.max(3.6,math.min(9,2.8+#self.story_text/34))
         if self.story_chapter=="hopper_finale" and self.story_index==6 then
             gui.set_texture(self.enemy,"human_actions")
             gui.play_flipbook(self.enemy,"boris_boris_sacrifice")
@@ -832,6 +834,7 @@ local function advance_boris_call(self)
 end
 local function apply_intro_phase(self,phase)
     self.intro_phase=phase
+    self.intro_clock=0
     local titles={
         "ПРЕДЫСТОРИЯ / 18:42","ГОРОД / 19:16","HOPPER INC. / 19:38",
         "ПЕРВЫЙ ЭТАЖ / 19:41","13-Й ЭТАЖ / 23:59"
@@ -876,6 +879,7 @@ end
 local function start_intro(self)
     self.intro_active=true
     self.intro_phase=0
+    self.intro_clock=0
     set_music(self,"prologue_theme")
     apply_intro_phase(self,0)
 end
@@ -1765,7 +1769,8 @@ function init(self)
     self.run_habit=0; self.flashlight_habit=0
     self.day_mode=false; self.day_quest_done=false; self.day_target=-1
     self.story_active=false; self.story_chapter=nil; self.story_lines={}; self.story_index=1; self.story_speaker=""; self.story_text=""
-    self.intro_active=false; self.intro_phase=0; self.intro_title=""; self.intro_text=""
+    self.intro_active=false; self.intro_phase=0; self.intro_clock=0; self.intro_title=""; self.intro_text=""
+    self.story_line_clock=0; self.story_line_duration=3.6
     self.boris_call_stage=0; self.boris_call_lines={}; self.boris_call_index=1; self.boris_opening_sent=true; self.boris_midcall_sent=false; self.watch_open=false
     self.commute_active=false; self.commute_scare_stage=0; self.commute_pause_timer=0; self.commute_scare_flash=0
     self.message=""; self.message_time=0; self.ai_clock=0; self.player_noise_timer=0; self.player_noise_strength=0; self.player_facing=1; self.running=false
@@ -1932,6 +1937,17 @@ end
 function update(self,dt)
     dt=math.min(dt,0.05)
     self.player_action_timer=math.max(0,(self.player_action_timer or 0)-dt)
+    if self.intro_active then
+        self.intro_clock=(self.intro_clock or 0)+dt
+        local phase_lengths={9,13,8,22,9}
+        if self.intro_clock>=phase_lengths[(self.intro_phase or 0)+1] then advance_intro(self) end
+        refresh_ui(self); return
+    end
+    if self.story_active then
+        self.story_line_clock=(self.story_line_clock or 0)+dt
+        if self.story_line_clock>=(self.story_line_duration or 4) then advance_story(self) end
+        refresh_ui(self); return
+    end
     if not self.started then
         if self.gallery_open then
             self.gallery_clock=(self.gallery_clock or 0)+dt
