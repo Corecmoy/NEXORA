@@ -183,6 +183,10 @@ assert 'gui.play_flipbook(self.held_item,held_name.."_idle")' in lua
 assert 'play_audio("sfx","character_cloth_rustle",0.35)' in lua
 assert 'item_actions = ("idle", "pickup", "use", "inspect", "drop", "damaged", "open", "close")' in builder
 assert 'item_animation_frame_count' in builder and 'item_animation_group_count' in builder
+held_items=set(re.findall(r'held_item="([^"]+)"', lua))
+atlas_items=set(re.findall(r'^\s*"([^"]+)":', item_generator, re.MULTILINE))
+assert not (held_items-atlas_items), f"Missing item atlas entries: {held_items-atlas_items}"
+
 assert 'write_atlas(ASSETS / "items.atlas", [], item_animations)' in builder
 for sound in ("key_jingle","drawer_open","drawer_close","door_handle_turn","glass_clink","object_drop","bench_creak","chair_creak","crate_drag","tool_clank","springlock_double_click","mechanical_whirr","generator_switch","vending_dispense","character_cloth_rustle"):
     assert f'"{sound}"' in audio_builder, f"Missing generated prop sound: {sound}"
