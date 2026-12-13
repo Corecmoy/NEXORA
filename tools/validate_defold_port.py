@@ -221,7 +221,7 @@ if len(sys.argv) > 1:
     assert manifest["character_source_frame_count"] == 24000
     assert manifest["world_prop_source_frame_count"] == 35040
     assert manifest["total_source_frame_count"] == 62544
-    assert manifest["world_prop_count"] == 12
+    assert manifest["world_prop_count"] == 91
     assert manifest["story_chapter_count"] == 12
     for atlas in ["rooms.atlas","characters.atlas","mascot_actions.atlas","human_actions.atlas","items.atlas","props.atlas"]:
         assert (project/"assets"/atlas).is_file(), f"Missing atlas: {atlas}"
@@ -229,6 +229,8 @@ if len(sys.argv) > 1:
     assert (project/"assets"/"mascot_actions.atlas").read_text().count("animations {") == 195
     assert (project/"assets"/"human_actions.atlas").read_text().count("animations {") == 205
     assert (project/"assets"/"items.atlas").read_text().count("animations {") == 96
+    assert (project/"assets"/"props.atlas").read_text().count("images {") == 91
+    assert (project/"data"/"props.lua").is_file()
     for name in rooms:
         assert (project/"assets"/"rooms"/f"{name}.png").is_file(), f"Missing room PNG: {name}"
         png=(project/"assets"/"rooms"/f"{name}.png").read_bytes()
