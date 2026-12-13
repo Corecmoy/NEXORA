@@ -50,9 +50,9 @@ if errors:
         print("FAIL:", error)
     raise SystemExit(1)
 for (key, frames) in animation_groups.items():
-    if len(frames) != 8:
-        errors.append(f"{key}: expected 8 directional animation frames, found {len(frames)}")
-    elif len(set(frames)) < 6:
+    if len(frames) != 24:
+        errors.append(f"{key}: expected 24 directional animation frames, found {len(frames)}")
+    elif len(set(frames)) < 18:
         errors.append(f"{key}: side-view animation frames are mostly duplicates")
 if errors:
     for error in errors:
