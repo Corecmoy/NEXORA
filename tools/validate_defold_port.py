@@ -131,6 +131,11 @@ assert 'item_animation_frame_count' in builder and 'item_animation_group_count' 
 assert 'write_atlas(ASSETS / "items.atlas", [], item_animations)' in builder
 for sound in ("key_jingle","drawer_open","drawer_close","door_handle_turn","glass_clink","object_drop","bench_creak","chair_creak","crate_drag","tool_clank","springlock_double_click","mechanical_whirr","generator_switch","vending_dispense","character_cloth_rustle"):
     assert f'"{sound}"' in audio_builder, f"Missing generated prop sound: {sound}"
+assert 'save_version=1' in lua and 'local function safe_save_number' in lua
+assert 'Unsupported save version' in lua and 'safe_save_boolean(data.flashlight_on,false) and self.flashlight' in lua
+assert 'for i=1,3 do self.cleanup_done[i]=safe_save_boolean(saved_cleanup[i],false) end' in lua
+assert 'for _,note in ipairs(saved_notes) do' in lua and '#self.notes>=200' in lua
+assert 'local saved_mascots=data.mascots' in lua and 'if valid then self.mascots=saved_mascots end' in lua
 assert 'local function reset_mascots_for_new_shift(self)' in lua
 assert 'enemy.cooldown=12+(i-1)*3' in lua
 assert 'self.tasks_done=(self.tasks_done or 0)+1' in lua
