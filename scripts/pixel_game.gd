@@ -1191,13 +1191,16 @@ func _mascot_exit_x(from_room: int, to_room: int) -> float:
 
 func _mascot_entry_x(into_room: int, from_room: int) -> float:
     var reciprocal_exit := _mascot_exit_x(into_room, from_room)
-    if reciprocal_exit < 0.0:
-        return 160.0
-    if reciprocal_exit <= 60.0:
-        return 290.0
-    if reciprocal_exit >= 260.0:
-        return 30.0
+    if reciprocal_exit >= 0.0:
+        if reciprocal_exit <= 60.0:
+            return 290.0
+        if reciprocal_exit >= 260.0:
+            return 30.0
+    # Some authored player passages are one-way. Still enter at a room edge,
+    # opposite the doorway just crossed; never materialize in the room centre.
     var source_exit := _mascot_exit_x(from_room, into_room)
+    if source_exit < 0.0:
+        return 30.0
     return 290.0 if source_exit < 160.0 else 30.0
 
 func _mascot_unlock_night(index: int) -> int:
@@ -1362,14 +1365,16 @@ func _advance_mascot_room(index: int, delta: float) -> void:
         enemy_cooldown[index] = maxf(0.0, enemy_cooldown[index] - delta)
         return
 
-    var next_room := _mascot_next_hop(index, enemy_room[index], target_room)
+    var next_room := enemy_next_room[index]
+    if enemy_goal_room[index] != target_room or next_room < 0 or not _room_neighbors(enemy_room[index]).has(next_room):
+        next_room = _mascot_next_hop(index, enemy_room[index], target_room)
+        enemy_goal_room[index] = target_room
+        enemy_next_room[index] = next_room
     if next_room < 0 or not _room_neighbors(enemy_room[index]).has(next_room):
         enemy_state[index] = MASCOT_RETURN
         enemy_next_room[index] = -1
         enemy_goal_room[index] = -1
         return
-    enemy_goal_room[index] = target_room
-    enemy_next_room[index] = next_room
     var exit_x := _mascot_exit_x(enemy_room[index], next_room)
     if exit_x < 0.0:
         enemy_state[index] = MASCOT_RETURN
