@@ -470,7 +470,7 @@ func _draw_world_props() -> void:
         8:
             placements = [{"name":"desk","x":78,"y":109,"w":72,"h":32},{"name":"monitor","x":93,"y":83,"w":28,"h":22,"loop":true},{"name":"monitor","x":126,"y":83,"w":28,"h":22,"loop":true},{"name":"keyboard","x":100,"y":119,"w":27,"h":8},{"name":"cctv_camera","x":269,"y":49,"w":23,"h":18},{"name":"office_chair","x":163,"y":112,"w":26,"h":35}]
         9:
-            placements = [{"name":"table","x":27,"y":115,"w":53,"h":32},{"name":"table","x":222,"y":114,"w":56,"h":33},{"name":"stool","x":90,"y":123,"w":19,"h":23},{"name":"vending_machine","x":267,"y":66,"w":35,"h":68,"loop":true},{"name":"lunch_tray","x":51,"y":113,"w":18,"h":12},{"name":"coffee_cup","x":235,"y":104,"w":8,"h":11}]
+            placements = [{"name":"table","x":27,"y":115,"w":53,"h":32},{"name":"table","x":222,"y":114,"w":56,"h":33},{"name":"stool","x":90,"y":123,"w":19,"h":23},{"name":"vending_machine","x":267,"y":66,"w":35,"h":68,"loop":true},{"name":"lunch_tray","x":51,"y":113,"w":18,"h":12},{"name":"coffee_cup","x":235,"y":104,"w":8,"h":11},{"name":"paper_note","x":137,"y":112,"w":13,"h":14}]
         10:
             placements = [{"name":"locker","x":16,"y":72,"w":34,"h":69},{"name":"locker","x":258,"y":72,"w":34,"h":69},{"name":"bench","x":119,"y":118,"w":58,"h":30},{"name":"crate","x":208,"y":120,"w":22,"h":25},{"name":"mirror","x":143,"y":47,"w":28,"h":34}]
         11:
@@ -598,14 +598,21 @@ func _trigger_room_prop_action() -> void:
                 target = "filing_cabinet"
                 action_name = "open"
                 held_item = "keyring"
+            elif player_x > 200.0:
+                target = "desk_lamp"
+                held_item = "badge"
             else:
                 target = "desk"
                 held_item = "badge"
         7:
-            if player_x > 220.0:
+            if player_x > 250.0:
                 target = "filing_cabinet"
                 action_name = "open"
                 held_item = "keyring"
+            elif player_x > 195.0:
+                target = "rolling_cart"
+                held_item = "notebook"
+                held_action = "inspect"
             elif player_x < 75.0:
                 target = "shelf"
                 held_item = "notebook"
@@ -622,16 +629,20 @@ func _trigger_room_prop_action() -> void:
                 held_item = "tablet"
         9:
             if player_x > 205.0:
-                target = "vending_machine"
-                held_item = "drink"
+                target = "table"
+                held_item = "notebook"
+                held_action = "inspect"
             else:
-                target = "lunch_tray"
-                action_name = "pickup"
-                held_item = "drink"
-                held_action = "pickup"
+                target = "paper_note"
+                held_item = "notebook"
+                held_action = "inspect"
         10:
-            if player_x < 65.0 or player_x >= 195.0:
+            if player_x > 235.0 or player_x < 65.0:
                 target = "locker"
+                action_name = "open"
+                held_item = "keyring"
+            elif player_x >= 195.0:
+                target = "crate"
                 action_name = "open"
                 held_item = "keyring"
             else:
@@ -641,6 +652,11 @@ func _trigger_room_prop_action() -> void:
             if player_x > 215.0:
                 target = "medical_cart"
                 held_item = "medicine"
+            elif player_x > 145.0:
+                target = "medicine_bottle"
+                action_name = "pickup"
+                held_item = "medicine"
+                held_action = "pickup"
             else:
                 target = "first_aid_kit"
                 action_name = "open"
@@ -650,6 +666,10 @@ func _trigger_room_prop_action() -> void:
                 target = "forklift"
                 action_name = "loop"
                 held_item = "toolbox"
+            elif player_x > 110.0:
+                target = "crate"
+                action_name = "open"
+                held_item = "keyring"
             else:
                 target = "delivery_truck"
                 action_name = "open"
@@ -669,6 +689,9 @@ func _trigger_room_prop_action() -> void:
             if player_x > 215.0:
                 target = "vent_fan"
                 held_item = "springlock_tool"
+            elif player_x > 110.0:
+                target = "shutter"
+                held_item = "springlock_tool"
             else:
                 target = "battery"
                 action_name = "pickup"
@@ -677,6 +700,9 @@ func _trigger_room_prop_action() -> void:
         15:
             if player_x > 220.0:
                 target = "antenna"
+                held_item = "fuse"
+            elif player_x > 100.0:
+                target = "street_lamp"
                 held_item = "fuse"
             else:
                 target = "vent_fan"
@@ -1616,16 +1642,16 @@ func _investigation_hotspot_x(room_id: int, stage: int) -> float:
     # Each room has two inspect points placed clear of its actual door anchors.
     # This avoids the old bug where the evidence zone intercepted door inputs.
     var hotspots: Dictionary = {
-        6: [60.0, 226.0],
-        7: [112.0, 225.0],
-        8: [112.0, 225.0],
+        6: [120.0, 226.0],
+        7: [125.0, 230.0],
+        8: [125.0, 230.0],
         9: [145.0, 215.0],
         10: [130.0, 205.0],
         11: [130.0, 155.0],
         12: [130.0, 205.0],
         13: [130.0, 230.0],
         14: [130.0, 230.0],
-        15: [130.0, 230.0]
+        15: [175.0, 230.0]
     }
     var points: Array = hotspots.get(room_id, [])
     if stage < 0 or stage >= points.size():
