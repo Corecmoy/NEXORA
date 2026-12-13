@@ -142,7 +142,7 @@ def frame_svg(name: str, kind: str, action: str, frame: int, body: str,
     source_to_design_x, source_to_design_y = 128.0 / width, 192.0 / height
     transform = f"translate({shift_x:.2f} {bob:.2f}) rotate({rotation:.2f} 64 126)"
     source_transform = f"scale({source_to_design_x:.6f} {source_to_design_y:.6f}) translate({-x:.2f} {-y:.2f})"
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{width:g}" height="{height:g}" viewBox="{x:g} {y:g} {width:g} {height:g}">'
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{width * 2:g}" height="{height * 2:g}" viewBox="{x:g} {y:g} {width:g} {height:g}">'
             f'<g shape-rendering="crispEdges" transform="translate({x:g} {y:g}) scale({scale_x:.6f} {scale_y:.6f})">'
             f'{door}<g transform="{transform}"><g transform="{source_transform}">{body}</g></g>{cue}</g></svg>')
 
