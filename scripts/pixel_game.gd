@@ -910,8 +910,13 @@ func _advance_story() -> void:
         elif story_chapter == "prologue":
             _begin_story("night_1")
         elif story_chapter.begins_with("day_"):
+            day_mode = true
+            room = 16
+            player_x = 160.0
+            player_y = 143.0
+            _set_room_ambience()
             _set_music("dawn_theme")
-            _begin_story("night_%d" % night)
+            _say("СВОБОДНОЕ УТРО. ГОРОД ОТКРЫТ ДО ВЕЧЕРА. ВЕРНИТЕСЬ К СЛУЖЕБНОМУ ВХОДУ, КОГДА БУДЕТЕ ГОТОВЫ К СМЕНЕ.", 6.0)
         elif story_chapter.begins_with("night_"):
             _set_music("night_theme")
             match night:
@@ -1105,6 +1110,11 @@ func _process(delta: float) -> void:
     queue_redraw()
 
 func _tick_game(delta: float) -> void:
+    if day_mode:
+        _tick_day_world(delta)
+        return
+    if room == 20:
+        _tick_springlock(delta)
     var axis: float = (1.0 if touch_right_held else 0.0) - (1.0 if touch_left_held else 0.0)
     if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
         axis = -1.0
@@ -1991,6 +2001,70 @@ func _interact() -> void:
                 _change_room(14)
             else:
                 _say("ВЕТЕР ГУЛЯЕТ МЕЖДУ АНТЕННАМИ. ЛЕСТНИЦА ВЕДЁТ В СЛУЖЕБНЫЙ ТУННЕЛЬ.", 2.0)
+        16:
+            if player_x < 52.0:
+                _change_room(4)
+            elif player_x < 125.0:
+                _change_room(17)
+            elif player_x < 220.0:
+                _change_room(18)
+            else:
+                day_mode = false
+                room = 0
+                player_x = 90.0
+                night_clock = 0.0
+                _set_room_ambience()
+                _begin_story("night_%d" % night)
+        17:
+            if player_x < 55.0:
+                _change_room(16)
+            elif not home_letter_read:
+                home_letter_read = true
+                _add_readable_note("ivan_home_letter", "ПИСЬМО ИЗ ДОМА", "Иван, я нашла старую фотографию у папы. На обороте написано: «Медведь не должен был покидать склад». Не отдавай компании семейные документы. — Мама.")
+                _say("ПОД СЕМЕЙНОЙ ФОТОГРАФИЕЙ ЛЕЖАЛО ПИСЬМО. ДОБАВЛЕНО В ЗАПИСКИ.", 3.0)
+            else:
+                _say("ТИХИЙ ДОМ. НА СТЕНЕ — ФОТО ИВАНА ДО УСТРОЙСТВА В HOPPER INC.", 2.5)
+        18:
+            if player_x < 55.0:
+                _change_room(16)
+            elif not cafe_clue_heard:
+                cafe_clue_heard = true
+                _add_readable_note("cafe_owner", "РАССКАЗ ХОЗЯЙКИ КАФЕ", "Хозяйка узнала старую форму компании. «Того медведя привезли ночью, а утром увезли уже без головы. Мужики говорили про пружины внутри. Борис спрашивал, почему детский парк стоит на отдельном балансе».")
+                clues += 1
+                _say("ХОЗЯЙКА ВСПОМНИЛА СТАРУЮ ПОСТАВКУ. ЗАПИСЬ ДОБАВЛЕНА В БЛОКНОТ.", 3.0)
+            else:
+                _say("ХОЗЯЙКА ЗАКРЫВАЕТ КАФЕ. «НЕ ХОДИ К СТАРОМУ СКЛАДУ ПОСЛЕ ЗАКАТА».", 2.5)
+        19:
+            if player_x < 55.0:
+                _change_room(0)
+            elif not spare_parts_taken:
+                spare_parts_taken = true
+                _add_readable_note("parts_inventory", "ИНВЕНТАРИЗАЦИЯ ЗАПЧАСТЕЙ", "Эндоскелеты E-02 и E-04 разобраны на узлы. Старый костюм медведя — SPRINGLOCK / H-01 — числится утилизированным, но замки недавно смазывали. Ответственный: А. Хоппер.")
+                _say("ВЫ ИЗУЧИЛИ СТЕЛЛАЖИ. В ЖУРНАЛЕ ЕСТЬ СТРАННАЯ ЗАПИСЬ.", 3.0)
+            else:
+                _say("ЗАПЧАСТИ РАЗЛОЖЕНЫ ПО КАТЕГОРИЯМ. НЕ ТРОГАЙТЕ КОСТЮМ В СОСЕДНЕЙ КОМНАТЕ.", 2.5)
+        20:
+            if player_x < 55.0:
+                _change_room(19)
+            elif player_x > 245.0 and springlock_stage >= 3:
+                _change_room(19)
+            elif springlock_stage == 0:
+                springlock_stage = 1
+                springlock_timer = 0.0
+                springlock_death_armed = true
+                _say("СТАРЫЙ МЕДВЕДЬ. НЕ ДВИГАЙТЕСЬ РЕЗКО. СЛУШАЙТЕ ЩЕЛЧКИ И ЗАКРЕПИТЕ ТРИ ФИКСАТОРА ПО ОЧЕРЕДИ.", 4.0)
+            elif springlock_stage < 3 and springlock_safe_window:
+                springlock_stage += 1
+                springlock_timer = 0.0
+                springlock_safe_window = false
+                _play_sound("pickup.wav")
+                _say("ФИКСАТОР %d/3 ЗАКРЕПЛЁН." % springlock_stage, 2.0)
+            elif springlock_stage < 3:
+                _say("СЛИШКОМ РАНО! ДОЖДИТЕСЬ ПРАВИЛЬНОГО ЩЕЛЧКА.", 2.0)
+            else:
+                springlock_death_armed = false
+                _add_readable_note("springlock_manual", "ПРЕДУПРЕЖДЕНИЕ SPRINGLOCK", "Каждый фиксатор переводить только после двойного щелчка. Резкие движения повышают натяжение. При нарушении фиксации немедленно покинуть костюм.")
+                _say("ВСЕ ФИКСАТОРЫ ЗАКРЕПЛЕНЫ. ВЫ УСПЕЛИ ОТСТУПИТЬ.", 3.0)
         5:
             if player_x < 40.0:
                 _change_room(2)
@@ -2007,6 +2081,12 @@ func _interact() -> void:
 
 func _change_room(next_room: int) -> void:
     var previous_room := room
+    if day_mode and next_room not in [4, 16, 17, 18]:
+        _say("ДНЁМ ДОСТУПНЫ ТОЛЬКО ГОРОД, ДОМ, КАФЕ И ПАРК.", 3.0)
+        return
+    if not day_mode and next_room in [16, 17, 18]:
+        _say("ГОРОДСКИЕ МЕСТА ДОСТУПНЫ ТОЛЬКО УТРОМ.", 2.5)
+        return
     var destination := clampi(next_room, 0, ROOM_NAMES.size() - 1)
     if destination == previous_room:
         return
@@ -3939,6 +4019,42 @@ func _draw_new_location_art() -> void:
                 draw_line(Vector2(145, y), Vector2(151, y + 3), Color("#c7b18b"), 2)
                 draw_line(Vector2(169, y + 3), Vector2(175, y), Color("#c7b18b"), 2)
             _pixel_text("H-01 / SPRINGLOCK", 113, 127, Color("#c9a977"))
+func _tick_day_world(delta: float) -> void:
+    var axis := (1.0 if touch_right_held else 0.0) - (1.0 if touch_left_held else 0.0)
+    if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+        axis = -1.0
+    elif Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+        axis = 1.0
+    var depth_axis := (-1.0 if depth_up_held else 0.0) + (1.0 if depth_down_held else 0.0)
+    if Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_W):
+        depth_axis = -1.0
+    elif Input.is_key_pressed(KEY_DOWN) or Input.is_key_pressed(KEY_S):
+        depth_axis = 1.0
+    player_move_axis = axis
+    player_depth_axis = depth_axis
+    player_x = clampf(player_x + axis * move_speed * delta, 13.0, 307.0)
+    player_y = clampf(player_y + depth_axis * move_speed * 0.62 * delta, 105.0, 143.0)
+    if absf(axis) > 0.01:
+        facing = 1 if axis > 0.0 else -1
+    if Input.is_action_just_pressed("interact"):
+        _interact()
+    if audio_listener != null:
+        audio_listener.position = Vector2(player_x, player_y)
+
+func _tick_springlock(delta: float) -> void:
+    if not springlock_death_armed or springlock_stage >= 3:
+        return
+    springlock_timer += delta
+    var cycle := fposmod(springlock_timer, 3.8)
+    springlock_safe_window = cycle >= 1.45 and cycle <= 1.95
+    if springlock_timer >= 12.0:
+        springlock_death_armed = false
+        dead = true
+        last_death_index = 4
+        jumpscare_time = 1.1
+        _play_sound("springlock_snap.wav")
+        _say("ПРУЖИННЫЙ МЕХАНИЗМ СОРВАЛСЯ. ВЫ НЕ УСПЕЛИ ПОКИНУТЬ КОСТЮМ.", 4.0)
+
 func _room_neighbors(room_id: int) -> Array[int]:
     var links := {
         0: [1, 19], 1: [0, 6, 7, 3, 9, 4, 2],
