@@ -951,7 +951,7 @@ func _unhandled_input(event: InputEvent) -> void:
         return
     if inventory_open and event is InputEventKey and event.pressed and not event.echo:
         if event.keycode == KEY_LEFT or event.keycode == KEY_PAGEUP:
-            inventory_page = posmod(inventory_page - 1, 4)
+            inventory_page = posmod(inventory_page - 1, 5)
             _play_sound("camera_switch.wav")
             get_viewport().set_input_as_handled()
             return
