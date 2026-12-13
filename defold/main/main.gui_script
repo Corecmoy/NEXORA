@@ -379,7 +379,7 @@ local function begin_story(self,chapter_id)
         if self.evidence and self.home_letter and self.clues>=12 then
             self.ending_kind="truth"
             lines[#lines+1]={speaker="АСЯ",text="Я нашла исходный протокол. Иван, ты не сотрудник. Ты андроид, созданный Аркадием в секретном проекте. Твои воспоминания были собраны из чужих записей."}
-            lines[#lines+1]={speaker="ИВАН",text="Тогда почему я помню дорогу домой? Почему боюсь потерять людей?"},
+            lines[#lines+1]={speaker="ИВАН",text="Тогда почему я помню дорогу домой? Почему боюсь потерять людей?"}
             lines[#lines+1]={speaker="АСЯ",text="Потому что пережитое тобой стало твоим. Происхождение не отменяет настоящих чувств."}
             lines[#lines+1]={speaker="ИВАН",text="Я вынесу архив. Но больше никто не будет решать за меня, кем мне быть."}
         elseif self.evidence then
