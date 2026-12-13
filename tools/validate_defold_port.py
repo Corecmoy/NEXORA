@@ -38,6 +38,10 @@ for expected in ['unlock=2','unlock=3','unlock=4','unlock=5','unlock=6']:
     assert expected in lua, f"Missing staged mascot unlock: {expected}"
 assert 'self.room==10 and self.player_x>210 and self.player_x<245' in lua, "Locker hiding must be limited to the designated locker position"
 assert 'sys.save' in lua and 'sys.load' in lua
+assert 'function set_camera' in lua and 'camera_channel' in lua
+assert 'advance_location_objective' in lua and 'LOCATION_NOTE_BODIES' in lua
+assert 'set_music' in lua and 'set_room_ambience' in lua and 'play_audio' in lua
+assert 'player_y' in lua and 'depth_move' in lua
 assert 'function update_mascots' in lua
 assert 'load_story_data' in lua and 'begin_story' in lua and 'advance_story' in lua
 assert (project/'data/story.json').is_file(), 'Original story chapters must be bundled'
