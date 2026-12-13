@@ -22,7 +22,9 @@ This directory is the parallel Defold implementation. The Godot baseline remains
 - 24-frame idle and walk cycles for all ten characters.
 - Full 24-frame action libraries for all ten characters: 17 mascot actions and 17 human/player actions (including turn, run, investigate, attack, jumpscare, locker search, damaged/death, doors, interaction and character-specific vocal/mechanical states).
 - Original twelve story chapters compiled from JSON into a native Lua module; dialogue progress is saved and can be resumed.
-- Evidence-dependent escape finale with three outcomes; the climax is a timed evacuation/stealth sequence, not a boss fight.
+- Evidence-dependent escape finale with three outcomes; Boris dies holding the failing fire door so Ivan can escape, then Arkady's damaged H-01 springlock suit catastrophically fails during his attempt to escape. No boss fight.
+- The Ivan android-origin reveal is removed from the current story. It is deferred and must not appear in dialogue, notes, endings, or collectibles until explicitly requested.
+- Dedicated 24-frame cinematic action sets for Boris holding the door and Arkady's springlock failure; these are rendered from the existing human character art and played during the finale dialogue.
 - Mascot AI adapts to repeated player habits: sustained running gradually increases hearing awareness, while repeated flashlight use reduces the stun window against Miss Murr.
 - Daytime investigation tasks and return-home transitions between night shifts; the five daytime objectives follow the original cafe/park route.
 - Two-stage evidence investigations across all ten interior locations, with a persistent readable-note journal.
