@@ -554,9 +554,16 @@ func _trigger_room_prop_action() -> void:
                 action_name = "open"
                 held_item = "springlock_tool"
         3:
-            target = "mirror"
-            held_item = "notebook"
-            held_action = "inspect"
+            if player_x >= 220.0:
+                target = "toilet"
+                action_name = "use"
+            elif player_x < 75.0:
+                target = "sink"
+                action_name = "use"
+            else:
+                target = "mirror"
+                held_item = "notebook"
+                held_action = "inspect"
         4:
             target = "park_sign"
             action_name = "loop"
@@ -566,62 +573,147 @@ func _trigger_room_prop_action() -> void:
             target = "generator"
             held_item = "canister"
         6:
-            target = "desk"
-            held_item = "badge"
+            if player_x < 72.0:
+                target = "filing_cabinet"
+                action_name = "open"
+                held_item = "keyring"
+            else:
+                target = "desk"
+                held_item = "badge"
         7:
-            target = "filing_cabinet"
-            action_name = "open"
-            held_item = "keyring"
+            if player_x > 220.0:
+                target = "filing_cabinet"
+                action_name = "open"
+                held_item = "keyring"
+            elif player_x < 75.0:
+                target = "shelf"
+                held_item = "notebook"
+                held_action = "inspect"
+            else:
+                target = "printer"
+                held_item = "badge"
         8:
-            target = "monitor"
-            held_item = "tablet"
+            if player_x > 220.0:
+                target = "cctv_camera"
+                held_item = "tablet"
+            else:
+                target = "monitor"
+                held_item = "tablet"
         9:
-            target = "vending_machine"
-            held_item = "drink"
+            if player_x > 205.0:
+                target = "vending_machine"
+                held_item = "drink"
+            else:
+                target = "lunch_tray"
+                action_name = "pickup"
+                held_item = "drink"
+                held_action = "pickup"
         10:
-            target = "locker"
-            action_name = "open"
-            held_item = "keyring"
+            if player_x < 65.0 or player_x > 235.0:
+                target = "locker"
+                action_name = "open"
+                held_item = "keyring"
+            else:
+                target = "bench"
+                held_item = "keyring"
         11:
-            target = "first_aid_kit"
-            action_name = "open"
-            held_item = "medicine"
+            if player_x > 215.0:
+                target = "medical_cart"
+                held_item = "medicine"
+            else:
+                target = "first_aid_kit"
+                action_name = "open"
+                held_item = "medicine"
         12:
-            target = "delivery_truck"
-            action_name = "open"
-            held_item = "keyring"
+            if player_x > 185.0:
+                target = "forklift"
+                action_name = "loop"
+                held_item = "toolbox"
+            else:
+                target = "delivery_truck"
+                action_name = "open"
+                held_item = "keyring"
         13:
-            target = "crate"
-            action_name = "open"
-            held_item = "toolbox"
+            if player_x > 225.0:
+                target = "mechanical_arm"
+                held_item = "springlock_tool"
+            elif player_x < 110.0:
+                target = "crate"
+                action_name = "open"
+                held_item = "toolbox"
+            else:
+                target = "endoskeleton"
+                held_item = "springlock_tool"
         14:
-            target = "vent_fan"
-            held_item = "springlock_tool"
+            if player_x > 215.0:
+                target = "vent_fan"
+                held_item = "springlock_tool"
+            else:
+                target = "battery"
+                action_name = "pickup"
+                held_item = "fuse"
+                held_action = "pickup"
         15:
-            target = "antenna"
-            held_item = "fuse"
+            if player_x > 220.0:
+                target = "antenna"
+                held_item = "fuse"
+            else:
+                target = "vent_fan"
+                held_item = "springlock_tool"
         16:
             target = "car_sedan"
             action_name = "open"
             held_item = "keyring"
         17:
-            target = "photograph"
-            action_name = "pickup"
-            held_item = "notebook"
-            held_action = "pickup"
+            if player_x > 220.0:
+                target = "shelf"
+                held_item = "notebook"
+                held_action = "inspect"
+            else:
+                target = "photograph"
+                action_name = "pickup"
+                held_item = "notebook"
+                held_action = "pickup"
         18:
-            target = "coffee_machine"
-            held_item = "keyring"
+            if player_x > 205.0:
+                target = "coffee_machine"
+                held_item = "keyring"
+            else:
+                target = "coffee_cup"
+                action_name = "pickup"
+                held_item = "drink"
+                held_action = "pickup"
         19:
-            target = "toolbox"
-            action_name = "open"
-            held_item = "toolbox"
+            if player_x > 225.0:
+                target = "toolbox"
+                action_name = "open"
+                held_item = "toolbox"
+            elif player_x > 160.0:
+                target = "mechanical_arm"
+                held_item = "springlock_tool"
+            else:
+                target = "endoskeleton"
+                held_item = "springlock_tool"
         20:
-            target = "springlock_suit"
-            held_item = "springlock_tool"
+            if player_x > 205.0:
+                target = "mechanical_arm"
+                held_item = "springlock_tool"
+            else:
+                target = "springlock_suit"
+                held_item = "springlock_tool"
         21:
-            target = "toy_bear"
-            held_item = "cassette"
+            if player_x > 220.0:
+                target = "shelf"
+                held_item = "cassette"
+                held_action = "inspect"
+            elif player_x > 100.0:
+                target = "wooden_blocks"
+                action_name = "pickup"
+                held_item = "cassette"
+                held_action = "pickup"
+            else:
+                target = "toy_bear"
+                held_item = "cassette"
     world_prop_action_target = target
     world_prop_action = action_name
     world_prop_action_timer = 0.9
