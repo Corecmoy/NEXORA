@@ -876,7 +876,7 @@ local function close_menu_overlay(self)
     set_visible(self.gallery_preview,false)
 end
 local function start_new_game(self)
-    self.started=true; self.dead=false; self.ended=false; self.paused=false
+    self.started=true; self.dead=false; self.ended=false; self.paused=false; self.jumpscare_timer=0; self.last_death_id=nil
     set_touch_controls(self,true)
     self.night=1; self.room=0; self.player_x=160; self.player_y=143; self.night_clock=0
     self.power=100; self.psyche=100; self.fatigue=0; self.clues=0
@@ -1177,6 +1177,16 @@ end
 local function toggle_pause(self)
     if self.started and not self.dead and not self.ended then self.paused=not self.paused end
 end
+local function trigger_jumpscare(self,enemy,message)
+    self.dead=true
+    self.jumpscare_timer=1.15
+    self.last_death_id=enemy and enemy.id or "unknown"
+    set_visible(self.player,false)
+    set_music(self,"chase_theme")
+    play_audio("sfx","mascot_chase_sting",0.75)
+    play_audio("sfx","jumpscare_sting",0.9)
+    say(self,message,4)
+end
 local function update_mascots(self,dt)
     self.visible_mascot=nil
     self.camera_mascots={}
@@ -1269,9 +1279,7 @@ local function update_mascots(self,dt)
                         enemy.search=enemy.locker_search
                         if enemy.locker_search>=MASCOT_LOCKER_TIME[i] then
                             self.hidden=false
-                            set_visible(self.player,true)
-                            self.dead=true
-                            say(self,enemy.name.." ОБНАРУЖИЛ ВАС В ШКАФЧИКЕ.",4)
+                            trigger_jumpscare(self,enemy,enemy.name.." ОБНАРУЖИЛ ВАС В ШКАФЧИКЕ.")
                         end
                     else
                         enemy.locker_search=0
@@ -1297,8 +1305,7 @@ local function update_mascots(self,dt)
                             local chase_speed=MASCOT_CHASE_SPEED[i]+self.night*1.4
                             enemy.x=move_toward(enemy.x,self.player_x,chase_speed*dt)
                             if math.abs(enemy.x-self.player_x)<11 then
-                                self.dead=true
-                                say(self,enemy.name.." ДОГНАЛ ВАС.",4)
+                                trigger_jumpscare(self,enemy,enemy.name.." ДОГНАЛ ВАС.")
                             end
                         elseif enemy.state=="investigate" then
                             enemy.walking=true
@@ -1613,10 +1620,11 @@ local function refresh_ui(self)
         gui.set_color(self.spring_frame[5],self.springlock_safe_window and color(26,42,30,230) or color(4,9,9,225))
     end
     refresh_map_overlay(self)
-    set_touch_controls(self,self.started and not self.map and not self.inventory and not self.camera and not self.story_active and not self.intro_active and not self.paused)
+    set_touch_controls(self,self.started and not self.map and not self.inventory and not self.camera and not self.story_active and not self.intro_active and not self.paused and not self.dead and not self.ended)
     set_visible(self.watch_button,self.started and not self.day_mode and not self.story_active and not self.intro_active)
     set_visible(self.watch_label,self.started and not self.day_mode and not self.story_active and not self.intro_active)
-    local modal_visible=self.intro_active or self.story_active or self.boris_call_stage==2 or self.watch_open or self.inventory or self.map or self.paused or self.dead or self.ended or self.gallery_open or self.settings_open or self.credits_open
+    local jumpscare_view=self.dead and (self.jumpscare_timer or 0)>0
+    local modal_visible=self.intro_active or self.story_active or self.boris_call_stage==2 or self.watch_open or self.inventory or self.map or self.paused or (self.dead and not jumpscare_view) or self.ended or self.gallery_open or self.settings_open or self.credits_open
     set_visible(self.modal,modal_visible); set_visible(self.modal_title,modal_visible); set_visible(self.modal_body,modal_visible)
     if self.gallery_open then
         set_text(self.modal_title,"АРХИВ ПЕРСОНАЖЕЙ · "..tostring(self.gallery_selected).."/9")
@@ -1672,7 +1680,7 @@ end
 
 function init(self)
     msg.post(".", "acquire_input_focus")
-    self.started=false; self.dead=false; self.ended=false; self.paused=false
+    self.started=false; self.dead=false; self.ended=false; self.paused=false; self.jumpscare_timer=0; self.last_death_id=nil
     self.room=0; self.player_x=160; self.player_y=143; self.night=1; self.night_clock=0; self.player_anim="idle"
     self.power=100; self.psyche=100; self.fatigue=0; self.clues=0
     self.flashlight=false; self.tablet=false; self.canisters=0; self.generator=false
@@ -1868,6 +1876,10 @@ function update(self,dt)
         end
         return
     end
+    if self.dead and (self.jumpscare_timer or 0)>0 then
+        self.jumpscare_timer=math.max(0,self.jumpscare_timer-dt)
+        refresh_ui(self); return
+    end
     if self.story_active or self.intro_active or self.boris_call_stage==2 or self.watch_open or self.paused or self.inventory or self.map or self.dead or self.ended then
         refresh_ui(self); return
     end
@@ -1974,7 +1986,7 @@ function update(self,dt)
         self.springlock_safe_window=cycle>=1.45 and cycle<=1.95
         if self.springlock_safe_window and not was_safe then play_audio("sfx","springlock_double_click",0.55) end
         if self.springlock_timer>=12 then
-            self.springlock_active=false; self.springlock_safe_window=false; self.dead=true
+            self.springlock_active=false; self.springlock_safe_window=false; self.dead=true; self.jumpscare_timer=0
             set_visible(self.player,true)
             play_audio("sfx","metal_body_shift",0.7); play_audio("sfx","springlock_snap",0.75)
             say(self,"ПРУЖИННЫЙ МЕХАНИЗМ СОРВАЛСЯ. ВЫ НЕ УСПЕЛИ ПОКИНУТЬ КОСТЮМ.",4)
@@ -2081,7 +2093,7 @@ function update(self,dt)
         for _,eye in ipairs(self.enemy_eye_nodes or {}) do set_visible(eye.pupil,false); set_visible(eye.glint,false); set_visible(eye.lid,false) end
     end
     local camera_player_visible=self.camera and self.room==CAMERA_ROOMS[self.camera_channel or 1] and not self.hidden and not self.dead
-    gui.set_enabled(self.player,not self.hidden and not self.springlock_active and (not self.camera or camera_player_visible))
+    gui.set_enabled(self.player,not self.hidden and not self.springlock_active and not jumpscare_view and (not self.camera or camera_player_visible))
     gui.set_position(self.player,vmath.vector3(self.player_x*2,112+(143-self.player_y)*2,0))
     refresh_ui(self)
 end
