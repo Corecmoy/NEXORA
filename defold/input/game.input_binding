@@ -47,7 +47,7 @@ touch_trigger {
   action: "touch"
 }
 key_trigger {
-  input: KEY_SHIFT
+  input: KEY_LSHIFT
   action: "run"
 }
 key_trigger {
