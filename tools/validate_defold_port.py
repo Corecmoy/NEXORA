@@ -45,6 +45,8 @@ assert 'player_y' in lua and 'depth_move' in lua
 assert 'function update_mascots' in lua
 assert 'local function start_boris_call(self,midcall)' in lua
 assert 'local function start_intro(self)' in lua and 'local function advance_intro(self)' in lua
+assert 'local function select_gallery_character(self,index)' in lua
+assert 'НАСТРОЙКИ И УПРАВЛЕНИЕ' in lua and 'АРХИВ ПЕРСОНАЖЕЙ' in lua
 assert 'ПРЕДЫСТОРИЯ / 18:42' in lua and 'HOPPER INC. / 19:38' in lua
 assert 'local function answer_boris_call(self)' in lua and 'local function advance_boris_call(self)' in lua
 assert 'boris_midcall_sent' in lua and 'ВХОДЯЩИЙ ЗВОНОК · БОРИС' in lua
