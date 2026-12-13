@@ -32,16 +32,42 @@ def svg_header(attrs: str) -> tuple[float, float, float, float]:
         raise ValueError("SVG has no viewBox")
     return tuple(map(float, match.group(1).split()))
 
-def pose_offset(stem: str) -> int:
-    if stem.endswith("walk_a"):
-        return -1
-    if stem.endswith("walk_b"):
-        return 1
-    return 0
+def motion_profile(stem: str) -> tuple[int, int, int, int, int]:
+    """Return distinct leg, arm, lean, bob and turn values for each animation frame."""
+    match = re.search(r"_(idle|walk|run|turn|investigate|attack|jumpscare|locker_search|damaged|death)_(\d{2})$", stem)
+    if not match:
+        return (-1 if stem.endswith("walk_a") else 1 if stem.endswith("walk_b") else 0, 0, 0, 0, 0)
+    action, frame_text = match.groups()
+    frame = int(frame_text)
+    import math
+    swing = math.sin(frame * math.tau / 8.0)
+    if action == "walk":
+        return (round(swing * 5), round(-swing * 13), 0, round(abs(swing)), 0)
+    if action == "run":
+        return (round(swing * 9), round(-swing * 22), 5, round(abs(swing) * 2), 0)
+    if action == "turn":
+        turn = (-3, -2, -1, 0, 1, 2, 3, 2)[frame]
+        return (0, 0, 0, 0, turn)
+    if action == "investigate":
+        return (round(swing * 2), round(8 + swing * 5), 5, 2, 0)
+    if action == "attack":
+        return (round(swing * 8), round(24 + abs(swing) * 8), 11, 1, 0)
+    if action == "jumpscare":
+        return (round(swing * 7), round(34 + abs(swing) * 9), 13, 2, 0)
+    if action == "locker_search":
+        return (round(swing * 2), round(13 + swing * 4), 8, 8, 0)
+    if action == "damaged":
+        return (round(swing * 2), round(-7 + swing * 4), -7, 5, 0)
+    if action == "death":
+        return (frame * 2, round(-frame * 2), frame * 3, frame * 2, frame)
+    # Idle has a small, deliberately non-loop-identical breathing/balance shift.
+    return ((-1, 0, 1, 0, 1, 0, -1, 0)[frame],
+            (-2, -1, 0, 1, 2, 1, 0, -1)[frame],
+            0, (0, 1, 2, 1, 0, 1, 0, 1)[frame], 0)
 
 def redraw_view(key: str, direction: str, stem: str, width: float, height: float) -> str:
     hair, skin, mid, dark, accent = PALETTES[key]
-    step = pose_offset(stem)
+    step, arm_swing, lean, bob, turn = motion_profile(stem)
     sx, sy = width / 96.0, height / 144.0
     # Draw all non-front directions on a consistent 96x144 design grid.
     # This produces independent body silhouettes at the same in-game scale.
@@ -65,7 +91,7 @@ def redraw_view(key: str, direction: str, stem: str, width: float, height: float
             f'<path d="M54 39h8v4h-8z" fill="#101315"/><path d="M58 40h2v2h-2z" fill="#eee3cd"/>',
             f'<path d="M62 47l17 4-5 8-14-2z" fill="{skin}" stroke="{dark}" stroke-width="2"/>',
             f'<path d="M55 54h12" stroke="#493a32" stroke-width="2"/>',
-            f'<path d="M35 69l-10 17 4 13 10-5 7-17z" fill="{dark}" stroke="#101719" stroke-width="2"/>',
+            f'<path d="M35 69l-10 17 4 13 10-5 7-17z" fill="{dark}" stroke="#101719" stroke-width="2" transform="rotate({arm_swing} 39 78)"/>',
         ]
         if key in ("bublik", "hopper"):
             common += [f'<path d="M38 31l-7-23 13 8 7 15z" fill="{mid}" stroke="{dark}" stroke-width="3"/>']
@@ -117,7 +143,7 @@ def redraw_view(key: str, direction: str, stem: str, width: float, height: float
             f'<path d="M28 56l10-8h22l10 8 10 15-6 35-10 9H34l-9-10-4-33z" fill="{mid}" stroke="#080d0f" stroke-width="3"/>',
             f'<path d="M36 58h24l8 12-4 29H32l-4-29z" fill="{dark}"/>',
             f'<path d="M40 58h16v41H40z" fill="{mid}" opacity=".8"/>',
-            f'<path d="M28 70l-9 15 4 14 11-7 7-16z M68 70l9 15-4 14-11-7-7-16z" fill="{dark}" stroke="#101719" stroke-width="2"/>',
+            f'<path d="M28 70l-9 15 4 14 11-7 7-16z M68 70l9 15-4 14-11-7-7-16z" fill="{dark}" stroke="#101719" stroke-width="2" transform="rotate({arm_swing} 48 78)"/>',
             f'<path d="M39 47h18v12H39z" fill="{skin}"/>',
             f'<path d="M33 25q15-10 30 0l5 25-8 12H40l-9-12z" fill="{hair}" stroke="#080d0f" stroke-width="3"/>',
             f'<path d="M35 36l7-9 7 6 8-7 9 12-3 12-8 8H42l-8-12z" fill="{hair}"/>',
@@ -173,7 +199,7 @@ def redraw_view(key: str, direction: str, stem: str, width: float, height: float
         f'<path d="M29 111h14m10 0h14" stroke="{hair}" stroke-width="2"/>',
         f'<path d="M24 128h20m8 0h20" stroke="#7b827a" stroke-width="2"/>',
     ]
-    group = '<g shape-rendering="crispEdges">' + ''.join(common) + '</g>'
+    group = f'<g transform="translate({lean} {bob}) rotate({turn} 48 90)" shape-rendering="crispEdges">' + ''.join(common) + '</g>'
     # Keep the validator's semantic markers, but these now identify fully redrawn
     # directional views rather than a small facial patch over the front sprite.
     marker = '<g id="profile-face-mask" opacity="0"/>' if direction == "side" else '<g id="rear-face-mask" opacity="0"/>'
