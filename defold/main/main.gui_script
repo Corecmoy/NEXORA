@@ -1,6 +1,5 @@
 -- PERERABOTKA: Defold 2D migration runtime.
 -- The original Godot source remains preserved; this is the first playable port slice.
-local json = require "json"
 local W, H = 640, 360
 local NIGHT_LENGTH = 360
 local ROOM_NAMES = {
@@ -142,16 +141,11 @@ end
 local say, refresh_props
 
 local function load_story_data()
-    local ok,raw=pcall(sys.load_resource,"/data/story.json")
-    if ok and raw then
-        local parsed_ok,parsed=pcall(json.decode,raw)
-        if parsed_ok and type(parsed)=="table" and type(parsed.chapters)=="table" then
-            return parsed
-        end
-        print("[STORY] Failed to decode story.json")
-    else
-        print("[STORY] story.json resource not available")
+    local ok,data=pcall(require,"data.story")
+    if ok and type(data)=="table" and type(data.chapters)=="table" then
+        return data
     end
+    print("[STORY] Compiled data.story module not available")
     return {chapters={}}
 end
 
