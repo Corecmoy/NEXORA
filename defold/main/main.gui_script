@@ -264,7 +264,8 @@ local function save_game(self)
         bathroom_body_found=self.bathroom_body_found, canister_pickups=self.canister_pickups,
         night_clock=self.night_clock, mascots=self.mascots,
         springlock_active=self.springlock_active, springlock_timer=self.springlock_timer,
-        springlock_stage=self.springlock_stage
+        springlock_stage=self.springlock_stage,
+        left_shutter=self.left_shutter, right_shutter=self.right_shutter
     }
     local ok,err = pcall(sys.save,"/pererabotka.save",data)
     if ok then self.has_save=true else print("[SAVE] "..tostring(err)) end
@@ -301,6 +302,8 @@ local function load_game(self)
         self.springlock_active=data.springlock_active or false
         self.springlock_timer=data.springlock_timer or 0
         self.springlock_stage=data.springlock_stage or 0
+        self.left_shutter=data.left_shutter or false
+        self.right_shutter=data.right_shutter or false
         if type(data.mascots)=="table" and #data.mascots==5 then self.mascots=data.mascots end
         self.ended = data.ended or false
         self.saved_story_active = data.story_active or false
@@ -924,6 +927,7 @@ function init(self)
     self.message=""; self.message_time=0; self.ai_clock=0; self.player_noise_timer=0; self.player_noise_strength=0; self.player_facing=1; self.running=false
     self.story_data=load_story_data()
     self.has_save=load_game(self)
+    if not self.mascots or #self.mascots~=5 then self.mascots=create_mascot_states() end
     self.bg=new_box(320,180,640,360,color(5,9,10))
     gui.set_texture(self.bg,"rooms"); gui.play_flipbook(self.bg,"office"); refresh_props(self)
     self.props={new_box(120,88,92,96,color(255,255,255)),new_box(320,88,92,96,color(255,255,255)),new_box(520,88,92,96,color(255,255,255))}
@@ -974,7 +978,6 @@ function init(self)
     self.continue_label=new_text(320,100,self.has_save and "ПРОДОЛЖИТЬ" or "СОХРАНЕНИЕ НЕ НАЙДЕНО",0.82,color(161,170,155))
     set_visible(self.bg,true); set_visible(self.player,false)
     set_visible(self.title_back,true)
-    self.mascots={}
     refresh_ui(self)
 end
 
@@ -1116,7 +1119,7 @@ function on_input(self,action_id,action)
             if not self.started then
                 if self.has_save and action.y>75 and action.y<118 then
                     load_game(self); self.started=true; self.dead=false; set_touch_controls(self,true)
-                    self.mascots=create_mascot_states()
+                    if not self.mascots or #self.mascots~=5 then self.mascots=create_mascot_states() end
                     gui.play_flipbook(self.bg,ROOM_ART[self.room+1]); refresh_props(self)
                     if self.saved_story_active and self.saved_story_chapter then
                         begin_story(self,self.saved_story_chapter)
