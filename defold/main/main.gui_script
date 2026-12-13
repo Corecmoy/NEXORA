@@ -303,10 +303,20 @@ local function play_world_prop_action(self)
     end
     for i,node in ipairs(self.props or {}) do
         local base=self.prop_base_positions and self.prop_base_positions[i]
+        local name=self.prop_names and self.prop_names[i]
         if base then
             gui.set_position(node,vmath.vector3(base[1],base[2],0))
             gui.set_scale(node,vmath.vector3(1,1,1))
             gui.set_rotation(node,vmath.quat_rotation_z(0))
+            local key=name and (tostring(self.room)..":"..name)
+            if key and self.world_prop_open and self.world_prop_open[key] then
+                if name=="shutter" then
+                    local size=self.prop_base_sizes and self.prop_base_sizes[i] or {84,63}
+                    gui.set_position(node,vmath.vector3(base[1],base[2]+size[2]*0.55,0))
+                else
+                    gui.set_rotation(node,vmath.quat_rotation_z(math.rad(-9)))
+                end
+            end
         end
     end
     self.world_prop_target=target
