@@ -6,7 +6,7 @@ import re
 import sys
 import xml.etree.ElementTree as ET
 
-FRAMES = 8
+FRAMES = 24
 MASCOT_ACTIONS = ("idle", "walk", "run", "turn", "investigate", "attack",
                   "jumpscare", "locker_search", "damaged", "death",
                   "door_open", "door_close", "interact", "item_pickup",
@@ -74,7 +74,7 @@ def frame_svg(name: str, kind: str, action: str, frame: int, body: str,
         rotation = 5.0 + swing * 2.5
         bob += 2
     elif action == "turn":
-        rotation = (-12, -9, -5, -1, 4, 8, 12, 5)[frame]
+        rotation = -12.0 + progress * 24.0
     elif action == "investigate":
         rotation, bob = 7.0 + swing, 3
     elif action == "attack":
@@ -104,7 +104,7 @@ def frame_svg(name: str, kind: str, action: str, frame: int, body: str,
     elif action == "vocalize":
         rotation, bob = 2.0 + swing * 2, 0
     elif action == "mechanical":
-        rotation, bob = (0.0, 1.0, 0.0, -1.0)[frame % 4], 0
+        rotation, bob = math.sin(progress * math.tau * 2.0) * 1.2, 0
     # Character source art is transformed as a whole; the overlays below are only
     # action cues/props, never a second generic character silhouette.
     door = ""
@@ -165,7 +165,7 @@ def main():
                 (root / f"{name}_{action}_{frame:02d}.svg").write_text(rendered, encoding="utf-8")
                 written += 1
         (root / f"{name}_walk_a.svg").write_text((root / f"{name}_walk_00.svg").read_text(encoding="utf-8"), encoding="utf-8")
-        (root / f"{name}_walk_b.svg").write_text((root / f"{name}_walk_04.svg").read_text(encoding="utf-8"), encoding="utf-8")
+        (root / f"{name}_walk_b.svg").write_text((root / f"{name}_walk_12.svg").read_text(encoding="utf-8"), encoding="utf-8")
     if missing:
         raise SystemExit("Missing original character base art: " + ", ".join(missing))
     print(f"Generated {written} distinct authored action frames across {processed} characters.")
