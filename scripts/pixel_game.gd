@@ -1110,7 +1110,7 @@ func _tick_game(delta: float) -> void:
             player_step_clock = 0.0
             _play_positioned_sound(_player_footstep_file(), Vector2(player_x, player_y), player_step_player)
             player_noise_timer = 0.82
-            player_noise_strength = 0.82
+            player_noise_strength = 0.48
     else:
         player_step_clock = 0.0
     fatigue = clampf(fatigue + delta * (0.075 + (0.045 if is_moving else 0.0)), 0.0, 100.0)
