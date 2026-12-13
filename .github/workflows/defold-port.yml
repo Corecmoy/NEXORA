@@ -1,0 +1,61 @@
+name: Defold migration — source asset import and compile
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [engine/defold-port-from-godot]
+    paths:
+      - 'pererabotka_godot_godot_project.zip'
+      - 'tools/migrate_godot_assets_to_defold.py'
+      - 'defold/game.project'
+      - 'defold/main/**'
+      - 'defold/input/**'
+      - '.github/workflows/defold-port.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: defold-port-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  import-and-compile:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout migration branch
+        uses: actions/checkout@v4
+        with:
+          ref: engine/defold-port-from-godot
+      - name: Extract original game assets and inspect Godot logic
+        run: |
+          python3 tools/migrate_godot_assets_to_defold.py pererabotka_godot_godot_project.zip defold
+      - name: Commit imported source art and inventory
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add defold/assets/imported defold/migration/asset_inventory.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Import original game assets for Defold port"
+            git push origin HEAD:engine/defold-port-from-godot
+          fi
+      - name: Set up Java 25 for current Defold Bob
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Download Defold Bob
+        run: |
+          curl -fL --retry 3 https://github.com/defold/defold/releases/download/1.14.2/bob.jar -o /tmp/bob.jar
+          java -jar /tmp/bob.jar --version
+      - name: Compile Defold resources (Linux validation target)
+        run: |
+          java -jar /tmp/bob.jar --root defold --platform x86_64-linux build
+      - name: Upload source inventory and compiled resources
+        uses: actions/upload-artifact@v4
+        with:
+          name: defold-port-first-pass
+          path: |
+            defold/migration/asset_inventory.json
+            defold/build/
+          if-no-files-found: error
