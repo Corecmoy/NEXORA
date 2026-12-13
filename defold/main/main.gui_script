@@ -211,7 +211,124 @@ local function player_step_sound(self,is_running)
     return "player_step_tile"
 end
 
+local function play_world_prop_action(self)
+    local target,action_name,held_item,held_action="","use","","use"
+    local x=self.player_x
+    if self.room==0 then
+        if x>=205 then target="locker"; action_name="open"; held_item="keyring"
+        else target="monitor"; held_item="tablet" end
+    elseif self.room==1 then target="door"; action_name="open"; held_item="keyring"
+    elseif self.room==2 then
+        if x<150 then target="canister"; action_name="pickup"; held_item="canister"; held_action="pickup"
+        else target="toolbox"; action_name="open"; held_item="springlock_tool" end
+    elseif self.room==3 then
+        if x>=220 then target="toilet"
+        elseif x<75 then target="sink"
+        else target="mirror"; held_item="notebook"; held_action="inspect" end
+    elseif self.room==4 then target="park_sign"; action_name="loop"; held_item="notebook"; held_action="inspect"
+    elseif self.room==5 then target="generator"; held_item="canister"
+    elseif self.room==6 then
+        if x<72 then target="filing_cabinet"; action_name="open"; held_item="keyring"
+        elseif x>200 then target="desk_lamp"; held_item="badge"
+        else target="desk"; held_item="badge" end
+    elseif self.room==7 then
+        if x>250 then target="filing_cabinet"; action_name="open"; held_item="keyring"
+        elseif x>195 then target="rolling_cart"; held_item="notebook"; held_action="inspect"
+        elseif x<75 then target="shelf"; held_item="notebook"; held_action="inspect"
+        else target="printer"; held_item="badge" end
+    elseif self.room==8 then
+        if x>220 then target="cctv_camera"; held_item="tablet"
+        else target="monitor"; held_item="tablet" end
+    elseif self.room==9 then
+        if x>205 then target="table"; held_item="notebook"; held_action="inspect"
+        else target="paper_note"; held_item="notebook"; held_action="inspect" end
+    elseif self.room==10 then
+        if x>235 or x<65 then target="locker"; action_name="open"; held_item="keyring"
+        elseif x>=195 then target="crate"; action_name="open"; held_item="keyring"
+        else target="bench"; held_item="keyring" end
+    elseif self.room==11 then
+        if x>215 then target="medical_cart"; held_item="medicine"
+        elseif x>145 then target="medicine_bottle"; action_name="pickup"; held_item="medicine"; held_action="pickup"
+        else target="first_aid_kit"; action_name="open"; held_item="medicine" end
+    elseif self.room==12 then
+        if x>185 then target="forklift"; action_name="loop"; held_item="toolbox"
+        elseif x>110 then target="crate"; action_name="open"; held_item="keyring"
+        else target="delivery_truck"; action_name="open"; held_item="keyring" end
+    elseif self.room==13 then
+        if x>225 then target="mechanical_arm"; held_item="springlock_tool"
+        elseif x<110 then target="crate"; action_name="open"; held_item="toolbox"
+        else target="endoskeleton"; held_item="springlock_tool" end
+    elseif self.room==14 then
+        if x>215 then target="vent_fan"; held_item="springlock_tool"
+        elseif x>110 then target="shutter"; held_item="springlock_tool"
+        else target="battery"; action_name="pickup"; held_item="fuse"; held_action="pickup" end
+    elseif self.room==15 then
+        if x>220 then target="antenna"; held_item="fuse"
+        elseif x>100 then target="radio"; held_item="cassette"; held_action="inspect"
+        else target="vent_fan"; held_item="springlock_tool" end
+    elseif self.room==16 then target="car_sedan"; action_name="open"; held_item="keyring"
+    elseif self.room==17 then
+        if x>220 then target="shelf"; held_item="notebook"; held_action="inspect"
+        else target="photograph"; action_name="pickup"; held_item="notebook"; held_action="pickup" end
+    elseif self.room==18 then
+        if x>205 then target="coffee_machine"; held_item="keyring"
+        else target="coffee_cup"; action_name="pickup"; held_item="drink"; held_action="pickup" end
+    elseif self.room==19 then
+        if x>225 then target="toolbox"; action_name="open"; held_item="toolbox"
+        elseif x>160 then target="mechanical_arm"; held_item="springlock_tool"
+        else target="endoskeleton"; held_item="springlock_tool" end
+    elseif self.room==20 then
+        if x>205 then target="mechanical_arm"; held_item="springlock_tool"
+        else target="springlock_suit"; held_item="springlock_tool" end
+    elseif self.room==21 then
+        if x>220 then target="shelf"; held_item="cassette"; held_action="inspect"
+        elseif x>100 then target="wooden_blocks"; action_name="pickup"; held_item="cassette"; held_action="pickup"
+        else target="toy_bear"; held_item="cassette" end
+    end
+    self.world_prop_target=target
+    self.world_prop_action=action_name
+    self.world_prop_action_timer=0.9
+    self.world_active_item=held_item
+    self.world_active_item_action=held_action
+    self.world_active_item_timer=0.9
+    if action_name=="open" or action_name=="close" then
+        if target=="locker" or target=="filing_cabinet" or target=="crate" or target=="toolbox" then
+            play_audio("sfx","key_jingle",0.42)
+            play_audio("sfx",action_name=="open" and "drawer_open" or "drawer_close",0.5)
+        else
+            play_audio("sfx","door_handle_turn",0.4)
+            play_audio("sfx","door_hinge_creak",0.42)
+        end
+    elseif action_name=="pickup" then
+        play_audio("sfx","pickup",0.48)
+        if target=="photograph" or target=="notebook" or target=="cassette" then play_audio("sfx","paper_rustle",0.38)
+        elseif target=="coffee_cup" or target=="lunch_tray" then play_audio("sfx","glass_clink",0.42)
+        elseif held_item=="keyring" then play_audio("sfx","key_jingle",0.42)
+        else play_audio("sfx","object_drop",0.35) end
+    elseif target=="bench" then play_audio("sfx","bench_creak",0.42)
+    elseif target=="office_chair" or target=="stool" then play_audio("sfx","chair_creak",0.42)
+    elseif target=="crate" or target=="cardboard_box" then play_audio("sfx","crate_drag",0.42)
+    elseif target=="endoskeleton" or target=="mechanical_arm" or target=="gear" then play_audio("sfx","tool_clank",0.42)
+    elseif self.room==20 then
+        play_audio("sfx","springlock_double_click",0.5); play_audio("sfx","mechanical_whirr",0.4)
+    elseif self.room==5 then
+        play_audio("sfx","generator_switch",0.45); play_audio("sfx","mechanical_whirr",0.4)
+    elseif target=="vending_machine" then play_audio("sfx","vending_dispense",0.42)
+    elseif self.room==17 then play_audio("sfx","paper_rustle",0.38)
+    elseif self.room==18 then play_audio("sfx","glass_clink",0.4)
+    elseif self.room==2 or self.room==13 or self.room==19 then play_audio("sfx","tool_clank",0.4)
+    else play_audio("sfx","character_cloth_rustle",0.35) end
+end
+
 local function play_player_action(self,action,duration)
+    if action=="interact" then
+        play_world_prop_action(self)
+        if self.world_prop_action=="open" then action="door_open"
+        elseif self.world_prop_action=="close" then action="door_close"
+        elseif self.world_prop_action=="pickup" then action="item_pickup"
+        elseif self.world_active_item=="springlock_tool" or self.world_active_item=="toolbox" or self.world_active_item=="fuse" then action="use_tool"
+        elseif self.world_active_item_action=="inspect" then action="investigate" end
+    end
     self.player_action=action
     self.player_action_timer=duration or 0.65
     self.player_anim=action
