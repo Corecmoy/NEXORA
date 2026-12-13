@@ -47,11 +47,12 @@ if story_path.is_file():
     except (ValueError, TypeError) as exc:
         errors.append(f"story manifest is invalid: {exc}")
 
-# 10 characters × 17 actions × 60 temporal poses; every pose has
-# front, rear and side art, for 30,600 directional character frame assets.
+# Five mascots have 23 actions and five human characters have 17 actions;
+# each action has 90 temporal poses and front/rear/side directional art.
 actions = ("idle", "walk", "run", "turn", "investigate", "attack", "jumpscare",
            "locker_search", "damaged", "death", "door_open", "door_close",
-           "interact", "item_pickup", "use_tool", "hurt", "talk", "vocalize", "mechanical")
+           "interact", "item_pickup", "use_tool", "hurt", "talk", "vocalize", "mechanical",
+           "look_camera", "track_player", "listen", "smash_prop", "yank_cable", "collapse")
 action_pattern = re.compile(r"^.+_(" + "|".join(actions) + r")_(\d{2})$")
 character_roots = (
     ROOT / "art" / "mascot_sprites",
@@ -71,8 +72,8 @@ for folder in character_roots:
             source_frames.append(path)
         elif re.match(r"^.+_(" + "|".join(actions) + r")_(\d{2})_(front|back|side)$", stem):
             direction_frames.append(path)
-require(len(source_frames) == 10200, f"expected 10,200 authored temporal character poses, found {len(source_frames)}")
-require(len(direction_frames) == 30600, f"expected 30,600 directional character frame assets, found {len(direction_frames)}")
+require(len(source_frames) == 18000, f"expected 18,000 authored temporal character poses, found {len(source_frames)}")
+require(len(direction_frames) == 54000, f"expected 54,000 directional character frame assets, found {len(direction_frames)}")
 
 room_root = ROOT / "art" / "room_backgrounds"
 rooms = ("office", "corridor", "workshop", "restroom", "public_park", "generator_shed",
