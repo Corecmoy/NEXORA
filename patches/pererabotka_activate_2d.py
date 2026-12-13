@@ -56,6 +56,11 @@ config = re.sub(r"(?ms)^\[editor_plugins\]\s*\n.*?(?=^\[|\Z)", "", config)
 config = re.sub(r"(?m)^rendering/environment/default_environment=.*\n?", "", config)
 project_file.write_text(config, encoding="utf-8")
 
+# Discard stale editor import cache so only the new 2D resource graph is imported.
+godot_cache = project / ".godot"
+if godot_cache.is_dir():
+    shutil.rmtree(godot_cache)
+
 for relative in ("models", "materials", "shaders", "environment", "addons"):
     legacy = project / relative
     if legacy.is_dir():
