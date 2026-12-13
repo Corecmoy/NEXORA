@@ -342,6 +342,7 @@ local function save_game(self)
         room_clues=self.room_clues, ended=self.ended,
         objective_stage=self.objective_stage, location_objectives=self.location_objectives,
         notes=self.notes, selected_note_index=self.selected_note_index, tasks_done=self.tasks_done, park_clue=self.park_clue,
+        spare_parts_taken=self.spare_parts_taken, old_store_searched=self.old_store_searched,
         run_habit=self.run_habit, flashlight_habit=self.flashlight_habit,
         bathroom_body_found=self.bathroom_body_found, canister_pickups=self.canister_pickups,
         night_clock=self.night_clock, mascots=self.mascots,
@@ -378,6 +379,8 @@ local function load_game(self)
         self.location_objectives=data.location_objectives or self.location_objectives or {}
         self.notes=data.notes or self.notes or {}
         self.selected_note_index=math.max(1,math.min(#self.notes,data.selected_note_index or #self.notes))
+        self.spare_parts_taken=data.spare_parts_taken or false
+        self.old_store_searched=data.old_store_searched or false
         self.tasks_done=data.tasks_done or 0
         self.run_habit=data.run_habit or 0
         self.flashlight_habit=data.flashlight_habit or 0
@@ -864,8 +867,8 @@ local function start_new_game(self)
     self.flashlight_on=false; self.running=false; self.player_facing=1; self.player_noise_timer=0; self.player_noise_strength=0
     self.day_mode=false; self.day_quest_done=false; self.day_target=-1
     self.springlock_active=false; self.springlock_timer=0; self.springlock_stage=0; self.springlock_safe_window=false
-    self.room_clues={}; self.objective_stage={}; self.location_objectives={}; self.notes={}; self.camera_mascots={}
-    self.tasks_done=0; self.park_clue=false; self.bathroom_body_found=false
+    self.room_clues={}; self.objective_stage={}; self.location_objectives={}; self.notes={}; self.camera_mascots={}; self.spare_parts_taken=false; self.old_store_searched=false
+    self.tasks_done=0; self.park_clue=false; self.bathroom_body_found=false; self.spare_parts_taken=false; self.old_store_searched=false
     self.canister_pickups={false,false}; self.home_letter=false; self.visible_mascot=nil
     self.boris_call_stage=0; self.boris_call_lines={}; self.boris_call_index=1; self.boris_opening_sent=false; self.boris_midcall_sent=false; self.watch_open=false
     close_menu_overlay(self)
@@ -1047,6 +1050,39 @@ local function interact(self)
         self.park_clue=true; self.clues=self.clues+1
         add_note(self,"park_traces","СЛЕДЫ В ПАРКЕ","Следы ведут от старого служебного входа к закрытому складу. На табличке выбито название кооператива, существовавшего до Hopper Inc.")
         say(self,"ВЫ НАШЛИ СЛЕДЫ И СТАРУЮ ТАБЛИЧКУ. ЗАПИСЬ ДОБАВЛЕНА.",4)
+        save_game(self); return
+    end
+    if self.room==19 then
+        if self.player_x<55 then
+            set_room(self,0); return
+        elseif self.player_x>250 then
+            set_room(self,20); return
+        elseif not self.spare_parts_taken then
+            self.spare_parts_taken=true
+            add_note(self,"parts_inventory","ИНВЕНТАРИЗАЦИЯ ЗАПЧАСТЕЙ","Эндоскелеты E-02 и E-04 разобраны на узлы. Старый костюм медведя — SPRINGLOCK / H-01 — числится утилизированным, но его замки недавно смазывали. Ответственный за обслуживание: А. Хоппер.")
+            say(self,"ВЫ ИЗУЧИЛИ СТЕЛЛАЖИ. В БЛОКНОТ ДОБАВЛЕНА СТРАННАЯ ИНВЕНТАРИЗАЦИЯ.",3)
+        else
+            say(self,"ЗАПЧАСТИ РАЗЛОЖЕНЫ ПО КАТЕГОРИЯМ. НЕ ТРОГАЙТЕ КОСТЮМ В СОСЕДНЕЙ КОМНАТЕ.",2.5)
+        end
+        save_game(self); return
+    end
+    if self.room==21 then
+        if self.player_x<55 or self.player_x>265 then
+            set_room(self,4); return
+        elseif self.player_x>=126 and self.player_x<=194 then
+            if self.night<5 then
+                say(self,"ЗАМОК ЗАЕЛ. ВЫ ПОКА НЕ ГОТОВЫ ВОЗВРАЩАТЬСЯ СЮДА.",2.5)
+            elseif not self.old_store_searched then
+                self.old_store_searched=true; self.clues=self.clues+1; self.tasks_done=self.tasks_done+1
+                add_note(self,"hopper_first_store","ПЕРВЫЙ МАГАЗИН ХОППЕРА","Под игрушками лежит семейная фотография Аркадия Хоппера, его маленькой дочери и первого плюшевого медведя. Лицо ребёнка вырезано. Запись мастерской связывает её гибель с ранним пружинным механизмом. После трагедии Аркадий начал создавать H-01 с модулем памяти, который записывал голос и поведенческие реакции. На полях Борис написал: «Он больше не пытается вернуть дочь. Он хочет, чтобы все слушались её копии».")
+                play_audio("sfx","paper_rustle",0.55)
+                say(self,"ВЫ НАШЛИ ПЕРВЫЕ ДОКУМЕНТЫ HOPPER INC. И ДЕТСКИЙ РИСУНОК. ЗАПИСЬ ДОБАВЛЕНА.",4.5)
+            else
+                say(self,"ВСЕ ЧИТАЕМЫЕ ДОКУМЕНТЫ УЖЕ СОБРАНЫ. ИГРУШКИ СЛИШКОМ СТАРЫ, ЧТОБЫ ИХ ТРОГАТЬ.",3)
+            end
+        else
+            say(self,"СРЕДИ ИГРУШЕК ВИДНЫ ОБРЫВКИ БУМАГ. ПОДОЙДИТЕ К СТОЛУ В ЦЕНТРЕ.",2.5)
+        end
         save_game(self); return
     end
     if self.room==20 then
@@ -1444,6 +1480,8 @@ local function refresh_ui(self)
         elseif self.room==0 and self.player_x<66 then hint=self.left_shutter and "E — ОТКРЫТЬ ЛЕВУЮ ДВЕРЬ" or "E — ЗАКРЫТЬ ЛЕВУЮ ДВЕРЬ"
         elseif self.room==0 and self.player_x>250 then hint=self.right_shutter and "E — ОТКРЫТЬ ПРАВУЮ ДВЕРЬ" or "E — ЗАКРЫТЬ ПРАВУЮ ДВЕРЬ"
         elseif self.room==10 and self.player_x>=214 and self.player_x<=244 and self.player_y>=110 and self.player_y<=143 then hint="E — СПРЯТАТЬСЯ В ШКАФЧИК H-04"
+        elseif self.room==19 and self.player_x>55 and self.player_x<250 and not self.spare_parts_taken then hint="E — ИЗУЧИТЬ СТЕЛЛАЖИ С ЗАПЧАСТЯМИ"
+        elseif self.room==21 and self.player_x>=126 and self.player_x<=194 then hint=self.night<5 and "ЗАМОК ЗАЕДАЕТ · ВОЗВРАЩАЙТЕСЬ ПОЗЖЕ" or "E — ОСМОТРЕТЬ СТАРЫЙ МАГАЗИН"
         elseif self.room==9 then hint="E — ПЕРЕКУСИТЬ / ВОССТАНОВИТЬ СИЛЫ"
         elseif self.room==11 then hint="E — ВЗЯТЬ УСПОКАИВАЮЩЕЕ"
         elseif self.room>=6 and self.room<=15 and not self.room_clues[self.room] then hint="E — ИЗУЧИТЬ ПРЕДМЕТЫ И СОБРАТЬ УЛИКУ"
