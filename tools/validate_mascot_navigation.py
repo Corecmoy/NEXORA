@@ -18,6 +18,14 @@ def body(name: str) -> str:
 
 checks = {
     "mascot unlock order is story-gated (Bublik 2, Murr 3, Ping 4, Saldo 5, Hopper 6)": "[2, 3, 5, 4, 6]" in body("_mascot_unlock_night"),
+    "night one keeps every mascot completely inactive": (
+        "return [2, 3, 5, 4, 6]" in body("_mascot_unlock_night")
+        and "if night < _mascot_unlock_night(i):\\n            continue" in body("_update_enemies")
+        and body("_update_enemies").find("if night < _mascot_unlock_night(i):")
+            < body("_update_enemies").find("_update_mascot_perception(i, delta)")
+        and body("_update_enemies").find("if night < _mascot_unlock_night(i):")
+            < body("_update_enemies").find("_advance_mascot_room(i, delta)")
+    ),
     "all mascots have authored route waypoints": bool(body("_mascot_route_waypoints")) and all(token in body("_mascot_route_waypoints") for token in ("Bublik", "Miss Murr", "Ping", "Madam Saldo", "Hopper")),
     "next hop is computed with graph search": all(token in body("_mascot_next_hop") for token in ("_room_neighbors", "queue", "previous")),
     "doorway exit positions are explicit": "_mascot_exit_x" in source and "to_room" in body("_mascot_exit_x"),
