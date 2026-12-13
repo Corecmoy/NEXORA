@@ -97,13 +97,13 @@ def sprite(pose: str) -> str:
 <g fill="#c2b69b"><rect x="34" y="65" width="2" height="2"/><rect x="63" y="65" width="2" height="2"/><rect x="30" y="103" width="2" height="2"/><rect x="65" y="103" width="2" height="2"/></g>
 <path d="M46 76h5v2h-5m-2 5h9" fill="none" stroke="#d0b99d" stroke-width="1"/>
 """
-    return \'<svg xmlns="http://www.w3.org/2000/svg" width="256" height="384" viewBox="0 0 128 192"><g transform="scale(1.333333)" shape-rendering="crispEdges">\' + \'\'.join(p) + detail + \'</g>\' + """<g shape-rendering="crispEdges" fill="none" stroke-linecap="square">
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="384" viewBox="0 0 128 192"><g transform="scale(1.333333)" shape-rendering="crispEdges">' + ''.join(p) + detail + '</g>' + """<g shape-rendering="crispEdges" fill="none" stroke-linecap="square">
  <path d="M39 91h12m29 0h12M41 96h9m30 0h9M43 105h10m27 0h10" stroke="#859087" stroke-width="1.2"/>
  <path d="M62 83v48m-4-40h8m-8 9h8m-8 9h8" stroke="#a99b80" stroke-width="1"/>
  <path d="M44 118l-3 6m14-6-2 6m30-6 3 6m-14-6 2 6" stroke="#b6a58b" stroke-width="1.2"/>
  <path d="M42 43l5-6m13 1 4-5m-23 19 4-4" stroke="#4b4d4a" stroke-width="1.3"/>
 </g>
-<g fill="#c6b89e"><rect x="42" y="101" width="2" height="2"/><rect x="88" y="101" width="2" height="2"/><rect x="48" y="142" width="2" height="2"/><rect x="82" y="142" width="2" height="2"/></g>""" + \'</svg>\'
+</g>""" + '</svg>'
 
 
 def main():
