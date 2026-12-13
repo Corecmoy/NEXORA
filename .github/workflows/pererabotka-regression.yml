@@ -6,6 +6,9 @@ on:
     paths:
       - 'scripts/pixel_game.gd'
       - 'tools/validate_*.py'
+      - 'tools/generate_mascot_animation_frames.py'
+      - 'tools/generate_pixel_mascot_art.py'
+      - 'tools/generate_directional_sprite_variants.py'
       - '.github/workflows/pererabotka-regression.yml'
   pull_request:
     branches: [main]
@@ -26,3 +29,13 @@ jobs:
         run: python3 tools/validate_locker_access.py scripts/pixel_game.gd
       - name: Verify mascot navigation and story progression
         run: python3 tools/validate_mascot_navigation.py scripts/pixel_game.gd
+      - name: Generate and validate all mascot walk-cycle poses
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/pererabotka-mascots
+          python3 tools/generate_pixel_mascot_art.py /tmp/pererabotka-mascots
+          python3 tools/generate_mascot_animation_frames.py /tmp/pererabotka-mascots
+          python3 tools/validate_mascot_animation_frames.py /tmp/pererabotka-mascots
+          python3 tools/generate_directional_sprite_variants.py /tmp/pererabotka-mascots
+          for file in /tmp/pererabotka-mascots/*_walk_{a,b}_{front,back,side}.svg; do test -s "$file"; done
