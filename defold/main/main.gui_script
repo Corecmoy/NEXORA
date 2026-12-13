@@ -457,38 +457,50 @@ end
 local function interact(self)
     if self.story_active then advance_story(self); return end
     if not self.started then start_new_game(self); return end
-    if self.dead or self.ended then
-        start_new_game(self); return
-    end
+    if self.dead or self.ended then start_new_game(self); return end
     if self.paused then self.paused=false; return end
     if self.inventory or self.map or self.camera then
         self.inventory=false; self.map=false; self.camera=false; return
     end
-    if self.day_mode and self.room==self.day_target and not self.day_quest_done then
-        self.day_quest_done=true
-        self.clues=self.clues+1
-        local day_notes={
-            [2]="НАКЛАДНАЯ 17-Б: КОСТЮМ H-01 ДОСТАВИЛИ ПОСЛЕ ЗАКРЫТИЯ. ПОЛУЧАТЕЛЬ — АРКАДИЙ ХОППЕР.",
-            [3]="КНИГА ПАРКА: ТЕРРИТОРИЯ ПРИНАДЛЕЖАЛА ГОРОДСКОМУ КООПЕРАТИВУ, А НЕ HOPPER INC.",
-            [4]="СПИСОК СМЕН: ТРОЕ РАБОТНИКОВ H-04 ОТКАЗАЛИСЬ УЧАСТВОВАТЬ В ИСПЫТАНИЯХ КОСТЮМА.",
-            [5]="ПАМЯТНАЯ ТАБЛИЧКА: МАСТЕРСКУЮ ОСНОВАЛИ РАБОЧИЕ ПАРКА. ХОППЕР ПЕРЕПИСАЛ ИСТОРИЮ.",
-            [6]="ПЕРВАЯ КНИГА: АСЯ ВЕЛА ЖУРНАЛЫ, БОРИС ОТВЕЧАЛ ЗА МЕХАНИЗМЫ, АРКАДИЙ СОЗДАЛ H-01."
-        }
-        say(self,day_notes[self.night] or "ДНЕВНАЯ УЛИКА ДОБАВЛЕНА В БЛОКНОТ. ТЕПЕРЬ ДОМОЙ.",5)
-        save_game(self); return
-    end
-    if self.day_mode and self.room==17 and self.day_quest_done and self.home_letter and self.player_x>90 and self.player_x<245 then
-        self.day_mode=false
-        self.room=0; self.player_x=160; self.hidden=false
-        gui.play_flipbook(self.bg,"office"); refresh_props(self)
-        begin_story(self,"night_"..self.night)
-        advance_story(self)
-        save_game(self); return
-    end
-    if self.hidden then
-        self.hidden=false
-        say(self,"ВЫ ВЫШЛИ ИЗ ШКАФЧИКА.",2)
+
+    if self.day_mode then
+        if self.room==self.day_target and not self.day_quest_done then
+            self.day_quest_done=true
+            self.clues=self.clues+1
+            local day_notes={
+                [2]="НАКЛАДНАЯ 17-Б: КОСТЮМ H-01 ДОСТАВИЛИ ПОСЛЕ ЗАКРЫТИЯ. ПОЛУЧАТЕЛЬ — АРКАДИЙ ХОППЕР.",
+                [3]="КНИГА ПАРКА: ТЕРРИТОРИЯ ПРИНАДЛЕЖАЛА ГОРОДСКОМУ КООПЕРАТИВУ, А НЕ HOPPER INC.",
+                [4]="СПИСОК СМЕН: ТРОЕ РАБОТНИКОВ H-04 ОТКАЗАЛИСЬ УЧАСТВОВАТЬ В ИСПЫТАНИЯХ КОСТЮМА.",
+                [5]="ПАМЯТНАЯ ТАБЛИЧКА: МАСТЕРСКУЮ ОСНОВАЛИ РАБОЧИЕ ПАРКА. ХОППЕР ПЕРЕПИСАЛ ИСТОРИЮ.",
+                [6]="ПЕРВАЯ КНИГА: АСЯ ВЕЛА ЖУРНАЛЫ, БОРИС ОТВЕЧАЛ ЗА МЕХАНИЗМЫ, АРКАДИЙ СОЗДАЛ H-01."
+            }
+            add_note(self,"day_"..self.night,"ДНЕВНАЯ УЛИКА — СМЕНА "..self.night,day_notes[self.night] or "ДНЕВНАЯ УЛИКА ДОБАВЛЕНА В БЛОКНОТ.")
+            say(self,day_notes[self.night] or "ДНЕВНАЯ УЛИКА ДОБАВЛЕНА В БЛОКНОТ. ТЕПЕРЬ ДОМОЙ.",5)
+            save_game(self); return
+        end
+        if self.room==17 and self.day_quest_done and not self.home_letter then
+            self.home_letter=true; self.clues=self.clues+1
+            add_note(self,"arkady_letter","ПИСЬМО АРКАДИЯ","«Иван, если ты читаешь это, значит, архив снова открыт. Не доверяй голосу из старого магазина. Я должен был остановить проект H-01 раньше». На обороте — схема служебного входа.")
+            say(self,"ПИСЬМО АРКАДИЯ: «ТЫ ДОЛЖЕН БЫЛ ОСТАТЬСЯ В АРХИВЕ».",4)
+            save_game(self); return
+        end
+        if self.room==17 and self.day_quest_done and self.home_letter and self.player_x>90 and self.player_x<245 then
+            self.day_mode=false
+            self.room=0; self.player_x=160; self.hidden=false
+            self.night_clock=0; self.power=100; self.generator=false
+            gui.play_flipbook(self.bg,"office"); refresh_props(self)
+            self.mascots=create_mascot_states()
+            begin_story(self,"night_"..self.night); advance_story(self)
+            save_game(self); return
+        end
+        local door,target=nearest_door(self.room,self.player_x)
+        if target then set_room(self,target); return end
+        say(self,"СНАЧАЛА ВЫПОЛНИТЕ ДНЕВНОЕ ЗАДАНИЕ, ЗАТЕМ ВЕРНИТЕСЬ ДОМОЙ.",3)
         return
+    end
+
+    if self.hidden then
+        self.hidden=false; say(self,"ВЫ ВЫШЛИ ИЗ ШКАФЧИКА.",2); return
     end
     if self.room==0 and self.player_x>205 and not self.flashlight then
         self.flashlight=true; self.tablet=true
@@ -497,6 +509,8 @@ local function interact(self)
     end
     if self.room==2 and self.canisters<2 and self.player_x>38 and self.player_x<285 then
         self.canisters=self.canisters+1
+        self.canister_pickups=self.canister_pickups or {false,false}
+        self.canister_pickups[self.canisters]=true
         say(self,"КАНИСТРА СОБРАНА: "..self.canisters.."/2",2)
         save_game(self); return
     end
@@ -506,33 +520,62 @@ local function interact(self)
         say(self,"ГЕНЕРАТОР ЗАПУЩЕН. ПИТАНИЕ СТАБИЛИЗИРОВАНО.",3)
         save_game(self); return
     end
-    if self.room==10 and self.player_x>105 and self.player_x<220 then
+    if self.room==10 and self.player_x>210 and self.player_x<245 then
         self.hidden=true; self.mascot_search=0
-        say(self,"ВЫ СПРЯТАЛИСЬ. НЕ ОСТАВАЙТЕСЬ ЗДЕСЬ СЛИШКОМ ДОЛГО.",3)
+        say(self,"ВЫ СПРЯТАЛИСЬ В ШКАФЧИК H-04. НЕ ШУМИТЕ.",3)
         return
     end
     if self.room==9 and self.player_x>210 and self.fatigue>0 then
         self.fatigue=math.max(0,self.fatigue-38)
-        say(self,"ВЫ ПЕРЕКУСИЛИ. УСТАЛОСТЬ СНИЖЕНА.",2); return
+        say(self,"ВЫ ПЕРЕКУСИЛИ. УСТАЛОСТЬ СНИЖЕНА.",2); save_game(self); return
     end
     if self.room==11 and self.player_x>195 and self.psyche<100 then
         self.psyche=math.min(100,self.psyche+35)
-        say(self,"ВЫ ПРИНЯЛИ УСПОКОИТЕЛЬНОЕ.",2); return
+        say(self,"ВЫ ПРИНЯЛИ УСПОКАИВАЮЩЕЕ.",2); save_game(self); return
     end
     if self.room>=6 and self.room<=15 then
-        if not self.room_clues[self.room] then
-            self.room_clues[self.room]=true; self.clues=self.clues+1
-            say(self,"УЛИКА СОБРАНА. ЗАПИСЬ ДОБАВЛЕНА В БЛОКНОТ.",3)
-            save_game(self); return
-        end
+        if advance_location_objective(self,self.room) then return end
     end
-    if self.room==3 and not self.evidence and self.night>=3 then
+    if self.room==3 and self.night>=3 and not self.bathroom_body_found and self.player_x>112 and self.player_x<194 then
+        self.bathroom_body_found=true; self.clues=self.clues+1
+        add_note(self,"bathroom_body","ОСМОТР В ТУАЛЕТЕ","За перегородкой обнаружено тело в форме сотрудника. Документы удалены, но на запястье сохранилась бирка H-04. Камеры не фиксировали вход.")
+        say(self,"ЗА ПЕРЕГОРОДКОЙ ОБНАРУЖЕНО ТЕЛО. ВЫ ОТСТУПАЕТЕ ОТ НЕГО.",4)
+        save_game(self); return
+    end
+    if self.room==3 and not self.evidence and self.night>=3 and self.player_x>90 and self.player_x<220 then
         self.evidence=true; self.clues=self.clues+1
+        add_note(self,"mirror_evidence","НАДПИСЬ НА ЗЕРКАЛЕ","Под слоем запотевшего стекла процарапано: «НЕ СМОТРИ НА ТОГО, КТО ПОВТОРЯЕТ ТВОЙ ГОЛОС».")
         say(self,"НАЙДЕНО ЧУЖОЕ УДОСТОВЕРЕНИЕ. ДАТА ВЫДАЧИ ПОДДЕЛАНА.",4)
+        save_game(self); return
+    end
+    if self.room==4 and not self.park_clue then
+        self.park_clue=true; self.clues=self.clues+1
+        add_note(self,"park_traces","СЛЕДЫ В ПАРКЕ","Следы ведут от старого служебного входа к закрытому складу. На табличке выбито название кооператива, существовавшего до Hopper Inc.")
+        say(self,"ВЫ НАШЛИ СЛЕДЫ И СТАРУЮ ТАБЛИЧКУ. ЗАПИСЬ ДОБАВЛЕНА.",4)
+        save_game(self); return
+    end
+    if self.room==20 then
+        if not self.springlock_active then
+            self.springlock_active=true; self.springlock_timer=0; self.springlock_stage=0
+            say(self,"SPRINGLOCK АКТИВИРОВАН. ВЫБИРАЙТЕСЬ ИЗ КОСТЮМА, ПОКА МЕХАНИЗМ НЕ СОРВАЛСЯ.",4)
+        elseif self.springlock_safe_window then
+            self.springlock_stage=self.springlock_stage+1
+            self.springlock_timer=math.max(0,self.springlock_timer-1.8)
+            say(self,"ФИКСАТОР ЗАКРЕПЛЁН: "..self.springlock_stage.."/3. ЕЩЁ НЕМНОГО.",2.5)
+            if self.springlock_stage>=3 then
+                self.springlock_active=false
+                add_note(self,"springlock_escape","ПРОТОКОЛ SPRINGLOCK","Вы освободили механизм. Внутри корпуса сохранилась голосовая запись Аркадия: «H-01 должен помнить всё».")
+                self.clues=self.clues+1
+                say(self,"ВЫ ВЫБРАЛИСЬ ИЗ SPRINGLOCK. ВНУТРИ НАЙДЕНА ЗАПИСЬ АРКАДИЯ.",4)
+            end
+        else
+            say(self,"ФИКСАТОР ДВИГАЕТСЯ. ДОЖДИТЕСЬ КОРОТКОГО БЕЗОПАСНОГО ОКНА.",2)
+        end
         save_game(self); return
     end
     if self.room==17 and not self.home_letter then
         self.home_letter=true; self.clues=self.clues+1
+        add_note(self,"arkady_letter","ПИСЬМО АРКАДИЯ","«Ты должен был остаться в архиве». Письмо подписано Аркадием Хоппером.")
         say(self,"ПИСЬМО АРКАДИЯ: «ТЫ ДОЛЖЕН БЫЛ ОСТАТЬСЯ В АРХИВЕ».",4)
         save_game(self); return
     end
@@ -540,6 +583,7 @@ local function interact(self)
     if target then set_room(self,target); return end
     say(self,"ЗДЕСЬ ПОКА НЕТ ДОСТУПНОГО ДЕЙСТВИЯ.",2)
 end
+
 local function toggle_pause(self)
     if self.started and not self.dead and not self.ended then self.paused=not self.paused end
 end
