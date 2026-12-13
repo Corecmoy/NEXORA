@@ -146,7 +146,7 @@ local function start_new_game(self)
     self.night=1; self.room=0; self.player_x=160; self.night_clock=0
     self.power=100; self.psyche=100; self.fatigue=0; self.clues=0
     self.flashlight=false; self.tablet=false; self.canisters=0; self.generator=false
-    self.evidence=false; self.hidden=false; self.inventory=false; self.map=false; self.camera=false
+    self.evidence=false; self.hidden=false; self.inventory=false; self.map=false; self.camera=false; self.player_anim="idle"
     self.mascots={}
     for i,def in ipairs(MASCOT_DEFS) do
         self.mascots[i]={id=def.id,name=def.name,room=def.room,x=def.x,speed=def.speed,think=8+i*2,attack=0,search=0}
@@ -320,7 +320,7 @@ end
 function init(self)
     msg.post(".", "acquire_input_focus")
     self.started=false; self.dead=false; self.ended=false; self.paused=false
-    self.room=0; self.player_x=160; self.night=1; self.night_clock=0
+    self.room=0; self.player_x=160; self.night=1; self.night_clock=0; self.player_anim="idle"
     self.power=100; self.psyche=100; self.fatigue=0; self.clues=0
     self.flashlight=false; self.tablet=false; self.canisters=0; self.generator=false
     self.evidence=false; self.home_letter=false; self.hidden=false
@@ -377,7 +377,7 @@ function update(self,dt)
     gui.set_position(self.player,vmath.vector3(self.player_x*2,112,0))
     self.night_clock=self.night_clock+dt
     self.power=math.max(0,self.power-(self.generator and 0.035 or 0.075)*dt)
-    self.fatigue=math.min(100,self.fatigue+0.018*dt)
+    self.fatigue=math.min(100,self.fatigue+0.12*dt)
     if self.power<=0 then self.psyche=math.max(0,self.psyche-0.012*dt) end
     update_mascots(self,dt)
     if self.night_clock>=NIGHT_LENGTH then
@@ -394,7 +394,7 @@ function update(self,dt)
     end
     if self.visible_mascot then
         gui.set_enabled(self.enemy,true)
-        gui.play_flipbook(self.enemy,self.visible_mascot.id.."_walk")
+        if self.enemy_anim~=self.visible_mascot.id then gui.play_flipbook(self.enemy,self.visible_mascot.id.."_walk"); self.enemy_anim=self.visible_mascot.id end
         gui.set_position(self.enemy,vmath.vector3(self.visible_mascot.x*2,112,0))
     else
         gui.set_enabled(self.enemy,false)
@@ -417,7 +417,7 @@ function on_input(self,action_id,action)
         if action.pressed then
             self.touch_id=action.id
             if not self.started then
-                if self.has_save and action.y>75 and action.y<150 then load_game(self); self.started=true; self.dead=false; self.ended=false; self.mascots={}; for i,d in ipairs(MASCOT_DEFS) do self.mascots[i]={id=d.id,name=d.name,room=d.room,x=d.x,speed=d.speed,think=8+i*2,attack=0,search=0} end; gui.play_flipbook(self.bg,ROOM_ART[self.room+1]); set_visible(self.title_back,false); set_visible(self.title,false); set_visible(self.brand,false); set_visible(self.start_label,false); set_visible(self.continue_label,false); set_visible(self.player,true)
+                if self.has_save and action.y>75 and action.y<118 then load_game(self); self.started=true; self.dead=false; self.ended=false; self.mascots={}; for i,d in ipairs(MASCOT_DEFS) do self.mascots[i]={id=d.id,name=d.name,room=d.room,x=d.x,speed=d.speed,think=8+i*2,attack=0,search=0} end; gui.play_flipbook(self.bg,ROOM_ART[self.room+1]); set_visible(self.title_back,false); set_visible(self.title,false); set_visible(self.brand,false); set_visible(self.start_label,false); set_visible(self.continue_label,false); set_visible(self.player,true)
                 else start_new_game(self); set_visible(self.title_back,false); set_visible(self.title,false); set_visible(self.brand,false); set_visible(self.start_label,false); set_visible(self.continue_label,false); set_visible(self.player,true) end
             elseif action.y<90 and action.x<140 then self.touch_dir=-1
             elseif action.y<90 and action.x<250 then self.touch_dir=1
