@@ -830,7 +830,13 @@ func _setup_audio() -> void:
     _set_music("menu_theme")
 
 func _set_music(track_name: String) -> void:
-    if music_player == null or current_music == track_name and music_player.playing:
+    if music_player == null:
+        return
+    if track_name == "silence":
+        music_player.stop()
+        current_music = "silence"
+        return
+    if current_music == track_name and music_player.playing:
         return
     var path := "res://audio/" + track_name + ".wav"
     if not audio_cache.has(path):
@@ -2332,7 +2338,7 @@ func _update_mascot_perception(index: int, delta: float) -> void:
             enemy_suspicion[index] = 0.0
             enemy_state[index] = MASCOT_PATROL
             enemy_goal_room[index] = -1
-            _play_sound("flashlight.wav")
+            _play_sound("flashlight_click.wav")
             _say("МИСС МУРР ОТСТУПИЛА ОТ СВЕТА. НЕ ТЕРЯЙТЕ ВРЕМЯ.", 2.5)
             return
         var hearing_radii := [122.0, 88.0, 138.0, 108.0, 116.0]
