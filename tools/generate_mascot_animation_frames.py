@@ -320,7 +320,7 @@ def main():
             for frame in range(FRAMES):
                 rendered = frame_svg(name, kind, action, frame, body, x, y, width, height)
                 ET.fromstring(rendered)
-                (root / f"{name}_{action}_{frame:02d}.svg").write_text(rendered, encoding="utf-8")
+                (root / f"{name}_{action}_{frame:03d}.svg").write_text(rendered, encoding="utf-8")
                 written += 1
         (root / f"{name}_walk_a.svg").write_text((root / f"{name}_walk_00.svg").read_text(encoding="utf-8"), encoding="utf-8")
         (root / f"{name}_walk_b.svg").write_text((root / f"{name}_walk_75.svg").read_text(encoding="utf-8"), encoding="utf-8")
