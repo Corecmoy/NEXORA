@@ -129,8 +129,6 @@ jobs:
           python3 patches/pererabotka_character_audio.py /tmp/pererabotka-audio
           python3 tools/validate_audio_asset_contract.py /tmp/pererabotka-audio/audio scripts/pixel_game.gd
 
-      - name: Verify checked-in room background assets are integrated
-        run: python3 tools/validate_pererabotka_room_art.py art/room_backgrounds
       - name: Generate and validate all twenty-two room art plates
         shell: bash
         run: |
