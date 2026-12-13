@@ -156,6 +156,7 @@ var player_action_override := ""
 var player_action_timer := 0.0
 var player_action_next := ""
 var mascot_voice_players: Array[AudioStreamPlayer2D] = []
+var mascot_door_players: Array[AudioStreamPlayer2D] = []
 var mascot_sound_cooldowns: Array[float] = [8.0, 10.0, 12.0, 14.0, 16.0]
 var human_sprite_textures: Array = []
 var human_side_textures: Array = []
@@ -433,6 +434,16 @@ func _setup_audio() -> void:
         voice_player.attenuation = 1.35
         add_child(voice_player)
         mascot_voice_players.append(voice_player)
+
+    mascot_door_players.clear()
+    for mascot_index in range(5):
+        var door_player := AudioStreamPlayer2D.new()
+        door_player.name = "MascotDoorFoley_%d" % mascot_index
+        door_player.volume_db = -9.0
+        door_player.max_distance = 230.0
+        door_player.attenuation = 1.3
+        add_child(door_player)
+        mascot_door_players.append(door_player)
 
     _set_room_ambience()
     _set_music("menu_theme")
@@ -1830,6 +1841,8 @@ func _update_mascot_state(index: int, delta: float) -> void:
 func _advance_mascot_room(index: int, delta: float) -> void:
     if enemy_transition_timer[index] > 0.0:
         enemy_transition_timer[index] = maxf(0.0, enemy_transition_timer[index] - delta)
+        if enemy_transition_timer[index] <= 0.0:
+            _play_positioned_sound("door_latch_lock.wav", Vector2(enemy_x[index], enemy_y[index]), mascot_door_players[index])
         return
 
     var route := _mascot_route_waypoints(index)
@@ -1911,6 +1924,8 @@ func _advance_mascot_room(index: int, delta: float) -> void:
         enemy_next_room[index] = -1
         enemy_goal_room[index] = -1
         enemy_transition_timer[index] = 0.52
+        _play_sound("door_handle_turn.wav")
+        _play_positioned_sound("door_hinge_creak.wav", Vector2(enemy_x[index], enemy_y[index]), mascot_door_players[index])
         enemy_cooldown[index] = 0.85 + float(index) * 0.16
         if index == 3 and next_room == 5 and generator_on:
             fuel = maxf(0.0, fuel - 18.0)
@@ -4415,7 +4430,10 @@ func _draw_mascot(index: int, x: float, y: float) -> void:
         if mascot_animation_textures.size() > index:
             var animation_name := "walk" if enemy_walking[index] else "idle"
             var animation_rate := 5.0
-            if jumpscare_time > 0.0 and last_death_index == index:
+            if enemy_transition_timer[index] > 0.0:
+                animation_name = "door_open" if enemy_transition_timer[index] > 0.26 else "door_close"
+                animation_rate = 13.0
+            elif jumpscare_time > 0.0 and last_death_index == index:
                 animation_name = "jumpscare"
                 animation_rate = 13.0
             elif enemy_stun_timer[index] > 0.0:
