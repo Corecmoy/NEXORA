@@ -16,11 +16,19 @@ def body(name: str) -> str:
     return source[match.end():end]
 
 
+update_enemy_lines = body("_update_enemies").splitlines()
+night_unlock_guard = any(
+    line.strip() == "if night < _mascot_unlock_night(i):"
+    and i + 1 < len(update_enemy_lines)
+    and update_enemy_lines[i + 1].strip() == "continue"
+    for i, line in enumerate(update_enemy_lines)
+)
+
 checks = {
     "mascot unlock order is story-gated (Bublik 2, Murr 3, Ping 4, Saldo 5, Hopper 6)": "[2, 3, 5, 4, 6]" in body("_mascot_unlock_night"),
     "night one keeps every mascot completely inactive": (
         "return [2, 3, 5, 4, 6]" in body("_mascot_unlock_night")
-        and bool(re.search(r"if night < _mascot_unlock_night\\(i\\):\\s+continue", body("_update_enemies")))
+        and night_unlock_guard
         and body("_update_enemies").find("if night < _mascot_unlock_night(i):")
             < body("_update_enemies").find("_update_mascot_perception(i, delta)")
         and body("_update_enemies").find("if night < _mascot_unlock_night(i):")
