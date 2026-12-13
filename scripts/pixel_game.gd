@@ -3665,6 +3665,38 @@ func _draw_mascot(index: int, x: float, y: float) -> void:
         draw_rect(Rect2(px-4, y-34, 3, 3), Color("#171a19"))
         draw_rect(Rect2(px+2, y-34, 3, 3), Color("#171a19"))
 
+func _map_room_center(room_id: int) -> Vector2:
+    var room_ids := [0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    var x_positions := [27.0, 119.0, 211.0]
+    var y_positions := [51.0, 70.0, 89.0, 108.0, 127.0]
+    var index := room_ids.find(room_id)
+    if index >= 0:
+        return Vector2(x_positions[index % 3] + 41.0, y_positions[int(index / 3)] + 8.0)
+    if room_id == 4:
+        return Vector2(252.0, 157.0)
+    return Vector2.ZERO
+
+func _map_room_has_objective(room_id: int) -> bool:
+    match room_id:
+        0:
+            return not (flashlight_owned and tablet_owned)
+        2:
+            return not canister_pickups[0] or not canister_pickups[1]
+        3:
+            return not evidence_collected or (night >= 3 and not bathroom_body_found)
+        4:
+            return not park_clue_collected
+        5:
+            return not generator_on and canisters > 0
+        6, 7, 8, 9, 10, 11, 12, 13, 14, 15:
+            return not location_objectives[room_id - 6]
+    return false
+
+func _map_room_objective_stage(room_id: int) -> int:
+    if room_id >= 6 and room_id <= 15:
+        return objective_stage[room_id - 6]
+    return 0
+
 func _draw_map() -> void:
     # Tablet casing and screen.
     draw_rect(Rect2(14, 24, 292, 152), Color("#080b0c"))
@@ -3703,16 +3735,32 @@ func _draw_map() -> void:
                 target_center = Vector2(x_positions[target_index % 3] + node_w * 0.5, y_positions[int(target_index / 3)] + node_h * 0.5)
             draw_line(source_center, target_center, Color("#9b9b7c", 0.72), 2)
             draw_circle(source_center, 1.5, Color("#c7b58d", 0.8))
+    # Highlight the shortest walkable route; this is guidance only, never fast travel.
+    if map_destination_room >= 0:
+        var route := _find_room_path(room, map_destination_room)
+        if route.size() > 1:
+            for route_index in range(route.size() - 1):
+                var route_start := _map_room_center(route[route_index])
+                var route_end := _map_room_center(route[route_index + 1])
+                draw_line(route_start, route_end, Color("#e2bd72", 0.95), 3)
+                draw_circle(route_start, 2.0, Color("#f1d59d"))
+            draw_circle(_map_room_center(route[route.size() - 1]), 3.0, Color("#f1d59d"))
     for i in range(room_ids.size()):
         var col := i % 3
         var row := int(i / 3)
         var node := Rect2(x_positions[col], y_positions[row], node_w, node_h)
         var is_current: bool = room_ids[i] == room
         var is_destination: bool = room_ids[i] == map_destination_room
+        var has_objective := _map_room_has_objective(room_ids[i])
         draw_rect(node, Color("#783e34") if is_current else Color("#66502d") if is_destination else Color("#303d39"))
         draw_rect(node, Color("#e0c58f") if is_destination else Color("#a18d6a") if is_current else Color("#65736a"), false, 1)
         draw_rect(Rect2(node.position.x + 2, node.position.y + 2, 3, node_h - 4), Color("#d0b181") if is_current else Color("#d6b66e") if is_destination else Color("#708278"))
         _pixel_text(labels[i], int(node.position.x + 6), int(node.position.y + 12), Color("#eee3cd") if is_current or is_destination else Color("#d4d0c3"))
+        if has_objective:
+            var item_pulse := 0.72 + 0.28 * absf(sin(ambience_clock * 3.0 + float(room_ids[i])))
+            var item_color := Color("#d7b36e", item_pulse) if _map_room_objective_stage(room_ids[i]) == 1 else Color("#8fc49a", item_pulse)
+            draw_circle(Vector2(node.position.x + node.size.x - 6.0, node.position.y + 8.0), 3.0, item_color)
+            draw_circle(Vector2(node.position.x + node.size.x - 6.0, node.position.y + 8.0), 1.0, Color("#18201c"))
         if is_current:
             var marker_x := node.position.x + 5.0 + clampf(player_x / 320.0, 0.0, 1.0) * (node.size.x - 10.0)
             draw_circle(Vector2(marker_x, node.position.y + 8.0), 2.5, Color("#f4d7a1"))
@@ -3720,12 +3768,15 @@ func _draw_map() -> void:
     draw_rect(Rect2(211, 149, 82, 16), Color("#66502d") if map_destination_room == 4 else Color("#1d3028") if room != 4 else Color("#783e34"))
     draw_rect(Rect2(211, 149, 82, 16), Color("#e0c58f") if map_destination_room == 4 else Color("#77907b"), false, 1)
     _pixel_text("ПАРК / ВНЕ", 220, 160, Color("#d3d9bd"))
+    if _map_room_has_objective(4):
+        draw_circle(Vector2(287, 157), 3.0, Color("#8fc49a", 0.9))
+        draw_circle(Vector2(287, 157), 1.0, Color("#18201c"))
     if room == 4:
         draw_circle(Vector2(215.0 + clampf(player_x / 320.0, 0.0, 1.0) * 72.0, 157.0), 2.5, Color("#f4d7a1"))
     if map_destination_room >= 0:
-        _pixel_text("ЦЕЛЬ: " + ROOM_NAMES[map_destination_room] + "  •  КАСАНИЕ ЦЕЛИ ПРОЛОЖИТ МАРШРУТ", 29, 169, Color("#e1d5bd"))
+        _pixel_text("МАРШРУТ: " + ROOM_NAMES[map_destination_room] + "  •  ЗЕЛЁНАЯ ТОЧКА = ПРЕДМЕТ / ЗАДАНИЕ", 29, 169, Color("#e1d5bd"))
     else:
-        _pixel_text("ИВАН: " + ROOM_NAMES[room] + "  •  КАСАНИЕ КОМНАТЫ — МАРШРУТ, НЕ ТЕЛЕПОРТ", 29, 169, Color("#e1d5bd"))
+        _pixel_text("ИВАН: " + ROOM_NAMES[room] + "  •  ЗЕЛЁНАЯ ТОЧКА = ПРЕДМЕТ / ЗАДАНИЕ", 29, 169, Color("#e1d5bd"))
 
 func _map_room_at(point: Vector2) -> int:
     var room_ids := [0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
