@@ -2820,6 +2820,8 @@ function update(self,dt)
             self.enemy_anim=anim
         end
         gui.set_position(self.enemy,vmath.vector3(self.visible_mascot.x*2,112+(130-(self.visible_mascot.y or 130))*2,0))
+        local mascot_facing=(self.player_x<self.visible_mascot.x) and -1 or 1
+        gui.set_scale(self.enemy,vmath.vector3(mascot_facing,1,1))
     else
         gui.set_enabled(self.enemy,false)
     end
@@ -2839,6 +2841,8 @@ function update(self,dt)
                 gui.play_flipbook(node,animation); self.camera_mascot_anims[i]=animation
             end
             gui.set_position(node,vmath.vector3(mascot.x*2,112+(130-(mascot.y or 130))*2,0))
+            local camera_facing=(self.player_x<mascot.x) and -1 or 1
+            gui.set_scale(node,vmath.vector3(camera_facing,1,1))
             set_visible(node,true)
             update_mascot_eyes(self.camera_eye_nodes[i],mascot,self.ai_clock or 0,0,self.threat or 0)
         else
@@ -2855,6 +2859,7 @@ function update(self,dt)
     local camera_player_visible=self.camera and self.room==CAMERA_ROOMS[self.camera_channel or 1] and not self.hidden and not self.dead
     gui.set_enabled(self.player,not self.hidden and not self.springlock_active and not (self.dead and (self.jumpscare_timer or 0)>0) and (not self.camera or camera_player_visible))
     gui.set_position(self.player,vmath.vector3(self.player_x*2,112+(143-self.player_y)*2,0))
+    gui.set_scale(self.player,vmath.vector3(self.player_facing or 1,1,1))
     refresh_ui(self)
 end
 
