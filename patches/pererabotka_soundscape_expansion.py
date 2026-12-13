@@ -80,10 +80,19 @@ def apply(root: Path) -> None:
 \t\t_set_ambient_loop("park_ambience")
 \tending_layer.visible = false''', 1)
 
-    game = game.replace('''func _start_night(number: int, restore: bool = false) -> void:
+    night_anchor = '''func _start_night(number: int, restore: bool = false) -> void:
+\t_set_original_music("night_theme")
+\tplayer.camera.current = true'''
+    night_replacement = '''func _start_night(number: int, restore: bool = false) -> void:
+\t_set_original_music("night_theme")
+\t_set_ambient_loop("hum")
+\tplayer.camera.current = true'''
+    if night_anchor in game:
+        game = game.replace(night_anchor, night_replacement, 1)
+    else:
+        game = game.replace('''func _start_night(number: int, restore: bool = false) -> void:
 \tplayer.camera.current = true''','''func _start_night(number: int, restore: bool = false) -> void:
-\tif sfx_streams.has("hum"):
-\t\t_set_ambient_loop("hum")
+\t_set_ambient_loop("hum")
 \tplayer.camera.current = true''', 1)
 
     game = game.replace('''\tplayer.hidden_in_locker = true
