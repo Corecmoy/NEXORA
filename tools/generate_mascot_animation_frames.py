@@ -1,17 +1,20 @@
 #!/usr/bin/env python3
-"""Deterministic frame-by-frame 2D pixel animation library for every PERERABOTKA character.
-
-No remote atlas, model-generated sprite sheet, mirroring or third-party image service is used.
-Every frame is authored as SVG geometry from the project's original character artwork.
-"""
+"""Deterministic authored action-frame library for all PERERABOTKA characters."""
 from pathlib import Path
+import math
 import re
 import sys
 import xml.etree.ElementTree as ET
 
-ACTIONS = ("idle", "walk", "run", "turn", "investigate", "attack",
-           "jumpscare", "locker_search", "damaged", "death")
 FRAMES = 8
+MASCOT_ACTIONS = ("idle", "walk", "run", "turn", "investigate", "attack",
+                  "jumpscare", "locker_search", "damaged", "death",
+                  "door_open", "door_close", "interact", "item_pickup",
+                  "hurt", "vocalize", "mechanical")
+HUMAN_ACTIONS = ("idle", "walk", "run", "turn", "investigate", "attack",
+                 "jumpscare", "locker_search", "damaged", "death",
+                 "door_open", "door_close", "interact", "item_pickup",
+                 "use_tool", "hurt", "talk")
 CHARACTERS = (
     ("bublik", "mascot", "bublik.svg"),
     ("miss_murr", "mascot", "miss_murr.svg"),
@@ -33,7 +36,7 @@ COLORS = {
     "boris": ("#46534c", "#242321", "#b6a681", "#8d252b"),
 }
 
-def root_dimensions(source: str):
+def root_data(source: str):
     match = re.search(r'<svg\b([^>]*)>', source)
     if not match:
         raise ValueError("source has no SVG root")
@@ -41,117 +44,123 @@ def root_dimensions(source: str):
     view = re.search(r'viewBox="([^"]+)"', attrs)
     if view:
         x, y, w, h = map(float, view.group(1).split())
-        return attrs, x, y, w, h
-    width = re.search(r'width="(\d+)"', attrs)
-    height = re.search(r'height="(\d+)"', attrs)
-    if not width or not height:
-        raise ValueError("source SVG has no dimensions")
-    return attrs, 0.0, 0.0, float(width.group(1)), float(height.group(1))
+    else:
+        wm = re.search(r'width="(\d+)"', attrs)
+        hm = re.search(r'height="(\d+)"', attrs)
+        if not wm or not hm:
+            raise ValueError("source SVG has no dimensions")
+        x, y, w, h = 0.0, 0.0, float(wm.group(1)), float(hm.group(1))
+    body = source[match.end():].rsplit("</svg>", 1)[0]
+    return attrs, x, y, w, h, body
 
-def pose(name: str, action: str, frame: int) -> str:
+def frame_svg(name: str, kind: str, action: str, frame: int, body: str,
+              x: float, y: float, width: float, height: float) -> str:
     light, dark, accent, warning = COLORS[name]
-    phase = frame * 6.283185307179586 / FRAMES
-    import math
+    phase = frame * math.tau / FRAMES
     swing = math.sin(phase)
-    lift = abs(swing)
-    bob = 0 if action in ("turn", "death", "damaged") else round(lift * 2)
-    arm = round(swing * (13 if action in ("walk", "run", "chase") else 5))
-    leg = round(-swing * (12 if action == "run" else 8))
-    lean = 0
-    spread = 0
-    crouch = 0
-    if action == "run":
-        lean, spread = 7, 5
-    elif action == "attack":
-        lean, spread = 16, 13
-    elif action == "jumpscare":
-        lean, spread = 12, 24
-    elif action == "investigate":
-        lean, crouch = 8, 5
-    elif action == "locker_search":
-        lean, crouch, spread = 10, 15, 8
-    elif action == "damaged":
-        lean, crouch = -9, 8
-    elif action == "death":
-        lean, crouch, spread = 22, 23, 12
+    progress = frame / (FRAMES - 1)
+    bob = round(abs(swing) * (1 if action in ("idle", "walk") else 2))
+    rotation = 0.0
+    shift_x = 0.0
+    if action == "walk":
+        shift_x = round(swing * 2)
+        rotation = swing * 1.8
+    elif action == "run":
+        shift_x = round(swing * 3)
+        rotation = 5.0 + swing * 2.5
+        bob += 2
     elif action == "turn":
-        lean = -12 if frame < 4 else 12
-    elif action == "idle":
-        bob = frame % 3
-    if action == "jumpscare":
-        spread = 24 + round(lift * 4)
-    if action == "death":
-        crouch = min(24, frame * 3)
-    # All geometry is authored on a 128x192 pixel grid, then scaled to the
-    # source canvas. Arms/legs have separate joints so poses are not mirrored.
-    return f'''
-<g id="{name}-{action}-{frame:02d}" data-character="{name}" data-action="{action}" data-frame="{frame}" shape-rendering="crispEdges">
- <ellipse cx="64" cy="{174+crouch}" rx="{25+spread//3}" ry="4" fill="#030607" opacity=".34"/>
- <g transform="translate({lean} {bob+crouch})">
-  <path d="M43 118h17v29l-5 18H39l-2-8z" fill="{dark}" stroke="#100f0e" stroke-width="2"
-        transform="rotate({leg} 49 121)"/>
-  <path d="M69 118h17l5 31-5 16H70l-4-15z" fill="{light}" stroke="#100f0e" stroke-width="2"
-        transform="rotate({-leg} 77 121)"/>
-  <path d="M37 163h20l-2 7H34z M70 163h22l2 7H70z" fill="{dark}"/>
-  <path d="M39 94l-13 13-4 18 9 5 13-19z" fill="{light}" stroke="{dark}" stroke-width="3"
-        transform="rotate({-arm-spread} 39 100)"/>
-  <path d="M87 94l14 12 5 18-9 6-14-19z" fill="{light}" stroke="{dark}" stroke-width="3"
-        transform="rotate({arm+spread} 88 100)"/>
-  <path d="M42 117h45v7H42z" fill="{accent}" opacity=".95"/>
-  <path d="M59 119h10v13H59z" fill="{warning}"/>
-  <path d="M45 145h9m19 0h9" stroke="{accent}" stroke-width="2"/>
- </g>
- {('<path d="M36 58l-9-9m64 9 9-9" stroke="'+accent+'" stroke-width="3" fill="none"/>') if action in ("attack","jumpscare") else ""}
- {('<path d="M27 89h-9m91 0h-9" stroke="'+warning+'" stroke-width="2" opacity=".8"/>') if action == "jumpscare" else ""}
- {('<path d="M43 108l-7 8 8 5m41-13 7 8-8 5" fill="none" stroke="'+accent+'" stroke-width="3"/>') if action == "investigate" else ""}
- {('<path d="M34 120h-9v26h9m60-26h9v26h-9" fill="none" stroke="'+warning+'" stroke-width="3"/>') if action == "locker_search" else ""}
- {('<path d="M45 111l8 7-7 8m37-15-8 7 7 8" fill="none" stroke="'+warning+'" stroke-width="3"/>') if action == "damaged" else ""}
- {('<path d="M46 154l-7 11 15 3m27-14 7 11-15 3" fill="none" stroke="'+warning+'" stroke-width="3"/>') if action == "death" else ""}
- {('<path d="M52 77h24" stroke="'+accent+'" stroke-width="2" opacity=".65"/>') if action == "idle" and frame in (2, 6) else ""}
-</g>'''
+        rotation = (-12, -9, -5, -1, 4, 8, 12, 5)[frame]
+    elif action == "investigate":
+        rotation, bob = 7.0 + swing, 3
+    elif action == "attack":
+        rotation, shift_x, bob = 13.0 + swing * 2, 5, 1
+    elif action == "jumpscare":
+        rotation, shift_x, bob = 8.0 + swing * 2, round(progress * 7), 0
+    elif action == "locker_search":
+        rotation, shift_x, bob = 10.0 + swing, -3, 5
+    elif action == "damaged":
+        rotation, shift_x, bob = -8.0 + swing * 3, -2, 4
+    elif action == "death":
+        rotation, shift_x, bob = progress * 62.0, round(progress * 8), round(progress * 15)
+    elif action == "door_open":
+        rotation, shift_x = -5.0 - progress * 5.0, round(progress * 3)
+    elif action == "door_close":
+        rotation, shift_x = -10.0 + progress * 10.0, round((1.0-progress) * 3)
+    elif action == "interact":
+        rotation, shift_x = 5.0 + swing, 2
+    elif action == "item_pickup":
+        rotation, bob = 8.0 - progress * 8.0, 5 + round(math.sin(progress * math.pi) * 3)
+    elif action == "use_tool":
+        rotation, shift_x = 4.0 + swing * 2, 1
+    elif action == "hurt":
+        rotation, shift_x = (-10 if frame % 2 == 0 else 8), -2 if frame % 2 == 0 else 2
+    elif action == "talk":
+        bob = 0
+    elif action == "vocalize":
+        rotation, bob = 2.0 + swing * 2, 0
+    elif action == "mechanical":
+        rotation, bob = (0.0, 1.0, 0.0, -1.0)[frame % 4], 0
+    # Character source art is transformed as a whole; the overlays below are only
+    # action cues/props, never a second generic character silhouette.
+    door = ""
+    if action in ("door_open", "door_close"):
+        angle = (-72.0 * progress) if action == "door_open" else (-72.0 * (1.0-progress))
+        door = f'<path d="M92 44h27v108H92z" fill="#171d1d" stroke="#080d0f" stroke-width="3"/><path d="M95 47h21v102H95z" fill="#3c4843" stroke="#788174" stroke-width="1" transform="rotate({angle:.1f} 92 44)"/><rect x="108" y="95" width="3" height="7" fill="{accent}" transform="rotate({angle:.1f} 92 44)"/>'
+    cue = ""
+    if action == "talk" and frame in (1, 2, 5, 6):
+        cue = f'<path d="M59 66q5 {5 + (frame%3)} 10 0" fill="none" stroke="#211918" stroke-width="2"/><rect x="62" y="68" width="4" height="2" fill="{warning}"/>'
+    elif action == "vocalize":
+        cue = f'<path d="M54 68q10 {9 if frame%2 else 4} 20 0" fill="none" stroke="{warning}" stroke-width="3"/><path d="M48 54l-5-4m34 4 5-4M46 76h-7m43 0h7" stroke="{accent}" stroke-width="2"/>'
+    elif action in ("interact", "door_open", "door_close"):
+        cue = f'<path d="M78 91l{12+frame} 7 8 8" fill="none" stroke="{light}" stroke-width="5"/><rect x="92" y="104" width="5" height="5" fill="{accent}"/>'
+    elif action == "item_pickup":
+        cue = f'<rect x="87" y="137" width="10" height="9" fill="{accent}" stroke="{dark}" stroke-width="2"/><path d="M92 132v-5m-5 5 5-5 5 5" stroke="{warning}" stroke-width="2"/>'
+    elif action == "use_tool":
+        cue = f'<path d="M82 89l18 20m-5-23 8-7 6 6-7 8" fill="none" stroke="#b5a27e" stroke-width="4"/><path d="M102 79l4-5m-1 10 6-1" stroke="{warning}" stroke-width="2"/>'
+    elif action in ("hurt", "damaged"):
+        cue = f'<path d="M37 49l7 6-5 6 8 5m31-17-7 6 5 6-8 5" fill="none" stroke="{warning}" stroke-width="3"/>'
+    elif action == "jumpscare":
+        cue = f'<path d="M34 42l-12-9m72 9 12-9M29 73H15m98 0h-14" stroke="{warning}" stroke-width="3"/>'
+    elif action == "mechanical":
+        cue = f'<path d="M42 84l-5-4m49 4 5-4" stroke="{accent}" stroke-width="2"/><rect x="57" y="105" width="4" height="3" fill="{warning}"/><rect x="68" y="105" width="4" height="3" fill="{warning}"/>'
+    elif action == "death":
+        cue = f'<path d="M42 120l8 7-7 8m36-15-8 7 7 8" fill="none" stroke="{warning}" stroke-width="2"/>'
+    scale_x, scale_y = width / 128.0, height / 192.0
+    transform = f"translate({x} {y}) scale({scale_x:.6f} {scale_y:.6f}) translate({shift_x:.2f} {bob:.2f}) rotate({rotation:.2f} 64 126)"
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{width:g}" height="{height:g}" viewBox="{x:g} {y:g} {width:g} {height:g}">'
+            f'<g shape-rendering="crispEdges">{door}<g transform="{transform}">{body}</g>{cue}</g></svg>')
 
 def main():
-    roots = {
-        "mascot": Path("art/mascot_sprites"),
-        "player": Path("art/player_sprites"),
-        "human": Path("art/human_sprites"),
-    }
+    roots = {"mascot": Path("art/mascot_sprites"), "player": Path("art/player_sprites"), "human": Path("art/human_sprites")}
     if len(sys.argv) > 1:
         roots = {"mascot": Path(sys.argv[1])}
         if len(sys.argv) > 2: roots["player"] = Path(sys.argv[2])
         if len(sys.argv) > 3: roots["human"] = Path(sys.argv[3])
-    missing = []
-    written = 0
-    processed_characters = 0
+    missing, written, processed = [], 0, 0
     for name, kind, filename in CHARACTERS:
         if kind not in roots:
             continue
         root = roots[kind]
-        processed_characters += 1
+        processed += 1
         source_path = root / filename
         if not source_path.is_file():
             missing.append(str(source_path))
             continue
-        source = source_path.read_text(encoding="utf-8")
-        attrs, vx, vy, width, height = root_dimensions(source)
-        sx, sy = width / 128.0, height / 192.0
-        for action in ACTIONS:
+        _, x, y, width, height, body = root_data(source_path.read_text(encoding="utf-8"))
+        actions = MASCOT_ACTIONS if kind == "mascot" else HUMAN_ACTIONS
+        for action in actions:
             for frame in range(FRAMES):
-                overlay = pose(name, action, frame)
-                scaled = f'<g transform="translate({vx} {vy}) scale({sx:.6f} {sy:.6f})">{overlay}</g>'
-                rendered = source.rsplit("</svg>", 1)[0] + scaled + "\n</svg>\n"
+                rendered = frame_svg(name, kind, action, frame, body, x, y, width, height)
                 ET.fromstring(rendered)
-                target = root / f"{name}_{action}_{frame:02d}.svg"
-                target.write_text(rendered, encoding="utf-8")
+                (root / f"{name}_{action}_{frame:02d}.svg").write_text(rendered, encoding="utf-8")
                 written += 1
-        # Preserve the two legacy walk filenames used by older renderer paths.
-        # They are distinct authored cycle poses, not mirrored copies.
         (root / f"{name}_walk_a.svg").write_text((root / f"{name}_walk_00.svg").read_text(encoding="utf-8"), encoding="utf-8")
         (root / f"{name}_walk_b.svg").write_text((root / f"{name}_walk_04.svg").read_text(encoding="utf-8"), encoding="utf-8")
     if missing:
         raise SystemExit("Missing original character base art: " + ", ".join(missing))
-    print(f"Generated {written} deterministic animation frames: {processed_characters} characters x {len(ACTIONS)} actions x {FRAMES} frames.")
-    print("Actions: " + ", ".join(ACTIONS))
+    print(f"Generated {written} distinct authored action frames across {processed} characters.")
+    print("Mascots: no speech animation; non-verbal vocalize/mechanical states. Humans: talk and interaction states.")
 
 if __name__ == "__main__":
     main()
