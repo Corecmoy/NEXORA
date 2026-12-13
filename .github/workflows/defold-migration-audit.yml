@@ -4,7 +4,7 @@ on:
   push:
     branches: [engine/defold-2d-migration]
     paths:
-      - 'defold/**'
+      - 'README.md'\n      - 'defold/**'
       - 'tools/inspect_godot_archive_for_defold.py'
       - 'pererabotka_godot_godot_project.zip'
       - '.github/workflows/defold-migration-audit.yml'
