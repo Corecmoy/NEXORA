@@ -1622,11 +1622,13 @@ local function inventory_page_text(self)
         return string.format("ОСНОВНОЕ СНАРЯЖЕНИЕ\n\nФОНАРИК: %s\nСОСТОЯНИЕ: %s\nПЛАНШЕТ: %s\n\nF — ВКЛЮЧИТЬ / ВЫКЛЮЧИТЬ ФОНАРЬ\nC — ОТКРЫТЬ КАМЕРЫ · M — КАРТА",
             self.flashlight and "ПОЛУЧЕН" or "НЕ ПОЛУЧЕН",self.flashlight_on and "ВКЛЮЧЁН" or "ВЫКЛЮЧЕН",self.tablet and "ПОЛУЧЕН" or "НЕ ПОЛУЧЕН")
     elseif self.inventory_page==2 then
-        return string.format("ПЕРЕНОСИМЫЕ РЕСУРСЫ\n\nКАНИСТРЫ: %d / 2\nГЕНЕРАТОР: %s\nПИТАНИЕ ОБЪЕКТА: %d%%\n\nПСИХИКА: %d%%\nУСТАЛОСТЬ: %d%%",
-            self.canisters or 0,self.generator and "РАБОТАЕТ" or "ОСТАНОВЛЕН",math.floor(self.power),math.floor(self.psyche),math.floor(self.fatigue))
+        return string.format("ПЕРЕНОСИМЫЕ РЕСУРСЫ\n\nКАНИСТРЫ: %d / 2\nГЕНЕРАТОР: %s\nТОПЛИВО: %d СЕК.\nПИТАНИЕ ОБЪЕКТА: %d%%\n\nПСИХИКА: %d%%\nУСТАЛОСТЬ: %d%%",
+            self.canisters or 0,self.generator and "РАБОТАЕТ" or "ОСТАНОВЛЕН",math.ceil(self.fuel or 0),math.floor(self.power),math.floor(self.psyche),math.floor(self.fatigue))
     elseif self.inventory_page==3 then
-        return string.format("СОБРАННЫЕ МАТЕРИАЛЫ\n\nУЛИКИ: %d\nОБЪЕКТЫ РАССЛЕДОВАНИЯ: %d / 10\nПАРКОВАЯ ЗАПИСЬ: %s\nАРХИВНОЕ ДОКАЗАТЕЛЬСТВО: %s\n\nПРОВЕРЯЙТЕ ПОМЕЩЕНИЯ И ЗАПИСЫВАЙТЕ НАХОДКИ.",
-            self.clues or 0,self.tasks_done or 0,self.park_clue and "ЕСТЬ" or "НЕТ",self.evidence and "ЕСТЬ" or "НЕТ")
+        local objective_count=0
+        for room=6,15 do if self.location_objectives and self.location_objectives[room] then objective_count=objective_count+1 end end
+        return string.format("СОБРАННЫЕ МАТЕРИАЛЫ\n\nУЛИКИ: %d\nОБЪЕКТЫ РАССЛЕДОВАНИЯ: %d / 10\nЗАДАЧ ВЫПОЛНЕНО: %d\nПАРКОВАЯ ЗАПИСЬ: %s\nАРХИВНОЕ ДОКАЗАТЕЛЬСТВО: %s\n\nПРОВЕРЯЙТЕ ПОМЕЩЕНИЯ И ЗАПИСЫВАЙТЕ НАХОДКИ.",
+            self.clues or 0,objective_count,self.tasks_done or 0,self.park_clue and "ЕСТЬ" or "НЕТ",self.evidence and "ЕСТЬ" or "НЕТ")
     elseif self.inventory_page==4 then
         return string.format("ТЕКУЩЕЕ ДЕЛО\n\nНОЧЬ: %d / 6\nВЫПОЛНЕНО ЗАДАЧ: %d\nТЕКУЩЕЕ МЕСТО: %s\nЦЕЛЬ ДНЯ: %s\n\nПРОГРЕСС СОХРАНЯЕТСЯ АВТОМАТИЧЕСКИ.",
             self.night,self.tasks_done or 0,ROOM_NAMES[self.room+1] or "—",self.day_mode and (ROOM_NAMES[(self.day_target or 0)+1] or "—") or "НОЧНАЯ СМЕНА")
