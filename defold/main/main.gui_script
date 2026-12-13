@@ -2280,7 +2280,7 @@ function update(self,dt)
         local fatigue_speed_factor=self.fatigue>=85 and 0.68 or (self.fatigue>=65 and 0.82 or 1.0)
         local is_moving=move~=0 or depth_move~=0
         local is_running=self.running and is_moving and self.fatigue<96
-        local speed=62*fatigue_speed_factor*(is_running and 1.55 or 1.0)
+        local speed=62*(self.day_mode and 1.0 or fatigue_speed_factor)*(is_running and 1.55 or 1.0)
         self.player_x=math.max(13,math.min(307,self.player_x+move*speed*dt))
         self.player_y=math.max(105,math.min(143,self.player_y+depth_move*speed*0.62*dt))
         if move~=0 then self.player_facing=move>0 and 1 or -1 end
@@ -2304,7 +2304,7 @@ function update(self,dt)
     if (move~=0 or depth_move~=0) and not self.hidden and not self.springlock_active and not self.camera then
         self.step_clock=(self.step_clock or 0)+dt
         local is_running=self.running and self.fatigue<96
-        local interval=is_running and 0.31 or (self.fatigue<65 and 0.49 or 0.57)
+        local interval=self.day_mode and (is_running and 0.31 or 0.52) or (is_running and 0.31 or (self.fatigue<65 and 0.49 or 0.57))
         if self.step_clock>=interval then
             self.step_clock=0
             play_audio("sfx",player_step_sound(self,is_running),0.28)
@@ -2334,7 +2334,7 @@ function update(self,dt)
         end
     end
     if self.day_mode then
-        self.fatigue=math.min(100,self.fatigue+0.035*dt+(self.running and 0.12*dt or 0))
+        if self.running and (move~=0 or depth_move~=0) and self.fatigue<96 then self.fatigue=math.min(100,self.fatigue+0.10*dt) end
     else
         self.night_clock=self.night_clock+dt
         if self.night_clock>=10 and not self.boris_opening_sent and self.boris_call_stage==0 then start_boris_call(self,false) end
