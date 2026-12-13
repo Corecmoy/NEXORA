@@ -290,7 +290,7 @@ func _set_room_ambience() -> void:
         "security_ambience", "cafeteria_ambience", "locker_ambience", "infirmary_ambience",
         "loading_bay_ambience", "storage_ambience", "tunnel_ambience", "roof_wind"
     ]
-    var track_name: String = room_tracks[clampi(room, 0, room_tracks.size() - 1)]
+    var track_name: String = "locker_inside" if in_locker else room_tracks[clampi(room, 0, room_tracks.size() - 1)]
     var path := "res://audio/" + track_name + ".wav"
     if not ResourceLoader.exists(path):
         path = "res://audio/hum.wav"
@@ -900,6 +900,8 @@ func _process(delta: float) -> void:
                 _play_sound("restroom_drip.wav")
             elif room == 8:
                 _play_sound("crt_tone.wav")
+            elif room == 14:
+                _play_sound("radio_static.wav")
             else:
                 _play_sound("door_rattle.wav")
     if started and not paused and not dead and not won and not intro_active and not story_active:
@@ -1138,6 +1140,7 @@ func _tick_office_cleanup(delta: float) -> void:
         if cleanup_deadline <= 0.0:
             cleanup_active = false
             power = maxf(0.0, power - 8.0)
+            _play_sound("task_fail.wav")
             _say("ЗАМЕЧАНИЕ ОТ АДМИНИСТРАЦИИ: ОФИС НЕ УБРАН. -8% ПИТАНИЯ.", 4.0)
             _save_progress()
 
@@ -1312,6 +1315,7 @@ func _interact() -> void:
         return
     if camera_mode:
         camera_mode = false
+        _play_sound("tablet_close.wav")
         return
     if in_locker:
         in_locker = false
@@ -1371,13 +1375,16 @@ func _interact() -> void:
             elif player_x > 125.0 and player_x < 194.0:
                 if tablet_owned:
                     camera_mode = true
-                    _play_sound("camera.wav")
+                    _play_sound("tablet_open.wav")
+                    _play_sound("camera_switch.wav")
                 else:
                     _say("СИСТЕМА НАБЛЮДЕНИЯ НЕДОСТУПНА. ЗАБЕРИТЕ ПЛАНШЕТ ИЗ ШКАФЧИКА.", 3.0)
             elif player_x >= 90.0 and player_x < 116.0:
                 _change_room(1)
             else:
                 in_locker = true
+                _play_sound("door_close.wav")
+                _set_room_ambience()
                 _say("ВЫ СПРЯТАЛИСЬ. НЕ ШУМИТЕ.", 2.0)
         1:
             if player_x < 55.0:
