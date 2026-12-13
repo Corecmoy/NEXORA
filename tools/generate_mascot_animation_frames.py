@@ -131,7 +131,13 @@ def frame_svg(name: str, kind: str, action: str, frame: int, body: str,
     elif action == "death":
         cue = f'<path d="M42 120l8 7-7 8m36-15-8 7 7 8" fill="none" stroke="{warning}" stroke-width="2"/>'
     # Eight subtle sub-pixel head/body corrections keep even idle/talk cycles distinct.
-    rotation += math.sin(progress * math.tau) * 1.4 + math.cos(progress * math.tau * 5.0) * 0.35
+    # Phase-shifted micro-motions keep every temporal sample visibly distinct.
+    # The harmonic cycle repeats cleanly so idle and walk loops do not pop.
+    rotation += (math.sin(progress * math.tau) * 1.4
+                 + math.cos(progress * math.tau * 5.0) * 0.35
+                 + math.sin(progress * math.tau * 3.0 + 0.37) * 0.62
+                 + math.cos(progress * math.tau * 2.0 + 0.19) * 0.28)
+    shift_x += math.sin(progress * math.tau * 4.0 + 0.41) * 0.32
     scale_x, scale_y = width / 128.0, height / 192.0
     source_to_design_x, source_to_design_y = 128.0 / width, 192.0 / height
     transform = f"translate({shift_x:.2f} {bob:.2f}) rotate({rotation:.2f} 64 126)"
