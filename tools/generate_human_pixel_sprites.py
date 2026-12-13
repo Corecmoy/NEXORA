@@ -86,7 +86,7 @@ def svg(character: str, pose: str) -> str:
           '<path d="M18 88h8v3h-8zm55 0h8v3h-8z" fill="#1b2521"/>',
           '<path d="M78 77h5v12h-5z" fill="#222b27" stroke="#101614" stroke-width="1"/>',
         ]
-    return '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="144" viewBox="0 0 96 144"><g shape-rendering="crispEdges">' + ''.join(parts) + '</g></svg>'
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="192" height="288" viewBox="0 0 96 144"><g shape-rendering="crispEdges">' + ''.join(parts) + '</g></svg>'
 
 def cafe_owner_svg(pose: str) -> str:
     step = -1 if pose == "walk_a" else (1 if pose == "walk_b" else 0)
@@ -118,7 +118,7 @@ def cafe_owner_svg(pose: str) -> str:
         parts.append('<path d="M29 116l5 4m30-4-5 4" stroke="#c4b39b" stroke-width="2"/>')
     else:
         parts.append('<path d="M34 93h7m18 0h7" stroke="#a99a84" stroke-width="2"/>')
-    return '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="144" viewBox="0 0 96 144"><g shape-rendering="crispEdges">' + ''.join(parts) + '</g></svg>'
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="192" height="288" viewBox="0 0 96 144"><g shape-rendering="crispEdges">' + ''.join(parts) + '</g></svg>'
 
 def arkady_svg(pose: str) -> str:
     step = -1 if pose == "walk_a" else (1 if pose == "walk_b" else 0)
@@ -149,7 +149,7 @@ def arkady_svg(pose: str) -> str:
         parts.append('<path d="M28 117l6 4m34-4-6 4" stroke="#9ba39a" stroke-width="2"/>')
     else:
         parts.append('<path d="M34 93h7m18 0h7" stroke="#7a817c" stroke-width="2"/>')
-    return '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="144" viewBox="0 0 96 144"><g shape-rendering="crispEdges">' + ''.join(parts) + '</g></svg>'
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="192" height="288" viewBox="0 0 96 144"><g shape-rendering="crispEdges">' + ''.join(parts) + '</g></svg>'
 
 def corpse_svg() -> str:
     """A restrained, non-graphic horizontal body sprite for the restroom discovery."""
@@ -171,7 +171,7 @@ def corpse_svg() -> str:
       '<path d="M7 43h4v2H7z" fill="#17191a"/>',
       '<path d="M34 69l-8 7m31-2-7 6m54-13 7 6m23-2 8 7" stroke="#859087" stroke-width="2" opacity=".65"/>',
     ]
-    return '<svg xmlns="http://www.w3.org/2000/svg" width="192" height="96" viewBox="0 0 192 96"><g shape-rendering="crispEdges">' + ''.join(shapes) + '</g></svg>'
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="384" height="192" viewBox="0 0 192 96"><g shape-rendering="crispEdges">' + ''.join(shapes) + '</g></svg>'
 
 def main():
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("art/human_sprites")
