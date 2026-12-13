@@ -1170,6 +1170,7 @@ func _clean_nearest_office_spot() -> bool:
         cleanup_deadline = 0.0
         tasks_done += 1
         power = minf(100.0, power + 2.0)
+        _play_sound("task_success.wav")
         _save_progress()
         _say("ОФИС УБРАН. ЗАДАНИЕ ВЫПОЛНЕНО. +2% ПИТАНИЯ.", 3.5)
     else:
@@ -1222,7 +1223,7 @@ func _location_task_step(location_id: int) -> void:
     ]
     if objective_stage[idx] == 0:
         objective_stage[idx] = 1
-        _play_sound("door_rattle.wav" if location_id in [8, 10, 14] else "pickup.wav")
+        _play_sound("metal_clank.wav" if location_id in [8, 10, 14] else "paper_rustle.wav")
         _save_progress()
         _say(first_actions[idx], 4.0)
         return
@@ -1230,7 +1231,7 @@ func _location_task_step(location_id: int) -> void:
     location_objectives[idx] = true
     tasks_done += 1
     clues += 1
-    _play_sound("pickup.wav")
+    _play_sound("task_success.wav")
     _save_progress()
     _say(second_actions[idx], 4.5)
 
