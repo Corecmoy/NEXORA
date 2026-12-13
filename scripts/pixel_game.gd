@@ -1278,10 +1278,15 @@ func _update_mascot_perception(index: int, delta: float) -> void:
         var hearing_radii := [122.0, 88.0, 138.0, 108.0, 116.0]
         var is_moving := absf(player_move_axis) > 0.01 or absf(player_depth_axis) > 0.01
         hears_player = (is_moving or player_noise_timer > 0.0) and distance < float(hearing_radii[index])
-        if sees_player or hears_player:
+        if sees_player:
             enemy_last_known_room[index] = room
             enemy_last_known_x[index] = player_x
             enemy_last_known_y[index] = player_y
+        elif hears_player:
+            # Hearing gives a rough direction, not a perfect live GPS position.
+            enemy_last_known_room[index] = room
+            enemy_last_known_x[index] = clampf(player_x + sin(ambience_clock * 2.1 + float(index)) * 18.0, 20.0, 300.0)
+            enemy_last_known_y[index] = clampf(player_y + cos(ambience_clock * 1.6 + float(index)) * 8.0, 104.0, 148.0)
     elif not in_locker and player_noise_timer > 0.25 and player_noise_strength > 0.72 and _room_neighbors(enemy_room[index]).has(room):
         # A loud sound reveals the room, not Ivan's exact position.
         hears_player = true
@@ -1313,8 +1318,9 @@ func _update_mascot_state(index: int, delta: float) -> void:
             enemy_state[index] = MASCOT_INVESTIGATE
 
     if enemy_state[index] == MASCOT_CHASE and enemy_lost_sight[index] >= 1.35:
-        enemy_state[index] = MASCOT_SEARCH
-        enemy_search_timer[index] = [4.8, 5.2, 4.4, 5.0, 6.0][index]
+        # First travel to the last known room; only begin the search timer on arrival.
+        enemy_state[index] = MASCOT_INVESTIGATE
+        enemy_search_timer[index] = 0.0
         enemy_search_clock[index] = 0.0
     elif enemy_state[index] == MASCOT_INVESTIGATE and enemy_room[index] == enemy_last_known_room[index]:
         var near_last_position := Vector2(enemy_x[index] - enemy_last_known_x[index], enemy_y[index] - enemy_last_known_y[index]).length()
