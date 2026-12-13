@@ -2358,13 +2358,17 @@ function update(self,dt)
         end
         if self.hidden then psyche_drain=math.max(0,psyche_drain-0.018) end
         self.psyche=math.max(0,math.min(100,self.psyche-dt*math.max(0,psyche_drain)))
-        if self.power<=0 then
-            self.threat=(self.threat or 0)+dt*0.06
-            if self.threat>9 then trigger_jumpscare(self,self.mascots and self.mascots[5],"ХОППЕР НАШЁЛ ВАС.") end
-        end
         if self.power<=0 then self.flashlight_on=false end
         update_mascots(self,dt)
         tick_mascot_footsteps(self,dt)
+        if not self.dead and self.power<=0 then
+            self.threat=(self.threat or 0)+dt*0.06
+            if self.threat>9 then
+                local hopper=self.mascots and self.mascots[5]
+                trigger_jumpscare(self,hopper,"ХОППЕР НАШЁЛ ВАС.")
+                self.visible_mascot=hopper
+            end
+        end
     end
 
     if not self.day_mode and self.night_clock>=NIGHT_LENGTH then
