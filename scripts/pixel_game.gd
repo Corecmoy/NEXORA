@@ -124,6 +124,7 @@ var last_death_index := 4
 var finale_active := false
 var finale_clock := 0.0
 var ending_kind := ""
+var newspaper_ending_active := false
 var intro_active := false
 var intro_phase := 0
 var intro_clock := 0.0
@@ -966,9 +967,13 @@ func _advance_story() -> void:
             _start_boris_call(night, false)
         elif story_chapter == "hopper_finale":
             finale_active = false
+            story_active = false
+            newspaper_ending_active = true
             won = true
             night = 7
-            _say("АРКАДИЙ ХОППЕР: СМЕНА ЗАВЕРШЕНА.", 999.0)
+            story_panel.visible = false
+            _set_music("silence")
+            _play_sound("alarm.wav")
             _save_progress()
         return
     var line: Dictionary = story_lines[story_index]
@@ -988,7 +993,7 @@ func _camera_room_for_channel(channel: int) -> int:
 
 func _unhandled_input(event: InputEvent) -> void:
     var direct_interact := event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_E, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]
-    if intro_active or story_active or finale_active or boris_call_stage == 2:
+    if intro_active or story_active or finale_active or newspaper_ending_active or boris_call_stage == 2:
         # Cinematic scenes and recorded dialogue play to completion; all input is ignored.
         get_viewport().set_input_as_handled()
         return
@@ -2341,6 +2346,12 @@ func _start_hopper_finale() -> void:
         {"speaker":"АРКАДИЙ ХОППЕР","text":"Шесть ночей. И ты всё ещё думаешь, что выбрался из моей компании?"},
         {"speaker":"ИВАН","text":"Сними костюм, Аркадий. Он разваливается."},
         {"speaker":"АРКАДИЙ ХОППЕР","text":"Ты ничего не понимаешь. Он всегда меня защищал."},
+        {"speaker":"БОРИС","text":"Иван! Отойди от него! Сейчас же!"},
+        {"speaker":"АРКАДИЙ ХОППЕР","text":"Ты должен был остаться в архиве, Борис."},
+        {"speaker":"БОРИС","text":"Я больше не буду молчать. Иван, беги!"},
+        {"speaker":"ИВАН","text":"БОРИС, НЕТ!"},
+        {"speaker":"СИСТЕМА","text":"КАМЕРА ЗАФИКСИРОВАЛА НАПАДЕНИЕ. СОТРУДНИК БОРИС НЕ ПОДАЁТ ПРИЗНАКОВ ДВИЖЕНИЯ."},
+        {"speaker":"АРКАДИЙ ХОППЕР","text":"Теперь никто не помешает мне закончить начатое."},
         {"speaker":"СИСТЕМА","text":"ВНИМАНИЕ: НАРУШЕНА ФИКСАЦИЯ SPRINGLOCK. НЕМЕДЛЕННО ПОКИНЬТЕ КОСТЮМ."},
         {"speaker":"АРКАДИЙ ХОППЕР","text":"Нет... нет, только не сейчас. Держись... держись!"},
         {"speaker":"СИСТЕМА","text":"КРИТИЧЕСКИЙ ОТКАЗ МЕХАНИЗМА. АВАРИЙНАЯ ПРОЦЕДУРА НЕВОЗМОЖНА."},
@@ -2615,7 +2626,9 @@ func _draw() -> void:
         if gallery_open:
             _draw_character_gallery_art()
         return
-    if finale_active:
+    if newspaper_ending_active:
+        _draw_newspaper_ending()
+    elif finale_active:
         _draw_finale_scene()
     else:
         _draw_room()
@@ -2642,7 +2655,7 @@ func _draw() -> void:
         draw_rect(Rect2(0, 0, W, H), Color("#120707e8"))
         _draw_jumpscare()
         _pixel_text("СМЕНА ПРЕРВАНА", 105, 18, Color("#e5c4ad"))
-    if won:
+    if won and not newspaper_ending_active:
         draw_rect(Rect2(0, 0, W, H), Color("#071014e8"))
         _pixel_text("КОНЦОВКА: " + ("СЕКРЕТНАЯ" if ending_kind == "secret" else "СТАНДАРТНАЯ" if ending_kind == "standard" else "ПЛОХАЯ"), 78, 83, Color("#d2c4aa"))
 
@@ -2681,7 +2694,7 @@ func _draw_wristwatch() -> void:
 
 func _draw_finale_scene() -> void:
     # A dedicated pixel-art service-bay sequence for Arkady Hopper's springlock failure.
-    var stage := clampi(story_index - 1, 0, 7)
+    var stage := clampi(story_index - 1, 0, 13)
     var pulse := 0.5 + 0.5 * sin(finale_clock * 5.2)
     draw_rect(Rect2(0, 0, W, H), Color("#101619"))
     draw_rect(Rect2(0, 0, W, 18), Color("#080d10"))
@@ -2717,8 +2730,8 @@ func _draw_finale_scene() -> void:
         draw_rect(Rect2(0, 18, W, 118), Color(0.42, 0.025, 0.02, 0.12 + pulse * 0.12))
     var shake := sin(finale_clock * 31.0) * (1.8 if stage >= 3 and stage <= 5 else 0.35)
     var hx := 164.0 + shake
-    if stage < 5:
-        var head_y := 61.0 if stage < 4 else 83.0
+    if stage < 11:
+        var head_y := 61.0 if stage < 10 else 83.0
         var torso_y := 83.0 if stage < 4 else 105.0
         draw_rect(Rect2(hx - 13, torso_y, 26, 34), Color("#514943"))
         draw_rect(Rect2(hx - 17, torso_y + 4, 8, 25), Color("#332e2b"))
@@ -2765,16 +2778,69 @@ func _draw_finale_scene() -> void:
         if stage >= 6:
             draw_rect(Rect2(hx + 16, 105, 8, 4), Color("#111617"))
             _pixel_text("ARKADY HOPPER", 130, 151, Color("#b8aa8e"))
-    if stage >= 2 and stage <= 5:
+    if stage >= 9 and stage <= 10:
         _pixel_text("SPRINGLOCK FAILURE", 105, 42, Color("#e27b68"))
         _pixel_text("LEAVE THE SUIT", 118, 54, Color("#c6b99f"))
-    elif stage >= 6:
+    elif stage >= 11:
         _pixel_text("SUIT EMPTY", 135, 42, Color("#d1c4a8"))
     else:
         _pixel_text("ARKADY HOPPER", 126, 42, Color("#c4b79e"))
     _pixel_text("HOPPER INC. / SERVICE LEVEL", 8, 12, Color("#9c9b8b"))
-    if stage >= 5:
+    if stage >= 10:
         _pixel_text("MECHANICAL FAILURE", 111, 93, Color("#d86a5b"))
+    # Boris steps into frame, then is struck down in front of Ivan; the depiction stays non-graphic.
+    if stage >= 3 and stage <= 6:
+        _draw_boris_finale_figure(103.0, 132.0, false)
+        if stage >= 5:
+            draw_line(Vector2(142, 78), Vector2(119, 103), Color("#8f2829"), 5)
+    elif stage == 7 or stage == 8:
+        _draw_boris_finale_figure(112.0, 139.0, true)
+        draw_rect(Rect2(93, 140, 38, 3), Color("#211c1a", 0.75))
+    if stage >= 6 and stage <= 8:
+        draw_rect(Rect2(0, 18, W, 118), Color("#120809", 0.28 + pulse * 0.12))
+    if stage == 7:
+        _pixel_text("БОРИС НЕ ДВИГАЕТСЯ", 99, 22, Color("#e0c2ae"))
+
+func _draw_boris_finale_figure(x: float, y: float, fallen: bool) -> void:
+    if fallen:
+        draw_rect(Rect2(x - 15, y - 10, 32, 9), Color("#303b3b"))
+        draw_rect(Rect2(x + 11, y - 13, 13, 13), Color("#b49a7e"))
+        draw_rect(Rect2(x - 29, y - 8, 17, 5), Color("#303b3b"))
+        draw_rect(Rect2(x + 21, y - 7, 18, 5), Color("#303b3b"))
+        draw_rect(Rect2(x - 3, y - 13, 9, 3), Color("#8b2828"))
+    else:
+        draw_rect(Rect2(x - 10, y - 34, 20, 25), Color("#384448"))
+        draw_rect(Rect2(x - 8, y - 48, 16, 15), Color("#b49a7e"))
+        draw_rect(Rect2(x - 8, y - 25, 6, 17), Color("#252c2e"))
+        draw_rect(Rect2(x + 2, y - 25, 6, 17), Color("#252c2e"))
+        draw_rect(Rect2(x - 15, y - 31, 5, 16), Color("#b49a7e"))
+        draw_rect(Rect2(x + 10, y - 31, 5, 16), Color("#b49a7e"))
+
+func _draw_newspaper_ending() -> void:
+    # Fire aftermath in the background; the final newspaper report is the last thing shown.
+    draw_rect(Rect2(0, 0, W, H), Color("#15191a"))
+    for i in range(13):
+        var fx := float((i * 43 + 17) % W)
+        var fy := 30.0 + float((i * 29) % 120)
+        draw_colored_polygon(PackedVector2Array([Vector2(fx, fy + 22), Vector2(fx + 7, fy), Vector2(fx + 12, fy + 22)]), Color("#a34d2d", 0.18 + 0.12 * absf(sin(ambience_clock + i))))
+    draw_rect(Rect2(14, 8, 292, 164), Color("#c9c1a9"))
+    draw_rect(Rect2(18, 12, 284, 156), Color("#e0d8c2"))
+    draw_rect(Rect2(18, 12, 284, 156), Color("#4b463d"), false, 2)
+    _pixel_text("ГОРОДСКИЕ НОВОСТИ", 88, 23, Color("#27251f"))
+    draw_line(Vector2(27, 29), Vector2(293, 29), Color("#49443a"), 1)
+    _pixel_text("ПОЖАР В HOPPER INC.", 43, 45, Color("#24221d"))
+    _pixel_text("ЗДАНИЕ ЗАКРЫТО ПОСЛЕ НОЧНОГО ПОЖАРА", 31, 58, Color("#3d392f"))
+    draw_rect(Rect2(29, 66, 75, 43), Color("#353a37"))
+    draw_rect(Rect2(34, 75, 12, 29), Color("#b15a34"))
+    draw_rect(Rect2(52, 70, 13, 34), Color("#d18a43"))
+    draw_rect(Rect2(72, 79, 10, 25), Color("#8e3f2d"))
+    _pixel_text("ПРОВЕРКА ПОМЕЩЕНИЙ ЗАВЕРШЕНА:", 113, 72, Color("#2d2b24"))
+    _pixel_text("ВСЕ АНИМАТРОНИКИ НАЙДЕНЫ", 113, 84, Color("#2d2b24"))
+    _pixel_text("В ПОЛНОСТЬЮ НЕРАБОЧЕМ СОСТОЯНИИ.", 113, 96, Color("#2d2b24"))
+    _pixel_text("МАСКОТ ХОППЕР НЕ ОБНАРУЖЕН.", 31, 121, Color("#6c2d25"))
+    draw_line(Vector2(28, 128), Vector2(291, 128), Color("#746b59"), 1)
+    _pixel_text("ПРИЧИНА ПОЖАРА УСТАНАВЛИВАЕТСЯ.", 37, 140, Color("#37342c"))
+    _pixel_text("СВИДЕТЕЛЕЙ НЕТ. ДЕЛО ОСТАЁТСЯ ОТКРЫТЫМ.", 30, 153, Color("#37342c"))
 
 func _draw_intro_sequence() -> void:
     var fade := clampf(intro_fade, 0.0, 1.0)
