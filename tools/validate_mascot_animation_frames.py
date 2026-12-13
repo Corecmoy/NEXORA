@@ -33,7 +33,7 @@ def main():
         for action in actions:
             signatures = set()
             for frame in range(FRAMES):
-                path = root / f"{name}_{action}_{frame:02d}.svg"
+                path = root / f"{name}_{action}_{frame:03d}.svg"
                 if not path.is_file():
                     failures.append(f"missing {path}")
                     continue
