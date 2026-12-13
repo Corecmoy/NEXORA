@@ -26,7 +26,10 @@ checks = {
     "new game clears modal, ending and death states": all(x in new_game for x in ("story_active = false", "intro_active = false", "finale_active = false", "newspaper_ending_active = false", "dead = false", "won = false", "paused = false")),
     "new game writes a clean save before starting the prologue": new_game.find("_save_progress()") < new_game.find("_start_game()"),
     "newspaper ending cannot be advanced by direct touch interaction": interact.find("if newspaper_ending_active:") >= 0 and interact.find("if newspaper_ending_active:") < interact.find("if dead or won:"),
-    "mobile touch controls are hidden on the final newspaper": "started and not newspaper_ending_active" in process,
+    "mobile touch controls are hidden during all non-interactive cinematic scenes": "cinematic_input_locked := intro_active or story_active or finale_active or newspaper_ending_active or boris_call_stage == 2" in process,
+    "mobile interact control is shown only for actionable modals": "boris_call_stage == 1" in process and "paused or dead" in process,
+    "cinematic prompts no longer falsely invite skipping": "ЭКСКУРСИЯ ПРОДОЛЖАЕТСЯ" in labels and "ЗАПИСЬ ВОСПРОИЗВОДИТСЯ" in labels,
+    "mobile touch controls are hidden on the final newspaper": "not cinematic_input_locked" in process and "newspaper_ending_active" in process,
     "final newspaper has a clear first-part end card prompt": "КОНЕЦ ПЕРВОЙ ЧАСТИ" in labels and "СИГНАЛ НЕ ОТСЛЕЖЕН" in labels,
 }
 for name, passed in checks.items():
