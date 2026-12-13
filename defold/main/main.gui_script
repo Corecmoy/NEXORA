@@ -677,16 +677,16 @@ local function load_game(self)
     self.cleanup_total=math.floor(safe_save_number(data.cleanup_spots_total,data.cleanup_total or 0,0,3))
     local saved_pickups=safe_save_table(data.canister_pickups,{false,false})
     self.canister_pickups={safe_save_boolean(saved_pickups[1],false),safe_save_boolean(saved_pickups[2],false)}
+    local has_room_keyed_objectives=type(data.location_objectives_by_room)=="table"
     local saved_objectives=safe_save_table(data.location_objectives_by_room,data.location_objectives or {})
     local saved_stages=safe_save_table(data.objective_stage_by_room,data.objective_stage or {})
+    local legacy_target_layout=version<4 and not has_room_keyed_objectives
     self.location_objectives={}
     self.objective_stage={}
     for room=6,15 do
         local index=room-5
-        local objective_value=saved_objectives[room]
-        if objective_value==nil then objective_value=saved_objectives[index] end
-        local stage_value=saved_stages[room]
-        if stage_value==nil then stage_value=saved_stages[index] end
+        local objective_value=legacy_target_layout and saved_objectives[room] or (has_room_keyed_objectives and saved_objectives[room] or saved_objectives[index])
+        local stage_value=legacy_target_layout and saved_stages[room] or (has_room_keyed_objectives and saved_stages[room] or saved_stages[index])
         self.location_objectives[room]=safe_save_boolean(objective_value,false)
         self.objective_stage[room]=math.floor(safe_save_number(stage_value,self.location_objectives[room] and 2 or 0,0,2))
     end
