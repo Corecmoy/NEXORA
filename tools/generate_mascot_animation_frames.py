@@ -10,7 +10,7 @@ FRAMES = 60
 MASCOT_ACTIONS = ("idle", "walk", "run", "turn", "investigate", "attack",
                   "jumpscare", "locker_search", "damaged", "death",
                   "door_open", "door_close", "interact", "item_pickup",
-                  "hurt", "vocalize", "mechanical")
+                  "hurt", "vocalize", "mechanical", "look_camera", "track_player", "listen", "smash_prop", "yank_cable", "collapse")
 HUMAN_ACTIONS = ("idle", "walk", "run", "turn", "investigate", "attack",
                  "jumpscare", "locker_search", "damaged", "death",
                  "door_open", "door_close", "interact", "item_pickup",
@@ -105,6 +105,25 @@ def frame_svg(name: str, kind: str, action: str, frame: int, body: str,
         rotation, bob = 2.0 + swing * 2, 0
     elif action == "mechanical":
         rotation, bob = math.sin(progress * math.tau * 2.0) * 1.2, 0
+    elif action == "look_camera":
+        rotation, bob = math.sin(progress * math.pi) * 2.2, 0
+    elif action == "track_player":
+        rotation = math.sin(progress * math.tau) * 5.0
+        shift_x = math.sin(progress * math.tau) * 2.0
+    elif action == "listen":
+        rotation = -8.0 + math.sin(progress * math.tau * 2.0) * 2.0
+        bob = round(abs(math.sin(progress * math.tau * 2.0)) * 1.5)
+    elif action == "smash_prop":
+        rotation = -8.0 + min(1.0, progress * 2.0) * 22.0 if progress < 0.5 else 14.0 - (progress - 0.5) * 8.0
+        shift_x = 3.0 if progress > 0.30 else -2.0
+        bob = -2 if 0.25 < progress < 0.48 else 1
+    elif action == "yank_cable":
+        rotation = -5.0 + math.sin(progress * math.tau * 2.0) * 8.0
+        shift_x = math.sin(progress * math.tau * 2.0) * 3.0
+    elif action == "collapse":
+        rotation = progress * 48.0 + math.sin(progress * math.tau * 5.0) * (1.0 + progress * 3.0)
+        shift_x = progress * 5.0
+        bob = round(progress * 10.0)
     # Character source art is transformed as a whole; the overlays below are only
     # action cues/props, never a second generic character silhouette.
     door = ""
