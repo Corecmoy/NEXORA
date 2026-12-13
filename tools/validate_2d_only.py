@@ -1,140 +1,123 @@
 #!/usr/bin/env python3
-"""Release gate: prove the exported Android entry point is a complete 2D pixel-art game."""
+"""Release gate: prove the Android entry point is the complete native 2D pixel game."""
 from pathlib import Path
+import re
 import sys
 
 project = Path(sys.argv[1]).resolve()
 repo = Path(__file__).resolve().parents[1]
 errors = []
 
+def require(condition, message):
+    if not condition:
+        errors.append(message)
+
 config_path = project / "project.godot"
 scene_path = project / "scenes" / "pererabotka_2d.tscn"
 game_path = project / "scripts" / "pixel_game.gd"
+require(config_path.is_file(), "project.godot is missing")
+require(scene_path.is_file(), "native 2D scene is missing")
+require(game_path.is_file(), "pixel_game.gd is missing")
 
-if not config_path.is_file():
-    errors.append("project.godot is missing")
-else:
+if config_path.is_file():
     config = config_path.read_text(encoding="utf-8")
-    if 'run/main_scene="res://scenes/pererabotka_2d.tscn"' not in config:
-        errors.append("Android main scene is not the native 2D scene")
-
-if not scene_path.is_file():
-    errors.append("native 2D scene is missing")
-else:
+    require('run/main_scene="res://scenes/pererabotka_2d.tscn"' in config,
+            "Android main scene is not the native 2D scene")
+if scene_path.is_file():
     scene = scene_path.read_text(encoding="utf-8")
-    if '[node name="PERERABOTKA" type="Node2D"]' not in scene:
-        errors.append("active scene root is not Node2D")
-    if 'res://scripts/pixel_game.gd' not in scene:
-        errors.append("active scene does not load pixel_game.gd")
+    require('[node name="PERERABOTKA" type="Node2D"]' in scene,
+            "active scene root is not Node2D")
+    require("res://scripts/pixel_game.gd" in scene,
+            "active scene does not load pixel_game.gd")
 
-if not game_path.is_file():
-    errors.append("pixel_game.gd is missing")
-else:
-    game = game_path.read_text(encoding="utf-8")
-    if not game.startswith("extends Node2D"):
-        errors.append("pixel_game.gd is not a Node2D game")
-    for token in ("Node3D", "Sprite3D", "MeshInstance3D", "CharacterBody3D", ".glb", "Blender"):
-        if token in game:
-            errors.append(f"active 2D game source contains forbidden 3D/Blender token: {token}")
-    for token in ("const W := 320", "const H := 180",
-                  "DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST",
-                  "func _draw_room_lighting()", "func _draw_character_gallery_art()"):
-        if token not in game:
-            errors.append(f"2D rendering contract is missing: {token}")
+game = game_path.read_text(encoding="utf-8") if game_path.is_file() else ""
+require(game.startswith("extends Node2D"), "pixel_game.gd is not a Node2D game")
+for token in ("Node3D", "Sprite3D", "MeshInstance3D", "CharacterBody3D", ".glb", "Blender"):
+    require(token not in game, f"active 2D source contains forbidden 3D dependency: {token}")
+for token in ("const W := 320", "const H := 180",
+              "DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST",
+              "func _draw_room_lighting()", "func _draw_character_gallery_art()"):
+    require(token in game, f"2D rendering contract is missing: {token}")
+require('for extension in [".svg", ".png"]:' in game,
+        "runtime must prefer authored SVG frames and use PNG only as fallback")
+require("func _load_character_animation_library" in game and "range(24)" in game,
+        "24-frame character animation loader is missing")
 
-mascot_root = project / "art" / "mascot_sprites"
+actions = ("idle", "walk", "run", "turn", "investigate", "attack", "jumpscare",
+           "locker_search", "damaged", "death", "door_open", "door_close",
+           "interact", "item_pickup", "use_tool", "hurt", "talk", "vocalize", "mechanical")
+action_names = "|".join(actions)
+source_pattern = re.compile(rf"^.+_({action_names})_(\d{{2}})$")
+view_pattern = re.compile(rf"^.+_({action_names})_(\d{{2}})_(front|back|side)$")
+character_roots = (
+    project / "art" / "mascot_sprites",
+    project / "art" / "player_sprites",
+    project / "art" / "human_sprites",
+)
+source_frames = []
+direction_frames = []
+for folder in character_roots:
+    require(folder.is_dir(), f"character sprite directory missing: {folder.relative_to(project)}")
+    if not folder.is_dir():
+        continue
+    for path in folder.glob("*.svg"):
+        if source_pattern.match(path.stem):
+            source_frames.append(path)
+        elif view_pattern.match(path.stem):
+            direction_frames.append(path)
+require(len(source_frames) == 4080,
+        f"expected 4,080 temporal character poses, found {len(source_frames)}")
+require(len(direction_frames) == 12240,
+        f"expected 12,240 front/rear/side character frames, found {len(direction_frames)}")
+
+# Verify base portraits and the three legacy-compatible poses used by menus and fallbacks.
 mascots = ("bublik", "miss_murr", "madam_saldo", "ping", "hopper")
-poses = ("", "_walk_a", "_walk_b")
-views = ("front", "back", "side")
-
-# All five mascot designs must have their generated transparent PNG pose atlas.
-mascot_png_suffixes = (
-    "", "_front", "_back", "_side",
-    "_walk_a", "_walk_a_front", "_walk_a_back", "_walk_a_side",
-    "_walk_b", "_walk_b_front", "_walk_b_back", "_walk_b_side",
-)
 for name in mascots:
-    for suffix in mascot_png_suffixes:
-        target = mascot_root / f"{name}{suffix}.png"
-        if not target.is_file() or target.stat().st_size < 100:
-            errors.append(f"missing generated mascot PNG: {target.relative_to(project)}")
-if "func _load_sprite_texture" not in game or 'for extension in [".png", ".svg"]:' not in game:
-    errors.append("runtime does not prefer generated transparent character PNGs")
-for name in mascots:
-    for pose in poses:
-        stem = name + pose
-        base = mascot_root / f"{stem}.svg"
-        if not base.is_file() or base.stat().st_size < 500:
-            errors.append(f"missing or invalid mascot sprite: {base.relative_to(project)}")
-            continue
-        for view in views:
-            target = mascot_root / f"{stem}_{view}.svg"
-            if not target.is_file() or target.stat().st_size < 500:
-                errors.append(f"missing {view} sprite: {target.relative_to(project)}")
-
-for person in ("ivan",):
-    root = project / "art" / "player_sprites"
-    for pose in ("idle", "walk_a", "walk_b"):
-        base = root / f"{person}_{pose}.svg"
-        if not base.is_file() or base.stat().st_size < 500:
-            errors.append(f"missing player pose: {base.relative_to(project)}")
-        for view in views:
-            target = root / f"{person}_{pose}_{view}.svg"
-            if not target.is_file() or target.stat().st_size < 500:
-                errors.append(f"missing player {view} pose: {target.relative_to(project)}")
-
-# The imported 4x3 AI-assisted Ivan atlas is the preferred runtime art; SVG remains
-# a deterministic fallback. Check all twelve directional/animation PNG frames.
-player_pngs = (
-    "ivan_idle.png", "ivan_idle_front.png", "ivan_idle_back.png", "ivan_idle_side.png",
-    "ivan_walk_a.png", "ivan_walk_b.png",
-    "ivan_walk_a_front.png", "ivan_walk_b_front.png",
-    "ivan_walk_a_back.png", "ivan_walk_b_back.png",
-    "ivan_walk_a_side.png", "ivan_walk_b_side.png",
-)
-for filename in player_pngs:
-    target = project / "art" / "player_sprites" / filename
-    if not target.is_file() or target.stat().st_size < 100:
-        errors.append(f"missing AI-assisted Ivan sprite frame: {target.relative_to(project)}")
-if "for extension in [\".png\", \".svg\"]:" not in game:
-    errors.append("runtime does not prefer compact transparent Ivan PNGs over SVG fallback")
-
-for person in ("asya", "boris"):
-    root = project / "art" / "human_sprites"
-    for pose in ("idle", "walk_a", "walk_b"):
-        base = root / f"{person}_{pose}.svg"
-        if not base.is_file() or base.stat().st_size < 500:
-            errors.append(f"missing human pose: {base.relative_to(project)}")
-        for view in views:
-            target = root / f"{person}_{pose}_{view}.svg"
-            if not target.is_file() or target.stat().st_size < 500:
-                errors.append(f"missing human {view} pose: {target.relative_to(project)}")
+    for stem in (name, name + "_walk_a", name + "_walk_b"):
+        for suffix in ("", "_front", "_back", "_side"):
+            path = project / "art" / "mascot_sprites" / f"{stem}{suffix}.svg"
+            require(path.is_file() and path.stat().st_size >= 500,
+                    f"missing mascot SVG: {path.relative_to(project)}")
+for name in ("ivan",):
+    for stem in (name + "_idle", name + "_walk_a", name + "_walk_b"):
+        for suffix in ("", "_front", "_back", "_side"):
+            path = project / "art" / "player_sprites" / f"{stem}{suffix}.svg"
+            require(path.is_file() and path.stat().st_size >= 500,
+                    f"missing player SVG: {path.relative_to(project)}")
+for name in ("asya", "boris"):
+    for stem in (name + "_idle", name + "_walk_a", name + "_walk_b"):
+        for suffix in ("", "_front", "_back", "_side"):
+            path = project / "art" / "human_sprites" / f"{stem}{suffix}.svg"
+            require(path.is_file() and path.stat().st_size >= 500,
+                    f"missing human SVG: {path.relative_to(project)}")
 
 rooms = ("office", "corridor", "workshop", "restroom", "public_park", "generator_shed",
          "reception", "archive", "security_room", "cafeteria", "locker_room", "infirmary",
          "loading_bay", "storage", "service_tunnel", "roof", "city_street", "ivan_home",
          "mayak_cafe", "parts_storage", "springlock_room", "old_hopper_store")
-room_root = project / "art" / "room_backgrounds"
-for name in rooms:
-    target = room_root / f"{name}.svg"
-    if not target.is_file() or target.stat().st_size < 7000:
-        errors.append(f"missing detailed room plate: {target.relative_to(project)}")
+for room in rooms:
+    path = project / "art" / "room_backgrounds" / f"{room}.svg"
+    require(path.is_file() and path.stat().st_size >= 7000,
+            f"missing detailed room plate: {path.relative_to(project)}")
 
-# The active source toolchain must not reintroduce a Blender/GLB dependency.
+item_frames = list((project / "art" / "item_sprites").glob("*/*.svg"))
+require(len(item_frames) == 768, f"expected 768 item frames, found {len(item_frames)}")
+world_props = list((project / "art" / "world_props").glob("*.svg"))
+require(len(world_props) >= 90, f"expected at least 90 world props, found {len(world_props)}")
+
+# The source pipeline itself must not reintroduce a Blender/GLB dependency.
 for root in (repo / "tools", repo / "patches"):
     if not root.exists():
         continue
     for path in root.rglob("*"):
-        if not path.is_file():
-            continue
-        if path.suffix.lower() in (".blend", ".glb") or "blender" in path.parts:
-            errors.append(f"3D asset pipeline remains in source tree: {path.relative_to(repo)}")
+        if path.is_file() and (path.suffix.lower() in (".blend", ".glb") or "blender" in path.parts):
+            errors.append(f"3D source pipeline remains: {path.relative_to(repo)}")
 
 if errors:
     for error in errors:
         print("FAIL:", error)
     raise SystemExit(f"2D-only release validation failed with {len(errors)} issue(s).")
 
-print("PASS: native Node2D entry point, 320x180 nearest-neighbour rendering,")
-print("      5 mascots × 12 generated PNG frames, 3 poses × 4 views, Ivan/Asya/Boris directional poses,")
-print("      all 22 room plates, 12 imported Ivan PNG frames, and no Blender/GLB source pipeline.")
+print("PASS: Node2D Android entry point, 320x180 nearest-neighbour rendering,")
+print("      4,080 authored temporal poses × 3 directions = 12,240 character frame assets,")
+print(f"      {len(item_frames)} item frames, {len(world_props)} world props and all {len(rooms)} room plates.")
