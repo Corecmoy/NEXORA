@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 import xml.etree.ElementTree as ET
 
-FRAMES = 60
+FRAMES = 150
 MASCOT_ACTIONS = ("idle", "walk", "run", "turn", "investigate", "attack", "jumpscare",
                   "locker_search", "damaged", "death", "door_open", "door_close",
                   "interact", "item_pickup", "hurt", "vocalize", "mechanical", "peek", "listen", "look_left", "look_right", "blink",
@@ -48,7 +48,7 @@ def main():
                     checked += 1
                 except (ET.ParseError, OSError) as exc:
                     failures.append(f"invalid {path}: {exc}")
-            if len(signatures) < 45:
+            if len(signatures) < 100:
                 failures.append(f"{name}/{action}: only {len(signatures)} distinct frames")
         if kind == "mascot" and (root / f"{name}_talk_00.svg").exists():
             failures.append(f"{name}: mascots must not have speech animation")
