@@ -64,7 +64,11 @@ local MASCOT_SEARCH_TIME = {4.8,5.2,4.4,5.0,6.0}
 local MASCOT_LOCKER_TIME = {5.2,3.7,4.6,6.8,3.0}
 local MASCOT_PATROL_SPEED = {22,18,17,20,16}
 local MASCOT_CHASE_SPEED = {39,35,32,37,46}
-local PROP_SIZES = require "data.props"
+local PROP_SIZES = {}
+do
+    local ok,sizes=pcall(require,"data.props")
+    if ok and type(sizes)=="table" then PROP_SIZES=sizes end
+end
 local ROOM_AMBIENCE = {
     "office_hum","corridor_hum","workshop_ambience","restroom_ambience",
     "park_ambience","generator_ambience","reception_ambience","archive_ambience",
