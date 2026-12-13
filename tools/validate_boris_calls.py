@@ -23,11 +23,16 @@ checks = {
     "incoming call visibly rings on the watch": "boris_call_stage == 1" in body("_draw_wristwatch") and "ВХОДЯЩИЙ ЗВОНОК" in body("_draw_boris_call_overlay"),
     "ring repeats until answered": "boris_ring_clock >= 1.65" in body("_process") and ' _play_sound("camera_switch.wav")' in body("_process"),
     "touch watch and Q answer or advance calls": "_toggle_wristwatch()" in body("_unhandled_input") and "b.pressed.connect(_toggle_wristwatch)" in source,
-    "call dialogue can be advanced with E": "boris_call_stage == 2" in body("_interact") and "_advance_boris_call()" in body("_interact"),
+    "Boris dialogue advances automatically, not on player input": "boris_line_clock += delta" in body("_process") and "_advance_boris_call()" in body("_process") and "_advance_boris_call()" not in body("_interact"),
     "watch call panel displays Boris dialogue and progress": "boris_call_lines[boris_call_index]" in body("_draw_boris_call_overlay") and "НОЧЬ %d" in body("_draw_boris_call_overlay"),
+    "call dialogue cannot be manually skipped": "boris_call_stage == 2" in body("_unhandled_input") and "get_viewport().set_input_as_handled()" in body("_unhandled_input") and "_advance_boris_call()" not in body("_unhandled_input"),
     "calls close cleanly after final line": "boris_call_stage = 0" in body("_advance_boris_call") and "watch_open = false" in body("_advance_boris_call"),
     "new game resets call state": "boris_call_stage = 0" in body("_start_new_game") and "boris_midcall_sent = false" in body("_start_new_game"),
     "call overlay uses readable wrapped text": "_pixel_text(boris_call_lines[boris_call_index], 28, 153" in body("_draw_boris_call_overlay") and "max_width: float = 300.0" in body("_pixel_text"),
+    "story dialogue advances automatically at a readable pace": "story_line_clock += delta" in body("_process") and "story_line_duration" in body("_advance_story"),
+    "intro, story and finale ignore skip input": "if intro_active or story_active or finale_active or boris_call_stage == 2:" in body("_unhandled_input"),
+    "touch interaction cannot skip cinematic dialogue": "boris_call_stage == 2 or intro_active or story_active or finale_active" in body("_interact"),
+    "opening cutscene advances only from its timer": "if intro_clock >= phase_lengths[intro_phase]:" in body("_process") and "_advance_intro()" not in body("_unhandled_input"),
 }
 failed = [name for name, ok in checks.items() if not ok]
 for name, ok in checks.items():
