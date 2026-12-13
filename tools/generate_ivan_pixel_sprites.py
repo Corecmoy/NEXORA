@@ -85,7 +85,7 @@ def sprite(pose: str) -> str:
             '<path d="M37 45h5m13 0h5" stroke="#d3b99e" stroke-width="1"/>',
             '<path d="M30 92h6m29-6h5" stroke="#66736c" stroke-width="1"/>',
         ]
-    return '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="144" viewBox="0 0 96 144"><g shape-rendering="crispEdges">' + ''.join(p) + '</g></svg>'
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="192" height="288" viewBox="0 0 96 144"><g shape-rendering="crispEdges">' + ''.join(p) + '</g></svg>'
 
 
 def main():
