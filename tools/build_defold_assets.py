@@ -129,12 +129,13 @@ def main() -> None:
         actions = anim_module.MASCOT_ACTIONS if kind == "mascot" else anim_module.HUMAN_ACTIONS
         for action in ("idle", "walk"):
             frame_paths = []
-            for frame in range(anim_module.FRAMES):
-                svg = anim_module.frame_svg(name, kind, action, frame, body, x, y, w, h)
-                dst = ASSETS / "characters" / f"{name}_{action}_{frame:02}.png"
+            for frame_index in range(60):
+                source_frame = round(frame_index * (anim_module.FRAMES - 1) / 59)
+                svg = anim_module.frame_svg(name, kind, action, source_frame, body, x, y, w, h)
+                dst = ASSETS / "characters" / f"{name}_{action}_{frame_index:02}.png"
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 cairosvg.svg2png(bytestring=svg.encode("utf-8"), write_to=str(dst), output_width=64, output_height=96)
-                frame_paths.append(f"/assets/characters/{name}_{action}_{frame:02}.png")
+                frame_paths.append(f"/assets/characters/{name}_{action}_{frame_index:02}.png")
                 character_frame_count += 1
             fps = 6 if action == "idle" else 12
             char_animations.append(animation(f"{name}_{action}", frame_paths, fps, "PLAYBACK_LOOP_FORWARD"))
@@ -232,7 +233,7 @@ def main() -> None:
         "human_action_atlas": "assets/human_actions.atlas",
         "item_atlas": "assets/items.atlas",
         "prop_atlas": "assets/props.atlas",
-        "notes": "Original SVG generators remain the editable source of truth. All ten characters have 60-frame source animation sets (39 mascot actions and 41 human actions). Runtime atlases use 60 frames for core movement and eye actions and 24 sampled frames for one-shot actions. The item atlas contains 2,304 24-frame interaction images. A separate 35,040-frame world-prop SVG library is generated and validated as source art; it is not preloaded into phone texture memory."
+        "notes": "Original SVG generators remain the editable source of truth. All ten characters have 150-frame source animation sets (39 mascot actions and 41 human actions). Runtime atlases use 60 frames for core movement and eye actions and 24 sampled frames for one-shot actions. The item atlas contains 2,304 24-frame interaction images. A separate 35,040-frame world-prop SVG library is generated and validated as source art; it is not preloaded into phone texture memory."
     }
     (OUT / "migration" / "asset_manifest.json").parent.mkdir(parents=True, exist_ok=True)
     (OUT / "migration" / "asset_manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
