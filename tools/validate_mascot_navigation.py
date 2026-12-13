@@ -36,6 +36,32 @@ checks = {
 route_arrays = re.findall(r"return\s+\[([0-9, ]+)\]", body("_mascot_route_waypoints"))
 route_rooms = {int(value) for route in route_arrays for value in re.findall(r"\d+", route)}
 checks["mascot routes collectively cover all sixteen rooms"] = route_rooms == set(range(16))
+neighbor_pairs = re.findall(r"(\d+):\s*\[([0-9, ]+)\]", body("_room_neighbors"))
+graph = {int(room): [int(v) for v in re.findall(r"\d+", values)] for room, values in neighbor_pairs}
+def reachable(start: int) -> set[int]:
+    seen = set()
+    queue = [start]
+    while queue:
+        current = queue.pop(0)
+        if current in seen:
+            continue
+        seen.add(current)
+        queue.extend(n for n in graph.get(current, []) if n not in seen)
+    return seen
+checks["the room graph connects all sixteen locations in both travel directions"] = len(graph) == 16 and all(reachable(room) == set(range(16)) for room in range(16))
+door_pairs = set()
+for room, entries in re.findall(r"(\d+):\s*\{([^}]+)\}", body("_mascot_exit_x")):
+    door_pairs.update((int(room), int(target)) for target in re.findall(r"(\d+):\s*\d+\.0", entries))
+graph_pairs = {(room, target) for room, neighbors in graph.items() for target in neighbors}
+checks["every room-graph edge has a physical mascot doorway marker"] = graph_pairs == door_pairs
+advance_body = body("_advance_mascot_room")
+checks["room changes happen only after reaching a doorway marker"] = (
+    "if absf(enemy_x[index] - exit_x) <= 3.0:" in advance_body
+    and advance_body.find("if absf(enemy_x[index] - exit_x) <= 3.0:") < advance_body.find("enemy_room[index] = next_room")
+)
+checks["Hopper freezes while watched on direct view or CCTV"] = "_hopper_is_observed()" in body("_update_enemies")
+checks["Ping sabotages only after reaching the generator room"] = "index == 3 and next_room == 5" in body("_advance_mascot_room")
+checks["Miss Murr can be interrupted by Ivan's flashlight"] = "index == 1 and flashlight" in body("_update_mascot_perception")
 
 for label, passed in checks.items():
     print(("PASS" if passed else "FAIL") + ": " + label)
