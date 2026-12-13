@@ -126,9 +126,6 @@ jobs:
             test -s "$PROJECT_DIR/art/mascot_sprites/$mascot.svg"
           done
           echo "Generated five original transparent pixel mascot portraits."
-          python3 -m py_compile tools/generate_mascot_animation_frames.py tools/validate_mascot_animation_frames.py
-          python3 tools/generate_mascot_animation_frames.py "$PROJECT_DIR/art/mascot_sprites"
-          python3 tools/validate_mascot_animation_frames.py "$PROJECT_DIR/art/mascot_sprites"
 
       - name: Repair known Godot 4 GDScript source errors
         shell: bash
@@ -559,6 +556,15 @@ jobs:
           test -s "$PROJECT_DIR/art/human_sprites/unknown_employee_body.svg"
           python3 tools/validate_human_sprites.py scripts/pixel_game.gd
 
+      - name: Generate complete deterministic animation library for all eight characters
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/generate_mascot_animation_frames.py tools/validate_mascot_animation_frames.py
+          python3 tools/generate_mascot_animation_frames.py "$PROJECT_DIR/art/mascot_sprites" "$PROJECT_DIR/art/player_sprites" "$PROJECT_DIR/art/human_sprites"
+          python3 tools/validate_mascot_animation_frames.py "$PROJECT_DIR/art/mascot_sprites" "$PROJECT_DIR/art/player_sprites" "$PROJECT_DIR/art/human_sprites"
+          echo "Generated and validated 640 unique authored frames for all eight characters."
+
       - name: Generate front rear and side views for every character
         shell: bash
         run: |
@@ -583,18 +589,6 @@ jobs:
           test -s "$PROJECT_DIR/art/player_sprites/ivan_walk_a_front.png"
           test -s "$PROJECT_DIR/art/player_sprites/ivan_walk_b_back.png"
           echo "Imported 12 compact transparent Ivan poses for the Godot renderer."
-
-      - name: Import generated mascot sprite atlas into the 2D game
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 -c 'from PIL import Image; print("Pillow available")'
-          python3 -m py_compile tools/import_mascot_pixel_atlas.py
-          python3 tools/import_mascot_pixel_atlas.py "$PROJECT_DIR/art/mascot_sprites"
-          test -s "$PROJECT_DIR/art/mascot_sprites/bublik.png"
-          test -s "$PROJECT_DIR/art/mascot_sprites/miss_murr_walk_a.png"
-          test -s "$PROJECT_DIR/art/mascot_sprites/hopper_back.png"
-          echo "Imported 60 compact transparent PNG frames for all five mascots."
 
       - name: Validate four-way character movement and directional sprites
         shell: bash
