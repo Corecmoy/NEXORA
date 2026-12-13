@@ -656,11 +656,11 @@ func _build_ui() -> void:
     gallery_subtitle.add_theme_font_size_override("font_size", 8)
     gallery_subtitle.add_theme_color_override("font_color", Color("#8c9a91"))
     gallery_panel.add_child(gallery_subtitle)
-    for i in range(8):
+    for i in range(9):
         var character_button := Button.new()
-        character_button.text = ["ИВАН", "АСЯ", "БОРИС", "Б. ХОППЕР", "БУЛЬБИК", "МИСС МУРР", "МАДАМ САЛЬДО", "ПИНГ"][i]
-        character_button.position = Vector2(7, 22 + i * 16)
-        character_button.size = Vector2(91, 15)
+        character_button.text = ["ИВАН", "АСЯ", "БОРИС", "Б. ХОППЕР", "БУЛЬБИК", "МИСС МУРР", "МАДАМ САЛЬДО", "ПИНГ", "ХОЗЯЙКА КАФЕ"][i]
+        character_button.position = Vector2(7, 22 + i * 14)
+        character_button.size = Vector2(91, 13)
         character_button.add_theme_font_size_override("font_size", 9)
         character_button.focus_mode = Control.FOCUS_NONE
         character_button.add_theme_color_override("font_color", Color("#d0c7b5"))
@@ -915,8 +915,8 @@ func _close_character_gallery() -> void:
     menu_panel.visible = true
 
 func _select_gallery_character(index: int) -> void:
-    gallery_selected = clampi(index, 0, 7)
-    var names := ["ИВАН — НОВЫЙ СОТРУДНИК", "АСЯ — СОТРУДНИЦА КОМПАНИИ", "БОРИС — СОПРОВОЖДАЮЩИЙ", "АРКАДИЙ ХОППЕР — ВЛАДЕЛЕЦ", "БУЛЬБИК — МАСКОТ-ХОМЯК", "МИСС МУРР — МАСКОТ-КОШКА", "МАДАМ САЛЬДО — МАСКОТ-ПОПУГАЙ", "ПИНГ — МАСКОТ-ПИНГВИН"]
+    gallery_selected = clampi(index, 0, 8)
+    var names := ["ИВАН — НОВЫЙ СОТРУДНИК", "АСЯ — СОТРУДНИЦА КОМПАНИИ", "БОРИС — СОПРОВОЖДАЮЩИЙ", "АРКАДИЙ ХОППЕР — ВЛАДЕЛЕЦ", "БУЛЬБИК — МАСКОТ-ХОМЯК", "МИСС МУРР — МАСКОТ-КОШКА", "МАДАМ САЛЬДО — МАСКОТ-ПОПУГАЙ", "ПИНГ — МАСКОТ-ПИНГВИН", "ХОЗЯЙКА КАФЕ — СВИДЕТЕЛЬ"]
     var descriptions := [
         "Игрок. Иван устраивается на ночную смену и постепенно раскрывает, что скрывает 13-й этаж. В движении чередует шаги; в покое едва заметно дышит. Часы проверяет только на запястье.",
         "Ася связана с внутренней жизнью компании и оставляет важные следы в истории. Её образ раскрывается через разговоры и найденные материалы. В сценах — спокойная живая поза и небольшие движения головы.",
@@ -925,7 +925,8 @@ func _select_gallery_character(index: int) -> void:
         "Бублик — хомяк-маскот. Передвигается короткими быстрыми рывками, принюхивается и подёргивает усами. Его маршрут проходит через коридор, приёмную, столовую и архив.",
         "Мисс Мурр — кошка-маскот. Двигается тихо, прислушивается и слегка подёргивает ушами. Появляется в мастерской, раздевалке и служебных помещениях.",
         "Мадам Сальдо — попугай-маскот. Перья подрагивают, голова поворачивается короткими рывками. Использует верхние и наружные служебные маршруты.",
-        "Пинг — пингвин-маскот. Дышит холодным паром и движется тяжеловато. Может вмешиваться в работу генератора, поэтому его появление особенно опасно."
+        "Пинг — пингвин-маскот. Дышит холодным паром и движется тяжеловато. Может вмешиваться в работу генератора, поэтому его появление особенно опасно.",
+        "Хозяйка кафе — независимый свидетель истории Хоппера. Она помнит семейную лавку, старых работников и то, как компания присвоила чужие записи. Говорит спокойно, но заметно нервничает, когда речь заходит о H-01."
     ]
     gallery_name_label.text = names[gallery_selected]
     gallery_description_label.text = descriptions[gallery_selected]
@@ -949,7 +950,7 @@ func _draw_character_gallery_art() -> void:
         draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
         if gallery_angle == 0:
             _draw_mascot_animation_overlay(4, x, y + servo)
-    elif gallery_selected >= 4 and idx < mascot_sprite_textures.size() and mascot_sprite_textures[idx] is Texture2D:
+    elif gallery_selected >= 4 and gallery_selected <= 7 and idx < mascot_sprite_textures.size() and mascot_sprite_textures[idx] is Texture2D:
         var bob: float = sin(t * [1.4, 1.0, 1.2, 0.8, 0.9][idx]) * [1.2, 0.55, 0.8, 0.4, 0.25][idx]
         var sway: float = sin(t * 0.7 + float(idx)) * [1.2, 0.6, 0.8, 0.3, 0.15][idx]
         var stride: float = sin(t * [8.5, 6.8, 6.2, 7.7, 4.8][idx])
@@ -980,8 +981,8 @@ func _draw_character_gallery_art() -> void:
         if gallery_angle == 0:
             var blink := pow(maxf(0.0, sin(t * 0.65 + 1.2)), 18.0)
             draw_rect(Rect2(x - 4, y - 59, 2, 1), Color("#e4d3b8", blink * 0.55))
-    elif (gallery_selected == 1 or gallery_selected == 2) and human_sprite_textures.size() >= 6:
-        var human_offset := 0 if gallery_selected == 1 else 3
+    elif (gallery_selected == 1 or gallery_selected == 2 or gallery_selected == 8) and human_sprite_textures.size() >= 10:
+        var human_offset := 0 if gallery_selected == 1 else (3 if gallery_selected == 2 else 7)
         var pose := 0
         if fposmod(t * 2.2, 1.0) > 0.5:
             pose = 1 if int(t * 5.0) % 2 == 0 else 2
@@ -990,7 +991,7 @@ func _draw_character_gallery_art() -> void:
             human_texture = human_side_textures[human_offset + pose]
         elif gallery_angle == 2 and human_back_textures.size() > human_offset + pose and human_back_textures[human_offset + pose] is Texture2D:
             human_texture = human_back_textures[human_offset + pose]
-        var human_animation_index := 0 if gallery_selected == 1 else 1
+        var human_animation_index := 0 if gallery_selected == 1 else (1 if gallery_selected == 2 else 2)
         if human_animation_textures.size() > human_animation_index:
             var preview_action := "walk" if pose > 0 else "idle"
             var preview_frames: Array = human_animation_textures[human_animation_index].get(preview_action, [])
@@ -1003,7 +1004,7 @@ func _draw_character_gallery_art() -> void:
                     preview_texture = preview_frame.get("back")
                 if preview_texture is Texture2D:
                     human_texture = preview_texture
-        var breath := sin(t * (1.35 if gallery_selected == 1 else 0.9)) * 0.5
+        var breath := sin(t * (1.35 if gallery_selected == 1 else (0.9 if gallery_selected == 2 else 0.72))) * 0.5
         draw_set_transform(Vector2(x, y + breath), sin(t * 0.8) * 0.006, Vector2.ONE)
         if human_texture is Texture2D:
             draw_texture_rect(human_texture, Rect2(-34, -108, 68, 108), false)
