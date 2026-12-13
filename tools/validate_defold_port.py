@@ -37,7 +37,7 @@ assert 'texture: "/assets/props.atlas"' in gui
 assert 'if self.day_mode or self.night==1 then return' in lua, "First night and daytime must keep mascots stationary"
 for expected in ['unlock=2','unlock=3','unlock=4','unlock=5','unlock=6']:
     assert expected in lua, f"Missing staged mascot unlock: {expected}"
-assert 'self.room==10 and self.player_x>210 and self.player_x<245' in lua, "Locker hiding must be limited to the designated locker position"
+assert 'self.room==10 and self.player_x>=214 and self.player_x<=244 and self.player_y>=110 and self.player_y<=143' in lua, "Locker hiding must match the designated H-04 bounds"
 assert 'sys.save' in lua and 'sys.load' in lua
 assert 'function set_camera' in lua and 'camera_channel' in lua
 assert 'local CAMERA_ROOMS = {0,1,2,3,5,6,7,8,9,10,11,12,13,14,15}' in lua
