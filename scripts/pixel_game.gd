@@ -5,7 +5,7 @@ extends Node2D
 const W := 320
 const H := 180
 const NIGHT_LENGTH := 360.0
-const ROOM_NAMES := ["ОФИС", "КОРИДОР", "МАСТЕРСКАЯ", "ТУАЛЕТ", "ПАРК", "ГЕНЕРАТОРНАЯ", "РЕСЕПШЕН", "АРХИВ", "ПОСТ ОХРАНЫ", "СТОЛОВАЯ", "РАЗДЕВАЛКА", "МЕДПУНКТ", "ПОГРУЗОЧНАЯ", "СКЛАД", "ТЕХНИЧЕСКИЙ ТОННЕЛЬ", "КРЫША", "ГОРОДСКАЯ УЛИЦА", "ДОМ ИВАНА", "КАФЕ «У МАЯКА»", "СКЛАД ЗАПЧАСТЕЙ", "КОМНАТА SPRINGLOCK"]
+const ROOM_NAMES := ["ОФИС", "КОРИДОР", "МАСТЕРСКАЯ", "ТУАЛЕТ", "ПАРК", "ГЕНЕРАТОРНАЯ", "РЕСЕПШЕН", "АРХИВ", "ПОСТ ОХРАНЫ", "СТОЛОВАЯ", "РАЗДЕВАЛКА", "МЕДПУНКТ", "ПОГРУЗОЧНАЯ", "СКЛАД", "ТЕХНИЧЕСКИЙ ТОННЕЛЬ", "КРЫША", "ГОРОДСКАЯ УЛИЦА", "ДОМ ИВАНА", "КАФЕ «У МАЯКА»", "СКЛАД ЗАПЧАСТЕЙ", "КОМНАТА SPRINGLOCK", "СТАРЫЙ МАГАЗИН ХОППЕРА"]
 const ROOM_HINTS := [
     "ПЕРЕЖИВИТЕ СМЕНУ. СЛЕДИТЕ ЗА ПИТАНИЕМ.",
     "НЕ СТОЙТЕ В ТЕМНОТЕ.",
@@ -27,7 +27,8 @@ const ROOM_HINTS := [
     "ДОМ ИВАНА. СТАРЫЕ ФОТОГРАФИИ И СЕМЕЙНЫЕ СЕКРЕТЫ.",
     "КАФЕ «У МАЯКА». ХОЗЯЙКА ПОМНИТ СТАРУЮ ПОСТАВКУ.",
     "СКЛАД ЗАПЧАСТЕЙ. ЭНДОСКЕЛЕТЫ РАЗОБРАНЫ НА УЗЛЫ.",
-    "КОМНАТА SPRINGLOCK. НЕ ТРОГАЙТЕ МЕХАНИЗМ БЕЗ ВНИМАНИЯ."
+    "КОМНАТА SPRINGLOCK. НЕ ТРОГАЙТЕ МЕХАНИЗМ БЕЗ ВНИМАНИЯ.",
+    "ПЕРВЫЙ МАГАЗИН ХОППЕРА. ЗДЕСЬ ВСЁ НАЧАЛОСЬ — И КТО-ТО ПОСТАРАЛСЯ, ЧТОБЫ ЭТО ЗАБЫЛИ."
 ]
 const MASCOTS := ["Бублик", "Мисс Мурр", "Мадам Сальдо", "Пинг", "Хоппер"]
 const MASCOT_COLORS := [Color("#b77c43"), Color("#b7b1a2"), Color("#398f83"), Color("#9baeb7"), Color("#5b453d")]
@@ -56,6 +57,7 @@ var springlock_safe_window := false
 var springlock_death_armed := false
 var springlock_inside := false
 var spare_parts_taken := false
+var old_store_searched := false
 var player_x := 160.0
 var player_y := 143.0
 var facing := 1
@@ -398,7 +400,8 @@ func _set_room_ambience() -> void:
         "park_ambience", "generator_ambience", "reception_ambience", "archive_ambience",
         "security_ambience", "cafeteria_ambience", "locker_ambience", "infirmary_ambience",
         "loading_bay_ambience", "storage_ambience", "tunnel_ambience", "roof_wind",
-        "city_morning", "home_morning", "cafe_morning", "parts_storage_hum", "springlock_room_hum"
+        "city_morning", "home_morning", "cafe_morning", "parts_storage_hum", "springlock_room_hum",
+        "old_store_ambience"
     ]
     var track_name: String = "locker_inside" if in_locker else room_tracks[clampi(room, 0, room_tracks.size() - 1)]
     _set_ambient_track(track_name)
@@ -448,7 +451,7 @@ func _play_positioned_sound(file_name: String, at_position: Vector2, channel: Au
     channel.play()
 
 func _player_footstep_file() -> String:
-    if room == 4:
+    if room in [4, 21]:
         return "player_step_gravel.wav"
     if room in [3, 6, 9, 10, 11]:
         return "player_step_tile.wav"
@@ -2100,7 +2103,12 @@ func _interact() -> void:
                 _say("НА ЗЕРКАЛЕ БОЛЬШЕ НИЧЕГО НЕТ.", 2.0)
         4:
             if player_x < 45.0:
-                _change_room(16 if day_mode else 1)
+                if day_mode:
+                    _change_room(16)
+                elif night >= 5:
+                    _change_room(21)
+                else:
+                    _change_room(1)
             elif day_mode and _day_quest_target_room() == 4 and not day_quest_done:
                 _complete_day_quest()
             elif not park_clue_collected:
@@ -2243,6 +2251,24 @@ func _interact() -> void:
                 _play_sound("door_open.wav")
                 _add_readable_note("springlock_manual", "ПРЕДУПРЕЖДЕНИЕ SPRINGLOCK", "Каждый фиксатор переводить только после двойного щелчка. Резкие движения повышают натяжение. При нарушении фиксации немедленно покинуть костюм.")
                 _say("ВСЕ ФИКСАТОРЫ ЗАКРЕПЛЕНЫ. ВЫ УСПЕЛИ ОТСТУПИТЬ.", 3.0)
+        21:
+            if player_x < 55.0 or player_x > 265.0:
+                _change_room(4)
+            elif player_x >= 126.0 and player_x <= 194.0:
+                if night < 5:
+                    _say("ЗАМОК ЗАЕЛ. ВЫ ПОКА НЕ ГОТОВЫ ВОЗВРАЩАТЬСЯ СЮДА.", 2.5)
+                elif not old_store_searched:
+                    old_store_searched = true
+                    clues += 1
+                    tasks_done += 1
+                    _add_readable_note("hopper_first_store", "ПЕРВЫЙ МАГАЗИН ХОППЕРА", "Под детскими игрушками лежит регистрационная книга старого магазина. До Hopper Inc. здесь работала семейная лавка игрушек и механических фигур. Первые маскоты создавались как сценические куклы для детских праздников. На обороте детского рисунка — подпись Аси и фраза: «Медведь должен был остаться добрым». Другой рукой приписано: «Хоппер забрал мастерскую и переписал владельцев». В списке возвратов одна строка не закрыта: «ХОППЕР — НЕ ВОЗВРАЩЁН».")
+                    _play_sound("paper_rustle.wav")
+                    _say("ВЫ НАШЛИ ПЕРВЫЕ ДОКУМЕНТЫ HOPPER INC. И ДЕТСКИЙ РИСУНОК. ДОБАВЛЕНО В БЛОКНОТ.", 4.5)
+                    _save_progress()
+                else:
+                    _say("ВСЕ ЧИТАЕМЫЕ ДОКУМЕНТЫ УЖЕ СОБРАНЫ. ИГРУШКИ СЛИШКОМ СТАРЫ, ЧТОБЫ ИХ ТРОГАТЬ.", 3.0)
+            else:
+                _say("СРЕДИ ИГРУШЕК ВИДНЫ ОБРЫВКИ БУМАГ. ПОДОЙДИТЕ К СТОЛУ В ЦЕНТРЕ.", 2.5)
         5:
             if player_x < 40.0:
                 _change_room(2)
@@ -2425,6 +2451,7 @@ func _save_progress() -> void:
         "home_letter_read": home_letter_read,
         "cafe_clue_heard": cafe_clue_heard,
         "spare_parts_taken": spare_parts_taken,
+        "old_store_searched": old_store_searched,
         "day_quest_done": day_quest_done
     }
     var file := FileAccess.open("user://pererabotka_save.json", FileAccess.WRITE)
@@ -2445,6 +2472,7 @@ func _load_progress() -> void:
     home_letter_read = bool(data.get("home_letter_read", false))
     cafe_clue_heard = bool(data.get("cafe_clue_heard", false))
     spare_parts_taken = bool(data.get("spare_parts_taken", false))
+    old_store_searched = bool(data.get("old_store_searched", false))
     day_quest_done = bool(data.get("day_quest_done", false))
     night = clampi(int(data.get("night", 1)), 1, 7)
     clues = maxi(0, int(data.get("clues", 0)))
@@ -3275,7 +3303,7 @@ func _draw_room() -> void:
         _draw_canister_props()
     if room >= 6 and room <= 15:
         _draw_location_task_props()
-    if room >= 16 and room <= 20 and (room >= room_background_textures.size() or room_background_textures[room] == null):
+    if room >= 16 and room <= 21 and (room >= room_background_textures.size() or room_background_textures[room] == null):
         _draw_new_location_art()
     if room == 10:
         _draw_hide_locker()
@@ -3450,6 +3478,9 @@ func _draw_room_foreground() -> void:
         var drip := fposmod(ambience_clock * 13.0, 18.0)
         draw_line(Vector2(247, 110 + drip), Vector2(247, 113 + drip), Color("#a8b8b2", 0.42), 1)
         if night >= 3:
+            draw_rect(Rect2(119, 151, 28, 2), Color("#4b201f", 0.88))
+            draw_rect(Rect2(132, 154, 12, 2), Color("#6a2c28", 0.68))
+            draw_circle(Vector2(151, 150), 2, Color("#542421", 0.82))
             _draw_bathroom_body()
     elif room == 4:
         # Outdoor park: wind-blown leaves and firefly-like distant lights.
@@ -4148,6 +4179,8 @@ func _map_room_center(room_id: int) -> Vector2:
         return Vector2(x_positions[index % 3] + 41.0, y_positions[int(index / 3)] + 8.0)
     if room_id == 4:
         return Vector2(252.0, 157.0)
+    if room_id == 21:
+        return Vector2(160.0, 157.0)
     return Vector2.ZERO
 
 func _quest_room_unlocked(room_id: int) -> bool:
@@ -4296,7 +4329,11 @@ func _draw_map() -> void:
         if is_current:
             var marker_x := node.position.x + 5.0 + clampf(player_x / 320.0, 0.0, 1.0) * (node.size.x - 10.0)
             draw_circle(Vector2(marker_x, node.position.y + 8.0), 2.5, Color("#f4d7a1"))
-    # Public park is a separate outdoor destination, deliberately outside the company boundary.
+    # The abandoned shop is outside Hopper Inc.; the park remains independent public land.
+    var shop_node := Rect2(119, 149, 82, 16)
+    draw_rect(shop_node, Color("#66502d") if map_destination_room == 21 else Color("#783e34") if room == 21 else Color("#302b28"))
+    draw_rect(shop_node, Color("#d0a879") if room == 21 or map_destination_room == 21 else Color("#74604a"), false, 1)
+    _pixel_text("МАГАЗИН", 132, 160, Color("#d8c29e"))
     draw_rect(Rect2(211, 149, 82, 16), Color("#66502d") if map_destination_room == 4 else Color("#1d3028") if room != 4 else Color("#783e34"))
     draw_rect(Rect2(211, 149, 82, 16), Color("#e0c58f") if map_destination_room == 4 else Color("#77907b"), false, 1)
     _pixel_text("ПАРК / ВНЕ", 220, 160, Color("#d3d9bd"))
@@ -4329,6 +4366,8 @@ func _map_room_at(point: Vector2) -> int:
         var node := Rect2(x_positions[i % 3], y_positions[int(i / 3)], 82.0, 16.0)
         if node.has_point(point):
             return room_ids[i]
+    if Rect2(119, 149, 82, 16).has_point(point):
+        return 21
     if Rect2(211, 149, 82, 16).has_point(point):
         return 4
     return -1
@@ -4377,6 +4416,37 @@ func _draw_new_location_art() -> void:
                 draw_line(Vector2(145, y), Vector2(151, y + 3), Color("#c7b18b"), 2)
                 draw_line(Vector2(169, y + 3), Vector2(175, y), Color("#c7b18b"), 2)
             _pixel_text("H-01 / SPRINGLOCK", 113, 127, Color("#c9a977"))
+        21:
+            draw_rect(Rect2(0, 25, W, 104), Color("#302c29"))
+            draw_rect(Rect2(0, 25, W, 9), Color("#171b1a"))
+            draw_rect(Rect2(18, 38, 284, 5), Color("#66513b"))
+            _pixel_text("HOPPER'S  •  ИГРУШКИ И МЕХАНИЗМЫ", 39, 36, Color("#b69b70"))
+            draw_rect(Rect2(18, 52, 86, 45), Color("#182322"))
+            draw_rect(Rect2(22, 56, 78, 37), Color("#40504a", 0.65))
+            draw_line(Vector2(24, 58), Vector2(94, 90), Color("#9b9b86", 0.58), 1)
+            draw_line(Vector2(92, 56), Vector2(43, 91), Color("#9b9b86", 0.46), 1)
+            draw_rect(Rect2(192, 75, 108, 13), Color("#44372e"))
+            draw_rect(Rect2(198, 88, 98, 5), Color("#211e1a"))
+            draw_circle(Vector2(70, 116), 8, Color("#a17b4f"))
+            draw_circle(Vector2(64, 109), 4, Color("#a17b4f"))
+            draw_circle(Vector2(76, 109), 4, Color("#a17b4f"))
+            draw_rect(Rect2(65, 116, 10, 11), Color("#79563c"))
+            draw_rect(Rect2(68, 113, 2, 2), Color("#171b19"))
+            draw_rect(Rect2(74, 113, 2, 2), Color("#171b19"))
+            draw_rect(Rect2(118, 119, 12, 9), Color("#9b5545"))
+            draw_rect(Rect2(132, 115, 10, 13), Color("#c0a36f"))
+            draw_rect(Rect2(151, 119, 8, 8), Color("#667d77"))
+            draw_circle(Vector2(177, 115), 4, Color("#c2a88a"))
+            draw_rect(Rect2(173, 119, 8, 10), Color("#806b8a"))
+            draw_rect(Rect2(238, 105, 30, 18), Color("#c9bea0"))
+            for line_y in [110, 114, 118]:
+                draw_line(Vector2(242, line_y), Vector2(263, line_y), Color("#6f6859"), 1)
+            draw_rect(Rect2(278, 108, 19, 15), Color("#b8aa8a"))
+            draw_line(Vector2(280, 111), Vector2(294, 120), Color("#9a5c4c"), 1)
+            draw_rect(Rect2(34, 145, 19, 3), Color("#4b211f", 0.88))
+            draw_rect(Rect2(42, 149, 9, 2), Color("#6b3029", 0.72))
+            draw_circle(Vector2(58, 147), 2, Color("#542421", 0.82))
+            _pixel_text("ЗАКРЫТО С 19__", 116, 165, Color("#9d8060"))
 
 func _day_quest_target_room() -> int:
     match night:
@@ -4551,7 +4621,7 @@ func _room_neighbors(room_id: int) -> Array[int]:
         5: [2, 14], 6: [1, 7, 8, 9], 7: [6, 10, 12],
         8: [6, 9, 13], 9: [6, 10, 11], 10: [7, 9, 11, 12],
         11: [3, 9, 10, 13], 12: [7, 10, 13, 14],
-        13: [8, 11, 12, 14], 14: [5, 12, 13, 15], 15: [14], 16: [4, 17, 18], 17: [16], 18: [16], 19: [0, 20], 20: [19]
+        13: [8, 11, 12, 14], 14: [5, 12, 13, 15], 15: [14], 16: [4, 17, 18], 17: [16], 18: [16], 19: [0, 20], 20: [19], 21: [4]
     }
     var result: Array[int] = []
     for target in links.get(room_id, []):
