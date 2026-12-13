@@ -27,7 +27,10 @@ for old, new in replacements.items():
     new_count = source.count(new)
     if old_count == 1:
         source = source.replace(old, new, 1)
-    elif old_count == 0 and new_count == 1:
+    elif old_count == 0 and new_count >= 1:
+        # A declaration may legitimately appear more than once (for example,
+        # both sprite and animation loaders use the same typed texture path).
+        # Treat any existing typed occurrence as already patched.
         continue
     else:
         raise SystemExit(f"Expected one old or already-fixed declaration for {old!r}; found old={old_count}, new={new_count}")
