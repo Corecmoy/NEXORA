@@ -622,6 +622,15 @@ jobs:
           print(f"Validated {len(frames)} item animation frames and {len(props)} world props.")
           PY
 
+      - name: Generate and validate the expanded animated world prop library
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/generate_world_asset_library.py tools/validate_world_asset_library.py
+          python3 tools/generate_world_asset_library.py "$PROJECT_DIR/art/world_props"
+          python3 tools/validate_world_asset_library.py "$PROJECT_DIR/art/world_props"
+          echo "Expanded animated prop frames are installed for room-by-room lazy loading."
+
       - name: Install native 2D pixel gameplay
         shell: bash
         run: |
