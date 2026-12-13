@@ -233,6 +233,9 @@ effects = {
     "metal": (.55, lambda t,d,r: impact(t,d,r,190,True,.55)),
     "whisper": (1.5, lambda t,d,r: noise(r,.14)*math.sin(math.pi*t/1.5)**2),
     "camera": (.28, lambda t,d,r: short_click(t,d,r,1150)*.55),
+    "phone_ring": (1.85, lambda t,d,r: (0.18*math.sin(TAU*740*t)+0.12*math.sin(TAU*880*t))*((1.0 if (t%0.72)<0.42 else 0.0))*min(1.0,t*12)),
+    "static": (1.4, lambda t,d,r: noise(r,.32)*(.45+.55*math.sin(TAU*1.7*t)**2)),
+    "steps": (.28, lambda t,d,r: impact(t,d,r,96,False,.55)),
 }
 for name, (duration, gen) in effects.items():
     write_wav(name, duration, gen)
