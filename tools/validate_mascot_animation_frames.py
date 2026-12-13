@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 import xml.etree.ElementTree as ET
 
-FRAMES = 60
+FRAMES = 90
 MASCOT_ACTIONS = ("idle", "walk", "run", "turn", "investigate", "attack", "jumpscare",
                   "locker_search", "damaged", "death", "door_open", "door_close",
                   "interact", "item_pickup", "hurt", "vocalize", "mechanical")
@@ -43,7 +43,7 @@ def main():
                     checked += 1
                 except (ET.ParseError, OSError) as exc:
                     failures.append(f"invalid {path}: {exc}")
-            if len(signatures) < 45:
+            if len(signatures) < 68:
                 failures.append(f"{name}/{action}: only {len(signatures)} distinct frames")
         if kind == "mascot":
             # The redesign must survive frame generation, not exist only in a concept file.
