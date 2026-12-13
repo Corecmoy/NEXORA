@@ -67,7 +67,7 @@ assert 'if self.dead and (self.jumpscare_timer or 0)>0 then' in lua
 assert 'ending_kind=self.ending_kind' in lua and 'self.ending_kind=data.ending_kind or "sealed"' in lua
 assert 'if self.ended or self.dead then interact(self)' in lua
 assert 'truth={' in lua and 'escape={' in lua and 'sealed={' in lua
-assert 'НЕЗАВИСИМОЙ КОМИССИИ' in lua and 'ЭВАКУАЦИЯ ПОДТВЕРЖДЕНА' in lua
+assert 'СЕКРЕТНЫЙ ПРОЕКТ H-01' in lua and 'ЭВАКУАЦИЯ ПОДТВЕРЖДЕНА' in lua
 assert 'self.springlock_active and self.springlock_stage<3' in lua and 'not self.springlock_active and self.springlock_stage==0' in lua
 assert 'ПРУЖИННЫЙ МЕХАНИЗМ СОРВАЛСЯ' in lua and 'save_game(self)' not in lua[lua.index('if self.springlock_timer>=12 then'):lua.index('if self.day_mode then',lua.index('if self.springlock_timer>=12 then'))]
 assert 'gui.set_enabled(self.player,not self.hidden and not self.springlock_active and not (self.dead and (self.jumpscare_timer or 0)>0) and (not self.camera or camera_player_visible))' in lua
