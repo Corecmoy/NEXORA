@@ -342,7 +342,7 @@ local function save_game(self)
         room_clues=self.room_clues, ended=self.ended,
         objective_stage=self.objective_stage, location_objectives=self.location_objectives,
         notes=self.notes, selected_note_index=self.selected_note_index, tasks_done=self.tasks_done, park_clue=self.park_clue,
-        spare_parts_taken=self.spare_parts_taken, old_store_searched=self.old_store_searched,
+        spare_parts_taken=self.spare_parts_taken, old_store_searched=self.old_store_searched, cafe_clue_heard=self.cafe_clue_heard,
         run_habit=self.run_habit, flashlight_habit=self.flashlight_habit,
         bathroom_body_found=self.bathroom_body_found, canister_pickups=self.canister_pickups,
         night_clock=self.night_clock, mascots=self.mascots,
@@ -381,6 +381,7 @@ local function load_game(self)
         self.selected_note_index=math.max(1,math.min(#self.notes,data.selected_note_index or #self.notes))
         self.spare_parts_taken=data.spare_parts_taken or false
         self.old_store_searched=data.old_store_searched or false
+        self.cafe_clue_heard=data.cafe_clue_heard or false
         self.tasks_done=data.tasks_done or 0
         self.run_habit=data.run_habit or 0
         self.flashlight_habit=data.flashlight_habit or 0
@@ -867,8 +868,8 @@ local function start_new_game(self)
     self.flashlight_on=false; self.running=false; self.player_facing=1; self.player_noise_timer=0; self.player_noise_strength=0
     self.day_mode=false; self.day_quest_done=false; self.day_target=-1
     self.springlock_active=false; self.springlock_timer=0; self.springlock_stage=0; self.springlock_safe_window=false
-    self.room_clues={}; self.objective_stage={}; self.location_objectives={}; self.notes={}; self.camera_mascots={}; self.spare_parts_taken=false; self.old_store_searched=false
-    self.tasks_done=0; self.park_clue=false; self.bathroom_body_found=false; self.spare_parts_taken=false; self.old_store_searched=false
+    self.room_clues={}; self.objective_stage={}; self.location_objectives={}; self.notes={}; self.camera_mascots={}; self.spare_parts_taken=false; self.old_store_searched=false; self.cafe_clue_heard=false
+    self.tasks_done=0; self.park_clue=false; self.bathroom_body_found=false; self.spare_parts_taken=false; self.old_store_searched=false; self.cafe_clue_heard=false
     self.canister_pickups={false,false}; self.home_letter=false; self.visible_mascot=nil
     self.boris_call_stage=0; self.boris_call_lines={}; self.boris_call_index=1; self.boris_opening_sent=false; self.boris_midcall_sent=false; self.watch_open=false
     close_menu_overlay(self)
@@ -966,6 +967,12 @@ local function interact(self)
             say(self,"ПИСЬМО АРКАДИЯ: «ТЫ ДОЛЖЕН БЫЛ ОСТАТЬСЯ В АРХИВЕ».",4)
             save_game(self); return
         end
+        if self.room==18 and not self.cafe_clue_heard and (self.day_quest_done or self.day_target~=18) then
+            self.cafe_clue_heard=true; self.clues=self.clues+1
+            add_note(self,"cafe_owner","РАССКАЗ ХОЗЯЙКИ КАФЕ","Хозяйка узнала старую форму компании. «Аркадий Хоппер раньше держал семейную лавку игрушек. После гибели дочери он неделями не выходил из мастерской и записывал её голос. Потом появился медведь H-01. Борис спрашивал, почему в его механизме стоит устройство записи, а парк при этом числится отдельно от компании».")
+            say(self,"ХОЗЯЙКА ВСПОМНИЛА СТАРУЮ ПОСТАВКУ. ЗАПИСЬ ДОБАВЛЕНА В БЛОКНОТ.",3.5)
+            save_game(self); return
+        end
         if self.room==17 and self.day_quest_done and self.home_letter and self.player_x>90 and self.player_x<245 then
             self.day_mode=false
             self.room=16; self.player_x=18; self.player_y=143; self.hidden=false
@@ -1050,6 +1057,18 @@ local function interact(self)
         self.park_clue=true; self.clues=self.clues+1
         add_note(self,"park_traces","СЛЕДЫ В ПАРКЕ","Следы ведут от старого служебного входа к закрытому складу. На табличке выбито название кооператива, существовавшего до Hopper Inc.")
         say(self,"ВЫ НАШЛИ СЛЕДЫ И СТАРУЮ ТАБЛИЧКУ. ЗАПИСЬ ДОБАВЛЕНА.",4)
+        save_game(self); return
+    end
+    if self.room==18 then
+        if self.player_x<55 then
+            set_room(self,16); return
+        elseif not self.cafe_clue_heard then
+            self.cafe_clue_heard=true; self.clues=self.clues+1
+            add_note(self,"cafe_owner","РАССКАЗ ХОЗЯЙКИ КАФЕ","Хозяйка узнала старую форму компании. «Аркадий Хоппер раньше держал семейную лавку игрушек. После гибели дочери он неделями не выходил из мастерской и записывал её голос. Потом появился медведь H-01. Борис спрашивал, почему в его механизме стоит устройство записи, а парк при этом числится отдельно от компании».")
+            say(self,"ХОЗЯЙКА ВСПОМНИЛА СТАРУЮ ПОСТАВКУ. ЗАПИСЬ ДОБАВЛЕНА В БЛОКНОТ.",3.5)
+        else
+            say(self,"ХОЗЯЙКА ЗАКРЫВАЕТ КАФЕ. «НЕ ХОДИ К СТАРОМУ МАГАЗИНУ ПОСЛЕ ЗАКАТА».",2.5)
+        end
         save_game(self); return
     end
     if self.room==19 then
@@ -1480,6 +1499,7 @@ local function refresh_ui(self)
         elseif self.room==0 and self.player_x<66 then hint=self.left_shutter and "E — ОТКРЫТЬ ЛЕВУЮ ДВЕРЬ" or "E — ЗАКРЫТЬ ЛЕВУЮ ДВЕРЬ"
         elseif self.room==0 and self.player_x>250 then hint=self.right_shutter and "E — ОТКРЫТЬ ПРАВУЮ ДВЕРЬ" or "E — ЗАКРЫТЬ ПРАВУЮ ДВЕРЬ"
         elseif self.room==10 and self.player_x>=214 and self.player_x<=244 and self.player_y>=110 and self.player_y<=143 then hint="E — СПРЯТАТЬСЯ В ШКАФЧИК H-04"
+        elseif self.room==18 and self.player_x>=55 and not self.cafe_clue_heard then hint="E — ПОГОВОРИТЬ С ХОЗЯЙКОЙ КАФЕ"
         elseif self.room==19 and self.player_x>55 and self.player_x<250 and not self.spare_parts_taken then hint="E — ИЗУЧИТЬ СТЕЛЛАЖИ С ЗАПЧАСТЯМИ"
         elseif self.room==21 and self.player_x>=126 and self.player_x<=194 then hint=self.night<5 and "ЗАМОК ЗАЕДАЕТ · ВОЗВРАЩАЙТЕСЬ ПОЗЖЕ" or "E — ОСМОТРЕТЬ СТАРЫЙ МАГАЗИН"
         elseif self.room==9 then hint="E — ПЕРЕКУСИТЬ / ВОССТАНОВИТЬ СИЛЫ"
@@ -1886,7 +1906,6 @@ function update(self,dt)
             set_visible(self.player,true)
             play_audio("sfx","metal_body_shift",0.7); play_audio("sfx","springlock_snap",0.75)
             say(self,"ПРУЖИННЫЙ МЕХАНИЗМ СОРВАЛСЯ. ВЫ НЕ УСПЕЛИ ПОКИНУТЬ КОСТЮМ.",4)
-            save_game(self)
         end
     end
     if self.day_mode then
