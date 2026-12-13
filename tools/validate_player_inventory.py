@@ -21,13 +21,13 @@ input_code = body("_unhandled_input")
 save = body("_save_progress")
 load = body("_load_progress")
 checks = {
-    "inventory has four distinct pages": "match inventory_page:" in draw and all(f"        {i}:" in draw for i in range(4)),
+    "inventory has five distinct pages including notebook": "match inventory_page:" in draw and all(f"        {i}:" in draw for i in range(5)),
     "equipment page shows flashlight and tablet": '"ФОНАРИК"' in draw and '"ПЛАНШЕТ"' in draw,
     "resources page shows canisters and fuel": '"КАНИСТРЫ"' in draw and '"ТОПЛИВО"' in draw,
     "evidence page shows collected evidence and investigations": '"УЛИКИ"' in draw and '"ОСМОТРЫ"' in draw,
     "case page shows night and task progress": '"СМЕНА: %d / 6"' in draw and '"ВЫПОЛНЕНО: %d / %d ЗАДАЧ"' in draw,
     "inventory tabs respond to touch and mouse": "_handle_inventory_pointer(event.position)" in input_code,
-    "inventory pages support keyboard navigation": "inventory_page = posmod(inventory_page - 1, 4)" in input_code and "inventory_page = posmod(inventory_page + 1, 4)" in input_code,
+    "inventory pages support keyboard navigation": "inventory_page = posmod(inventory_page - 1, 5)" in input_code and "inventory_page = posmod(inventory_page + 1, 5)" in input_code,
     "inventory controls do not consume movement input": "if inventory_open and event is InputEventScreenTouch" in input_code,
     "resource use status reflects current shift": "meal_used_this_night" in draw and "medicine_used_this_night" in draw,
     "existing persistent inventory data remains saved": '"canisters": canisters' in save and '"flashlight_owned": flashlight_owned' in save and '"tablet_owned": tablet_owned' in save,
