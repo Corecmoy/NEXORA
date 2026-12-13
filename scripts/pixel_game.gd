@@ -137,6 +137,13 @@ var flicker := 0.0
 var font: Font
 var ambience_player: AudioStreamPlayer
 var sfx_player: AudioStreamPlayer
+var sfx_players: Array[AudioStreamPlayer] = []
+var sfx_player_cursor := 0
+var music_player: AudioStreamPlayer
+var current_music := ""
+var player_step_clock := 0.0
+var body_audio_clock := 0.0
+var mascot_step_clocks: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0]
 var audio_cache: Dictionary = {}
 var ui: CanvasLayer
 var status_label: Label
@@ -235,17 +242,58 @@ func _draw_room_plate(room_id: int) -> void:
 
 func _setup_audio() -> void:
     ambience_player = AudioStreamPlayer.new()
-    ambience_player.volume_db = -13.0
+    ambience_player.name = "RoomAmbience"
+    ambience_player.volume_db = -17.0
     add_child(ambience_player)
-    sfx_player = AudioStreamPlayer.new()
-    sfx_player.volume_db = -5.0
-    add_child(sfx_player)
+
+    music_player = AudioStreamPlayer.new()
+    music_player.name = "OriginalSoundtrack"
+    music_player.volume_db = -16.0
+    music_player.process_mode = Node.PROCESS_MODE_ALWAYS
+    add_child(music_player)
+
+    sfx_players.clear()
+    for channel in range(7):
+        var channel_player := AudioStreamPlayer.new()
+        channel_player.name = "SFX_%02d" % channel
+        channel_player.volume_db = -7.0 if channel == 0 else -9.0
+        add_child(channel_player)
+        sfx_players.append(channel_player)
+    sfx_player = sfx_players[0]
     _set_room_ambience()
+    _set_music("menu_theme")
+
+func _set_music(track_name: String) -> void:
+    if music_player == null or current_music == track_name and music_player.playing:
+        return
+    var path := "res://audio/" + track_name + ".wav"
+    if not audio_cache.has(path):
+        var stream = load(path) if ResourceLoader.exists(path) else null
+        if stream is AudioStreamWAV:
+            stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+        audio_cache[path] = stream
+    var next_stream = audio_cache[path]
+    if next_stream == null:
+        push_warning("Missing soundtrack: " + path)
+        return
+    music_player.stop()
+    music_player.stream = next_stream
+    current_music = track_name
+    music_player.play()
 
 func _set_room_ambience() -> void:
     if ambience_player == null:
         return
-    var path := "res://audio/park_ambience.wav" if room == 4 or room == 15 else "res://audio/room404_hum.wav" if room == 5 or room == 14 else "res://audio/hum.wav"
+    var room_tracks := [
+        "office_hum", "corridor_hum", "workshop_ambience", "restroom_ambience",
+        "park_ambience", "generator_ambience", "reception_ambience", "archive_ambience",
+        "security_ambience", "cafeteria_ambience", "locker_ambience", "infirmary_ambience",
+        "loading_bay_ambience", "storage_ambience", "tunnel_ambience", "roof_wind"
+    ]
+    var track_name: String = room_tracks[clampi(room, 0, room_tracks.size() - 1)]
+    var path := "res://audio/" + track_name + ".wav"
+    if not ResourceLoader.exists(path):
+        path = "res://audio/hum.wav"
     if not audio_cache.has(path):
         var stream = load(path)
         if stream is AudioStreamWAV:
@@ -258,14 +306,27 @@ func _set_room_ambience() -> void:
         ambience_player.play()
 
 func _play_sound(file_name: String) -> void:
-    if sfx_player == null:
+    if sfx_players.is_empty():
         return
     var path := "res://audio/" + file_name
     if not audio_cache.has(path):
-        audio_cache[path] = load(path)
-    sfx_player.stream = audio_cache[path]
-    if sfx_player.stream != null:
-        sfx_player.play()
+        audio_cache[path] = load(path) if ResourceLoader.exists(path) else null
+    var stream = audio_cache[path]
+    if stream == null:
+        return
+    var channel := sfx_players[sfx_player_cursor]
+    sfx_player_cursor = (sfx_player_cursor + 1) % sfx_players.size()
+    channel.stream = stream
+    channel.play()
+
+func _player_footstep_file() -> String:
+    if room == 4:
+        return "player_step_gravel.wav"
+    if room in [3, 6, 9, 10, 11]:
+        return "player_step_tile.wav"
+    if room in [2, 5, 8, 12, 13, 14, 15]:
+        return "player_step_metal.wav"
+    return "player_step.wav"
 
 func _build_ui() -> void:
     ui = CanvasLayer.new()
