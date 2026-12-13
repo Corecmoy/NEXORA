@@ -54,7 +54,7 @@ jobs:
           python3 tools/validate_mascot_animation_frames.py /tmp/pererabotka-mascots
           python3 tools/generate_directional_sprite_variants.py /tmp/pererabotka-mascots
           for file in /tmp/pererabotka-mascots/*_walk_{a,b}_{front,back,side}.svg; do test -s "$file"; done
-      - name: Generate and validate all sixteen room art plates
+      - name: Generate and validate all twenty-one room art plates
         shell: bash
         run: |
           set -euo pipefail
