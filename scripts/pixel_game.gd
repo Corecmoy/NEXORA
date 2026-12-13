@@ -290,10 +290,7 @@ func _load_mascot_sprites() -> void:
             for frame_index in range(8):
                 var frame_path := base_path + "_" + action_name + "_" + str(frame_index).pad_zeros(2)
                 action_frames.append({
-                    "base": _load_sprite_texture(frame_path),
-                    "side": _load_sprite_texture(frame_path + "_side"),
-                    "front": _load_sprite_texture(frame_path + "_front"),
-                    "back": _load_sprite_texture(frame_path + "_back")
+                    "side": _load_sprite_texture(frame_path + "_side")
                 })
             action_library[action_name] = action_frames
         mascot_animation_textures.append(action_library)
@@ -351,10 +348,7 @@ func _load_character_animation_library(base_path: String) -> Dictionary:
         for frame_index in range(8):
             var frame_path := base_path + "_" + animation_name + "_" + str(frame_index).pad_zeros(2)
             frames.append({
-                "base": _load_sprite_texture(frame_path),
-                "side": _load_sprite_texture(frame_path + "_side"),
-                "front": _load_sprite_texture(frame_path + "_front"),
-                "back": _load_sprite_texture(frame_path + "_back")
+                "side": _load_sprite_texture(frame_path + "_side")
             })
         library[animation_name] = frames
     return library
@@ -975,7 +969,7 @@ func _draw_character_gallery_art() -> void:
             var preview_frames: Array = human_animation_textures[human_animation_index].get(preview_action, [])
             if preview_frames.size() == 8:
                 var preview_frame: Dictionary = preview_frames[int(floor(t * (7.0 if pose > 0 else 2.2))) % 8]
-                var preview_texture = preview_frame.get("base")
+                var preview_texture = human_texture
                 if gallery_angle == 1 and preview_frame.get("side") is Texture2D:
                     preview_texture = preview_frame.get("side")
                 elif gallery_angle == 2 and preview_frame.get("back") is Texture2D:
@@ -4155,11 +4149,9 @@ func _draw_player() -> void:
         var player_frames: Array = player_animation_textures.get(player_action, [])
         if player_frames.size() == 8:
             var player_frame: Dictionary = player_frames[int(floor(ambience_clock * (8.5 if moving else 2.4))) % 8]
-            var animated_player = player_frame.get("side")
-            if depth_facing < 0 and player_frame.get("back") is Texture2D:
-                animated_player = player_frame.get("back")
-            elif depth_facing > 0 and player_frame.get("front") is Texture2D:
-                animated_player = player_frame.get("front")
+            var animated_player = sprite
+            if depth_facing == 0 and player_frame.get("side") is Texture2D:
+                animated_player = player_frame.get("side")
             if animated_player is Texture2D:
                 sprite = animated_player
         var depth_scale := lerpf(0.82, 1.0, inverse_lerp(105.0, 143.0, player_y))
@@ -4341,11 +4333,11 @@ func _draw_mascot(index: int, x: float, y: float) -> void:
             if animation_frames.size() == 8:
                 var animation_frame_index := int(floor(ambience_clock * animation_rate + float(index) * 1.7)) % 8
                 var animation_frame: Dictionary = animation_frames[animation_frame_index]
-                var animated_texture = animation_frame.get("side")
-                if depth_delta < -3.0 and animation_frame.get("front") is Texture2D:
-                    animated_texture = animation_frame.get("front")
-                elif depth_delta > 3.0 and animation_frame.get("back") is Texture2D:
-                    animated_texture = animation_frame.get("back")
+                var animated_texture = directional_texture
+                if depth_delta < -3.0 and mascot_front_textures.size() > index and mascot_front_textures[index] is Texture2D:
+                    animated_texture = mascot_front_textures[index]
+                elif depth_delta > 3.0 and mascot_back_textures.size() > index and mascot_back_textures[index] is Texture2D:
+                    animated_texture = mascot_back_textures[index]
                 elif animation_frame.get("side") is Texture2D:
                     animated_texture = animation_frame.get("side")
                 if animated_texture is Texture2D:
