@@ -33,6 +33,20 @@ CHARACTERS = (
     ("cafe_owner", "human", "cafe_owner_idle.svg"),
     ("arkady", "human", "arkady_idle.svg"),
 )
+FACE_LAYOUTS = {
+    # eye-left, eye-right, eye-y, mouth-x, mouth-y; coordinates are in the shared 128x192 canvas.
+    "bublik": (49, 80, 72, 61, 94),
+    "miss_murr": (50, 79, 62, 57, 78),
+    "madam_saldo": (55, 80, 63, 68, 82),
+    "ping": (52, 78, 72, 60, 86),
+    "hopper": (47, 83, 77, 60, 95),
+    "ivan": (55, 75, 55, 62, 63),
+    "asya": (57, 75, 57, 61, 65),
+    "boris": (58, 77, 58, 64, 66),
+    "cafe_owner": (57, 75, 57, 63, 66),
+    "arkady": (59, 77, 58, 64, 67),
+}
+
 COLORS = {
     "bublik": ("#9b7045", "#30251f", "#c18a65", "#8f252b"),
     "miss_murr": ("#a9a49a", "#393638", "#b9b3a8", "#8c242d"),
@@ -206,13 +220,20 @@ def frame_svg(name: str, kind: str, action: str, frame: int, body: str,
     # Face acting: independent eye direction, blink aperture and small jaw changes.
     face = ""
     if action in ("look_left", "look_right", "peek", "listen", "blink", "talk", "vocalize", "jumpscare"):
+        left_eye,right_eye,eye_y,mouth_x,mouth_y=FACE_LAYOUTS.get(name,(48,62,48,54,60))
         eye_dx = -2 if action in ("look_left", "peek") else (2 if action == "look_right" else 0)
-        eye_h = 1 if action == "blink" and progress < 0.16 else (5 if action in ("jumpscare", "vocalize") else 3)
-        face = (f'<g fill="{warning}"><rect x="{47+eye_dx}" y="48" width="3" height="{eye_h}"/>'
-                f'<rect x="{61+eye_dx}" y="48" width="3" height="{eye_h}"/></g>')
+        if action == "blink" and progress < 0.16:
+            face = (f'<path d="M{left_eye+eye_dx} {eye_y+2}h6 M{right_eye+eye_dx} {eye_y+2}h6" '
+                    f'fill="none" stroke="{light}" stroke-width="2"/>')
+        else:
+            eye_h = 5 if action in ("jumpscare", "vocalize") else 3
+            face = (f'<g fill="{dark}"><rect x="{left_eye+eye_dx+1}" y="{eye_y}" width="3" height="{eye_h}"/>'
+                    f'<rect x="{right_eye+eye_dx+1}" y="{eye_y}" width="3" height="{eye_h}"/></g>'
+                    f'<g fill="{light}"><rect x="{left_eye+eye_dx+1}" y="{eye_y}" width="1" height="1"/>'
+                    f'<rect x="{right_eye+eye_dx+1}" y="{eye_y}" width="1" height="1"/></g>')
         if action in ("talk", "vocalize", "jumpscare"):
-            mouth_h = 2 + round(abs(math.sin(progress * math.tau * 3.0)) * (5 if action == "jumpscare" else 3))
-            face += f'<rect x="52" y="59" width="8" height="{mouth_h}" fill="{dark}"/>'
+            mouth_h = 2 + round(abs(math.sin(progress * math.tau * 3.0)) * (6 if action == "jumpscare" else 3))
+            face += f'<rect x="{mouth_x}" y="{mouth_y}" width="8" height="{mouth_h}" fill="{dark}"/>'
     # Character source art is transformed as a whole; articulated overlays add
     # readable joints, eye acting and interaction reach without replacing its silhouette.
     door = ""
