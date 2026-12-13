@@ -295,6 +295,10 @@ local function play_world_prop_action(self)
     self.world_prop_target=target
     self.world_prop_action=action_name
     self.world_prop_action_timer=0.9
+    self.world_prop_node_index=nil
+    for i,name in ipairs(self.prop_names or {}) do
+        if name==target then self.world_prop_node_index=i; break end
+    end
     self.world_prop_anchor_x=(self.player_x or 160)*2+(self.player_facing or 1)*58
     self.world_prop_anchor_y=112+(143-(self.player_y or 143))*2
     self.world_active_item=held_item
@@ -351,6 +355,40 @@ local function play_player_action(self,action,duration)
     self.player_texture="human_actions"
     gui.set_texture(self.player,"human_actions")
     gui.play_flipbook(self.player,"ivan_"..action)
+end
+
+local function update_prop_interaction(self)
+    local index=self.world_prop_node_index
+    local node=index and self.props and self.props[index]
+    local base=index and self.prop_base_positions and self.prop_base_positions[index]
+    if not node or not base or (self.world_prop_action_timer or 0)<=0 then return end
+    local progress=1-self.world_prop_action_timer/0.9
+    progress=math.max(0,math.min(1,progress))
+    local wave=math.sin(progress*math.pi)
+    local action=self.world_prop_action
+    local x,y=base[1],base[2]
+    local scale,angle=1,0
+    if action=="pickup" then
+        y=y+wave*13
+        scale=1-wave*0.18
+        angle=math.sin(progress*math.pi*2)*4
+    elseif action=="open" or action=="close" then
+        angle=(action=="open" and -1 or 1)*math.sin(progress*math.pi)*9
+        y=y-wave*2
+    elseif action=="use" then
+        y=y+wave*3
+        scale=1+wave*0.045
+        angle=math.sin(progress*math.pi*2)*2.5
+    elseif action=="loop" then
+        y=y+math.sin(progress*math.pi*4)*2
+        angle=math.sin(progress*math.pi*4)*3
+    elseif action=="damaged" then
+        x=x+math.sin(progress*math.pi*18)*3
+        angle=math.sin(progress*math.pi*18)*3
+    end
+    gui.set_position(node,vmath.vector3(x,y,0))
+    gui.set_scale(node,vmath.vector3(scale,scale,1))
+    gui.set_rotation(node,vmath.quat_rotation_z(math.rad(angle)))
 end
 
 local function update_door_interaction(self)
@@ -989,6 +1027,9 @@ refresh_props=function(self)
     }
     local chosen=room_props[self.room]
     local positions={{64,83},{192,88},{320,86},{448,88},{576,83}}
+    self.prop_names=self.prop_names or {}
+    self.prop_base_positions=self.prop_base_positions or {}
+    self.prop_base_sizes=self.prop_base_sizes or {}
     for i,node in ipairs(self.props or {}) do
         if chosen and chosen[i] then
             local name=chosen[i]
@@ -997,8 +1038,16 @@ refresh_props=function(self)
             gui.play_flipbook(node,name)
             gui.set_size(node,vmath.vector3(size[1],size[2],0))
             gui.set_position(node,vmath.vector3(positions[i][1],positions[i][2],0))
+            gui.set_scale(node,vmath.vector3(1,1,1))
+            gui.set_rotation(node,vmath.quat())
+            self.prop_names[i]=name
+            self.prop_base_positions[i]={positions[i][1],positions[i][2]}
+            self.prop_base_sizes[i]={size[1],size[2]}
             set_visible(node,true)
         else
+            self.prop_names[i]=nil
+            self.prop_base_positions[i]=nil
+            self.prop_base_sizes[i]=nil
             set_visible(node,false)
         end
     end
@@ -2542,6 +2591,7 @@ function update(self,dt)
     self.player_action_timer=math.max(0,(self.player_action_timer or 0)-dt)
     self.world_active_item_timer=math.max(0,(self.world_active_item_timer or 0)-dt)
     self.world_prop_action_timer=math.max(0,(self.world_prop_action_timer or 0)-dt)
+    update_prop_interaction(self)
     update_door_interaction(self)
     if self.started and not self.paused and not self.dead and not self.ended and not self.camera then
         local ambient_rooms={[3]="restroom_drip",[4]="steps",[8]="crt_tone",[10]="door_rattle",[14]="radio_static",[16]="car_passby",[18]="paper_rustle",[21]="door_hinge_creak"}
