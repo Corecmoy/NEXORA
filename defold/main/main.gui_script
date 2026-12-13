@@ -135,7 +135,7 @@ local function load_game(self)
     end
     return false
 end
-local function load_story_data()
+local say\n\nlocal function load_story_data()
     local ok,raw=pcall(sys.load_resource,"/data/story.json")
     if ok and raw then
         local parsed_ok,parsed=pcall(json.decode,raw)
@@ -238,7 +238,7 @@ local function advance_story(self)
     end
 end
 
-local function say(self,message,seconds)
+say=function(self,message,seconds)
     self.message=message
     self.message_time=seconds or 3
 end
@@ -264,6 +264,10 @@ local function refresh_props(self)
 end
 local function set_room(self,next_room)
     if next_room == nil or next_room < 0 or next_room > 21 then return end
+    if self.day_mode and next_room~=4 and next_room~=16 and next_room~=17 and next_room~=18 then
+        say(self,"ДНЁМ ДОСТУПНЫ ТОЛЬКО ГОРОД, ДОМ, КАФЕ И ПАРК.",3)
+        return
+    end
     local previous=self.room
     self.room=next_room
     local door=DOORS[next_room] and DOORS[next_room][previous]
@@ -285,6 +289,7 @@ local function start_new_game(self)
     self.power=100; self.psyche=100; self.fatigue=0; self.clues=0
     self.flashlight=false; self.tablet=false; self.canisters=0; self.generator=false
     self.evidence=false; self.hidden=false; self.inventory=false; self.map=false; self.camera=false; self.player_anim="idle"
+    self.day_mode=false; self.day_quest_done=false; self.day_target=-1
     self.room_clues={}; self.home_letter=false; self.visible_mascot=nil
     self.mascots={}
     for i,def in ipairs(MASCOT_DEFS) do
@@ -293,10 +298,12 @@ local function start_new_game(self)
     gui.play_flipbook(self.bg,"office")
     refresh_props(self)
     gui.play_flipbook(self.player,"ivan_idle")
-    say(self,"ПЕРВАЯ СМЕНА. МАСКОТЫ НЕ ДВИГАЮТСЯ. ИЗУЧИТЕ ЗДАНИЕ.",5)
+    begin_story(self,"prologue")
+    advance_story(self)
     save_game(self)
 end
 local function interact(self)
+    if self.story_active then advance_story(self); return end
     if not self.started then start_new_game(self); return end
     if self.dead or self.ended then
         start_new_game(self); return
@@ -304,6 +311,27 @@ local function interact(self)
     if self.paused then self.paused=false; return end
     if self.inventory or self.map or self.camera then
         self.inventory=false; self.map=false; self.camera=false; return
+    end
+    if self.day_mode and self.room==self.day_target and not self.day_quest_done then
+        self.day_quest_done=true
+        self.clues=self.clues+1
+        local day_notes={
+            [2]="НАКЛАДНАЯ 17-Б: КОСТЮМ H-01 ДОСТАВИЛИ ПОСЛЕ ЗАКРЫТИЯ. ПОЛУЧАТЕЛЬ — АРКАДИЙ ХОППЕР.",
+            [3]="КНИГА ПАРКА: ТЕРРИТОРИЯ ПРИНАДЛЕЖАЛА ГОРОДСКОМУ КООПЕРАТИВУ, А НЕ HOPPER INC.",
+            [4]="СПИСОК СМЕН: ТРОЕ РАБОТНИКОВ H-04 ОТКАЗАЛИСЬ УЧАСТВОВАТЬ В ИСПЫТАНИЯХ КОСТЮМА.",
+            [5]="ПАМЯТНАЯ ТАБЛИЧКА: МАСТЕРСКУЮ ОСНОВАЛИ РАБОЧИЕ ПАРКА. ХОППЕР ПЕРЕПИСАЛ ИСТОРИЮ.",
+            [6]="ПЕРВАЯ КНИГА: АСЯ ВЕЛА ЖУРНАЛЫ, БОРИС ОТВЕЧАЛ ЗА МЕХАНИЗМЫ, АРКАДИЙ СОЗДАЛ H-01."
+        }
+        say(self,day_notes[self.night] or "ДНЕВНАЯ УЛИКА ДОБАВЛЕНА В БЛОКНОТ. ТЕПЕРЬ ДОМОЙ.",5)
+        save_game(self); return
+    end
+    if self.day_mode and self.room==17 and self.day_quest_done and self.player_x>90 and self.player_x<245 then
+        self.day_mode=false
+        self.room=0; self.player_x=160; self.hidden=false
+        gui.play_flipbook(self.bg,"office"); refresh_props(self)
+        begin_story(self,"night_"..self.night)
+        advance_story(self)
+        save_game(self); return
     end
     if self.hidden then
         self.hidden=false
@@ -365,7 +393,7 @@ local function toggle_pause(self)
 end
 local function update_mascots(self,dt)
     self.visible_mascot=nil
-    if self.night==1 then return end -- Explicitly keep the first night quiet.
+    if self.day_mode or self.night==1 then return end -- Daytime and first night remain safe.
     local threat=0
     for i,enemy in ipairs(self.mascots) do
         local def=MASCOT_DEFS[i]
