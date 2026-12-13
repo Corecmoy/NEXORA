@@ -251,7 +251,7 @@ local function play_world_prop_action(self)
         else target="monitor"; held_item="tablet" end
     elseif self.room==9 then
         if x>=225 and x<=250 and not self.meal_used_this_night then
-            target="lunch_tray"; action_name="pickup"; held_item="drink"; held_action="pickup"
+            target="lunch_tray"; action_name="pickup"; held_item="coffee_cup"; held_action="pickup"
         elseif x>205 then target="table"; held_item="notebook"; held_action="inspect"
         else target="paper_note"; held_item="notebook"; held_action="inspect" end
     elseif self.room==10 then
