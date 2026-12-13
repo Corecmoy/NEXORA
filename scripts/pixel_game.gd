@@ -1772,13 +1772,13 @@ func _interact() -> void:
     if room >= 6 and room <= 15 and player_x >= 126.0 and player_x <= 194.0:
         var objective_index := room - 6
         if not location_objectives[objective_index]:
-            # The first inspection is at the left side of the work surface;
-            # the follow-up action is at the right side, so the player must reposition.
-            if objective_stage[objective_index] == 0 and player_x > 160.0:
-                _say("СНАЧАЛА ОСМОТРИТЕ ОБЪЕКТ СЛЕВА.", 2.0)
+            # Two distinct interaction positions make each investigation a real two-step task.
+            # The centre gap prevents completing both stages without physically repositioning.
+            if objective_stage[objective_index] == 0 and player_x > 150.0:
+                _say("ПЕРВЫЙ ЭТАП: ПОДОЙДИТЕ К ЛЕВОЙ СТОРОНЕ ОБЪЕКТА.", 2.0)
                 return
-            if objective_stage[objective_index] == 1 and player_x < 160.0:
-                _say("ТЕПЕРЬ НУЖНО ЗАВЕРШИТЬ ПРОВЕРКУ СПРАВА.", 2.0)
+            if objective_stage[objective_index] == 1 and player_x < 170.0:
+                _say("ВТОРОЙ ЭТАП: ПЕРЕЙДИТЕ К ПРАВОЙ СТОРОНЕ ОБЪЕКТА.", 2.0)
                 return
             _location_task_step(room)
             return
@@ -2250,7 +2250,7 @@ func _update_labels() -> void:
     elif room >= 6 and room <= 15 and not location_objectives[room - 6]:
         var task_idx := room - 6
         var task_names := ["РЕСЕПШЕН: ТЕРМИНАЛ", "АРХИВ: ЛИЧНОЕ ДЕЛО", "ОХРАНА: ЗАПИСЬ КАМЕРЫ", "СТОЛОВАЯ: ЗАПИСКА", "РАЗДЕВАЛКА: ШКАФЧИК", "МЕДПУНКТ: КАРТА ОСМОТРА", "ПОГРУЗОЧНАЯ: НАКЛАДНАЯ", "СКЛАД: ДЕТАЛЬ H-01", "ТУННЕЛЬ: АВАРИЙНЫЙ ЩИТОК", "КРЫША: РАЦИЯ"]
-        var stage_hint := "ОСМОТРИТЕ СЛЕВА" if objective_stage[task_idx] == 0 else "ЗАВЕРШИТЕ ПРОВЕРКУ СПРАВА"
+        var stage_hint := "ПОДОЙДИТЕ К ЛЕВОМУ КРАЮ" if objective_stage[task_idx] == 0 else "ПЕРЕЙДИТЕ К ПРАВОМУ КРАЮ"
         prompt_label.text = "%s / %s — E" % [task_names[task_idx], stage_hint]
     elif room == 3:
         prompt_label.text = "E — ОСМОТРЕТЬ ЗЕРКАЛО / УЛИКУ  |  " + _room_route_hint(room)
@@ -2945,9 +2945,13 @@ func _draw_location_task_props() -> void:
             draw_line(Vector2(168, 91), Vector2(177, 64), Color("#a7a18d"), 1)
             draw_circle(Vector2(151, 99), 2, Color("#a6a17f", 0.35 + pulse * 0.5))
     if not complete:
-        draw_circle(Vector2(160, 75), 2.0, Color(base, 0.45 + pulse * 0.35))
+        # The glowing marker shifts to the side required for the next physical action.
+        var marker_x := 145.0 if stage == 0 else 175.0
+        draw_rect(Rect2(marker_x - 2.0, 70, 5, 5), Color(base, 0.72 + pulse * 0.25))
+        draw_rect(Rect2(marker_x - 1.0, 71, 3, 3), Color("#18201c"))
+        draw_line(Vector2(marker_x, 76), Vector2(marker_x, 82), Color(base, 0.45 + pulse * 0.3), 1)
         if stage == 1:
-            draw_rect(Rect2(154, 119, 12, 1), Color("#d5b77e", 0.55 + pulse * 0.3))
+            draw_rect(Rect2(168, 119, 12, 1), Color("#d5b77e", 0.55 + pulse * 0.3))
 
 func _draw_room_foreground() -> void:
     # Fine foreground layers add depth without heavy shaders or 3D rendering.
@@ -3705,7 +3709,7 @@ func _draw_map() -> void:
     draw_rect(Rect2(19, 29, 282, 142), Color("#59635e"), false, 1)
     draw_rect(Rect2(24, 34, 272, 13), Color("#202b2b"))
     draw_rect(Rect2(24, 34, 272, 13), Color("#394642"), false, 1)
-    _pixel_text("ПЛАН ЗДАНИЯ / ВЫБЕРИТЕ ЦЕЛЬ МАРШРУТА", 33, 44, Color("#e0d4bc"))
+    _pixel_text("ПЛАН ЗДАНИЯ / МАРШРУТЫ И НЕСОБРАННЫЕ ЦЕЛИ", 33, 44, Color("#e0d4bc"))
     draw_circle(Vector2(287, 40), 2, Color("#8da28a"))
     # Fifteen rooms physically belonging to the company.
     var room_ids := [0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
