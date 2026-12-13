@@ -962,14 +962,14 @@ func _build_ui() -> void:
     panel.add_child(status_label)
     message_label = Label.new()
     message_label.position = Vector2(8, 44)
-    message_label.size = Vector2(260, 31)
+    message_label.size = Vector2(260, 25)
     message_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
     message_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     message_label.add_theme_color_override("font_color", Color("#e6d9b8"))
-    message_label.add_theme_font_size_override("font_size", 11)
+    message_label.add_theme_font_size_override("font_size", 9)
     ui.add_child(message_label)
     prompt_label = Label.new()
-    prompt_label.position = Vector2(8, 77)
+    prompt_label.position = Vector2(8, 72)
     prompt_label.size = Vector2(304, 16)
     prompt_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
     prompt_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1010,7 +1010,7 @@ func _build_ui() -> void:
     subtitle.add_theme_font_size_override("font_size", 7)
     subtitle.add_theme_color_override("font_color", Color("#d0c5b5"))
     menu_panel.add_child(subtitle)
-    # Large, separated menu controls: no clipped last button and no stacked hitboxes.
+    # Compact menu controls sized for the 320x180 viewport.
     var menu_specs := [
         ["НОВАЯ ИГРА", _start_new_game],
         ["ПРОДОЛЖИТЬ", _start_game],
@@ -1021,8 +1021,8 @@ func _build_ui() -> void:
     for i in range(menu_specs.size()):
         var menu_button := Button.new()
         menu_button.text = menu_specs[i][0]
-        menu_button.position = Vector2(14, 63 + i * 21)
-        menu_button.size = Vector2(132, 18)
+        menu_button.position = Vector2(14, 62 + i * 18)
+        menu_button.size = Vector2(116, 15)
         _style_menu_button(menu_button, i == 0)
         menu_button.pressed.connect(menu_specs[i][1])
         menu_panel.add_child(menu_button)
@@ -1131,7 +1131,7 @@ func _build_ui() -> void:
 
 func _style_menu_button(button: Button, highlighted: bool) -> void:
     button.pressed.connect(func(): _play_sound("ui_select.wav"))
-    button.add_theme_font_size_override("font_size", 10)
+    button.add_theme_font_size_override("font_size", 8)
     button.alignment = HORIZONTAL_ALIGNMENT_CENTER
     button.focus_mode = Control.FOCUS_NONE
     button.add_theme_color_override("font_color", Color("#f0e9df"))
@@ -3299,8 +3299,8 @@ func _start_hopper_finale() -> void:
     if evidence_collected and bathroom_body_found and park_clue_collected and old_store_searched and home_letter_read and cafe_clue_heard and spare_parts_taken and location_objectives.count(false) == 0 and tasks_done >= task_total:
         ending_kind = "secret"
         story_lines.append_array([
-            {"speaker":"АСЯ","text":"Иван, посмотри на архивную запись. Ты не новый сотрудник. Ты — цифровая копия человека, которую система снова и снова запускает на эту смену."},
-            {"speaker":"ИВАН","text":"Значит, все эти ночи... я был частью программы?"},
+            {"speaker":"АСЯ","text":"Иван, посмотри на архивную запись. Ты не новый сотрудник. Ты — андроид, созданный Аркадием Хоппером в рамках секретного проекта."},
+            {"speaker":"ИВАН","text":"Значит, Аркадий создал меня... и всё это время скрывал правду?"},
             {"speaker":"ТЕРМИНАЛ","text":"NPC UNIT 13F. СЦЕНАРИЙ ЗАВЕРШЁН. ПЕРЕЗАПУСТИТЬ?"},
             {"speaker":"АСЯ","text":"Теперь ты знаешь правду. Не дай им запустить это снова."}
         ])
@@ -3818,7 +3818,7 @@ func _draw_newspaper_ending() -> void:
     var report_final := "СВИДЕТЕЛЕЙ НЕТ. ДЕЛО ОСТАЁТСЯ ОТКРЫТЫМ."
     match ending_kind:
         "secret":
-            report_top = "ПРОТОКОЛ 13F ОБНАРУЖЕН:"
+            report_top = "АРХИВНЫЙ ПРОТОКОЛ ОБНАРУЖЕН:"
             report_middle = "ПРОФИЛЬ ИВАНА НЕ НАЙДЕН"
             report_lower = "ВНЕШНИЙ УЗЕЛ H-01 ОТВЕТИЛ."
             report_footer = "ИСТОЧНИК СИГНАЛА НЕИЗВЕСТЕН."
@@ -4710,7 +4710,7 @@ func _draw_office() -> void:
         draw_rect(Rect2(211, 76, 11, 5), Color("#a8a08b"))
         draw_rect(Rect2(228, 77, 9, 3), Color("#8d9c99"))
         draw_rect(Rect2(211, 91, 14, 2), Color("#59635b"))
-        _pixel_text("ИВАН / 13F", 207, 117, Color("#c2b79e"))
+        _pixel_text("ИВАН / СОТРУДНИК", 207, 117, Color("#c2b79e"))
         if absf(player_x - 224.0) < 27.0:
             _pixel_text("E: СНАРЯЖЕНИЕ", 188, 58, Color("#e0c69a"))
     if left_shutter:
@@ -4816,7 +4816,7 @@ func _draw_expanded_room(room_id: int) -> void:
                     draw_rect(Rect2(x+3, y, 18, 2), Color("#88775c"))
                     draw_rect(Rect2(x+4, y+3, 14, 7), Color("#75644e") if (x+y)%3==0 else Color("#454b47"))
             draw_rect(Rect2(120, 102, 80, 18), Color("#292722"))
-            _pixel_text("ARCHIVE / 13F", 119, 38, Color("#b9a783"))
+            _pixel_text("АРХИВ / ДЕЛА", 119, 38, Color("#b9a783"))
         8:
             draw_rect(Rect2(24, 43, 272, 78), Color("#101719"))
             for i in range(4):
@@ -4864,7 +4864,7 @@ func _draw_expanded_room(room_id: int) -> void:
                 draw_rect(Rect2(34, sy, 252, 5), Color("#454b47"))
                 for j in range(6):
                     draw_rect(Rect2(40+j*40, sy-13, 30, 13), Color("#514638") if (i+j)%2==0 else Color("#3e4943"))
-            _pixel_text("STORAGE / 13F", 121, 39, Color("#b8a47f"))
+            _pixel_text("СКЛАД / СЕКТОР", 121, 39, Color("#b8a47f"))
         14:
             draw_rect(Rect2(0, 36, W, 8), Color("#535a53"))
             draw_rect(Rect2(0, 42, W, 86), Color("#101719"))
@@ -4883,7 +4883,7 @@ func _draw_expanded_room(room_id: int) -> void:
             for i in range(8):
                 var wx := float((i*41+int(ambience_clock*5.0))%W)
                 draw_rect(Rect2(wx, 25.0+float((i*13)%20), 2, 2), Color("#b6aa8a", 0.45))
-            _pixel_text("ROOF / 13F", 132, 33, Color("#b6a889"))
+            _pixel_text("КРЫША / СЕКТОР", 132, 33, Color("#b6a889"))
 
 func _draw_pixel_box(rect: Rect2, fill: Color, outline: Color = Color("#080d0e"), outline_width: float = 1.0) -> void:
     draw_rect(rect, fill)
