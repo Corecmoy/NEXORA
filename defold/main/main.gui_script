@@ -1252,7 +1252,7 @@ local function refresh_ui(self)
         set_text(self.modal_body,(self.gallery_name or "").."\n\n"..(self.gallery_description or "").."\n\n◀ / ▶ — ВЫБОР · E — НАЗАД")
     elseif self.settings_open then
         set_text(self.modal_title,"НАСТРОЙКИ И УПРАВЛЕНИЕ")
-        set_text(self.modal_body,"A / D ИЛИ ◀ / ▶ — ДВИЖЕНИЕ\nW / S ИЛИ ↑ / ↓ — ГЛУБИНА\nSHIFT — БЕГ · E — ДЕЙСТВИЕ\nF — ФОНАРЬ · C — КАМЕРЫ\nM — КАРТА · TAB — ИНВЕНТАРЬ\nQ — ЧАСЫ / ЗВОНОК БОРИСА\n\nE — НАЗАД")
+        set_text(self.modal_body,"A / D ИЛИ ◀ / ▶ — ДВИЖЕНИЕ\nW / S ИЛИ ↑ / ↓ — ГЛУБИНА\nSHIFT — БЕГ · E — ДЕЙСТВИЕ / ДВЕРИ\nF — ФОНАРЬ · C — КАМЕРЫ\nM — КАРТА · TAB — ИНВЕНТАРЬ\nQ — ЧАСЫ / ЗВОНОК БОРИСА\nНА ЭКРАНЕ: ◀ ▶ — ХОДЬБА, ▲ ▼ — ГЛУБИНА\nКНОПКА E — ДЕЙСТВИЕ, RUN — БЕГ\n\nE — НАЗАД")
     elseif self.credits_open then
         set_text(self.modal_title,"HOPPER INC. / АВТОРЫ")
         set_text(self.modal_body,"П Е Р Е Р А Б О Т К А\nИгра и история: команда проекта.\nСпасибо, что вышли на смену.\n\nE — НАЗАД")
