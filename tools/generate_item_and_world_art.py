@@ -20,8 +20,10 @@ items = {
 }
 actions=("idle","pickup","use","inspect","drop","damaged","open","close")
 def svg_item(name, frame, action, label, main, dark, kind):
-    bob = [0,-1,-2,-1,0,1,2,1][frame] if action=="idle" else [0,-2,-5,-7,-5,-2,0,0][frame] if action=="pickup" else [0,0,-1,-2,-1,0,0,0][frame]
-    rot = [-2,-1,0,1,2,1,0,-1][frame] if action in ("idle","inspect") else [-8,-5,0,5,8,4,0,-3][frame] if action=="use" else 0
+    progress = frame / 23.0
+    phase = progress * 6.283185307179586
+    bob = round(__import__("math").sin(phase) * 2) if action=="idle" else round(-__import__("math").sin(progress*3.141592653589793) * 7) if action=="pickup" else round(__import__("math").sin(phase*2) * 2) if action in ("use","inspect") else round(__import__("math").sin(progress*3.141592653589793) * 3) if action in ("open","close") else 0
+    rot = round(__import__("math").sin(phase) * 2) if action in ("idle","inspect") else round(__import__("math").sin(progress*3.141592653589793) * 9 - 4) if action=="use" else round(__import__("math").sin(progress*3.141592653589793) * 3) if action in ("pickup","drop","open","close") else 0
     body = {
       "cylinder":'<rect x="35" y="23" width="26" height="88" rx="8"/><rect x="31" y="18" width="34" height="14" rx="4" fill="#d6d0b8"/><rect x="39" y="38" width="18" height="7" fill="#20282a"/>',
       "screen":'<rect x="19" y="20" width="58" height="88" rx="7"/><rect x="25" y="27" width="46" height="68" fill="#8ca49a"/><path d="M30 42h35M30 51h29M30 60h34M30 69h20" stroke="#283b39" stroke-width="3"/><circle cx="48" cy="101" r="3" fill="#c6b58d"/>',
@@ -59,7 +61,7 @@ for name,(label,main,dark,kind) in items.items():
     out=ROOT/"item_sprites"/name
     out.mkdir(parents=True,exist_ok=True)
     for action in actions:
-        for frame in range(8):
+        for frame in range(24):
             (out/f"{action}_{frame:02}.svg").write_text(svg_item(name,frame,action,label,main,dark,kind),encoding="utf-8")
 
 props = {
@@ -90,4 +92,4 @@ for name,(main,dark) in props.items():
     svg=f'<svg xmlns="http://www.w3.org/2000/svg" width="192" height="208" viewBox="0 0 96 104"><rect width="96" height="104" fill="none"/><g fill="{main}" stroke="{dark}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">{shapes}</g><g fill="none" stroke="#e1d1ae" stroke-width=".8" opacity=".55"><path d="M23 27h10m30 48h8M27 83l5 2m31-44h5"/></g></svg>'
     (ROOT/"world_props"/f"{name}.svg").write_text(svg,encoding="utf-8")
 
-print(f"Generated {len(items)*len(actions)*8} item animation frames for {len(items)} items and {len(props)} reusable world props.")
+print(f"Generated {len(items)*len(actions)*24} item animation frames for {len(items)} items and {len(props)} reusable world props.")
