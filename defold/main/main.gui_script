@@ -778,20 +778,24 @@ local function advance_intro(self)
 end
 local function select_gallery_character(self,index)
     local data={
-        {"ИВАН — НОВЫЙ СОТРУДНИК","Игрок. Пришёл на ночную смену и постепенно раскрывает, что скрывает компания. В покое едва заметно дышит, в движении меняет походку.","ivan"},
-        {"АСЯ — СОТРУДНИЦА","Связана с внутренней жизнью компании и оставляет важные следы в истории. Спокойная поза, небольшие движения головы.","asya"},
-        {"БОРИС — СОПРОВОЖДАЮЩИЙ","Встречает Ивана и проводит первоначальное знакомство. За приветливостью скрывается знание правил ночной смены.","boris"},
-        {"АРКАДИЙ ХОППЕР — ВЛАДЕЛЕЦ","Создатель H-01. Потёртая оболочка старого костюма, длинные уши и видимые детали пружинного механизма.","arkady"},
-        {"БУЛЬБИК — МАСКОТ-ХОМЯК","Передвигается короткими рывками, принюхивается и подёргивает усами. Его маршрут проходит через приёмную, столовую и архив.","bublik"},
-        {"МИСС МУРР — МАСКОТ-КОШКА","Двигается тихо, прислушивается и слегка подёргивает ушами. Появляется в мастерской и служебных помещениях.","miss_murr"},
-        {"МАДАМ САЛЬДО — МАСКОТ-ПОПУГАЙ","Перья подрагивают, голова поворачивается короткими рывками. Использует верхние и наружные маршруты.","madam_saldo"},
-        {"ПИНГ — МАСКОТ-ПИНГВИН","Дышит холодным паром и движется тяжеловато. Может вмешиваться в работу генератора.","ping"},
-        {"ХОЗЯЙКА КАФЕ — СВИДЕТЕЛЬ","Независимый свидетель истории Хоппера. Помнит старых работников и то, как компания присвоила чужие записи.","cafe_owner"}
+        {"ИВАН — НОВЫЙ СОТРУДНИК","Игрок. Пришёл на ночную смену и постепенно раскрывает, что скрывает компания. В покое едва заметно дышит, в движении меняет походку.","ivan","talk"},
+        {"АСЯ — СОТРУДНИЦА","Связана с внутренней жизнью компании и оставляет важные следы в истории. Спокойная поза, небольшие движения головы.","asya","talk"},
+        {"БОРИС — СОПРОВОЖДАЮЩИЙ","Встречает Ивана и проводит первоначальное знакомство. За приветливостью скрывается знание правил ночной смены.","boris","talk"},
+        {"АРКАДИЙ ХОППЕР — ВЛАДЕЛЕЦ","Создатель H-01. Потёртая оболочка старого костюма, длинные уши и видимые детали пружинного механизма.","arkady","use_tool"},
+        {"БУЛЬБИК — МАСКОТ-ХОМЯК","Передвигается короткими рывками, принюхивается и подёргивает усами. Его маршрут проходит через приёмную, столовую и архив.","bublik","vocalize"},
+        {"МИСС МУРР — МАСКОТ-КОШКА","Двигается тихо, прислушивается и слегка подёргивает ушами. Появляется в мастерской и служебных помещениях.","miss_murr","turn"},
+        {"МАДАМ САЛЬДО — МАСКОТ-ПОПУГАЙ","Перья подрагивают, голова поворачивается короткими рывками. Использует верхние и наружные маршруты.","madam_saldo","vocalize"},
+        {"ПИНГ — МАСКОТ-ПИНГВИН","Дышит холодным паром и движется тяжеловато. Может вмешиваться в работу генератора.","ping","mechanical"},
+        {"ХОЗЯЙКА КАФЕ — СВИДЕТЕЛЬ","Независимый свидетель истории Хоппера. Помнит старых работников и то, как компания присвоила чужие записи.","cafe_owner","talk"}
     }
     self.gallery_selected=((index-1)%#data)+1
     local entry=data[self.gallery_selected]
     self.gallery_name=entry[1]
     self.gallery_description=entry[2]
+    self.gallery_character_id=entry[3]
+    self.gallery_signature_action=entry[4]
+    self.gallery_clock=0
+    self.gallery_pose=-1
     gui.set_texture(self.gallery_preview,"characters")
     gui.play_flipbook(self.gallery_preview,entry[3].."_idle")
     set_visible(self.gallery_preview,true)
@@ -1380,7 +1384,24 @@ end
 
 function update(self,dt)
     dt=math.min(dt,0.05)
-    if not self.started then return end
+    if not self.started then
+        if self.gallery_open then
+            self.gallery_clock=(self.gallery_clock or 0)+dt
+            local pose=math.floor(self.gallery_clock/2.8)%2
+            if pose~=self.gallery_pose then
+                self.gallery_pose=pose
+                if pose==0 then
+                    gui.set_texture(self.gallery_preview,"characters")
+                    gui.play_flipbook(self.gallery_preview,self.gallery_character_id.."_idle")
+                else
+                    local atlas=(self.gallery_selected>=5 and self.gallery_selected<=8) and "mascot_actions" or "human_actions"
+                    gui.set_texture(self.gallery_preview,atlas)
+                    gui.play_flipbook(self.gallery_preview,self.gallery_character_id.."_"..self.gallery_signature_action)
+                end
+            end
+        end
+        return
+    end
     if self.story_active or self.intro_active or self.boris_call_stage==2 or self.watch_open or self.paused or self.inventory or self.map or self.dead or self.ended then
         refresh_ui(self); return
     end
