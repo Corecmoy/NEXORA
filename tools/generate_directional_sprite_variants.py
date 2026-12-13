@@ -34,53 +34,34 @@ def svg_header(attrs: str) -> tuple[float, float, float, float]:
     return tuple(map(float, match.group(1).split()))
 
 def motion_profile(stem: str) -> tuple[int, int, int, int, int]:
-    """Return distinct leg, arm, lean, bob and turn values for each animation frame."""
+    """Return eight visibly distinct authored poses for each action."""
     match = re.search(r"_(idle|walk|run|turn|investigate|attack|jumpscare|locker_search|damaged|death|door_open|door_close|interact|item_pickup|use_tool|hurt|talk|vocalize|mechanical)_(\d{2})$", stem)
     if not match:
         return (-1 if stem.endswith("walk_a") else 1 if stem.endswith("walk_b") else 0, 0, 0, 0, 0)
     action, frame_text = match.groups()
-    frame = int(frame_text)
-    import math
-    swing = math.sin(frame * math.tau / 8.0)
-    if action in ("door_open", "door_close"):
-        return (round(swing * 2), round(14 + swing * 4), 7, 1, 0)
-    if action == "interact":
-        return (0, round(10 + swing * 3), 5, 0, 0)
-    if action == "item_pickup":
-        return (0, 7, 8, round(abs(swing) * 4), 0)
-    if action == "use_tool":
-        return (0, round(13 + swing * 5), 4, 1, 0)
-    if action == "hurt":
-        return (round(swing * 3), round(-8 + swing * 6), -8, 4, 0)
-    if action == "talk":
-        return (0, 0, 0, (0, 1, 0, 2, 0, 1, 0, 2)[frame], 0)
-    if action == "vocalize":
-        return (0, round(22 + abs(swing) * 7), 3, 0, 0)
-    if action == "mechanical":
-        return (0, round(4 + swing * 2), round(swing * 2), 0, 0)
-    if action == "walk":
-        return (round(swing * 5), round(-swing * 13), 0, round(abs(swing)), 0)
-    if action == "run":
-        return (round(swing * 9), round(-swing * 22), 5, round(abs(swing) * 2), 0)
-    if action == "turn":
-        turn = (-3, -2, -1, 0, 1, 2, 3, 2)[frame]
-        return (0, 0, 0, 0, turn)
-    if action == "investigate":
-        return (round(swing * 2), round(8 + swing * 5), 5, 2, 0)
-    if action == "attack":
-        return (round(swing * 8), round(24 + abs(swing) * 8), 11, 1, 0)
-    if action == "jumpscare":
-        return (round(swing * 7), round(34 + abs(swing) * 9), 13, 2, 0)
-    if action == "locker_search":
-        return (round(swing * 2), round(13 + swing * 4), 8, 8, 0)
-    if action == "damaged":
-        return (round(swing * 2), round(-7 + swing * 4), -7, 5, 0)
-    if action == "death":
-        return (frame * 2, round(-frame * 2), frame * 3, frame * 2, frame)
-    # Idle has a small, deliberately non-loop-identical breathing/balance shift.
-    return ((-1, 0, 1, 0, 1, 0, -1, 0)[frame],
-            (-2, -1, 0, 1, 2, 1, 0, -1)[frame],
-            0, (0, 1, 2, 1, 0, 1, 0, 1)[frame], 0)
+    f = int(frame_text)
+    profiles = {
+        "idle": [(-2,-3,0,0,0),(-1,-2,0,1,0),(0,-1,0,2,0),(1,0,0,3,0),(2,1,0,2,0),(1,2,0,1,0),(0,3,0,0,0),(-1,2,0,1,0)],
+        "walk": [(-5,-13,0,0,0),(-4,-10,0,1,0),(-2,-6,0,2,0),(0,0,0,1,0),(2,6,0,0,0),(4,10,0,1,0),(5,13,0,2,0),(1,3,0,1,0)],
+        "run": [(-9,-22,5,0,0),(-7,-17,6,2,0),(-4,-11,7,3,0),(0,0,8,2,0),(4,11,7,0,0),(7,17,6,2,0),(9,22,5,3,0),(2,7,8,1,0)],
+        "turn": [(0,0,0,0,-4),(0,0,0,0,-3),(0,0,0,0,-2),(0,0,0,0,-1),(0,0,0,0,1),(0,0,0,0,2),(0,0,0,0,3),(0,0,0,0,4)],
+        "investigate": [(-2,8,5,0,0),(-1,10,6,1,0),(0,12,7,2,0),(1,14,8,3,0),(2,16,9,2,0),(1,18,8,1,0),(0,20,7,0,0),(-1,22,6,1,0)],
+        "attack": [(-8,24,11,0,0),(-6,26,12,1,0),(-4,28,13,2,0),(-2,30,14,3,0),(2,32,13,2,0),(4,34,12,1,0),(6,36,11,0,0),(8,38,10,1,0)],
+        "jumpscare": [(-7,34,13,0,-3),(-5,37,14,1,-2),(-3,40,15,2,-1),(-1,43,16,3,0),(1,46,15,2,1),(3,49,14,1,2),(5,52,13,0,3),(7,55,12,1,4)],
+        "locker_search": [(-2,13,8,0,0),(-1,15,9,1,0),(0,17,10,2,0),(1,19,11,3,0),(2,21,12,4,0),(1,23,11,3,0),(0,25,10,2,0),(-1,27,9,1,0)],
+        "damaged": [(-2,-7,-7,0,-2),(-1,-6,-8,1,-1),(0,-5,-9,2,0),(1,-4,-10,3,1),(2,-3,-9,4,2),(1,-2,-8,3,1),(0,-1,-7,2,0),(-1,-2,-6,1,-1)],
+        "death": [(0,0,0,0,0),(1,-2,3,2,1),(2,-4,6,4,2),(3,-6,9,6,3),(4,-8,12,8,4),(5,-10,15,10,5),(6,-12,18,12,6),(7,-14,21,14,7)],
+        "door_open": [(-3,12,4,0,0),(-2,14,5,1,0),(-1,16,6,2,0),(0,18,7,3,0),(1,20,8,2,0),(2,22,9,1,0),(3,24,10,0,0),(4,26,11,1,0)],
+        "door_close": [(4,26,11,1,0),(3,24,10,0,0),(2,22,9,1,0),(1,20,8,2,0),(0,18,7,3,0),(-1,16,6,2,0),(-2,14,5,1,0),(-3,12,4,0,0)],
+        "interact": [(-2,8,3,0,0),(-1,10,4,1,0),(0,12,5,2,0),(1,14,6,3,0),(2,16,7,2,0),(1,18,8,1,0),(0,20,9,0,0),(-1,22,10,1,0)],
+        "item_pickup": [(-3,6,7,0,0),(-2,8,8,1,0),(-1,10,9,2,0),(0,12,10,3,0),(1,14,11,4,0),(2,16,12,3,0),(3,18,13,2,0),(2,20,14,1,0)],
+        "use_tool": [(-1,9,4,0,0),(0,11,5,1,0),(1,13,6,2,0),(2,15,7,3,0),(3,17,8,2,0),(2,19,9,1,0),(1,21,10,0,0),(0,23,11,1,0)],
+        "hurt": [(-3,-8,-8,0,-3),(-2,-6,-9,1,-2),(-1,-4,-10,2,-1),(0,-2,-11,3,0),(1,0,-10,4,1),(2,2,-9,3,2),(3,4,-8,2,3),(2,6,-7,1,2)],
+        "talk": [(0,0,0,0,0),(0,1,0,1,0),(0,2,0,2,0),(0,3,0,3,0),(0,4,0,4,0),(0,5,0,5,0),(0,6,0,6,0),(0,7,0,7,0)],
+        "vocalize": [(-2,20,3,0,-2),(-1,22,4,1,-1),(0,24,5,2,0),(1,26,6,3,1),(2,28,7,2,2),(1,30,8,1,1),(0,32,9,0,0),(-1,34,10,1,-1)],
+        "mechanical": [(-2,4,-4,0,-2),(-1,5,-3,1,-1),(0,6,-2,2,0),(1,7,-1,3,1),(2,8,1,2,2),(1,9,2,1,1),(0,10,3,0,0),(-1,11,4,1,-1)],
+    }
+    return profiles[action][f]
 
 def redraw_view(key: str, direction: str, stem: str, width: float, height: float) -> str:
     hair, skin, mid, dark, accent = PALETTES[key]
