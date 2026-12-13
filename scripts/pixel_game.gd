@@ -35,6 +35,7 @@ const MASCOT_COLORS := [Color("#b77c43"), Color("#b7b1a2"), Color("#398f83"), Co
 
 var room := 0
 var day_mode := false
+var day_intro_pending := false
 var day_quest_done := false
 var boris_call_stage := 0 # 0 idle, 1 incoming, 2 connected
 var boris_call_lines: Array[String] = []
@@ -668,6 +669,7 @@ func _start_new_game() -> void:
     night_clock = 0.0
     room = 0
     day_mode = false
+    day_intro_pending = false
     day_quest_done = false
     home_letter_read = false
     cafe_clue_heard = false
@@ -942,6 +944,9 @@ func _start_game() -> void:
     if night >= 7:
         _set_music("finale_theme")
         _start_hopper_finale()
+    elif day_intro_pending:
+        _set_music("dawn_theme")
+        _begin_story("day_%d" % maxi(1, night - 1))
     elif commute_active:
         day_mode = false
         room = 16
@@ -1039,6 +1044,7 @@ func _advance_story() -> void:
         elif story_chapter == "prologue":
             _begin_story("night_1")
         elif story_chapter.begins_with("day_"):
+            day_intro_pending = false
             day_mode = true
             room = 16
             player_x = 160.0
@@ -2431,6 +2437,7 @@ func _finish_night() -> void:
     var completed_night := night
     night += 1
     day_quest_done = false
+    day_intro_pending = night <= 6
     commute_active = false
     sleep_transition_timer = 0.0
     commute_scare_stage = 0
@@ -2533,7 +2540,7 @@ func _save_progress() -> void:
     if incompatible_save_detected:
         return
     var data := {
-        "save_version": 3,
+        "save_version": 4,
         "night": night,
         "clues": clues,
         "tasks_done": tasks_done,
@@ -2565,6 +2572,7 @@ func _save_progress() -> void:
         "old_store_searched": old_store_searched,
         "day_quest_done": day_quest_done,
         "day_mode": day_mode,
+        "day_intro_pending": day_intro_pending,
         "commute_active": commute_active,
         "day_room": room if day_mode else 16,
         "day_player_x": player_x if day_mode or commute_active else 160.0,
@@ -2586,7 +2594,7 @@ func _load_progress() -> void:
         return
     var data: Dictionary = parser.data
     var save_version := int(data.get("save_version", 1))
-    if save_version > 3:
+    if save_version > 4:
         incompatible_save_detected = true
         return
     home_letter_read = bool(data.get("home_letter_read", false))
@@ -2595,6 +2603,7 @@ func _load_progress() -> void:
     old_store_searched = bool(data.get("old_store_searched", false))
     day_quest_done = bool(data.get("day_quest_done", false))
     day_mode = bool(data.get("day_mode", false))
+    day_intro_pending = bool(data.get("day_intro_pending", false))
     commute_active = bool(data.get("commute_active", false))
     if day_mode or commute_active:
         var restored_day_room := int(data.get("day_room", 16))
