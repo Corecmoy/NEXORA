@@ -43,6 +43,23 @@ def animation(name: str, paths: list[str], fps: int, playback: str) -> str:
     return (f'animations {{\n  id: "{name}"\n{imgs}'
             f'  fps: {fps}\n  playback: {playback}\n}}\n')
 
+def lua_literal(value) -> str:
+    if isinstance(value, str):
+        escaped = (value.replace("\\", "\\\\").replace('"', '\\"')
+                   .replace("\r", "\\r").replace("\n", "\\n").replace("\t", "\\t"))
+        return '"' + escaped + '"'
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if value is None:
+        return "nil"
+    if isinstance(value, (int, float)):
+        return repr(value)
+    if isinstance(value, list):
+        return "{ " + ", ".join(lua_literal(item) for item in value) + " }"
+    if isinstance(value, dict):
+        return "{ " + ", ".join("[" + lua_literal(str(key)) + "] = " + lua_literal(item) for key, item in value.items()) + " }"
+    raise TypeError(f"Unsupported JSON value for Lua module: {type(value).__name__}")
+
 def write_atlas(path: Path, images: list[str], animations: list[str] | None = None) -> None:
     text = atlas_header() + atlas_images(images) + "".join(animations or [])
     path.write_text(text, encoding="utf-8")
@@ -141,13 +158,20 @@ def main() -> None:
     write_atlas(ASSETS / "items.atlas", item_images)
     write_atlas(ASSETS / "props.atlas", prop_images)
 
+    story_json = OUT / "data" / "story.json"
+    if not story_json.is_file():
+        raise SystemExit(f"Missing original story chapter data: {story_json}")
+    story_data = json.loads(story_json.read_text(encoding="utf-8"))
+    story_lua = OUT / "data" / "story.lua"
+    story_lua.write_text("return " + lua_literal(story_data) + "\\n", encoding="utf-8")
+
     manifest = {
         "engine": "Defold 1.14.2",
         "room_count": len(room_images),
         "character_count": len(base_specs),
         "character_pose_count": len(char_images),
         "item_icon_count": len(item_images),
-        "world_prop_count": len(prop_images),
+        "world_prop_count": len(prop_images),\n        "story_chapter_count": len(story_data.get("chapters", [])),
         "room_logical_size": [320, 180],
         "character_frame_size": [128, 192],
         "room_atlas": "assets/rooms.atlas",
