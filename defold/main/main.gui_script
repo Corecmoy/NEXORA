@@ -1002,7 +1002,6 @@ local function update_mascots(self,dt)
 end
 local function refresh_ui(self)
     set_text(self.hud,string.format("СМЕНА %d/6     %s     ПИТАНИЕ %02d%%",self.night,ROOM_NAMES[self.room+1],math.floor(self.power)))
-    if self.cleanup_active and self.room==0 then hint="E — УБРАТЬ МУСОР ("..cleanup_remaining(self)..") · "..math.ceil(self.cleanup_deadline).." СЕК." end
     set_text(self.stats,string.format("ПСИХИКА %02d%%     УСТАЛОСТЬ %02d%%     УЛИКИ %d",math.floor(self.psyche),math.floor(self.fatigue),self.clues))
     local hint=""
     if not self.started then
@@ -1029,6 +1028,8 @@ local function refresh_ui(self)
         hint="КАМЕРЫ — C / E ДЛЯ ВОЗВРАТА"
     elseif self.hidden then
         hint="ВЫ СПРЯТАНЫ — E ДЛЯ ВЫХОДА"
+    elseif self.cleanup_active and self.room==0 then
+        hint="E — УБРАТЬ МУСОР ("..cleanup_remaining(self)..") · "..math.ceil(self.cleanup_deadline).." СЕК."
     else
         local door,target=nearest_door(self.room,self.player_x)
         if self.room==0 and self.player_x>205 and not self.flashlight then hint="E — ЗАБРАТЬ ФОНАРЬ И ПЛАНШЕТ"
