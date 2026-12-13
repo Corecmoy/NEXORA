@@ -573,6 +573,12 @@ local function safe_save_table(value,fallback)
 end
 
 local function save_game(self)
+    local source_location_objectives={}
+    local source_objective_stage={}
+    for room=6,15 do
+        source_location_objectives[room-5]=self.location_objectives[room]==true
+        source_objective_stage[room-5]=math.floor(safe_save_number(self.objective_stage[room],self.location_objectives[room] and 2 or 0,0,2))
+    end
     local data = {
         -- Match the source game's v4 progress contract; retain Defold-only runtime state too.
         save_version=4,
@@ -581,7 +587,8 @@ local function save_game(self)
         canister_pickups=self.canister_pickups,
         evidence_collected=self.evidence, bathroom_body_found=self.bathroom_body_found,
         park_clue_collected=self.park_clue,
-        location_objectives=self.location_objectives, objective_stage=self.objective_stage,
+        location_objectives=source_location_objectives, objective_stage=source_objective_stage,
+        location_objectives_by_room=self.location_objectives, objective_stage_by_room=self.objective_stage,
         cleanup_event_checked=self.cleanup_checked, cleanup_active=self.cleanup_active,
         cleanup_deadline=self.cleanup_deadline, cleanup_spots=self.cleanup_done,
         cleanup_spots_total=self.cleanup_total, cleanup_event_due=self.cleanup_due,
@@ -670,8 +677,19 @@ local function load_game(self)
     self.cleanup_total=math.floor(safe_save_number(data.cleanup_spots_total,data.cleanup_total or 0,0,3))
     local saved_pickups=safe_save_table(data.canister_pickups,{false,false})
     self.canister_pickups={safe_save_boolean(saved_pickups[1],false),safe_save_boolean(saved_pickups[2],false)}
-    self.location_objectives=safe_save_table(data.location_objectives,self.location_objectives or {})
-    self.objective_stage=safe_save_table(data.objective_stage,self.objective_stage or {})
+    local saved_objectives=safe_save_table(data.location_objectives_by_room,data.location_objectives or {})
+    local saved_stages=safe_save_table(data.objective_stage_by_room,data.objective_stage or {})
+    self.location_objectives={}
+    self.objective_stage={}
+    for room=6,15 do
+        local index=room-5
+        local objective_value=saved_objectives[room]
+        if objective_value==nil then objective_value=saved_objectives[index] end
+        local stage_value=saved_stages[room]
+        if stage_value==nil then stage_value=saved_stages[index] end
+        self.location_objectives[room]=safe_save_boolean(objective_value,false)
+        self.objective_stage[room]=math.floor(safe_save_number(stage_value,self.location_objectives[room] and 2 or 0,0,2))
+    end
     local saved_notes=safe_save_table(data.readable_notes,data.notes or {})
     self.notes={}
     for _,note in ipairs(saved_notes) do
