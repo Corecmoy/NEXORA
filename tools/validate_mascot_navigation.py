@@ -45,8 +45,15 @@ checks = {
     "enemy movement does not assign player coordinates directly": "enemy_x[index] = player_x" not in body("_update_mascot_state"),
     "route hops are cached until the goal changes": "enemy_goal_room[index] != target_room" in body("_advance_mascot_room"),
     "one-way room links still enter from an edge": "return 160.0" not in body("_mascot_entry_x"),
-    "night one excludes locked mascots from rendering": "night >= _mascot_unlock_night(i)" in body("_draw_room"),
-    "night one excludes locked mascots from CCTV": "night >= _mascot_unlock_night(enemy)" in body("_draw_camera_feed"),
+    "dormant mascots are staged visibly but remain static before activation": (
+        "if enemy_room[i] == room" in body("_draw_room")
+        and "night < _mascot_unlock_night(index)" in body("_draw_mascot")
+        and "return" in body("_draw_mascot")
+    ),
+    "dormant mascots remain visible on CCTV before activation": (
+        "enemy_room[enemy] == view_room" in body("_draw_camera_feed")
+        and "night >= _mascot_unlock_night(enemy)" not in body("_draw_camera_feed")
+    ),
     "night one excludes locked mascots from psyche drain": "night >= _mascot_unlock_night(enemy_index)" in body("_tick_game"),
 }
 route_arrays = re.findall(r"return\s+\[([0-9, ]+)\]", body("_mascot_route_waypoints"))
