@@ -630,7 +630,7 @@ func _trigger_room_prop_action() -> void:
                 held_item = "drink"
                 held_action = "pickup"
         10:
-            if player_x < 65.0 or player_x > 235.0:
+            if player_x < 65.0 or player_x >= 195.0:
                 target = "locker"
                 action_name = "open"
                 held_item = "keyring"
@@ -1616,16 +1616,16 @@ func _investigation_hotspot_x(room_id: int, stage: int) -> float:
     # Each room has two inspect points placed clear of its actual door anchors.
     # This avoids the old bug where the evidence zone intercepted door inputs.
     var hotspots: Dictionary = {
-        6: [128.0, 226.0],
-        7: [112.0, 220.0],
-        8: [112.0, 220.0],
-        9: [145.0, 205.0],
+        6: [60.0, 226.0],
+        7: [112.0, 225.0],
+        8: [112.0, 225.0],
+        9: [145.0, 215.0],
         10: [130.0, 205.0],
         11: [130.0, 155.0],
-        12: [130.0, 155.0],
-        13: [130.0, 155.0],
-        14: [130.0, 155.0],
-        15: [130.0, 220.0]
+        12: [130.0, 205.0],
+        13: [130.0, 230.0],
+        14: [130.0, 230.0],
+        15: [130.0, 230.0]
     }
     var points: Array = hotspots.get(room_id, [])
     if stage < 0 or stage >= points.size():
@@ -1687,7 +1687,7 @@ func _interaction_hint_text() -> String:
     if room >= 6 and room <= 15:
         var objective_index := room - 6
         var hotspot_x := _investigation_hotspot_x(room, objective_stage[objective_index])
-        if not location_objectives[objective_index] and hotspot_x >= 0.0 and absf(player_x - hotspot_x) <= 16.0:
+        if not location_objectives[objective_index] and hotspot_x >= 0.0 and absf(player_x - hotspot_x) <= 13.0:
             if not _quest_room_unlocked(room):
                 return "УЛИКА ПОКА НЕДОСТУПНА"
             return "E — ОСМОТРЕТЬ ПРЕДМЕТ (%d/2)" % (objective_stage[objective_index] + 1)
@@ -2958,7 +2958,7 @@ func _interact() -> void:
     if room >= 6 and room <= 15:
         var objective_index := room - 6
         var hotspot_x := _investigation_hotspot_x(room, objective_stage[objective_index])
-        if not location_objectives[objective_index] and hotspot_x >= 0.0 and absf(player_x - hotspot_x) <= 11.0:
+        if not location_objectives[objective_index] and hotspot_x >= 0.0 and absf(player_x - hotspot_x) <= 8.0:
             if not _quest_room_unlocked(room):
                 _say("ЭТА ЧАСТЬ РАССЛЕДОВАНИЯ ПОКА ЗАКРЫТА. ПРОВЕРЬТЕ ДОСЬЕ ПОСЛЕ СЛЕДУЮЩЕЙ СМЕНЫ.", 3.0)
                 return
