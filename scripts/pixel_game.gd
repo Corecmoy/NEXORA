@@ -151,10 +151,12 @@ var player_sprite_textures: Array = []
 var player_side_textures: Array = []
 var player_back_textures: Array = []
 var player_front_textures: Array = []
+var player_animation_textures: Dictionary = {}
 var human_sprite_textures: Array = []
 var human_side_textures: Array = []
 var human_back_textures: Array = []
 var human_front_textures: Array = []
+var human_animation_textures: Array[Dictionary] = []
 var room_background_textures: Array = []
 var jumpscare_time := 0.0
 var jumpscare_variant := 0.0
@@ -320,12 +322,14 @@ func _load_player_sprites() -> void:
         player_side_textures.append(_load_sprite_texture(side_path))
         player_back_textures.append(_load_sprite_texture(back_path))
         player_front_textures.append(_load_sprite_texture(front_path))
+    player_animation_textures = _load_character_animation_library("res://art/player_sprites/ivan")
 
 func _load_human_sprites() -> void:
     human_sprite_textures.clear()
     human_side_textures.clear()
     human_back_textures.clear()
     human_front_textures.clear()
+    human_animation_textures.clear()
     var sprite_names := ["asya_idle", "asya_walk_a", "asya_walk_b", "boris_idle", "boris_walk_a", "boris_walk_b", "unknown_employee_body"]
     for sprite_name in sprite_names:
         var sprite_path: String = "res://art/human_sprites/" + sprite_name + ".svg"
@@ -336,6 +340,24 @@ func _load_human_sprites() -> void:
         human_side_textures.append(load(side_path) if ResourceLoader.exists(side_path) else null)
         human_back_textures.append(load(back_path) if ResourceLoader.exists(back_path) else null)
         human_front_textures.append(load(front_path) if ResourceLoader.exists(front_path) else null)
+    human_animation_textures.append(_load_character_animation_library("res://art/human_sprites/asya"))
+    human_animation_textures.append(_load_character_animation_library("res://art/human_sprites/boris"))
+
+func _load_character_animation_library(base_path: String) -> Dictionary:
+    var library: Dictionary = {}
+    var animation_names := ["idle", "walk", "run", "turn", "investigate", "attack", "jumpscare", "locker_search", "damaged", "death"]
+    for animation_name in animation_names:
+        var frames: Array = []
+        for frame_index in range(8):
+            var frame_path := base_path + "_" + animation_name + "_" + str(frame_index).pad_zeros(2)
+            frames.append({
+                "base": _load_sprite_texture(frame_path),
+                "side": _load_sprite_texture(frame_path + "_side"),
+                "front": _load_sprite_texture(frame_path + "_front"),
+                "back": _load_sprite_texture(frame_path + "_back")
+            })
+        library[animation_name] = frames
+    return library
 
 func _load_room_backgrounds() -> void:
     room_background_textures.clear()
@@ -947,6 +969,19 @@ func _draw_character_gallery_art() -> void:
             human_texture = human_side_textures[human_offset + pose]
         elif gallery_angle == 2 and human_back_textures.size() > human_offset + pose and human_back_textures[human_offset + pose] is Texture2D:
             human_texture = human_back_textures[human_offset + pose]
+        var human_animation_index := 0 if gallery_selected == 1 else 1
+        if human_animation_textures.size() > human_animation_index:
+            var preview_action := "walk" if pose > 0 else "idle"
+            var preview_frames: Array = human_animation_textures[human_animation_index].get(preview_action, [])
+            if preview_frames.size() == 8:
+                var preview_frame: Dictionary = preview_frames[int(floor(t * (7.0 if pose > 0 else 2.2))) % 8]
+                var preview_texture = preview_frame.get("base")
+                if gallery_angle == 1 and preview_frame.get("side") is Texture2D:
+                    preview_texture = preview_frame.get("side")
+                elif gallery_angle == 2 and preview_frame.get("back") is Texture2D:
+                    preview_texture = preview_frame.get("back")
+                if preview_texture is Texture2D:
+                    human_texture = preview_texture
         var breath := sin(t * (1.35 if gallery_selected == 1 else 0.9)) * 0.5
         draw_set_transform(Vector2(x, y + breath), sin(t * 0.8) * 0.006, Vector2.ONE)
         if human_texture is Texture2D:
@@ -4116,6 +4151,17 @@ func _draw_player() -> void:
             sprite = player_back_textures[frame_index]
         elif depth_facing > 0 and player_front_textures.size() > frame_index and player_front_textures[frame_index] is Texture2D:
             sprite = player_front_textures[frame_index]
+        var player_action := "walk" if moving else "idle"
+        var player_frames: Array = player_animation_textures.get(player_action, [])
+        if player_frames.size() == 8:
+            var player_frame: Dictionary = player_frames[int(floor(ambience_clock * (8.5 if moving else 2.4))) % 8]
+            var animated_player = player_frame.get("side")
+            if depth_facing < 0 and player_frame.get("back") is Texture2D:
+                animated_player = player_frame.get("back")
+            elif depth_facing > 0 and player_frame.get("front") is Texture2D:
+                animated_player = player_frame.get("front")
+            if animated_player is Texture2D:
+                sprite = animated_player
         var depth_scale := lerpf(0.82, 1.0, inverse_lerp(105.0, 143.0, player_y))
         var bob := absf(sin(ambience_clock * 8.0)) * 1.0 if moving or absf(player_depth_axis) > 0.01 else sin(ambience_clock * 1.6) * 0.45
         draw_rect(Rect2(player_x - 12.0 * depth_scale, player_y, 24.0 * depth_scale, 3), Color("#05090a", 0.55))
