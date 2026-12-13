@@ -309,7 +309,7 @@ func _load_human_sprites() -> void:
 func _load_room_backgrounds() -> void:
     room_background_textures.clear()
     var names := ["office", "corridor", "workshop", "restroom", "public_park", "generator_shed", "reception", "archive", "security_room", "cafeteria", "locker_room", "infirmary", "loading_bay", "storage", "service_tunnel", "roof"]
-    names.append_array(["city_street", "ivan_home", "mayak_cafe", "parts_storage", "springlock_room"])
+    names.append_array(["city_street", "ivan_home", "mayak_cafe", "parts_storage", "springlock_room", "old_hopper_store"])
     for room_name in names:
         var texture_path: String = "res://art/room_backgrounds/" + room_name + ".svg"
         room_background_textures.append(load(texture_path) if ResourceLoader.exists(texture_path) else null)
