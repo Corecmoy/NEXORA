@@ -9,6 +9,7 @@ local ROOM_NAMES = {
     "ГОРОДСКАЯ УЛИЦА", "ДОМ ИВАНА", "КАФЕ «У МАЯКА»", "СКЛАД ЗАПЧАСТЕЙ",
     "КОМНАТА SPRINGLOCK", "СТАРЫЙ МАГАЗИН ХОППЕРА"
 }
+local CAMERA_ROOMS = {0,1,2,3,5,6,7,8,9,10,11,12,13,14,15}
 local ROOM_ART = {
     "office", "corridor", "workshop", "restroom", "public_park", "generator_shed",
     "reception", "archive", "security_room", "cafeteria", "locker_room", "infirmary",
@@ -517,9 +518,10 @@ end
 local function set_camera(self,enabled)
     self.camera=enabled
     if enabled then
-        self.camera_channel=self.room+1
+        self.camera_channel=1
+        for i,feed_room in ipairs(CAMERA_ROOMS) do if feed_room==self.room then self.camera_channel=i; break end end
         local saved_room=self.room
-        self.room=self.camera_channel-1
+        self.room=CAMERA_ROOMS[self.camera_channel]
         gui.play_flipbook(self.bg,ROOM_ART[self.room+1])
         refresh_props(self)
         self.room=saved_room
@@ -532,10 +534,10 @@ local function set_camera(self,enabled)
     self.enemy_anim=nil
 end
 local function set_camera_channel(self,channel)
-    self.camera_channel=math.max(1,math.min(22,channel))
+    self.camera_channel=math.max(1,math.min(#CAMERA_ROOMS,channel))
     if self.camera then
         local saved_room=self.room
-        self.room=self.camera_channel-1
+        self.room=CAMERA_ROOMS[self.camera_channel]
         gui.play_flipbook(self.bg,ROOM_ART[self.room+1])
         refresh_props(self)
         self.room=saved_room
@@ -1163,7 +1165,7 @@ local function update_mascots(self,dt)
                         end
                     end
                 end
-                local display_room=self.camera and (self.camera_channel-1) or self.room
+                local display_room=self.camera and CAMERA_ROOMS[self.camera_channel or 1] or self.room
                 if enemy.room==display_room then
                     if self.camera then self.camera_mascots[#self.camera_mascots+1]=enemy end
                     local d=math.abs(enemy.x-self.player_x)
@@ -1251,7 +1253,8 @@ local function refresh_ui(self)
     if cctv then
         local channel=self.camera_channel or 1
         local detected=#(self.camera_mascots or {})
-        set_text(self.camera_title,string.format("HOPPER INC. / CCTV     CAM %02d / 22     %s",channel,ROOM_NAMES[channel] or "UNKNOWN"))
+        local feed_room=CAMERA_ROOMS[channel] or 0
+        set_text(self.camera_title,string.format("HOPPER INC. / CCTV     CAM %02d / 15     %s",channel,ROOM_NAMES[feed_room+1] or "UNKNOWN"))
         local status=self.power<=0.5 and "OFFLINE · NO POWER" or (detected>0 and ("MOTION DETECTED · "..detected) or "QUIET")
         set_text(self.camera_status,status.."     REC ●")
     end
