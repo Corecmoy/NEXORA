@@ -85,28 +85,31 @@ def frame_svg(name: str, kind: str, action: str, frame: int, body: str,
     jaw_open = (3.0 + 5.0 * abs(math.sin(progress * math.tau * 2.0))
                 if action in ("vocalize", "attack", "jumpscare") else
                 1.5 + 2.0 * progress if action == "collapse" else 0.8)
-    articulated = (
-        f'<g shape-rendering="crispEdges" stroke-linejoin="miter">'
-        f'<path d="M35 104l{-4 + arm_drive:.1f} 17 2 4m61-21l{4 - arm_drive:.1f} 17-2 4" fill="none" stroke="{dark}" stroke-width="5"/>'
-        f'<path d="M35 104l{-4 + arm_drive:.1f} 17 2 4m61-21l{4 - arm_drive:.1f} 17-2 4" fill="none" stroke="{accent}" stroke-width="2"/>'
-        f'<circle cx="35" cy="104" r="4" fill="#252a2b" stroke="{light}" stroke-width="1.5"/>'
-        f'<circle cx="93" cy="104" r="4" fill="#252a2b" stroke="{light}" stroke-width="1.5"/>'
-        f'<circle cx="{31 + arm_drive:.1f}" cy="121" r="3" fill="#252a2b" stroke="{accent}" stroke-width="1.5"/>'
-        f'<circle cx="{97 - arm_drive:.1f}" cy="121" r="3" fill="#252a2b" stroke="{accent}" stroke-width="1.5"/>'
-        f'<path d="M{31 + arm_drive:.1f} 124l-2 12m{68 - 2*arm_drive:.1f} -12 2 12" stroke="{light}" stroke-width="2"/>'
-        f'<path d="M{27 + arm_drive:.1f} 135h8m-7 3h7m{60 - 2*arm_drive:.1f} -3h8m-7 3h7" stroke="{dark}" stroke-width="2"/>'
-        f'<path d="M{27 + arm_drive:.1f} 138l-2 5 3 2m4-7 1 6 3 1m{60 - 2*arm_drive:.1f} -7 2 5-3 2m4-7-1 6-3 1" fill="none" stroke="{light}" stroke-width="1.5"/>'
-        f'<circle cx="47" cy="151" r="4" fill="#252a2b" stroke="{light}" stroke-width="1.5"/>'
-        f'<circle cx="81" cy="151" r="4" fill="#252a2b" stroke="{light}" stroke-width="1.5"/>'
-        f'<path d="M47 154l{-2 + leg_drive:.1f} 13m36-13l{2 - leg_drive:.1f} 13" stroke="{accent}" stroke-width="2"/>'
-        f'<circle cx="{45 + leg_drive:.1f}" cy="168" r="3" fill="#252a2b" stroke="{light}" stroke-width="1.2"/>'
-        f'<circle cx="{83 - leg_drive:.1f}" cy="168" r="3" fill="#252a2b" stroke="{light}" stroke-width="1.2"/>'
-        f'<path d="M{40 + leg_drive:.1f} 174h12l3 3H39zm30 0h12l3 3H69z" fill="{dark}" stroke="{light}" stroke-width="1"/>'
-        f'<path d="M52 96q12 {jaw_open:.1f} 24 0" fill="none" stroke="{dark}" stroke-width="4"/>'
-        f'<path d="M54 97q10 {jaw_open:.1f} 20 0" fill="none" stroke="{light}" stroke-width="1.5"/>'
-        f'<circle cx="52" cy="96" r="2" fill="{accent}"/><circle cx="76" cy="96" r="2" fill="{accent}"/>'
-        f'<path d="M57 104l-3 7m13-7 3 7m-9-7v8" stroke="{warning}" stroke-width="1.5"/>'
-        f'</g>'
+    articulated = ""
+    if kind == "mascot":
+        articulated = (
+            f'<g shape-rendering="crispEdges" stroke-linejoin="miter">'
+            f'<path d="M35 104l{-4 + arm_drive:.1f} 17 2 4m61-21l{4 - arm_drive:.1f} 17-2 4" fill="none" stroke="{dark}" stroke-width="5"/>'
+            f'<path d="M35 104l{-4 + arm_drive:.1f} 17 2 4m61-21l{4 - arm_drive:.1f} 17-2 4" fill="none" stroke="{accent}" stroke-width="2"/>'
+            f'<circle cx="35" cy="104" r="4" fill="#252a2b" stroke="{light}" stroke-width="1.5"/>'
+            f'<circle cx="93" cy="104" r="4" fill="#252a2b" stroke="{light}" stroke-width="1.5"/>'
+            f'<circle cx="{31 + arm_drive:.1f}" cy="121" r="3" fill="#252a2b" stroke="{accent}" stroke-width="1.5"/>'
+            f'<circle cx="{97 - arm_drive:.1f}" cy="121" r="3" fill="#252a2b" stroke="{accent}" stroke-width="1.5"/>'
+            f'<path d="M{31 + arm_drive:.1f} 124l-2 12m{68 - 2*arm_drive:.1f} -12 2 12" stroke="{light}" stroke-width="2"/>'
+            f'<path d="M{27 + arm_drive:.1f} 135h8m-7 3h7m{60 - 2*arm_drive:.1f} -3h8m-7 3h7" stroke="{dark}" stroke-width="2"/>'
+            f'<path d="M{27 + arm_drive:.1f} 138l-2 5 3 2m4-7 1 6 3 1m{60 - 2*arm_drive:.1f} -7 2 5-3 2m4-7-1 6-3 1" fill="none" stroke="{light}" stroke-width="1.5"/>'
+            f'<circle cx="47" cy="151" r="4" fill="#252a2b" stroke="{light}" stroke-width="1.5"/>'
+            f'<circle cx="81" cy="151" r="4" fill="#252a2b" stroke="{light}" stroke-width="1.5"/>'
+            f'<path d="M47 154l{-2 + leg_drive:.1f} 13m36-13l{2 - leg_drive:.1f} 13" stroke="{accent}" stroke-width="2"/>'
+            f'<circle cx="{45 + leg_drive:.1f}" cy="168" r="3" fill="#252a2b" stroke="{light}" stroke-width="1.2"/>'
+            f'<circle cx="{83 - leg_drive:.1f}" cy="168" r="3" fill="#252a2b" stroke="{light}" stroke-width="1.2"/>'
+            f'<path d="M{40 + leg_drive:.1f} 174h12l3 3H39zm30 0h12l3 3H69z" fill="{dark}" stroke="{light}" stroke-width="1"/>'
+            f'<path d="M52 96q12 {jaw_open:.1f} 24 0" fill="none" stroke="{dark}" stroke-width="4"/>'
+            f'<path d="M54 97q10 {jaw_open:.1f} 20 0" fill="none" stroke="{light}" stroke-width="1.5"/>'
+            f'<circle cx="52" cy="96" r="2" fill="{accent}"/><circle cx="76" cy="96" r="2" fill="{accent}"/>'
+            f'<path d="M57 104l-3 7m13-7 3 7m-9-7v8" stroke="{warning}" stroke-width="1.5"/>'
+            f'</g>'
+        )
     if action == "walk":
         shift_x = round(swing * 2)
         rotation = swing * 1.8
