@@ -219,6 +219,8 @@ var depth_up_held := false
 var depth_down_held := false
 var touch_left_held := false
 var touch_right_held := false
+var touch_run_held := false
+var player_is_running := false
 var depth_facing := 0
 var ambience_event_clock := 0.0
 var ambience_event_room := -1
@@ -802,6 +804,8 @@ func _play_positioned_sound(file_name: String, at_position: Vector2, channel: Au
     channel.play()
 
 func _player_footstep_file() -> String:
+    if player_is_running:
+        return "player_step_run.wav"
     if room in [4, 21]:
         return "player_step_gravel.wav"
     if room in [3, 6, 9, 10, 11]:
@@ -847,6 +851,7 @@ func _build_ui() -> void:
     _make_touch_button("▶", Vector2(48, 96), "right")
     _make_touch_button("▲", Vector2(8, 132), "up")
     _make_touch_button("▼", Vector2(48, 132), "down")
+    _make_touch_button("БЕГ", Vector2(88, 132), "run")
     _make_touch_button("E", Vector2(276, 132), "interact")
     _make_touch_button("⌚", Vector2(194, 132), "watch")
     _make_touch_button("F", Vector2(276, 96), "flash")
@@ -1167,6 +1172,10 @@ func _make_touch_button(label_text: String, pos: Vector2, action: String) -> voi
         b.button_down.connect(func(): depth_down_held = true)
         b.button_up.connect(func(): depth_down_held = false)
         b.mouse_exited.connect(func(): depth_down_held = false)
+    elif action == "run":
+        b.button_down.connect(func(): touch_run_held = true)
+        b.button_up.connect(func(): touch_run_held = false)
+        b.mouse_exited.connect(func(): touch_run_held = false)
     elif action == "flash":
         b.pressed.connect(func(): _toggle_flashlight())
     elif action == "camera":
@@ -1895,6 +1904,8 @@ func _process(delta: float) -> void:
     if not started or paused or dead or won or intro_active or story_active or map_open or gallery_open or camera_mode or in_locker or watch_open or inventory_open:
         touch_left_held = false
         touch_right_held = false
+        touch_run_held = false
+        player_is_running = false
         depth_up_held = false
         depth_down_held = false
     ambience_clock += delta
@@ -2010,7 +2021,9 @@ func _tick_game(delta: float) -> void:
     player_depth_axis = 0.0 if movement_locked else depth_axis
     if not movement_locked:
         var fatigue_speed_factor := 0.68 if fatigue >= 85.0 else 0.82 if fatigue >= 65.0 else 1.0
-        var actual_move_speed := move_speed * fatigue_speed_factor
+        var moving_input := absf(player_move_axis) > 0.01 or absf(player_depth_axis) > 0.01
+        player_is_running = (touch_run_held or Input.is_key_pressed(KEY_SHIFT)) and moving_input and fatigue < 96.0
+        var actual_move_speed := move_speed * fatigue_speed_factor * (1.55 if player_is_running else 1.0)
         player_x = clampf(player_x + player_move_axis * actual_move_speed * delta, 13.0, 307.0)
         player_y = clampf(player_y + player_depth_axis * actual_move_speed * 0.62 * delta, 105.0, 143.0)
         if absf(player_move_axis) > 0.01:
@@ -2044,15 +2057,15 @@ func _tick_game(delta: float) -> void:
         audio_listener.position = Vector2(player_x, player_y)
     if is_moving and not movement_locked:
         player_step_clock += delta
-        var step_interval := 0.49 if fatigue < 65.0 else 0.57
+        var step_interval := 0.31 if player_is_running else (0.49 if fatigue < 65.0 else 0.57)
         if player_step_clock >= step_interval:
             player_step_clock = 0.0
             _play_positioned_sound(_player_footstep_file(), Vector2(player_x, player_y), player_step_player)
-            player_noise_timer = 0.82
-            player_noise_strength = 0.48
+            player_noise_timer = 1.05 if player_is_running else 0.82
+            player_noise_strength = 0.88 if player_is_running else 0.48
     else:
         player_step_clock = 0.0
-    fatigue = clampf(fatigue + delta * (0.075 + (0.045 if is_moving else 0.0)), 0.0, 100.0)
+    fatigue = clampf(fatigue + delta * (0.075 + (0.045 if is_moving else 0.0) + (0.16 if player_is_running else 0.0)), 0.0, 100.0)
     var psyche_drain := 0.012
     if power < 25.0: psyche_drain += 0.045
     if room == 14: psyche_drain += 0.055
@@ -4725,10 +4738,10 @@ func _draw_player() -> void:
             sprite = player_back_textures[frame_index]
         elif depth_facing > 0 and player_front_textures.size() > frame_index and player_front_textures[frame_index] is Texture2D:
             sprite = player_front_textures[frame_index]
-        var player_action := player_action_override if not player_action_override.is_empty() else ("walk" if moving else "idle")
+        var player_action := player_action_override if not player_action_override.is_empty() else ("run" if player_is_running else ("walk" if moving else "idle"))
         var player_frames: Array = player_animation_textures.get(player_action, [])
         if player_frames.size() == 8:
-            var player_frame: Dictionary = player_frames[int(floor(ambience_clock * (8.5 if moving else 2.4))) % 8]
+            var player_frame: Dictionary = player_frames[int(floor(ambience_clock * (12.0 if player_is_running else (8.5 if moving else 2.4)))) % 8]
             var animated_player = sprite
             if depth_facing == 0 and player_frame.get("side") is Texture2D:
                 animated_player = player_frame.get("side")
@@ -5379,7 +5392,9 @@ func _tick_commute_world(delta: float) -> void:
     elif Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
         axis = 1.0
     player_move_axis = axis
-    player_x = clampf(player_x + axis * move_speed * 0.78 * delta, 13.0, 307.0)
+    player_is_running = (touch_run_held or Input.is_key_pressed(KEY_SHIFT)) and absf(axis) > 0.01 and fatigue < 96.0
+    var commute_speed := move_speed * (1.55 if player_is_running else 1.0)
+    player_x = clampf(player_x + axis * commute_speed * 0.78 * delta, 13.0, 307.0)
     if absf(axis) > 0.01:
         facing = 1 if axis > 0.0 else -1
     if night == 4:
@@ -5459,8 +5474,11 @@ func _tick_day_world(delta: float) -> void:
         depth_axis = 1.0
     player_move_axis = axis
     player_depth_axis = depth_axis
-    player_x = clampf(player_x + axis * move_speed * delta, 13.0, 307.0)
-    player_y = clampf(player_y + depth_axis * move_speed * 0.62 * delta, 105.0, 143.0)
+    var day_moving := absf(axis) > 0.01 or absf(depth_axis) > 0.01
+    player_is_running = (touch_run_held or Input.is_key_pressed(KEY_SHIFT)) and day_moving and fatigue < 96.0
+    var day_speed := move_speed * (1.55 if player_is_running else 1.0)
+    player_x = clampf(player_x + axis * day_speed * delta, 13.0, 307.0)
+    player_y = clampf(player_y + depth_axis * day_speed * 0.62 * delta, 105.0, 143.0)
     if absf(axis) > 0.01:
         facing = 1 if axis > 0.0 else -1
     if Input.is_action_just_pressed("interact"):
