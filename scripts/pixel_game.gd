@@ -166,6 +166,12 @@ var human_animation_textures: Array[Dictionary] = []
 var room_background_textures: Array = []
 var item_animation_textures: Dictionary = {}
 var world_prop_textures: Dictionary = {}
+var world_prop_action_target := ""
+var world_prop_action := "idle"
+var world_prop_action_timer := 0.0
+var world_active_item := ""
+var world_active_item_action := "use"
+var world_active_item_timer := 0.0
 var jumpscare_time := 0.0
 var jumpscare_variant := 0.0
 var enemy_room: Array[int] = [1, 2, 4, 5, 1]
@@ -399,74 +405,236 @@ func _load_item_and_world_art() -> void:
                 frames.append(load(path) if ResourceLoader.exists(path) else null)
             actions[action_name] = frames
         item_animation_textures[item_name] = actions
+    # Keep legacy static props as a fallback; the expanded library is loaded lazily per visible frame.
     world_prop_textures.clear()
     for prop_name in ["bench", "street_car", "park_lamp", "trash_bin", "vending_machine", "wall_clock", "vent_fan", "pipe_bundle", "plant_pot", "wet_floor_sign", "poster_frame", "road_barrier"]:
         var prop_path := "res://art/world_props/" + prop_name + ".svg"
         world_prop_textures[prop_name] = load(prop_path) if ResourceLoader.exists(prop_path) else null
 
+func _world_prop_texture(prop_name: String, action_name: String, frame_index: int) -> Texture2D:
+    var cache_key := prop_name + "|" + action_name + "|" + str(frame_index)
+    if world_prop_textures.has(cache_key):
+        return world_prop_textures[cache_key] as Texture2D
+    var frame_path := "res://art/world_props/" + prop_name + "/" + action_name + "_" + str(frame_index).pad_zeros(2) + ".svg"
+    if not ResourceLoader.exists(frame_path) and action_name != "idle":
+        frame_path = "res://art/world_props/" + prop_name + "/idle_00.svg"
+    if not ResourceLoader.exists(frame_path):
+        frame_path = "res://art/world_props/" + prop_name + ".svg"
+    var texture: Texture2D = load(frame_path) if ResourceLoader.exists(frame_path) else null
+    world_prop_textures[cache_key] = texture
+    return texture
+
 func _draw_world_props() -> void:
-    # Reusable environmental silhouettes are layered behind the actors and placed by location.
+    # Each location gets its own dressing. Looping frames animate machinery, foliage, lights and traffic.
     var placements: Array[Dictionary] = []
     match room:
-        2, 13, 19:
-            placements = [{"name":"trash_bin","x":42,"y":126,"w":24,"h":30},{"name":"pipe_bundle","x":268,"y":85,"w":32,"h":44},{"name":"vent_fan","x":242,"y":42,"w":28,"h":29}]
-        3, 10, 11:
-            placements = [{"name":"wet_floor_sign","x":245,"y":119,"w":25,"h":29},{"name":"plant_pot","x":36,"y":119,"w":25,"h":27},{"name":"wall_clock","x":263,"y":42,"w":22,"h":22}]
-        4, 16:
-            placements = [{"name":"street_car","x":18,"y":101,"w":72,"h":48},{"name":"bench","x":190,"y":119,"w":55,"h":34},{"name":"park_lamp","x":270,"y":62,"w":24,"h":70},{"name":"trash_bin","x":126,"y":120,"w":23,"h":31},{"name":"road_barrier","x":8,"y":135,"w":40,"h":27}]
-        6, 7, 8, 9:
-            placements = [{"name":"poster_frame","x":25,"y":45,"w":25,"h":35},{"name":"wall_clock","x":268,"y":42,"w":22,"h":22},{"name":"plant_pot","x":276,"y":119,"w":24,"h":27}]
-        17, 18:
-            placements = [{"name":"plant_pot","x":35,"y":119,"w":26,"h":28},{"name":"bench","x":205,"y":122,"w":54,"h":32},{"name":"wall_clock","x":264,"y":40,"w":22,"h":22}]
+        0:
+            placements = [{"name":"monitor","x":116,"y":91,"w":30,"h":24},{"name":"keyboard","x":122,"y":119,"w":28,"h":9},{"name":"office_chair","x":157,"y":112,"w":27,"h":35},{"name":"desk_lamp","x":222,"y":76,"w":19,"h":29},{"name":"coffee_cup","x":191,"y":113,"w":10,"h":13},{"name":"filing_cabinet","x":275,"y":99,"w":29,"h":42},{"name":"locker","x":12,"y":88,"w":28,"h":49}]
+        1:
+            placements = [{"name":"door","x":143,"y":75,"w":38,"h":70},{"name":"exit_sign","x":143,"y":39,"w":31,"h":15},{"name":"cctv_camera","x":270,"y":47,"w":23,"h":18},{"name":"ceiling_light","x":62,"y":32,"w":44,"h":13},{"name":"street_bin","x":24,"y":121,"w":18,"h":27}]
+        2:
+            placements = [{"name":"toolbox","x":28,"y":117,"w":31,"h":27},{"name":"cable_spool","x":266,"y":103,"w":32,"h":37},{"name":"vent_fan","x":239,"y":43,"w":28,"h":28,"loop":true},{"name":"wrench","x":82,"y":124,"w":14,"h":17},{"name":"canister","x":202,"y":114,"w":17,"h":27},{"name":"mechanical_arm","x":118,"y":96,"w":24,"h":31}]
+        3:
+            placements = [{"name":"sink","x":20,"y":104,"w":37,"h":34},{"name":"toilet","x":258,"y":106,"w":32,"h":37},{"name":"mirror","x":47,"y":45,"w":32,"h":35},{"name":"road_cone","x":226,"y":124,"w":15,"h":20},{"name":"street_bin","x":90,"y":125,"w":17,"h":22}]
+        4:
+            placements = [{"name":"tree","x":10,"y":73,"w":40,"h":63,"loop":true},{"name":"bench","x":177,"y":115,"w":54,"h":34},{"name":"street_lamp","x":270,"y":49,"w":20,"h":83,"loop":true},{"name":"bush","x":76,"y":118,"w":29,"h":24,"loop":true},{"name":"fountain","x":115,"y":108,"w":42,"h":38,"loop":true},{"name":"park_sign","x":245,"y":91,"w":20,"h":31}]
+        5:
+            placements = [{"name":"generator","x":112,"y":84,"w":72,"h":58,"loop":true},{"name":"vent_fan","x":242,"y":42,"w":28,"h":28,"loop":true},{"name":"battery","x":34,"y":121,"w":18,"h":25},{"name":"cable_spool","x":265,"y":111,"w":29,"h":31},{"name":"toolbox","x":55,"y":124,"w":29,"h":23}]
+        6:
+            placements = [{"name":"desk","x":88,"y":105,"w":70,"h":35},{"name":"office_chair","x":154,"y":113,"w":25,"h":33},{"name":"monitor","x":106,"y":82,"w":26,"h":21},{"name":"desk_lamp","x":232,"y":79,"w":18,"h":28},{"name":"bush","x":275,"y":120,"w":24,"h":24,"loop":true},{"name":"filing_cabinet","x":16,"y":102,"w":28,"h":40}]
+        7:
+            placements = [{"name":"shelf","x":18,"y":80,"w":39,"h":63},{"name":"filing_cabinet","x":266,"y":99,"w":33,"h":42},{"name":"printer","x":114,"y":103,"w":29,"h":28,"loop":true},{"name":"paper_note","x":165,"y":122,"w":12,"h":13},{"name":"rolling_cart","x":211,"y":111,"w":31,"h":33}]
+        8:
+            placements = [{"name":"desk","x":78,"y":109,"w":72,"h":32},{"name":"monitor","x":93,"y":83,"w":28,"h":22,"loop":true},{"name":"monitor","x":126,"y":83,"w":28,"h":22,"loop":true},{"name":"keyboard","x":100,"y":119,"w":27,"h":8},{"name":"cctv_camera","x":269,"y":49,"w":23,"h":18},{"name":"office_chair","x":163,"y":112,"w":26,"h":35}]
+        9:
+            placements = [{"name":"table","x":27,"y":115,"w":53,"h":32},{"name":"table","x":222,"y":114,"w":56,"h":33},{"name":"stool","x":90,"y":123,"w":19,"h":23},{"name":"vending_machine","x":267,"y":66,"w":35,"h":68,"loop":true},{"name":"lunch_tray","x":51,"y":113,"w":18,"h":12},{"name":"coffee_cup","x":235,"y":104,"w":8,"h":11}]
+        10:
+            placements = [{"name":"locker","x":16,"y":72,"w":34,"h":69},{"name":"locker","x":258,"y":72,"w":34,"h":69},{"name":"bench","x":119,"y":118,"w":58,"h":30},{"name":"crate","x":208,"y":120,"w":22,"h":25},{"name":"mirror","x":143,"y":47,"w":28,"h":34}]
+        11:
+            placements = [{"name":"bed","x":25,"y":106,"w":61,"h":37},{"name":"medical_cart","x":235,"y":104,"w":34,"h":38},{"name":"monitor","x":240,"y":79,"w":26,"h":20,"loop":true},{"name":"first_aid_kit","x":125,"y":115,"w":22,"h":20},{"name":"medicine_bottle","x":158,"y":122,"w":10,"h":16},{"name":"stool","x":91,"y":123,"w":18,"h":22}]
+        12:
+            placements = [{"name":"delivery_truck","x":14,"y":91,"w":88,"h":51,"loop":true},{"name":"forklift","x":216,"y":99,"w":51,"h":43,"loop":true},{"name":"pallet","x":114,"y":126,"w":39,"h":19},{"name":"crate","x":154,"y":112,"w":28,"h":30},{"name":"road_cone","x":275,"y":126,"w":13,"h":17}]
+        13:
+            placements = [{"name":"shelf","x":13,"y":79,"w":40,"h":64},{"name":"crate","x":74,"y":117,"w":28,"h":28},{"name":"endoskeleton","x":126,"y":78,"w":35,"h":66,"loop":true},{"name":"mask","x":180,"y":118,"w":21,"h":24},{"name":"mechanical_arm","x":240,"y":98,"w":34,"h":43,"loop":true},{"name":"toolbox","x":282,"y":119,"w":25,"h":25}]
+        14:
+            placements = [{"name":"cable_spool","x":20,"y":109,"w":29,"h":33},{"name":"vent_fan","x":264,"y":45,"w":28,"h":28,"loop":true},{"name":"cctv_camera","x":270,"y":91,"w":22,"h":18},{"name":"battery","x":72,"y":123,"w":16,"h":22},{"name":"shutter","x":125,"y":83,"w":57,"h":59}]
+        15:
+            placements = [{"name":"antenna","x":255,"y":31,"w":31,"h":99,"loop":true},{"name":"vent_fan","x":25,"y":47,"w":28,"h":28,"loop":true},{"name":"street_lamp","x":175,"y":50,"w":18,"h":79,"loop":true},{"name":"road_cone","x":78,"y":126,"w":13,"h":17}]
+        16:
+            placements = [{"name":"car_sedan","x":-65,"y":98,"w":70,"h":45,"loop":true,"moving":true,"offset":0},{"name":"car_van","x":-170,"y":120,"w":78,"h":45,"loop":true,"moving":true,"offset":185},{"name":"city_bus","x":240,"y":95,"w":80,"h":48,"loop":true},{"name":"bus_stop","x":243,"y":113,"w":54,"h":35},{"name":"street_lamp","x":20,"y":51,"w":17,"h":80,"loop":true},{"name":"traffic_light","x":290,"y":45,"w":18,"h":75,"loop":true},{"name":"street_bin","x":174,"y":123,"w":17,"h":23}]
+        17:
+            placements = [{"name":"couch","x":19,"y":106,"w":69,"h":39},{"name":"table","x":129,"y":119,"w":45,"h":27},{"name":"desk_lamp","x":141,"y":86,"w":16,"h":25,"loop":true},{"name":"shelf","x":250,"y":75,"w":46,"h":68},{"name":"photograph","x":94,"y":107,"w":12,"h":15},{"name":"coffee_cup","x":151,"y":112,"w":8,"h":10}]
+        18:
+            placements = [{"name":"table","x":17,"y":118,"w":48,"h":28},{"name":"office_chair","x":68,"y":116,"w":23,"h":31},{"name":"coffee_machine","x":233,"y":89,"w":45,"h":51,"loop":true},{"name":"coffee_cup","x":246,"y":117,"w":10,"h":13},{"name":"awning","x":17,"y":48,"w":76,"h":43,"loop":true},{"name":"fridge","x":281,"y":95,"w":27,"h":47}]
+        19:
+            placements = [{"name":"shelf","x":14,"y":80,"w":39,"h":63},{"name":"rolling_cart","x":72,"y":110,"w":32,"h":34},{"name":"endoskeleton","x":127,"y":80,"w":34,"h":64,"loop":true},{"name":"mechanical_arm","x":181,"y":99,"w":32,"h":42,"loop":true},{"name":"toolbox","x":254,"y":117,"w":32,"h":27},{"name":"gear","x":215,"y":120,"w":17,"h":18,"loop":true}]
+        20:
+            placements = [{"name":"springlock_suit","x":117,"y":75,"w":59,"h":69,"loop":true},{"name":"mechanical_arm","x":226,"y":99,"w":31,"h":42,"loop":true},{"name":"gear","x":56,"y":118,"w":20,"h":20,"loop":true},{"name":"wrench","x":194,"y":122,"w":14,"h":17},{"name":"first_aid_kit","x":269,"y":119,"w":22,"h":21}]
         21:
-            placements = [{"name":"trash_bin","x":265,"y":123,"w":22,"h":30},{"name":"poster_frame","x":36,"y":42,"w":26,"h":36}]
+            placements = [{"name":"toy_bear","x":38,"y":105,"w":28,"h":38},{"name":"doll","x":85,"y":111,"w":22,"h":33},{"name":"wooden_blocks","x":120,"y":124,"w":24,"h":19},{"name":"shelf","x":251,"y":78,"w":43,"h":65},{"name":"crate","x":189,"y":119,"w":29,"h":26},{"name":"photograph","x":159,"y":113,"w":11,"h":14}]
         _:
-            placements = [{"name":"pipe_bundle","x":278,"y":90,"w":25,"h":38},{"name":"vent_fan","x":18,"y":42,"w":27,"h":28}]
+            placements = [{"name":"cable_spool","x":278,"y":90,"w":25,"h":38},{"name":"vent_fan","x":18,"y":42,"w":27,"h":28,"loop":true}]
     for placement in placements:
         var prop_name := str(placement.name)
-        var texture = world_prop_textures.get(prop_name)
+        var action_name := "loop" if bool(placement.get("loop", false)) else "idle"
+        var frame_count := 8 if action_name == "loop" else 4
+        if world_prop_action_timer > 0.0 and world_prop_action_target == prop_name:
+            action_name = world_prop_action
+            frame_count = 6 if action_name == "pickup" else 8
+        var frame_index := int(floor(ambience_clock * (8.0 if action_name == "loop" else 2.0))) % frame_count
+        if action_name == world_prop_action and world_prop_action_timer > 0.0:
+            frame_index = int((0.9 - world_prop_action_timer) * 9.0) % frame_count
+        var texture := _world_prop_texture(prop_name, action_name, frame_index)
+        if texture == null and world_prop_textures.get(prop_name) is Texture2D:
+            texture = world_prop_textures[prop_name]
         if texture is Texture2D:
             var size := Vector2(float(placement.w), float(placement.h))
             var origin := Vector2(float(placement.x), float(placement.y))
-            if prop_name == "vent_fan":
-                var center := origin + size * 0.5
-                draw_set_transform(center, ambience_clock * 2.8, size / Vector2(96.0, 104.0))
-                draw_texture_rect(texture, Rect2(-48, -52, 96, 104), false)
-                draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-            else:
-                draw_texture_rect(texture, Rect2(origin, size), false)
-            if prop_name == "park_lamp":
-                var lamp_flicker := 0.72 + 0.20 * absf(sin(ambience_clock * 3.2))
-                draw_circle(origin + Vector2(size.x * 0.5, size.y * 0.42), 8.0, Color("#e5c98d", 0.035 * lamp_flicker))
+            if bool(placement.get("moving", false)):
+                origin.x = fposmod(ambience_clock * 19.0 + float(placement.get("offset", 0.0)), 430.0) - 90.0
+            draw_texture_rect(texture, Rect2(origin, size), false)
+            if prop_name == "street_lamp" or prop_name == "desk_lamp":
+                var lamp_flicker := 0.70 + 0.25 * absf(sin(ambience_clock * 3.2))
+                draw_circle(origin + Vector2(size.x * 0.5, size.y * 0.35), 8.0, Color("#e5c98d", 0.035 * lamp_flicker))
 
 func _draw_held_item() -> void:
     if in_locker or camera_mode or springlock_inside:
         return
     var item_name := ""
-    if flashlight_owned and flashlight:
+    var action_name := "idle"
+    if world_active_item_timer > 0.0 and not world_active_item.is_empty():
+        item_name = world_active_item
+        action_name = world_active_item_action
+    elif flashlight_owned and flashlight:
         item_name = "flashlight"
-    elif tablet_owned and (map_open or camera_mode):
+    elif tablet_owned and map_open:
         item_name = "tablet"
     if item_name.is_empty():
         return
-    var action_name := "idle"
-    if player_action_override == "interact":
-        action_name = "use"
-    elif player_action_override == "item_pickup":
-        action_name = "pickup"
-    elif player_action_override == "hurt":
-        action_name = "damaged"
-    elif player_action_override == "investigate":
-        action_name = "inspect"
     var item_actions: Dictionary = item_animation_textures.get(item_name, {})
     var frames: Array = item_actions.get(action_name, item_actions.get("idle", []))
     if frames.is_empty():
         return
     var frame_rate := 9.0 if action_name != "idle" else 2.0
     var frame_index := int(floor(ambience_clock * frame_rate)) % frames.size()
+    if world_active_item_timer > 0.0:
+        frame_index = int((0.9 - world_active_item_timer) * frame_rate) % frames.size()
     var texture = frames[frame_index]
     if texture is Texture2D:
         draw_texture_rect(texture, Rect2(player_x + float(facing) * 8.0 - 4.0, player_y - 27.0, 9.0, 13.0), false)
+
+func _trigger_room_prop_action() -> void:
+    var target := ""
+    var action_name := "use"
+    var held_item := ""
+    var held_action := "use"
+    match room:
+        0:
+            if player_x >= 205.0:
+                target = "locker"
+                action_name = "open"
+                held_item = "keyring"
+            else:
+                target = "monitor"
+                held_item = "tablet"
+        1:
+            target = "door"
+            action_name = "open"
+            held_item = "keyring"
+        2:
+            if player_x < 150.0:
+                target = "canister"
+                action_name = "pickup"
+                held_item = "canister"
+                held_action = "pickup"
+            else:
+                target = "toolbox"
+                action_name = "open"
+                held_item = "springlock_tool"
+        3:
+            target = "mirror"
+            held_item = "notebook"
+            held_action = "inspect"
+        4:
+            target = "park_sign"
+            held_item = "notebook"
+            held_action = "inspect"
+        5:
+            target = "generator"
+            held_item = "canister"
+        6:
+            target = "desk"
+            held_item = "badge"
+        7:
+            target = "filing_cabinet"
+            action_name = "open"
+            held_item = "keyring"
+        8:
+            target = "monitor"
+            held_item = "tablet"
+        9:
+            target = "vending_machine"
+            held_item = "drink"
+        10:
+            target = "locker"
+            action_name = "open"
+            held_item = "keyring"
+        11:
+            target = "first_aid_kit"
+            action_name = "open"
+            held_item = "medicine"
+        12:
+            target = "delivery_truck"
+            action_name = "open"
+            held_item = "keyring"
+        13:
+            target = "crate"
+            action_name = "open"
+            held_item = "toolbox"
+        14:
+            target = "vent_fan"
+            held_item = "springlock_tool"
+        15:
+            target = "antenna"
+            held_item = "fuse"
+        16:
+            target = "car_sedan"
+            held_item = "flashlight"
+        17:
+            target = "photograph"
+            action_name = "pickup"
+            held_item = "notebook"
+            held_action = "pickup"
+        18:
+            target = "coffee_machine"
+            held_item = "keyring"
+        19:
+            target = "toolbox"
+            action_name = "open"
+            held_item = "toolbox"
+        20:
+            target = "springlock_suit"
+            held_item = "springlock_tool"
+        21:
+            target = "toy_bear"
+            held_item = "cassette"
+    world_prop_action_target = target
+    world_prop_action = action_name
+    world_prop_action_timer = 0.9
+    world_active_item = held_item
+    world_active_item_action = held_action
+    world_active_item_timer = 0.9
+    if action_name == "open" or action_name == "close":
+        _play_sound("door_handle_turn.wav")
+        _play_sound("door_hinge_creak.wav")
+    elif action_name == "pickup":
+        _play_sound("pickup.wav")
+    elif room == 20:
+        _play_sound("springlock_double_click.wav")
+    elif room == 5:
+        _play_sound("generator_switch.wav")
+    else:
+        _play_sound("character_cloth_rustle.wav")
 
 func _setup_audio() -> void:
     ambience_player = AudioStreamPlayer.new()
@@ -1461,8 +1629,17 @@ func _set_player_action(action: String, duration: float, next_action: String = "
     player_action_override = action
     player_action_timer = maxf(0.05, duration)
     player_action_next = next_action
+    if action == "interact":
+        _trigger_room_prop_action()
 
 func _tick_player_action(delta: float) -> void:
+    if world_prop_action_timer > 0.0:
+        world_prop_action_timer = maxf(0.0, world_prop_action_timer - delta)
+        world_active_item_timer = maxf(0.0, world_active_item_timer - delta)
+        if world_prop_action_timer <= 0.0:
+            world_prop_action_target = ""
+            world_prop_action = "idle"
+            world_active_item = ""
     if player_action_timer <= 0.0:
         return
     player_action_timer = maxf(0.0, player_action_timer - delta)
