@@ -124,20 +124,20 @@ assert 'local function update_prop_interaction(self)' in lua
 assert 'self.world_prop_node_index=nil' in lua
 assert 'gui.set_scale(node,vmath.vector3(scale,scale,1))' in lua
 assert 'local function update_door_interaction(self)' in lua
-assert 'gui.set_rotation(self.interaction_door_leaf,vmath.quat_rotation_z(math.rad(angle)))' in lua
+assert 'gui.set_rotation(self.interaction_door_leaf,vmath.quat_rotation_z(math.rad(angle*facing)))' in lua
 assert 'gui.set_pivot(self.interaction_door_leaf,gui.PIVOT_W)' in lua
 assert 'FRAMES = 150' in animation_generator
 assert '"peek"' in animation_generator and '"blink"' in animation_generator and '"use_switch"' in animation_generator
 assert '"door": {"idle": 96, "open": 96, "close": 96, "damaged": 96}' in world_generator
 assert 'micro_x = __import__("math").sin(phase * 3.0)' in world_generator
 assert 'total_source_frame_count' in builder
-assert 'self.world_prop_open[target]=(action_name=="open")' in lua
+assert 'self.world_prop_open[prop_key]=(action_name=="open")' in lua
 assert 'world_prop_source_frame_count = world_library_manifest["frame_count"]' in builder
 assert 'generate_mascot_animation_frames.py' in builder and 'validate_mascot_animation_frames.py' in builder
 assert 'generate_world_asset_library.py' in builder and 'validate_world_asset_library.py' in builder
 assert 'range(24)' in item_generator and 'for frame in range(24)' in builder
 
-assert 'gui.set_rotation(self.interaction_door_inset,vmath.quat_rotation_z(math.rad(angle)))' in lua
+assert 'gui.set_rotation(self.interaction_door_inset,vmath.quat_rotation_z(math.rad(angle*facing)))' in lua
 assert 'self.world_prop_target=="generator" or self.world_prop_target=="monitor"' in lua
 assert 'gui.set_scale(self.player,vmath.vector3(self.player_facing or 1,1,1))' in lua
 assert 'local ok,sizes=pcall(require,"data.props")' in lua and 'PROP_SIZES=sizes' in lua
@@ -199,7 +199,7 @@ assert 'local function reset_mascots_for_new_shift(self)' in lua
 assert 'enemy.cooldown=12+(i-1)*3' in lua
 assert 'self.tasks_done=(self.tasks_done or 0)+1' in lua
 assert 'for room=6,15 do if not self.location_objectives[room]' in lua
-assert 'NPC UNIT 13F' in lua and 'андроид, созданный Аркадием Хоппером' in lua
+assert 'NPC UNIT 13F' not in lua and 'андроид' not in lua.lower()
 assert 'local function play_player_action(self,action,duration)' in lua
 assert 'gui.play_flipbook(self.player,"ivan_"..action)' in lua
 assert 'self.story_line_duration=math.max(3.6,math.min(9,2.8+#self.story_text/34))' in lua
