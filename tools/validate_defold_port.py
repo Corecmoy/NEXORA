@@ -155,7 +155,7 @@ assert 'gui.set_scale(self.player,vmath.vector3(self.player_facing or 1,1,1))' i
 assert 'local ok,sizes=pcall(require,"data.props")' in lua and 'PROP_SIZES=sizes' in lua
 assert 'local PROP_Y = {' in lua and 'local prop_y=PROP_Y[name] or positions[i][2]' in lua
 assert 'for i=1,5 do' in lua and 'local room_props = {' in lua
-room_block = lua.split("local room_props = {", 1)[1].split("local chosen=room_props", 1)[0]
+room_block = lua.split("local room_props = {", 1)[1].split("local source_props=room_props[self.room]", 1)[0]
 placed_props = set(re.findall(r'"([a-z_]+)"', room_block))
 source_props = set(re.findall(r'^    "([^"]+)": \("', world_generator, re.MULTILINE))
 assert len(placed_props) >= 60 and not (placed_props - source_props), "Room layouts reference missing world prop art"
