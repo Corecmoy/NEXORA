@@ -102,7 +102,6 @@ def sprite(pose: str) -> str:
  <path d="M62 83v48m-4-40h8m-8 9h8m-8 9h8" stroke="#a99b80" stroke-width="1"/>
  <path d="M44 118l-3 6m14-6-2 6m30-6 3 6m-14-6 2 6" stroke="#b6a58b" stroke-width="1.2"/>
  <path d="M42 43l5-6m13 1 4-5m-23 19 4-4" stroke="#4b4d4a" stroke-width="1.3"/>
-</g>
 </g>""" + '</svg>'
 
 
