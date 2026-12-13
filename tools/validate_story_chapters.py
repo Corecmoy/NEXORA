@@ -26,7 +26,7 @@ missing = sorted(required - set(by_id))
 assert not missing, f"missing runtime chapters: {missing}"
 assert 'FileAccess.open("res://data/story.json", FileAccess.READ)' in source, "runtime loader path changed without updating this contract"
 intro_start = source.find("func _advance_intro(")
-intro_end = source.find("\\nfunc ", intro_start + 6)
+intro_end = source.find("\nfunc ", intro_start + 6)
 intro_body = source[intro_start:] if intro_end < 0 else source[intro_start:intro_end]
 assert '_begin_story("prologue")' in intro_body, "opening cinematic does not enter the authored prologue chapter"
 assert 'story_chapter.begins_with("day_")' in source, "day chapter transition is no longer wired"
