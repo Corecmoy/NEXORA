@@ -2328,7 +2328,8 @@ function update(self,dt)
         self.springlock_safe_window=cycle>=1.45 and cycle<=1.95
         if self.springlock_safe_window and not was_safe then play_audio("sfx","springlock_double_click",0.55) end
         if self.springlock_timer>=12 then
-            self.springlock_active=false; self.springlock_safe_window=false; self.dead=true; self.jumpscare_timer=0
+            self.springlock_active=false; self.springlock_safe_window=false
+            self.dead=true; self.jumpscare_timer=1.1; self.last_death_id="hopper"
             set_visible(self.player,true)
             play_audio("sfx","metal_body_shift",0.7); play_audio("sfx","springlock_snap",0.75)
             say(self,"ПРУЖИННЫЙ МЕХАНИЗМ СОРВАЛСЯ. ВЫ НЕ УСПЕЛИ ПОКИНУТЬ КОСТЮМ.",4)
@@ -2384,6 +2385,7 @@ function update(self,dt)
                 self.visible_mascot=hopper
             end
         end
+        if self.dead and self.last_death_id=="hopper" then self.visible_mascot=self.mascots and self.mascots[5] end
     end
 
     if not self.day_mode and self.night_clock>=NIGHT_LENGTH then
