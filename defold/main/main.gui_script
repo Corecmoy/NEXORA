@@ -740,9 +740,9 @@ local function apply_intro_phase(self,phase)
         self.room=6; gui.play_flipbook(self.bg,"reception"); refresh_props(self)
         gui.set_texture(self.player,"characters"); gui.play_flipbook(self.player,"ivan_idle")
         gui.set_position(self.player,vmath.vector3(220,112,0)); set_visible(self.player,true)
-        gui.set_texture(self.enemy,"characters"); gui.play_flipbook(self.enemy,"boris_talk")
+        gui.set_texture(self.enemy,"human_actions"); gui.play_flipbook(self.enemy,"boris_talk")
         gui.set_position(self.enemy,vmath.vector3(430,112,0)); set_visible(self.enemy,true)
-        self.enemy_texture="characters"; self.enemy_anim="boris_talk"
+        self.enemy_texture="human_actions"; self.enemy_anim="boris_talk"
         play_audio("ambience","reception_ambience",0.35)
     elseif phase==4 then
         self.room=0; gui.play_flipbook(self.bg,"office"); refresh_props(self)
@@ -1200,8 +1200,8 @@ local function refresh_ui(self)
     end
     set_text(self.hint,hint)
     set_text(self.message_node,self.message_time>0 and self.message or "")
-    set_visible(self.watch_button,self.started and not self.day_mode and not self.story_active)
-    set_visible(self.watch_label,self.started and not self.day_mode and not self.story_active)
+    set_visible(self.watch_button,self.started and not self.day_mode and not self.story_active and not self.intro_active)
+    set_visible(self.watch_label,self.started and not self.day_mode and not self.story_active and not self.intro_active)
     local modal_visible=self.intro_active or self.story_active or self.boris_call_stage==2 or self.watch_open or self.inventory or self.map or self.camera or self.paused or self.dead or self.ended
     set_visible(self.modal,modal_visible); set_visible(self.modal_title,modal_visible); set_visible(self.modal_body,modal_visible)
     if self.intro_active then
