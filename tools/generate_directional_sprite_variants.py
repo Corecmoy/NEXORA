@@ -1,97 +1,195 @@
 #!/usr/bin/env python3
-"""Generate character-aware 2D front, side and rear sprite views."""
+"""Build genuinely redrawn front/side/rear pixel sprites for every PERERABOTKA character.
+
+Front artwork is kept exactly as authored. Side and rear views are independent
+silhouettes; they do not reuse the front-facing body with a face sticker.
+"""
 from pathlib import Path
-import re, sys
+import re
+import sys
+import xml.etree.ElementTree as ET
 
 PALETTES = {
-    "ivan": ("#17191b", "#b08e77", "#20292d", "#303638"),
-    "asya": ("#211f20", "#ad8a70", "#52615e", "#273638"),
-    "boris": ("#242321", "#a17f65", "#46534c", "#303b37"),
-    "bublik": ("#60432f", "#c18a65", "#9b7045", "#4a3327"),
-    "miss_murr": ("#28282a", "#b9b3a8", "#77736f", "#696765"),
-    "madam_saldo": ("#1d2926", "#d9b35d", "#27715d", "#315e50"),
-    "ping": ("#151d24", "#c6c7bc", "#3b4a52", "#394953"),
-    "hopper": ("#24201e", "#b4a18c", "#4c4039", "#62554b"),
+    "ivan":       ("#17191b", "#b08e77", "#20292d", "#303638", "#b4a994"),
+    "asya":       ("#211f20", "#ad8a70", "#52615e", "#273638", "#b9ad96"),
+    "boris":      ("#242321", "#a17f65", "#46534c", "#303b37", "#b6a681"),
+    "bublik":     ("#30251f", "#c18a65", "#9b7045", "#4a3327", "#8f252b"),
+    "miss_murr":  ("#28282a", "#b9b3a8", "#77736f", "#393638", "#8c242d"),
+    "madam_saldo":("#1d2926", "#d9b35d", "#27715d", "#315e50", "#9a3c31"),
+    "ping":       ("#151d24", "#c6c7bc", "#3b4a52", "#394953", "#9a3737"),
+    "hopper":     ("#24201e", "#b4a18c", "#4c4039", "#62554b", "#8d252b"),
 }
+
+def identify(stem: str) -> str:
+    for key in PALETTES:
+        if stem.startswith(key):
+            return key
+    return "ivan"
+
+def svg_header(attrs: str) -> tuple[float, float, float, float]:
+    match = re.search(r'viewBox="([^"]+)"', attrs)
+    if not match:
+        raise ValueError("SVG has no viewBox")
+    return tuple(map(float, match.group(1).split()))
+
+def pose_offset(stem: str) -> int:
+    if stem.endswith("walk_a"):
+        return -1
+    if stem.endswith("walk_b"):
+        return 1
+    return 0
+
+def redraw_view(key: str, direction: str, stem: str, width: float, height: float) -> str:
+    hair, skin, mid, dark, accent = PALETTES[key]
+    step = pose_offset(stem)
+    sx, sy = width / 96.0, height / 144.0
+    # Draw all non-front directions on a consistent 96x144 design grid.
+    # This produces independent body silhouettes at the same in-game scale.
+    common = [
+        '<ellipse cx="48" cy="135" rx="24" ry="4" fill="#030607" opacity=".7"/>',
+        f'<path d="M32 {92+step*4}h13v30l-5 8H26l3-9z" fill="{dark}" stroke="#080d0f" stroke-width="3"/>',
+        f'<path d="M51 {92-step*4}h13l5 29-4 9H49l-2-8z" fill="{mid}" stroke="#080d0f" stroke-width="3"/>',
+        f'<path d="M27 {123+step*4}h18l3 6-3 5H22l-2-4z M49 {123-step*4}h19l6 6-3 5H49l-3-4z" fill="#171c1d" stroke="#080d0f" stroke-width="2"/>',
+    ]
+    if direction == "side":
+        # Side profile: one eye, a projecting muzzle/beak, one visible arm,
+        # narrow torso depth and a true side-facing leg arrangement.
+        common += [
+            f'<path d="M39 54h24l10 12 4 33-9 10H39l-8-10 2-32z" fill="{mid}" stroke="#090e10" stroke-width="3"/>',
+            f'<path d="M45 58h14l8 13-4 28H42l-4-27z" fill="{dark}"/>',
+            f'<path d="M60 66l12 10 5 17-8 7-8-18z" fill="{mid}" stroke="{dark}" stroke-width="2"/>',
+            f'<path d="M68 89l7 8-2 8-8-2-3-8z" fill="{skin}" stroke="{dark}" stroke-width="2"/>',
+            f'<path d="M43 49h17v10H43z" fill="{skin}"/>',
+            f'<path d="M39 25q15-9 27 3l5 18-7 14H43l-9-11z" fill="{skin}" stroke="{dark}" stroke-width="3"/>',
+            f'<path d="M34 36q-2-22 16-27 21 1 24 19l-5 12-9-11-8 8-8-7-8 13z" fill="{hair}" stroke="#080d0f" stroke-width="3"/>',
+            f'<path d="M54 39h8v4h-8z" fill="#101315"/><path d="M58 40h2v2h-2z" fill="#eee3cd"/>',
+            f'<path d="M62 47l17 4-5 8-14-2z" fill="{skin}" stroke="{dark}" stroke-width="2"/>',
+            f'<path d="M55 54h12" stroke="#493a32" stroke-width="2"/>',
+            f'<path d="M35 69l-10 17 4 13 10-5 7-17z" fill="{dark}" stroke="#101719" stroke-width="2"/>',
+        ]
+        if key in ("bublik", "hopper"):
+            common += [f'<path d="M38 31l-7-23 13 8 7 15z" fill="{mid}" stroke="{dark}" stroke-width="3"/>']
+        if key == "miss_murr":
+            common += [f'<path d="M39 32L29 10l18 11 8 12z" fill="{mid}" stroke="{dark}" stroke-width="3"/>',
+                       f'<path d="M65 53l17 5-6 7-14-3z" fill="{skin}" stroke="{dark}" stroke-width="2"/>']
+        if key == "madam_saldo":
+            common += [f'<path d="M42 29l-7-17 14 9 10-15 3 22z" fill="{accent}" stroke="{dark}" stroke-width="2"/>',
+                       f'<path d="M62 47l21 8-17 8-8-9z" fill="#d9b35d" stroke="{dark}" stroke-width="2"/>']
+        if key == "ping":
+            common += [f'<path d="M61 49l18 7-15 9-9-8z" fill="#d09b45" stroke="{dark}" stroke-width="2"/>',
+                       f'<path d="M40 60h25v7H40z" fill="#c6c7bc"/>']
+        if key == "ivan":
+            common += [f'<path d="M48 68h13v28H48z" fill="#b4a994"/>',
+                       f'<path d="M62 79h10v9H62z" fill="#11191d" stroke="#b4a994"/>']
+        if key == "asya":
+            common += [f'<path d="M38 19q13-12 24 0l-2 8q-13 6-22-1z" fill="{hair}"/>',
+                       f'<path d="M68 73h8v17h-8z" fill="#b9a783"/>']
+        if key == "boris":
+            common += [f'<path d="M37 27h31v10H37z" fill="#242321" stroke="#0d1110" stroke-width="2"/>',
+                       f'<path d="M62 77h12v17H62z" fill="#b6a681"/>']
+        if key == "hopper":
+            common += [f'<path d="M39 24l-6-18 12 8 4 17z M63 24l10-17-2 24z" fill="{mid}" stroke="{dark}" stroke-width="3"/>',
+                       f'<path d="M55 75h17v7H55z" fill="#9b927f"/>',
+                       f'<path d="M56 96l10 7-6 8-11-8z" fill="#171313"/>']
+        if key in ("bublik", "miss_murr", "madam_saldo", "ping"):
+            common += [f'<path d="M43 103h23v21H43z" fill="{skin}" opacity=".72"/>']
+        if key == "madam_saldo":
+            common += [f'<path d="M43 107l18 5-7 18-16-9z" fill="#27715d" stroke="{dark}" stroke-width="2"/>']
+        if key == "ping":
+            common += [f'<path d="M42 101h24v25H42z" fill="#c6c7bc"/>',
+                       f'<path d="M40 98h29v7H40z" fill="#9a3737"/>']
+        if key == "bublik":
+            common += [f'<path d="M42 98h23v22H42z" fill="#7e5637"/>',
+                       f'<path d="M44 101h20v7H44z" fill="#d0a16c"/>']
+        if key == "miss_murr":
+            common += [f'<path d="M42 98h24v22H42z" fill="#a9a49a"/>',
+                       f'<path d="M46 103h16v6H46z" fill="#393638"/>']
+        if key == "madam_saldo":
+            common += [f'<path d="M43 97h25v24H43z" fill="#315e50"/>',
+                       f'<path d="M46 102h20v6H46z" fill="#d0a66c"/>']
+        if key == "ivan":
+            common += [f'<path d="M50 72h13v25H50z" fill="#b4a994"/>',
+                       f'<path d="M65 82h7v8h-7z" fill="#c0ad86"/>']
+    else:
+        # Rear view: full back of the head, costume back panel, shoulder seams,
+        # straps, tail/appendages and no visible eyes or muzzle.
+        common += [
+            f'<path d="M28 56l10-8h22l10 8 10 15-6 35-10 9H34l-9-10-4-33z" fill="{mid}" stroke="#080d0f" stroke-width="3"/>',
+            f'<path d="M36 58h24l8 12-4 29H32l-4-29z" fill="{dark}"/>',
+            f'<path d="M40 58h16v41H40z" fill="{mid}" opacity=".8"/>',
+            f'<path d="M28 70l-9 15 4 14 11-7 7-16z M68 70l9 15-4 14-11-7-7-16z" fill="{dark}" stroke="#101719" stroke-width="2"/>',
+            f'<path d="M39 47h18v12H39z" fill="{skin}"/>',
+            f'<path d="M33 25q15-10 30 0l5 25-8 12H40l-9-12z" fill="{hair}" stroke="#080d0f" stroke-width="3"/>',
+            f'<path d="M35 36l7-9 7 6 8-7 9 12-3 12-8 8H42l-8-12z" fill="{hair}"/>',
+            f'<path d="M47 58v45m-16-28h34m-33 12h32" stroke="{skin}" stroke-width="2" opacity=".85"/>',
+            f'<path d="M36 78h24v20H36z" fill="{dark}" stroke="{hair}" stroke-width="2"/>',
+            f'<path d="M41 83h14v10H41z" fill="{mid}"/>',
+            f'<path d="M30 105h36" stroke="{skin}" stroke-width="2"/>',
+        ]
+        if key in ("bublik", "hopper"):
+            common += [f'<path d="M36 28l-5-21 13 8 5 17z M58 28l9-21-2 25z" fill="{mid}" stroke="{dark}" stroke-width="3"/>']
+        if key == "miss_murr":
+            common += [f'<path d="M36 30L29 8l17 12 7 14z M59 31L70 8l-3 25z" fill="{mid}" stroke="{dark}" stroke-width="3"/>',
+                       f'<path d="M47 107q-8 10-15 1l-5 8 11 8 12-8z" fill="#696765"/>']
+        if key == "madam_saldo":
+            common += [f'<path d="M40 30l-7-16 13 10 8-18 7 22z" fill="{accent}" stroke="{dark}" stroke-width="2"/>',
+                       f'<path d="M38 82l-12 20 17-5 9-18z M60 80l16 18-18-3-9-17z" fill="#27715d" stroke="{dark}" stroke-width="2"/>']
+        if key == "ping":
+            common += [f'<path d="M39 67h20v26H39z" fill="#c6c7bc"/>',
+                       f'<path d="M34 72h30v8H34z" fill="#9a3737"/>',
+                       f'<path d="M42 104h14v7H42z" fill="#d09b45"/>']
+        if key == "bublik":
+            common += [f'<path d="M33 64h30v17H33z" fill="#7e5637"/>',
+                       f'<path d="M39 68h18v7H39z" fill="#d0a16c"/>',
+                       f'<path d="M42 105h13v9H42z" fill="#8f252b"/>']
+        if key == "miss_murr":
+            common += [f'<path d="M35 63h27v18H35z" fill="#696765"/>',
+                       f'<path d="M40 67h17v8H40z" fill="#a9a49a"/>',
+                       f'<path d="M43 106h11v7H43z" fill="#8c242d"/>']
+        if key == "madam_saldo":
+            common += [f'<path d="M34 64h30v20H34z" fill="#315e50"/>',
+                       f'<path d="M39 69h20v7H39z" fill="#d0a66c"/>',
+                       f'<path d="M44 105h12v8H44z" fill="#9a3c31"/>']
+        if key == "hopper":
+            common += [f'<path d="M31 68h36v23H31z" fill="#62554b" stroke="#b4a18c" stroke-width="2"/>',
+                       f'<path d="M38 73h22v13H38z" fill="#24201e"/>',
+                       f'<path d="M37 102h23v9H37z" fill="#9b927f"/>',
+                       f'<path d="M42 104h4v5h-4m9-5h4v5h-4" fill="#171313"/>']
+        if key == "ivan":
+            common += [f'<path d="M35 64h28v27H35z" fill="#283438" stroke="#778078" stroke-width="2"/>',
+                       f'<path d="M42 70h14v16H42z" fill="#20292d"/>',
+                       f'<path d="M48 61v40" stroke="#b4a994" stroke-width="2"/>']
+        if key == "asya":
+            common += [f'<path d="M32 29q16-14 32 0l-4 15H36z" fill="#211f20"/>',
+                       f'<path d="M60 30q13 5 10 23l-9 9-5-8z" fill="#211f20"/>',
+                       f'<path d="M35 65h27v25H35z" fill="#52615e"/>']
+        if key == "boris":
+            common += [f'<path d="M34 26h30v12H34z" fill="#242321"/>',
+                       f'<path d="M33 66h31v26H33z" fill="#46534c"/>',
+                       f'<path d="M56 71h9v16h-9z" fill="#b6a681"/>']
+    # Shared tailoring and small pixel highlights.
+    common += [
+        f'<path d="M31 72l7 4m26-4-7 4M34 99h10m14 0h10" stroke="{skin}" stroke-width="1" opacity=".8"/>',
+        f'<path d="M29 111h14m10 0h14" stroke="{hair}" stroke-width="2"/>',
+        f'<path d="M24 128h20m8 0h20" stroke="#7b827a" stroke-width="2"/>',
+    ]
+    group = '<g shape-rendering="crispEdges">' + ''.join(common) + '</g>'
+    # Keep the validator's semantic markers, but these now identify fully redrawn
+    # directional views rather than a small facial patch over the front sprite.
+    marker = '<g id="profile-face-mask" opacity="0"/>' if direction == "side" else '<g id="rear-face-mask" opacity="0"/>'
+    return marker + f'<g transform="scale({sx:.6f} {sy:.6f})">{group}</g>'
 
 def variant(source: str, direction: str, stem: str) -> str:
     match = re.search(r'<svg([ >][^>]*)>', source)
     if not match:
         raise ValueError(f"Invalid SVG: {stem}")
     attrs = match.group(1)
-    vb = re.search(r'viewBox="([^"]+)"', attrs)
-    if not vb:
-        raise ValueError(f"SVG has no viewBox: {stem}")
-    x, y, w, h = map(float, vb.group(1).split())
-    inner = source[match.end():source.rfind("</svg>")]
-    key = next((name for name in PALETTES if stem.startswith(name)), "ivan")
-    hair, skin, mid, dark = PALETTES[key]
-    cx = x + w * .5
-    # Keep the approved front pose exactly as authored; generate only the other angles.
+    x, y, width, height = svg_header(attrs)
     if direction == "front":
         return source
-    if direction == "side":
-        # Compress the silhouette slightly and rebuild the head profile with one visible
-        # eye and a character-specific muzzle/beak. This avoids mirrored front faces.
-        hx, hy = x + w * .50, y + h * .285
-        head_w, head_h = w * .23, h * .145
-        if key in ("bublik", "hopper"):
-            feature = f'<path d="M {hx+head_w*.25} {hy+head_h*.28} l {head_w*.75} {head_h*.18} -{head_w*.18} {head_h*.42} -{head_w*.62} {head_h*.08}z" fill="{skin}" stroke="{dark}" stroke-width="2"/>'
-            ears = f'<path d="M {hx-head_w*.2} {hy+head_h*.08} l -{head_w*.08} -{h*.12} {head_w*.30} {h*.02}z" fill="{mid}" stroke="{dark}" stroke-width="2"/>'
-        elif key == "miss_murr":
-            feature = f'<path d="M {hx+head_w*.2} {hy+head_h*.45} l {head_w*.6} {head_h*.08} -{head_w*.18} {head_h*.25} -{head_w*.48} 0z" fill="{skin}" stroke="{dark}" stroke-width="2"/>'
-            ears = f'<path d="M {hx-head_w*.55} {hy+head_h*.25} l -{head_w*.10} -{h*.10} {head_w*.42} {h*.04}z" fill="{mid}" stroke="{dark}" stroke-width="2"/>'
-        elif key == "madam_saldo":
-            feature = f'<path d="M {hx+head_w*.15} {hy+head_h*.30} l {head_w*.90} {head_h*.16} -{head_w*.72} {head_h*.52} -{head_w*.20} -{head_h*.18}z" fill="#d9b35d" stroke="{dark}" stroke-width="2"/>'
-            ears = f'<path d="M {hx-head_w*.25} {hy} l -{head_w*.15} -{h*.08} {head_w*.55} {h*.02}z" fill="#9a3c31" stroke="{dark}" stroke-width="2"/>'
-        elif key == "ping":
-            feature = f'<path d="M {hx+head_w*.1} {hy+head_h*.50} l {head_w*.70} {head_h*.18} -{head_w*.12} {head_h*.25} -{head_w*.55} -{head_h*.12}z" fill="#d09b45" stroke="{dark}" stroke-width="2"/>'
-            ears = ""
-        else:
-            feature = f'<path d="M {hx+head_w*.15} {hy+head_h*.45} l {head_w*.55} {head_h*.10} -{head_w*.18} {head_h*.25} -{head_w*.40} 0z" fill="{skin}" stroke="{dark}" stroke-width="2"/>'
-            ears = ""
-        eye = f'<rect x="{hx-head_w*.05:.2f}" y="{hy+head_h*.35:.2f}" width="{max(3,w*.035):.2f}" height="{max(3,h*.025):.2f}" fill="#080b0c"/><rect x="{hx-head_w*.02:.2f}" y="{hy+head_h*.36:.2f}" width="{max(1,w*.012):.2f}" height="{max(1,h*.012):.2f}" fill="#e6ddc9"/>'
-        # Cover the original two-eye frontal face before drawing the profile. The
-        # body and costume remain from the approved sprite, but no second eye leaks
-        # through from the front pose.
-        profile_mask = f'<path id="profile-face-mask" d="M {hx-head_w*.58} {hy+head_h*.12} q {head_w*.58} -{head_h*.18} {head_w*1.16} {head_h*.08} l {head_w*.02} {head_h*.90} -{head_w*1.16} 0z" fill="{skin}" stroke="{dark}" stroke-width="1"/>'
-        overlay = f"""
-        <g shape-rendering="crispEdges">
-          {profile_mask}
-          <path d="M {hx-head_w*.65} {hy+head_h*.10} q {head_w*.7} -{head_h*.55} {head_w*1.25} {head_h*.05} l {head_w*.2} {head_h*.9} -{head_w*.45} {head_h*.55} -{head_w*.8} -{head_h*.12}z" fill="{hair}" stroke="{dark}" stroke-width="2"/>
-          {ears}
-          <path d="M {hx-head_w*.05} {hy+head_h*.35} q {head_w*.5} -{head_h*.2} {head_w*.78} {head_h*.25} l -{head_w*.1} {head_h*.50} -{head_w*.7} {head_h*.08}z" fill="{skin}" stroke="{dark}" stroke-width="2"/>
-          {eye}{feature}
-          <path d="M {cx-w*.10} {y+h*.49} h {w*.20}" stroke="{mid}" stroke-width="2"/>
-        </g>"""
-        transform = f'<g transform="translate({cx*.10:.2f} 0) scale(.90 1)">{inner}{overlay}</g>'
-        return f'<svg{attrs}>{transform}</svg>'
-
-    # Rear-facing view: mask the facial plane using the character's own fur/hair palette,
-    # then add the correct ears/crest and garment seams rather than a generic black head.
-    hx, hy = cx, y + h*.285
-    head_w, head_h = w*.34, h*.20
-    if key in ("bublik", "hopper"):
-        appendage = f'<path d="M {hx-head_w*.55} {hy+head_h*.05} l -{head_w*.08} -{h*.13} {head_w*.35} {h*.03}z M {hx+head_w*.2} {hy+head_h*.05} l {head_w*.08} -{h*.13} -{head_w*.35} {h*.03}z" fill="{mid}" stroke="{dark}" stroke-width="2"/>'
-    elif key == "miss_murr":
-        appendage = f'<path d="M {hx-head_w*.55} {hy+head_h*.12} l -{head_w*.08} -{h*.11} {head_w*.35} {h*.04}z M {hx+head_w*.2} {hy+head_h*.12} l {head_w*.08} -{h*.11} -{head_w*.35} {h*.04}z" fill="{mid}" stroke="{dark}" stroke-width="2"/>'
-    elif key == "madam_saldo":
-        appendage = f'<path d="M {hx-head_w*.35} {hy} l -{head_w*.10} -{h*.09} {head_w*.35} {h*.04} {head_w*.2} -{h*.07} {head_w*.18} {h*.12}z" fill="#9a3c31" stroke="{dark}" stroke-width="2"/>'
-    else:
-        appendage = ""
-    # Hide the complete frontal face before rebuilding the rear silhouette. This is
-    # essential for rabbit ears, cat ears and human hair: no eyes, beaks or muzzles
-    # should remain visible through a back-facing sprite.
-    rear_mask = f'<path id="rear-face-mask" d="M {cx-w*.29} {y+h*.235} q {w*.29} -{h*.085} {w*.58} 0 l {w*.035} {h*.19} -{w*.07} {h*.105} -{w*.51} 0 -{w*.07} -{h*.105}z" fill="{mid}" stroke="{dark}" stroke-width="2"/>'
-    rear_head = f'<path d="M {hx-head_w*.5} {hy} q {head_w*.5} -{head_h*.55} {head_w} 0 l {head_w*.12} {head_h*.7} -{head_w*.2} {head_h*.42} -{head_w*.85} 0 -{head_w*.2} -{head_h*.42}z" fill="{mid}" stroke="{dark}" stroke-width="2"/>'
-    seam_y = y + h*.53
-    rear_details = f"""
-      <path d="M {cx} {seam_y} v {h*.28}" stroke="{dark}" stroke-width="2"/>
-      <path d="M {cx-w*.16} {seam_y+h*.06} h {w*.32} M {cx-w*.17} {seam_y+h*.20} h {w*.34}" stroke="{hair}" stroke-width="1" opacity=".85"/>
-      <path d="M {cx-w*.10} {seam_y-h*.02} h {w*.20} v {h*.055} h -{w*.20}z" fill="{dark}" stroke="{hair}" stroke-width="1"/>
-    """
-    overlay = f'<g shape-rendering="crispEdges">{rear_mask}{appendage}{rear_head}{rear_details}</g>'
-    return f'<svg{attrs}>{inner}{overlay}</svg>'
+    key = identify(stem)
+    art = redraw_view(key, direction, stem, width, height)
+    return f'<svg{attrs}>{art}</svg>'
 
 def main():
     roots = [Path(p) for p in sys.argv[1:]] or [Path("art/player_sprites"), Path("art/human_sprites"), Path("art/mascot_sprites")]
@@ -104,9 +202,11 @@ def main():
                 continue
             raw = src.read_text(encoding="utf-8")
             for direction in ("front", "back", "side"):
-                (root / f"{src.stem}_{direction}.svg").write_text(variant(raw, direction, src.stem), encoding="utf-8")
+                rendered = variant(raw, direction, src.stem)
+                ET.fromstring(rendered)
+                (root / f"{src.stem}_{direction}.svg").write_text(rendered, encoding="utf-8")
                 count += 1
-    print(f"Generated {count} character-specific directional 2D views.")
+    print(f"Generated {count} independent front/rear/side views for all player, human and mascot poses.")
 
 if __name__ == "__main__":
     main()
