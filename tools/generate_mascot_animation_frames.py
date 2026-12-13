@@ -10,7 +10,10 @@ FRAMES = 60
 MASCOT_ACTIONS = ("idle", "walk", "run", "turn", "investigate", "attack",
                   "jumpscare", "locker_search", "damaged", "death",
                   "door_open", "door_close", "interact", "item_pickup",
-                  "hurt", "vocalize", "mechanical")
+                  "hurt", "vocalize", "mechanical", "peek", "listen", "look_left",
+                  "look_right", "blink", "crouch", "reach", "push", "pull", "stumble",
+                  "recoil", "sniff", "crawl", "sit", "stand", "hide", "search",
+                  "alert", "patrol", "turn_back", "lean", "wave")
 HUMAN_ACTIONS = ("idle", "walk", "run", "turn", "investigate", "attack",
                  "jumpscare", "locker_search", "damaged", "death",
                  "door_open", "door_close", "interact", "item_pickup",
