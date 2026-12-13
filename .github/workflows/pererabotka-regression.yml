@@ -38,6 +38,8 @@ jobs:
         run: python3 tools/validate_locker_access.py scripts/pixel_game.gd
       - name: Verify mascot navigation and story progression
         run: python3 tools/validate_mascot_navigation.py scripts/pixel_game.gd
+      - name: Verify map-guided physical quest progression
+        run: python3 tools/validate_quest_map.py scripts/pixel_game.gd
       - name: Generate and validate all mascot walk-cycle poses
         shell: bash
         run: |
