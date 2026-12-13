@@ -164,6 +164,8 @@ var human_back_textures: Array = []
 var human_front_textures: Array = []
 var human_animation_textures: Array[Dictionary] = []
 var room_background_textures: Array = []
+var item_animation_textures: Dictionary = {}
+var world_prop_textures: Dictionary = {}
 var jumpscare_time := 0.0
 var jumpscare_variant := 0.0
 var enemy_room: Array[int] = [1, 2, 4, 5, 1]
@@ -251,6 +253,7 @@ func _ready() -> void:
     _load_player_sprites()
     _load_human_sprites()
     _load_room_backgrounds()
+    _load_item_and_world_art()
     _setup_audio()
     randomize()
     _load_progress()
@@ -381,6 +384,67 @@ func _draw_room_plate(room_id: int) -> void:
         draw_line(Vector2(x, 28), Vector2(x, 128), Color("#1c2326"), 1)
     for y in range(28, 128, 16):
         draw_line(Vector2(0, y), Vector2(W, y), Color("#303735"), 1)
+
+
+func _load_item_and_world_art() -> void:
+    item_animation_textures.clear()
+    var item_names := ["flashlight", "tablet", "keyring", "notebook", "canister", "medicine", "drink", "toolbox", "cassette", "badge", "fuse", "springlock_tool"]
+    var item_actions := ["idle", "pickup", "use", "inspect", "drop", "damaged", "open", "close"]
+    for item_name in item_names:
+        var actions: Dictionary = {}
+        for action_name in item_actions:
+            var frames: Array = []
+            for frame_index in range(8):
+                var path := "res://art/item_sprites/" + item_name + "/" + action_name + "_" + str(frame_index).pad_zeros(2) + ".svg"
+                frames.append(load(path) if ResourceLoader.exists(path) else null)
+            actions[action_name] = frames
+        item_animation_textures[item_name] = actions
+    world_prop_textures.clear()
+    for prop_name in ["bench", "street_car", "park_lamp", "trash_bin", "vending_machine", "wall_clock", "vent_fan", "pipe_bundle", "plant_pot", "wet_floor_sign", "poster_frame", "road_barrier"]:
+        var prop_path := "res://art/world_props/" + prop_name + ".svg"
+        world_prop_textures[prop_name] = load(prop_path) if ResourceLoader.exists(prop_path) else null
+
+func _draw_world_props() -> void:
+    # Reusable environmental silhouettes are layered behind the actors and placed by location.
+    var placements: Array[Dictionary] = []
+    match room:
+        2, 13, 19:
+            placements = [{"name":"toolbox","x":42,"y":126,"w":34,"h":36},{"name":"pipe_bundle","x":268,"y":85,"w":32,"h":44},{"name":"vent_fan","x":242,"y":42,"w":28,"h":29}]
+        3, 10, 11:
+            placements = [{"name":"wet_floor_sign","x":245,"y":119,"w":25,"h":29},{"name":"plant_pot","x":36,"y":119,"w":25,"h":27},{"name":"wall_clock","x":263,"y":42,"w":22,"h":22}]
+        4, 16:
+            placements = [{"name":"street_car","x":18,"y":101,"w":72,"h":48},{"name":"bench","x":190,"y":119,"w":55,"h":34},{"name":"park_lamp","x":270,"y":62,"w":24,"h":70},{"name":"trash_bin","x":126,"y":120,"w":23,"h":31},{"name":"road_barrier","x":8,"y":135,"w":40,"h":27}]
+        6, 7, 8, 9:
+            placements = [{"name":"poster_frame","x":25,"y":45,"w":25,"h":35},{"name":"wall_clock","x":268,"y":42,"w":22,"h":22},{"name":"plant_pot","x":276,"y":119,"w":24,"h":27}]
+        17, 18:
+            placements = [{"name":"plant_pot","x":35,"y":119,"w":26,"h":28},{"name":"bench","x":205,"y":122,"w":54,"h":32},{"name":"wall_clock","x":264,"y":40,"w":22,"h":22}]
+        21:
+            placements = [{"name":"trash_bin","x":265,"y":123,"w":22,"h":30},{"name":"poster_frame","x":36,"y":42,"w":26,"h":36}]
+        _:
+            placements = [{"name":"pipe_bundle","x":278,"y":90,"w":25,"h":38},{"name":"vent_fan","x":18,"y":42,"w":27,"h":28}]
+    for placement in placements:
+        var texture = world_prop_textures.get(str(placement.name))
+        if texture is Texture2D:
+            var size := Vector2(float(placement.w), float(placement.h))
+            draw_texture_rect(texture, Rect2(Vector2(float(placement.x), float(placement.y)), size), false)
+
+func _draw_held_item() -> void:
+    if in_locker or camera_mode or springlock_inside:
+        return
+    var item_name := ""
+    if flashlight_owned and flashlight:
+        item_name = "flashlight"
+    elif tablet_owned and (map_open or camera_mode):
+        item_name = "tablet"
+    if item_name.is_empty():
+        return
+    var frames: Array = item_animation_textures.get(item_name, {}).get("idle", [])
+    if frames.is_empty():
+        return
+    var frame_index := int(floor(ambience_clock * 2.0)) % frames.size()
+    var texture = frames[frame_index]
+    if texture is Texture2D:
+        draw_texture_rect(texture, Rect2(player_x + float(facing) * 8.0 - 4.0, player_y - 27.0, 9.0, 13.0), false)
 
 func _setup_audio() -> void:
     ambience_player = AudioStreamPlayer.new()
@@ -3661,6 +3725,7 @@ func _draw_menu_backdrop() -> void:
 func _draw_room() -> void:
     _draw_room_plate(room)
     _draw_room_foreground()
+    _draw_world_props()
     if room == 0:
         _draw_office()
         _draw_office_cleanup()
@@ -3679,6 +3744,7 @@ func _draw_room() -> void:
             _draw_mascot(i, enemy_x[i], enemy_y[i])
     if not in_locker and not camera_mode:
         _draw_player()
+        _draw_held_item()
     _draw_room_lighting()
     _draw_vignette()
     if in_locker:
