@@ -193,8 +193,21 @@ def frame_svg(name: str, kind: str, action: str, frame: int, body: str,
     # counter-motion keep limbs readable while the authored base silhouette stays intact.
     arm_swing = math.sin(progress * math.tau * (2.0 if action in ("walk", "run", "patrol") else 1.0))
     reach = math.sin(progress * math.pi)
-    if action in ("reach", "push", "pull", "use_switch", "insert_key", "item_pickup", "interact",
-                  "door_open", "door_close", "use_tool", "boris_sacrifice", "arkady_springlock_failure"):
+    if action in ("attack", "jumpscare", "alert", "recoil"):
+        reach=0.55+0.45*abs(math.sin(progress*math.pi*2))
+        left_elbow=(43-8*reach,96-8*reach)
+        left_wrist=(30-12*reach,86-18*reach)
+        right_elbow=(84+8*reach,96-8*reach)
+        right_wrist=(98+12*reach,86-18*reach)
+        articulation=(f'<path d="M51 82 L{left_elbow[0]:.1f} {left_elbow[1]:.1f} L{left_wrist[0]:.1f} {left_wrist[1]:.1f} M77 82 L{right_elbow[0]:.1f} {right_elbow[1]:.1f} L{right_wrist[0]:.1f} {right_wrist[1]:.1f}" '
+                      f'fill="none" stroke="{dark}" stroke-width="10" stroke-linecap="square"/>'
+                      f'<path d="M51 82 L{left_elbow[0]:.1f} {left_elbow[1]:.1f} L{left_wrist[0]:.1f} {left_wrist[1]:.1f} M77 82 L{right_elbow[0]:.1f} {right_elbow[1]:.1f} L{right_wrist[0]:.1f} {right_wrist[1]:.1f}" '
+                      f'fill="none" stroke="{light}" stroke-width="6" stroke-linecap="square"/>'
+                      f'<circle cx="{left_wrist[0]:.1f}" cy="{left_wrist[1]:.1f}" r="3" fill="{accent}"/>'
+                      f'<circle cx="{right_wrist[0]:.1f}" cy="{right_wrist[1]:.1f}" r="3" fill="{accent}"/>')
+    elif action in ("reach", "push", "pull", "use_switch", "insert_key", "item_pickup", "interact",
+                    "door_open", "door_close", "use_tool", "boris_sacrifice", "arkady_springlock_failure",
+                    "locker_search", "hurt"):
         direction = -1 if action in ("pull", "item_pickup") else 1
         elbow_x = 77 + direction * (8 + 5 * reach)
         elbow_y = 97 - 5 * reach
