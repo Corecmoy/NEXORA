@@ -137,3 +137,10 @@ jobs:
           mkdir -p /tmp/pererabotka-rooms
           python3 tools/generate_pererabotka_room_art.py /tmp/pererabotka-rooms
           python3 tools/validate_pererabotka_room_art.py /tmp/pererabotka-rooms
+
+      - name: Validate live native-2D graphics integration
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/validate_live_graphics_pass.py
+          python3 tools/validate_live_graphics_pass.py scripts/pixel_game.gd
