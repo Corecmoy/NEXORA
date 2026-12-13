@@ -1404,7 +1404,7 @@ func _draw_character_gallery_art() -> void:
         elif gallery_angle == 2 and mascot_back_textures.size() > 4 and mascot_back_textures[4] is Texture2D:
             hopper_view = mascot_back_textures[4]
         var hopper_frames: Array = mascot_animation_textures[4].get("idle", []) if mascot_animation_textures.size() > 4 else []
-        if hopper_frames.size() == 60:
+        if hopper_frames.size() == 90:
             var hopper_frame: Dictionary = hopper_frames[int(floor(t * 60.0)) % 90]
             var hopper_direction := "front" if gallery_angle == 0 else ("side" if gallery_angle == 1 else "back")
             var hopper_texture := _load_animation_texture(str(hopper_frame.get(hopper_direction + "_path", "")))
@@ -1429,7 +1429,7 @@ func _draw_character_gallery_art() -> void:
             bob = sin(t * 0.75) * 0.15
             sway = sin(t * 0.38) * 0.12
         var mascot_gallery_frames: Array = mascot_animation_textures[idx].get("idle", []) if mascot_animation_textures.size() > idx else []
-        if mascot_gallery_frames.size() == 60:
+        if mascot_gallery_frames.size() == 90:
             var mascot_gallery_frame: Dictionary = mascot_gallery_frames[int(floor(t * 60.0 + float(idx))) % 90]
             var mascot_gallery_direction := "front" if gallery_angle == 0 else ("side" if gallery_angle == 1 else "back")
             var mascot_gallery_path := str(mascot_gallery_frame.get(mascot_gallery_direction + "_path", ""))
@@ -1449,7 +1449,7 @@ func _draw_character_gallery_art() -> void:
         elif gallery_angle == 2 and player_back_textures.size() > 0 and player_back_textures[0] is Texture2D:
             player_view = player_back_textures[0]
         var player_gallery_frames: Array = player_animation_textures.get("idle", [])
-        if player_gallery_frames.size() == 60:
+        if player_gallery_frames.size() == 90:
             var player_gallery_frame: Dictionary = player_gallery_frames[int(floor(t * 60.0)) % 90]
             var player_gallery_direction := "front" if gallery_angle == 0 else ("side" if gallery_angle == 1 else "back")
             var player_gallery_texture := _load_animation_texture(str(player_gallery_frame.get(player_gallery_direction + "_path", "")))
@@ -1475,7 +1475,7 @@ func _draw_character_gallery_art() -> void:
         if human_animation_textures.size() > human_animation_index:
             var preview_action := "walk" if pose > 0 else "idle"
             var preview_frames: Array = human_animation_textures[human_animation_index].get(preview_action, [])
-            if preview_frames.size() == 60:
+            if preview_frames.size() == 90:
                 var preview_frame: Dictionary = preview_frames[int(floor(t * 60.0)) % 90]
                 var preview_texture = human_texture
                 var preview_direction := "front" if gallery_angle == 0 else ("side" if gallery_angle == 1 else "back")
@@ -2159,7 +2159,7 @@ func _draw_dialogue_portrait(speaker: String, x: float, y: float) -> void:
         frames = human_animation_textures[3].get("talk", [])
     elif speaker.contains("ИВАН"):
         frames = player_animation_textures.get("talk", [])
-    if frames.size() != 60:
+    if frames.size() != 90:
         return
     var frame_index := int(floor(ambience_clock * 60.0)) % 90
     var portrait := _load_animation_texture(str(frames[frame_index].get("side_path", "")))
@@ -3741,7 +3741,7 @@ func _draw_wristwatch() -> void:
     var remaining := maxf(0.0, NIGHT_LENGTH - night_clock)
     var total_seconds := ceili(remaining)
     var minutes := int(total_seconds / 60)
-    var seconds := total_seconds % 90
+    var seconds := total_seconds % 60
     var urgency := clampf(1.0 - remaining / NIGHT_LENGTH, 0.0, 1.0)
     var glow := 0.10 + 0.06 * absf(sin(ambience_clock * 2.2))
     draw_rect(Rect2(0, 0, W, H), Color("#030609", 0.68))
@@ -5003,7 +5003,7 @@ func _draw_player() -> void:
             sprite = player_front_textures[frame_index]
         var player_action := player_action_override if not player_action_override.is_empty() else ("run" if player_is_running else ("walk" if moving else "idle"))
         var player_frames: Array = player_animation_textures.get(player_action, [])
-        if player_frames.size() == 60:
+        if player_frames.size() == 90:
             var player_frame: Dictionary = player_frames[int(floor(ambience_clock * 60.0)) % 90]
             var animated_player = sprite
             var player_frame_path := str(player_frame.get("side_path", ""))
