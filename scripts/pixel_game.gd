@@ -951,7 +951,8 @@ func _start_game() -> void:
         _set_music("night_theme")
         _say("НОЧНОЙ ПУТЬ ВОЗОБНОВЛЁН. ДОЙДИТЕ ДО ВХОДА В КОМПАНИЮ.", 4.0)
     elif day_mode:
-        room = clampi(room, 16, 18)
+        if room not in [4, 16, 17, 18]:
+            room = 16
         _set_room_ambience()
         _set_music("dawn_theme")
         _say("ДНЕВНОЕ ДЕЛО ВОЗОБНОВЛЕНО. " + _day_quest_prompt(), 5.0)
