@@ -290,6 +290,7 @@ func _load_human_sprites() -> void:
 func _load_room_backgrounds() -> void:
     room_background_textures.clear()
     var names := ["office", "corridor", "workshop", "restroom", "public_park", "generator_shed", "reception", "archive", "security_room", "cafeteria", "locker_room", "infirmary", "loading_bay", "storage", "service_tunnel", "roof"]
+    names.append_array(["city_street", "ivan_home", "mayak_cafe", "parts_storage", "springlock_room"])
     for room_name in names:
         var texture_path: String = "res://art/room_backgrounds/" + room_name + ".svg"
         room_background_textures.append(load(texture_path) if ResourceLoader.exists(texture_path) else null)
@@ -379,7 +380,8 @@ func _set_room_ambience() -> void:
         "office_hum", "corridor_hum", "workshop_ambience", "restroom_ambience",
         "park_ambience", "generator_ambience", "reception_ambience", "archive_ambience",
         "security_ambience", "cafeteria_ambience", "locker_ambience", "infirmary_ambience",
-        "loading_bay_ambience", "storage_ambience", "tunnel_ambience", "roof_wind"
+        "loading_bay_ambience", "storage_ambience", "tunnel_ambience", "roof_wind",
+        "city_morning", "home_morning", "cafe_morning", "parts_storage_hum", "springlock_room_hum"
     ]
     var track_name: String = "locker_inside" if in_locker else room_tracks[clampi(room, 0, room_tracks.size() - 1)]
     _set_ambient_track(track_name)
@@ -2058,9 +2060,9 @@ func _interact() -> void:
                 _change_room(19)
             elif player_x > 245.0 and springlock_stage >= 3:
                 _change_room(19)
-            elif springlock_stage == 0:
+            elif not springlock_inside and springlock_stage == 0:
                 springlock_inside = true
-                springlock_stage = 1
+                springlock_stage = 0
                 springlock_timer = 0.0
                 springlock_death_armed = true
                 _play_sound("door_close.wav")
@@ -2461,9 +2463,6 @@ func _draw() -> void:
         _draw_map()
     if inventory_open:
         _draw_inventory()
-    if in_locker:
-        draw_rect(Rect2(0, 0, W, H), Color("#05090bdc"))
-        _pixel_text("ВНУТРИ ШКАФА", 118, 88, Color("#b8b2a1"))
     if watch_open and started and not intro_active and not story_active and not dead and not won:
         _draw_wristwatch()
     if paused:
@@ -3037,7 +3036,7 @@ func _draw_room() -> void:
         _draw_canister_props()
     if room >= 6 and room <= 15:
         _draw_location_task_props()
-    if room >= 16 and room <= 20:
+    if room >= 16 and room <= 20 and (room >= room_background_textures.size() or room_background_textures[room] == null):
         _draw_new_location_art()
     if room == 10:
         _draw_hide_locker()
