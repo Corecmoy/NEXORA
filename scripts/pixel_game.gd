@@ -140,6 +140,7 @@ var sfx_player: AudioStreamPlayer
 var sfx_players: Array[AudioStreamPlayer] = []
 var sfx_player_cursor := 0
 var music_player: AudioStreamPlayer
+var audio_listener: AudioListener2D
 var player_step_player: AudioStreamPlayer2D
 var mascot_step_players: Array[AudioStreamPlayer2D] = []
 var current_music := ""
@@ -262,6 +263,12 @@ func _setup_audio() -> void:
         add_child(channel_player)
         sfx_players.append(channel_player)
     sfx_player = sfx_players[0]
+
+    audio_listener = AudioListener2D.new()
+    audio_listener.name = "PlayerAudioListener"
+    audio_listener.position = Vector2(player_x, player_y)
+    add_child(audio_listener)
+    audio_listener.make_current()
 
     player_step_player = AudioStreamPlayer2D.new()
     player_step_player.name = "PlayerFootsteps"
@@ -1036,6 +1043,8 @@ func _tick_game(delta: float) -> void:
             _say("ГЕНЕРАТОР ОСТАНОВИЛСЯ.", 3.0)
     power = clampf(power, 0.0, 100.0)
     var is_moving := absf(player_move_axis) > 0.01 or absf(player_depth_axis) > 0.01
+    if audio_listener != null:
+        audio_listener.position = Vector2(player_x, player_y)
     if is_moving and not movement_locked:
         player_step_clock += delta
         var step_interval := 0.49 if fatigue < 65.0 else 0.57
