@@ -458,7 +458,20 @@ local function begin_story(self,chapter_id)
             {speaker="ИВАН",text="Аркадий?.."},
             {speaker="АСЯ",text="Не подходи. Мы слышали, как сработал механизм. Здесь больше нечего спасать."}
         }
-        if self.evidence and self.home_letter and self.clues>=12 then
+        local complete_objectives=type(self.location_objectives)=="table" and #self.location_objectives==10
+        if complete_objectives then
+            for i=1,10 do if not self.location_objectives[i] then complete_objectives=false; break end end
+        end
+        local secret_ending=self.evidence and self.bathroom_body_found and self.park_clue
+            and self.old_store_searched and self.home_letter and self.cafe_clue_heard
+            and self.spare_parts_taken and complete_objectives and (self.tasks_done or 0)>=15
+        if secret_ending then
+            self.ending_kind="truth"
+            lines[#lines+1]={speaker="АСЯ",text="Иван, посмотри на архивную запись. Ты не новый сотрудник. Ты — андроид, созданный Аркадием Хоппером в рамках секретного проекта."}
+            lines[#lines+1]={speaker="ИВАН",text="Значит, Аркадий создал меня... и всё это время скрывал правду?"}
+            lines[#lines+1]={speaker="ТЕРМИНАЛ",text="NPC UNIT 13F. СЦЕНАРИЙ ЗАВЕРШЁН. ПЕРЕЗАПУСТИТЬ?"}
+            lines[#lines+1]={speaker="АСЯ",text="Теперь ты знаешь правду. Не дай им запустить это снова."}
+        elseif self.evidence and self.home_letter then
             self.ending_kind="truth"
             lines[#lines+1]={speaker="АСЯ",text="Мы собрали достаточно документов, чтобы доказать, что происходило в компании и кто скрывал ночные поставки. Архив теперь нельзя просто уничтожить."}
             lines[#lines+1]={speaker="ИВАН",text="Борис погиб, чтобы эти записи вышли наружу. Я доведу дело до конца."}
@@ -970,6 +983,7 @@ local function interact(self)
     if self.day_mode then
         if self.room==self.day_target and not self.day_quest_done then
             self.day_quest_done=true
+            self.tasks_done=(self.tasks_done or 0)+1
             self.clues=self.clues+1
             local day_notes={
                 [2]="НАКЛАДНАЯ 17-Б: КОСТЮМ H-01 ДОСТАВИЛИ ПОСЛЕ ЗАКРЫТИЯ. ПОЛУЧАТЕЛЬ — АРКАДИЙ ХОППЕР.",
