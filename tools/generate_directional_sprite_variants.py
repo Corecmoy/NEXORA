@@ -5,6 +5,7 @@ Front artwork is kept exactly as authored. Side and rear views are independent
 silhouettes; they do not reuse the front-facing body with a face sticker.
 """
 from pathlib import Path
+import math
 import re
 import sys
 import xml.etree.ElementTree as ET
@@ -62,15 +63,32 @@ def motion_profile(stem: str) -> tuple[int, int, int, int, int]:
         "vocalize": [(-2,20,3,0,-2),(-1,22,4,1,-1),(0,24,5,2,0),(1,26,6,3,1),(2,28,7,2,2),(1,30,8,1,1),(0,32,9,0,0),(-1,34,10,1,-1)],
         "mechanical": [(-2,4,-4,0,-2),(-1,5,-3,1,-1),(0,6,-2,2,0),(1,7,-1,3,1),(2,8,1,2,2),(1,9,2,1,1),(0,10,3,0,0),(-1,11,4,1,-1)],
     }
-    # Interpolate authored key poses to 24 temporal samples. This keeps the
-    # directional redraws synchronized with the full-resolution action cycle.
+    # Preserve sub-pixel interpolation across all 24 temporal samples.
+    # Looping actions wrap between their key poses; one-shot actions ease to
+    # their final pose. Harmonic offsets stop low-motion poses collapsing into
+    # repeated SVGs while remaining subtle at the game's 320x180 render scale.
     keyframes = profiles[action]
-    position = f * (len(keyframes) - 1) / 23.0
-    left = int(position)
-    right = min(len(keyframes) - 1, left + 1)
-    amount = position - left
-    return tuple(round(keyframes[left][axis] * (1.0 - amount) + keyframes[right][axis] * amount)
-                 for axis in range(5))
+    looping = action in {"idle", "walk", "run", "talk", "vocalize", "mechanical"}
+    if looping:
+        position = f * len(keyframes) / 24.0
+        left = int(position) % len(keyframes)
+        right = (left + 1) % len(keyframes)
+    else:
+        position = f * (len(keyframes) - 1) / 23.0
+        left = int(position)
+        right = min(len(keyframes) - 1, left + 1)
+    amount = position - int(position)
+    phase = f * math.tau / 24.0
+    base = [keyframes[left][axis] * (1.0 - amount) + keyframes[right][axis] * amount
+            for axis in range(5)]
+    harmonics = (
+        math.sin(phase * 3.0 + 0.37) * 0.34 + math.cos(phase * 5.0 + 0.19) * 0.16,
+        math.sin(phase * 2.0 + 0.23) * 0.48 + math.cos(phase * 7.0 + 0.41) * 0.21,
+        math.sin(phase * 5.0 + 0.61) * 0.31,
+        math.cos(phase * 3.0 + 0.17) * 0.42,
+        math.sin(phase * 4.0 + 0.29) * 0.36,
+    )
+    return tuple(base[axis] + harmonics[axis] for axis in range(5))
 
 def redraw_view(key: str, direction: str, stem: str, width: float, height: float) -> str:
     hair, skin, mid, dark, accent = PALETTES[key]
