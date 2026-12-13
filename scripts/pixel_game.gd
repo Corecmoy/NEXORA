@@ -929,7 +929,7 @@ func _advance_story() -> void:
             player_y = 143.0
             _set_room_ambience()
             _set_music("dawn_theme")
-            _say("СВОБОДНОЕ УТРО. ГОРОД ОТКРЫТ ДО ВЕЧЕРА. ВЕРНИТЕСЬ К СЛУЖЕБНОМУ ВХОДУ, КОГДА БУДЕТЕ ГОТОВЫ К СМЕНЕ.", 6.0)
+            _say("УТРО. " + _day_quest_prompt() + " ПОСЛЕ ДЕЛА ВЕРНИТЕСЬ ДОМОЙ И ЛОЖИТЕСЬ СПАТЬ.", 7.0)
         elif story_chapter.begins_with("night_"):
             _set_music("night_theme")
             match night:
