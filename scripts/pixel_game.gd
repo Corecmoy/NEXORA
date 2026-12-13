@@ -3004,13 +3004,36 @@ func _draw_newspaper_ending() -> void:
     draw_rect(Rect2(34, 75, 12, 29), Color("#b15a34"))
     draw_rect(Rect2(52, 70, 13, 34), Color("#d18a43"))
     draw_rect(Rect2(72, 79, 10, 25), Color("#8e3f2d"))
-    _pixel_text("ПРОВЕРКА ПОМЕЩЕНИЙ ЗАВЕРШЕНА:", 113, 72, Color("#2d2b24"))
-    _pixel_text("ВСЕ АНИМАТРОНИКИ НАЙДЕНЫ", 113, 84, Color("#2d2b24"))
-    _pixel_text("В ПОЛНОСТЬЮ НЕРАБОЧЕМ СОСТОЯНИИ.", 113, 96, Color("#2d2b24"))
-    _pixel_text("МАСКОТ ХОППЕР НЕ ОБНАРУЖЕН.", 31, 121, Color("#6c2d25"))
+    var report_top := "ПРОВЕРКА ПОМЕЩЕНИЙ ЗАВЕРШЕНА:"
+    var report_middle := "ВСЕ АНИМАТРОНИКИ НАЙДЕНЫ"
+    var report_lower := "МАСКОТ ХОППЕР НЕ ОБНАРУЖЕН."
+    var report_footer := "ПРИЧИНА ПОЖАРА УСТАНАВЛИВАЕТСЯ."
+    var report_final := "СВИДЕТЕЛЕЙ НЕТ. ДЕЛО ОСТАЁТСЯ ОТКРЫТЫМ."
+    match ending_kind:
+        "secret":
+            report_top = "ПРОТОКОЛ 13F ОБНАРУЖЕН:"
+            report_middle = "ПРОФИЛЬ ИВАНА НЕ НАЙДЕН"
+            report_lower = "ВНЕШНИЙ УЗЕЛ H-01 ОТВЕТИЛ."
+            report_footer = "ИСТОЧНИК СИГНАЛА НЕИЗВЕСТЕН."
+            report_final = "АРХИВ ЗАПЕЧАТАН. ДЕЛО ОСТАЁТСЯ ОТКРЫТЫМ."
+        "standard":
+            report_top = "ДОКАЗАТЕЛЬСТВА ПЕРЕДАНЫ КОМИССИИ:"
+            report_middle = "ОБЪЕКТ ЗАКРЫТ ДО РАССЛЕДОВАНИЯ"
+            report_lower = "МАСКОТ ХОППЕР НЕ ОБНАРУЖЕН."
+            report_footer = "ПРОВЕРКА ПРИЧИН ПОЖАРА ПРОДОЛЖАЕТСЯ."
+            report_final = "СВИДЕТЕЛИ ДАЮТ ПОКАЗАНИЯ. ДЕЛО ОТКРЫТО."
+        "bad":
+            report_top = "ЭВАКУАЦИЯ НЕ ПОДТВЕРЖДЕНА:"
+            report_middle = "ПРОТОКОЛ НЕ НАЙДЕН"
+            report_lower = "СОТРУДНИКИ НЕ ВЫШЛИ НА СВЯЗЬ."
+            report_footer = "ПРИЧИНА ПОЖАРА НЕ УСТАНОВЛЕНА."
+            report_final = "СВИДЕТЕЛЕЙ НЕТ. ДЕЛО ОСТАЁТСЯ ОТКРЫТЫМ."
+    _pixel_text(report_top, 113, 72, Color("#2d2b24"), 178, 2)
+    _pixel_text(report_middle, 113, 89, Color("#2d2b24"), 178, 2)
+    _pixel_text(report_lower, 31, 121, Color("#6c2d25"), 260, 2)
     draw_line(Vector2(28, 128), Vector2(291, 128), Color("#746b59"), 1)
-    _pixel_text("ПРИЧИНА ПОЖАРА УСТАНАВЛИВАЕТСЯ.", 37, 140, Color("#37342c"))
-    _pixel_text("СВИДЕТЕЛЕЙ НЕТ. ДЕЛО ОСТАЁТСЯ ОТКРЫТЫМ.", 30, 153, Color("#37342c"))
+    _pixel_text(report_footer, 37, 140, Color("#37342c"), 260, 2)
+    _pixel_text(report_final, 30, 153, Color("#37342c"), 260, 2)
 
 func _draw_intro_sequence() -> void:
     var fade := clampf(intro_fade, 0.0, 1.0)
