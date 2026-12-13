@@ -430,6 +430,21 @@ local function advance_story(self)
     if line then
         self.story_speaker=tostring(line.speaker or "СИСТЕМА")
         self.story_text=tostring(line.text or "")
+        if self.story_chapter=="hopper_finale" and self.story_index==6 then
+            gui.set_texture(self.enemy,"human_actions")
+            gui.play_flipbook(self.enemy,"boris_boris_sacrifice")
+            gui.set_position(self.enemy,vmath.vector3(320,150,0))
+            set_visible(self.enemy,true)
+            self.enemy_texture="human_actions"; self.enemy_anim="boris_boris_sacrifice"
+        elseif self.story_chapter=="hopper_finale" and self.story_index==12 then
+            gui.set_texture(self.enemy,"human_actions")
+            gui.play_flipbook(self.enemy,"arkady_arkady_springlock_failure")
+            gui.set_position(self.enemy,vmath.vector3(320,150,0))
+            set_visible(self.enemy,true)
+            self.enemy_texture="human_actions"; self.enemy_anim="arkady_arkady_springlock_failure"
+        elseif self.story_chapter=="hopper_finale" then
+            set_visible(self.enemy,false)
+        end
         self.story_index=self.story_index+1
         save_game(self)
         return
@@ -438,6 +453,7 @@ local function advance_story(self)
     self.story_active=false
     self.story_speaker=""
     self.story_text=""
+    set_visible(self.enemy,false)
     if chapter=="prologue" then
         begin_story(self,"night_1")
         advance_story(self)
