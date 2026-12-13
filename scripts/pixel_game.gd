@@ -103,6 +103,14 @@ var mascot_sprite_textures: Array = []
 var mascot_side_textures: Array = []
 var mascot_front_textures: Array = []
 var mascot_back_textures: Array = []
+var mascot_walk_a_textures: Array = []
+var mascot_walk_a_side_textures: Array = []
+var mascot_walk_a_front_textures: Array = []
+var mascot_walk_a_back_textures: Array = []
+var mascot_walk_b_textures: Array = []
+var mascot_walk_b_side_textures: Array = []
+var mascot_walk_b_front_textures: Array = []
+var mascot_walk_b_back_textures: Array = []
 var player_sprite_textures: Array = []
 var player_side_textures: Array = []
 var player_back_textures: Array = []
@@ -140,6 +148,7 @@ var enemy_locker_search: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0]
 var enemy_stun_timer: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0]
 var enemy_seen_this_tick: Array[bool] = [false, false, false, false, false]
 var enemy_heard_this_tick: Array[bool] = [false, false, false, false, false]
+var enemy_walking: Array[bool] = [false, false, false, false, false]
 var player_noise_timer := 0.0
 var player_noise_strength := 0.0
 var hide_progress := 0.0
@@ -200,20 +209,33 @@ func _ready() -> void:
     set_process(true)
 
 func _load_mascot_sprites() -> void:
-    mascot_sprite_textures.clear()
-    mascot_side_textures.clear()
-    mascot_front_textures.clear()
-    mascot_back_textures.clear()
+    for textures in [mascot_sprite_textures, mascot_side_textures, mascot_front_textures, mascot_back_textures,
+            mascot_walk_a_textures, mascot_walk_a_side_textures, mascot_walk_a_front_textures, mascot_walk_a_back_textures,
+            mascot_walk_b_textures, mascot_walk_b_side_textures, mascot_walk_b_front_textures, mascot_walk_b_back_textures]:
+        textures.clear()
     var sprite_names := ["bublik", "miss_murr", "madam_saldo", "ping", "hopper"]
     for sprite_name in sprite_names:
-        var sprite_path: String = "res://art/mascot_sprites/" + sprite_name + ".svg"
-        var side_path: String = "res://art/mascot_sprites/" + sprite_name + "_side.svg"
-        var front_path: String = "res://art/mascot_sprites/" + sprite_name + "_front.svg"
-        var back_path: String = "res://art/mascot_sprites/" + sprite_name + "_back.svg"
-        mascot_sprite_textures.append(load(sprite_path) if ResourceLoader.exists(sprite_path) else null)
-        mascot_side_textures.append(load(side_path) if ResourceLoader.exists(side_path) else null)
-        mascot_front_textures.append(load(front_path) if ResourceLoader.exists(front_path) else null)
-        mascot_back_textures.append(load(back_path) if ResourceLoader.exists(back_path) else null)
+        var base_path := "res://art/mascot_sprites/" + sprite_name
+        mascot_sprite_textures.append(load(base_path + ".svg") if ResourceLoader.exists(base_path + ".svg") else null)
+        mascot_side_textures.append(load(base_path + "_side.svg") if ResourceLoader.exists(base_path + "_side.svg") else null)
+        mascot_front_textures.append(load(base_path + "_front.svg") if ResourceLoader.exists(base_path + "_front.svg") else null)
+        mascot_back_textures.append(load(base_path + "_back.svg") if ResourceLoader.exists(base_path + "_back.svg") else null)
+        for pose in ["walk_a", "walk_b"]:
+            var pose_path := base_path + "_" + pose
+            var base_texture = load(pose_path + ".svg") if ResourceLoader.exists(pose_path + ".svg") else null
+            var side_texture = load(pose_path + "_side.svg") if ResourceLoader.exists(pose_path + "_side.svg") else null
+            var front_texture = load(pose_path + "_front.svg") if ResourceLoader.exists(pose_path + "_front.svg") else null
+            var back_texture = load(pose_path + "_back.svg") if ResourceLoader.exists(pose_path + "_back.svg") else null
+            if pose == "walk_a":
+                mascot_walk_a_textures.append(base_texture)
+                mascot_walk_a_side_textures.append(side_texture)
+                mascot_walk_a_front_textures.append(front_texture)
+                mascot_walk_a_back_textures.append(back_texture)
+            else:
+                mascot_walk_b_textures.append(base_texture)
+                mascot_walk_b_side_textures.append(side_texture)
+                mascot_walk_b_front_textures.append(front_texture)
+                mascot_walk_b_back_textures.append(back_texture)
 
 func _load_player_sprites() -> void:
     player_sprite_textures.clear()
@@ -1224,6 +1246,7 @@ func _reset_mascot_ai() -> void:
     enemy_stun_timer = [0.0, 0.0, 0.0, 0.0, 0.0]
     enemy_seen_this_tick = [false, false, false, false, false]
     enemy_heard_this_tick = [false, false, false, false, false]
+    enemy_walking = [false, false, false, false, false]
     player_noise_timer = 0.0
     player_noise_strength = 0.0
 
@@ -1331,6 +1354,7 @@ func _advance_mascot_room(index: int, delta: float) -> void:
 
     if enemy_room[index] == target_room:
         if enemy_state[index] == MASCOT_INVESTIGATE:
+            enemy_walking[index] = true
             enemy_x[index] = move_toward(enemy_x[index], enemy_last_known_x[index], (22.0 + float(index) * 1.5) * delta)
             enemy_y[index] = move_toward(enemy_y[index], enemy_last_known_y[index], 13.0 * delta)
             var found_distance := Vector2(enemy_x[index] - enemy_last_known_x[index], enemy_y[index] - enemy_last_known_y[index]).length()
@@ -1340,6 +1364,7 @@ func _advance_mascot_room(index: int, delta: float) -> void:
                 enemy_search_clock[index] = 0.0
             return
         if enemy_state[index] == MASCOT_SEARCH:
+            enemy_walking[index] = true
             enemy_search_clock[index] += delta
             var sweep_offsets := [-32.0, 32.0, -48.0, 48.0]
             var sweep_index := int(floor(enemy_search_clock[index] * 1.3)) % sweep_offsets.size()
@@ -1381,6 +1406,7 @@ func _advance_mascot_room(index: int, delta: float) -> void:
         return
     var patrol_speeds := [22.0, 18.0, 17.0, 20.0, 16.0]
     var speed: float = patrol_speeds[index] + float(night) * 0.65
+    enemy_walking[index] = absf(enemy_x[index] - exit_x) > 2.0
     enemy_x[index] = move_toward(enemy_x[index], exit_x, speed * delta)
     enemy_y[index] = move_toward(enemy_y[index], [126.0, 118.0, 132.0, 124.0, 128.0][index], speed * 0.12 * delta)
     enemy_facing[index] = -1 if exit_x < enemy_x[index] else 1
@@ -1407,6 +1433,7 @@ func _advance_mascot_room(index: int, delta: float) -> void:
 func _update_enemies(delta: float) -> void:
     var chase_nearby := false
     for i in range(5):
+        enemy_walking[i] = false
         if night < _mascot_unlock_night(i):
             continue
         if i == 4 and _hopper_is_observed():
@@ -1421,6 +1448,7 @@ func _update_enemies(delta: float) -> void:
         _update_mascot_state(i, delta)
 
         if in_locker and room == 10 and enemy_room[i] == 10:
+            enemy_walking[i] = absf(enemy_x[i] - 229.0) > 2.0
             enemy_x[i] = move_toward(enemy_x[i], 229.0, (25.0 + float(i) * 2.0) * delta)
             enemy_y[i] = move_toward(enemy_y[i], 130.0, 16.0 * delta)
             if absf(enemy_x[i] - 229.0) < 14.0 and absf(enemy_y[i] - 130.0) < 12.0:
@@ -1436,6 +1464,7 @@ func _update_enemies(delta: float) -> void:
             enemy_locker_search[i] = 0.0
 
         if enemy_state[i] == MASCOT_CHASE and enemy_room[i] == room and not in_locker:
+            enemy_walking[i] = true
             var chase_speeds := [39.0, 35.0, 32.0, 37.0, 46.0]
             var chase_speed: float = chase_speeds[i] + float(night) * 1.4
             enemy_x[i] = move_toward(enemy_x[i], enemy_last_known_x[i], chase_speed * delta)
@@ -3463,13 +3492,31 @@ func _draw_mascot(index: int, x: float, y: float) -> void:
             sprite_facing = -1.0 if player_x < x else 1.0
         draw_set_transform(Vector2(x + sprite_sway, y + sprite_bob), sprite_rotation, Vector2(sprite_facing * depth_scale / stretch, stretch * depth_scale))
         var directional_texture = mascot_side_textures[index] if mascot_side_textures.size() > index and mascot_side_textures[index] is Texture2D else mascot_sprite_textures[index]
-        # Floor depth selects front/rear views; horizontal movement selects the side profile.
-        if depth_delta < -3.0 and mascot_front_textures.size() > index and mascot_front_textures[index] is Texture2D:
-            directional_texture = mascot_front_textures[index]
-        elif depth_delta > 3.0 and mascot_back_textures.size() > index and mascot_back_textures[index] is Texture2D:
-            directional_texture = mascot_back_textures[index]
-        elif closing_distance and mascot_front_textures.size() > index and mascot_front_textures[index] is Texture2D:
-            directional_texture = mascot_front_textures[index]
+        # Each mascot now uses two separately authored walk poses, with matching front/rear/side silhouettes.
+        var walk_frame := int(floor(ambience_clock * (7.0 + float(index) * 0.35))) % 2
+        if enemy_walking[index]:
+            if walk_frame == 0:
+                if depth_delta < -3.0 and mascot_walk_a_front_textures[index] is Texture2D:
+                    directional_texture = mascot_walk_a_front_textures[index]
+                elif depth_delta > 3.0 and mascot_walk_a_back_textures[index] is Texture2D:
+                    directional_texture = mascot_walk_a_back_textures[index]
+                else:
+                    directional_texture = mascot_walk_a_side_textures[index] if mascot_walk_a_side_textures[index] is Texture2D else mascot_walk_a_textures[index]
+            else:
+                if depth_delta < -3.0 and mascot_walk_b_front_textures[index] is Texture2D:
+                    directional_texture = mascot_walk_b_front_textures[index]
+                elif depth_delta > 3.0 and mascot_walk_b_back_textures[index] is Texture2D:
+                    directional_texture = mascot_walk_b_back_textures[index]
+                else:
+                    directional_texture = mascot_walk_b_side_textures[index] if mascot_walk_b_side_textures[index] is Texture2D else mascot_walk_b_textures[index]
+        else:
+            # Floor depth selects front/rear views; horizontal movement selects the side profile.
+            if depth_delta < -3.0 and mascot_front_textures.size() > index and mascot_front_textures[index] is Texture2D:
+                directional_texture = mascot_front_textures[index]
+            elif depth_delta > 3.0 and mascot_back_textures.size() > index and mascot_back_textures[index] is Texture2D:
+                directional_texture = mascot_back_textures[index]
+            elif closing_distance and mascot_front_textures.size() > index and mascot_front_textures[index] is Texture2D:
+                directional_texture = mascot_front_textures[index]
         draw_texture_rect(directional_texture, Rect2(-sprite_width * 0.5, -sprite_height, sprite_width, sprite_height), false)
         draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
         # Face overlays are only drawn on the frontal sprite; side/rear views
