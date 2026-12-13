@@ -50,7 +50,7 @@ jobs:
           echo "Python and asset-validation dependencies installed."
 
       - name: Install Android build environment and Godot export templates
-        if: github.event_name == 'release'
+        if: github.event_name == 'release' || (github.event_name == 'push' && github.ref == 'refs/heads/rework/real-art-world-overhaul')
         shell: bash
         run: |
           set -euo pipefail
@@ -745,7 +745,7 @@ jobs:
           python3 -m py_compile tools/validate_locker_access.py
           python3 tools/validate_locker_access.py scripts/pixel_game.gd
 
-      - name: Verify all sixteen locations are reachable
+      - name: Verify all twenty-two locations are reachable
         shell: bash
         run: |
           set -euo pipefail
@@ -840,7 +840,8 @@ jobs:
         run: |
           set -euo pipefail
           echo "===== PROJECT FILE TREE ====="
-          find "$PROJECT_DIR" -type f | sed "s#^$PROJECT_DIR/##" | sort | head -1800
+          find "$PROJECT_DIR" -maxdepth 2 -type d | sed "s#^$PROJECT_DIR/##" | sort
+          printf "Total project files: "; find "$PROJECT_DIR" -type f | wc -l
           echo "===== STORY / DIALOGUE / NIGHT / TASK REFERENCES ====="
           grep -RniE --include='*.gd' --include='*.tscn' --include='*.tres' --include='*.json' --include='*.txt' --include='*.md' 'сюжет|истори|диалог|ночь|глава|персонаж|story|dialog|chapter|ending|objective|task|mission|night' "$PROJECT_DIR" | head -1800 || true
           echo "===== SCENE AND ASSET COUNTS ====="
@@ -881,7 +882,7 @@ jobs:
           echo "Headless startup smoke test completed."
 
       - name: Export Android APK
-        if: github.event_name == 'release'
+        if: github.event_name == 'release' || (github.event_name == 'push' && github.ref == 'refs/heads/rework/real-art-world-overhaul')
         shell: bash
         run: |
           set -euo pipefail
@@ -895,7 +896,7 @@ jobs:
           test -s "$GITHUB_WORKSPACE/build/PERERABOTKA.apk"
 
       - name: Upload APK
-        if: github.event_name == 'release'
+        if: github.event_name == 'release' || (github.event_name == 'push' && github.ref == 'refs/heads/rework/real-art-world-overhaul')
         uses: actions/upload-artifact@v4
         with:
           name: PERERABOTKA-Android-APK
