@@ -296,6 +296,7 @@ local function save_game(self)
         room_clues=self.room_clues, ended=self.ended,
         objective_stage=self.objective_stage, location_objectives=self.location_objectives,
         notes=self.notes, tasks_done=self.tasks_done, park_clue=self.park_clue,
+        run_habit=self.run_habit, flashlight_habit=self.flashlight_habit,
         bathroom_body_found=self.bathroom_body_found, canister_pickups=self.canister_pickups,
         night_clock=self.night_clock, mascots=self.mascots,
         springlock_active=self.springlock_active, springlock_timer=self.springlock_timer,
@@ -331,6 +332,8 @@ local function load_game(self)
         self.location_objectives=data.location_objectives or self.location_objectives or {}
         self.notes=data.notes or self.notes or {}
         self.tasks_done=data.tasks_done or 0
+        self.run_habit=data.run_habit or 0
+        self.flashlight_habit=data.flashlight_habit or 0
         self.park_clue=data.park_clue or false
         self.bathroom_body_found=data.bathroom_body_found or false
         self.canister_pickups=data.canister_pickups or {false,false}
@@ -733,7 +736,8 @@ local function update_mascots(self,dt)
                 local hears=false
                 if same_room and not self.hidden then
                     local moving=self.left or self.right
-                    hears=(moving or self.player_noise_timer>0) and distance<MASCOT_HEARING[i]
+                    local learned_hearing=math.min(34,(self.run_habit or 0)*0.42)
+                    hears=(moving or self.player_noise_timer>0) and distance<(MASCOT_HEARING[i]+learned_hearing)
                     if sees then
                         enemy.last_room=self.room
                         enemy.last_x=self.player_x
@@ -744,7 +748,7 @@ local function update_mascots(self,dt)
                         enemy.last_y=130
                     end
                     if i==2 and self.flashlight_on and distance<62 then
-                        enemy.stun=2.2
+                        enemy.stun=math.max(1.0,2.2-(self.flashlight_habit or 0)*0.08)
                         enemy.suspicion=0
                         enemy.state="patrol"
                         enemy.goal_room=-1
@@ -989,6 +993,7 @@ function init(self)
     self.left=false; self.right=false; self.up=false; self.down=false; self.touch_dir=0; self.touch_depth=0; self.touch_id=nil
     self.room_clues={}; self.objective_stage={}; self.location_objectives={}; self.notes={}
     self.tasks_done=0; self.park_clue=false; self.bathroom_body_found=false; self.canister_pickups={false,false}; self.mascots={}
+    self.run_habit=0; self.flashlight_habit=0
     self.day_mode=false; self.day_quest_done=false; self.day_target=-1
     self.story_active=false; self.story_chapter=nil; self.story_lines={}; self.story_index=1; self.story_speaker=""; self.story_text=""
     self.message=""; self.message_time=0; self.ai_clock=0; self.player_noise_timer=0; self.player_noise_strength=0; self.player_facing=1; self.running=false
@@ -1099,6 +1104,10 @@ function update(self,dt)
         self.player_noise_strength=math.max(0,self.player_noise_strength-dt*0.8)
     end
     if self.power<=0 then self.flashlight_on=false end
+    if self.running and move~=0 then self.run_habit=math.min(80,(self.run_habit or 0)+dt*1.6)
+    else self.run_habit=math.max(0,(self.run_habit or 0)-dt*0.22) end
+    if self.flashlight_on then self.flashlight_habit=math.min(15,(self.flashlight_habit or 0)+dt*0.16)
+    else self.flashlight_habit=math.max(0,(self.flashlight_habit or 0)-dt*0.035) end
 
     if self.springlock_active then
         self.springlock_timer=self.springlock_timer+dt
