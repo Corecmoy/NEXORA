@@ -2,6 +2,7 @@
 """Validate the expanded, deterministic world-prop library."""
 from pathlib import Path
 import json
+import re
 import sys
 import xml.etree.ElementTree as ET
 
@@ -47,4 +48,9 @@ if len(sys.argv) > 2:
     for room_id in range(22):
         if f"        {room_id}:" not in source and not (room_id in (2, 13, 19) and "2, 13, 19:" in source):
             raise SystemExit(f"FAIL: room {room_id} has no prop layout")
-print(f"PASS: {len(props)} unique world props, {total} distinct action frames, {sum(len(x['actions']) for x in props.values())} animation sets.")
+    placed = set(re.findall(r'"name":"([^"]+)"', source))
+    targets = set(re.findall(r'target = "([^"]+)"', source))
+    missing = (placed | targets) - set(props)
+    if missing:
+        raise SystemExit("FAIL: placed/interactable props missing generated art: " + ", ".join(sorted(missing)))
+print(f"PASS: {len(props)} unique world props, {total} distinct action frames, {sum(len(x['actions']) for x in props.values())} animation sets; all placed and interactable props have generated art.")
