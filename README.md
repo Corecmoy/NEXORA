@@ -7,6 +7,6 @@ The original Godot 4.4.1 implementation is preserved as the rollback baseline. T
 - Defold project: `defold/game.project`
 - Android migration build: `.github/workflows/defold-android.yml`
 
-The Defold branch is not yet a feature-complete replacement. Its current vertical slice ports the menu, 22-room graph, player movement, starter equipment, inventory/map/CCTV panels, meters, saving, restricted locker hiding and staged mascot unlocks. Original SVG art generators are reused to create compact PNG atlases.
+The Defold branch is a playable migration build but is not yet a feature-complete replacement. It now includes the 22-room day/night flow, staged mascot AI, two-stage investigation hotspots, inventory/map/15-feed CCTV, saving, timed story and opening cinematic, Boris calls, springlock finale with the gated Ivan-origin reveal, room lighting, flashlight/item sprites, ambience and character action animation. Original SVG generators remain the editable art source and are compiled into PNG atlases.
 
-Godot is not to be deleted until the Defold build installs and passes feature-parity checks on an Android device. See `defold/README.md` for current scope and remaining work.
+Godot is not to be deleted until the Defold build passes the complete feature-parity audit and Android device testing. See `defold/README.md` for current scope and remaining work.
