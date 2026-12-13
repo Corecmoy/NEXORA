@@ -86,6 +86,8 @@ assert 'hopper_first_store' in lua and 'parts_inventory' in lua
 assert 'set_music' in lua and 'set_room_ambience' in lua and 'play_audio' in lua
 assert 'player_y' in lua and 'depth_move' in lua
 assert 'function update_mascots' in lua
+assert not re.search(r'андроид|android|NPC UNIT 13F', lua, re.IGNORECASE), 'Player android identity must be absent from Defold build'
+assert 'ПОДМЕНА ЛИЧНЫХ ДЕЛ' in lua and 'АРХИВ ГОЛОСОВ СОХРАНЁН' in lua
 assert 'enemy.x=move_toward(enemy.x,enemy.last_x,chase_speed*dt)' in lua
 assert 'enemy.y=move_toward(enemy.y,enemy.last_y,chase_speed*0.42*dt)' in lua
 assert 'elseif self.current_music=="chase_theme" and not self.dead and not self.ended and not self.story_active then' in lua
