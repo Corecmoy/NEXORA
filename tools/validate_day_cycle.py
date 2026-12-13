@@ -25,6 +25,7 @@ checks = {
     "night commute is a playable street sequence": "func _tick_commute_world(delta: float)" in source and "player_x >= 294.0" in body("_tick_commute_world"),
     "night four has three escalating commute scares": all(x in body("_tick_commute_world") for x in ("player_x >= 76.0", "player_x >= 151.0", "player_x >= 226.0")),
     "night four scare is recorded in the notebook": "night4_commute" in body("_tick_commute_world"),
+    "commute scares pause movement for readable cinematic beats": all(x in body("_tick_commute_world") for x in ("commute_pause_timer > 0.0", "commute_pause_timer = 1.35", "commute_pause_timer = 1.55", "commute_pause_timer = 1.1")),
     "company shift begins only after reaching its entrance": '_begin_story("night_%d" % night)' in body("_tick_commute_world"),
     "day quest completion persists across save": '"day_quest_done": day_quest_done' in body("_save_progress") and 'data.get("day_quest_done", false)' in body("_load_progress"),
     "daily quest resets after each completed shift": "day_quest_done = false" in body("_finish_night"),
