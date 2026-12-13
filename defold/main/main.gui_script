@@ -1244,6 +1244,17 @@ local function refresh_ui(self)
     set_visible(self.settings_label,not self.started and not menu_overlay_open)
     set_visible(self.credits_label,not self.started and not menu_overlay_open)
     set_visible(self.gallery_preview,self.gallery_open)
+    local cctv=self.started and self.camera
+    set_visible(self.camera_tint,cctv); set_visible(self.camera_top,cctv); set_visible(self.camera_bottom,cctv)
+    set_visible(self.camera_title,cctv); set_visible(self.camera_status,cctv)
+    for _,line in ipairs(self.camera_scanlines or {}) do set_visible(line,cctv) end
+    if cctv then
+        local channel=self.camera_channel or 1
+        local detected=#(self.camera_mascots or {})
+        set_text(self.camera_title,string.format("HOPPER INC. / CCTV     CAM %02d / 22     %s",channel,ROOM_NAMES[channel] or "UNKNOWN"))
+        local status=self.power<=0.5 and "OFFLINE · NO POWER" or (detected>0 and ("MOTION DETECTED · "..detected) or "QUIET")
+        set_text(self.camera_status,status.."     REC ●")
+    end
     set_text(self.message_node,self.message_time>0 and self.message or "")
     set_visible(self.watch_button,self.started and not self.day_mode and not self.story_active and not self.intro_active)
     set_visible(self.watch_label,self.started and not self.day_mode and not self.story_active and not self.intro_active)
@@ -1325,7 +1336,7 @@ function init(self)
     self.enemy=new_box(520,112,64,96,color(255,255,255))
     gui.set_texture(self.enemy,"characters"); gui.play_flipbook(self.enemy,"bublik_idle"); self.enemy_texture="characters"; self.enemy_anim="bublik_idle"
     set_visible(self.enemy,false)
-    self.camera_mascot_nodes={}
+    self.camera_mascot_nodes={}; self.camera_mascot_textures={}; self.camera_mascot_anims={}
     for i=1,5 do
         local node=new_box(320,112,64,96,color(255,255,255))
         gui.set_texture(node,"characters"); gui.play_flipbook(node,MASCOT_DEFS[i].id.."_idle")
@@ -1566,7 +1577,7 @@ function update(self,dt)
     end
 
     if self.visible_mascot then
-        gui.set_enabled(self.enemy,true)
+        gui.set_enabled(self.enemy,not self.camera)
         local texture="characters"
         local anim=self.visible_mascot.id.."_walk"
         if self.dead then
@@ -1599,14 +1610,41 @@ function update(self,dt)
     else
         gui.set_enabled(self.enemy,false)
     end
+    for i,node in ipairs(self.camera_mascot_nodes or {}) do
+        local mascot=self.camera and self.power>0.5 and self.camera_mascots and self.camera_mascots[i] or nil
+        if mascot then
+            local texture="mascot_actions"
+            local animation=mascot.id.."_idle"
+            if mascot.state=="chase" then animation=mascot.id.."_run"
+            elseif mascot.state=="investigate" or mascot.state=="search" then animation=mascot.id.."_investigate"
+            elseif mascot.walking then animation=mascot.id.."_walk"
+            end
+            if self.camera_mascot_textures[i]~=texture then
+                gui.set_texture(node,texture); self.camera_mascot_textures[i]=texture; self.camera_mascot_anims[i]=nil
+            end
+            if self.camera_mascot_anims[i]~=animation then
+                gui.play_flipbook(node,animation); self.camera_mascot_anims[i]=animation
+            end
+            gui.set_position(node,vmath.vector3(mascot.x*2,112+(130-(mascot.y or 130))*2,0))
+            set_visible(node,true)
+        else
+            set_visible(node,false)
+        end
+    end
     gui.set_enabled(self.player,not self.hidden and not self.camera)
     gui.set_position(self.player,vmath.vector3(self.player_x*2,112,0))
     refresh_ui(self)
 end
 
 function on_input(self,action_id,action)
-    if action_id==hash("left") then self.left=action.pressed
-    elseif action_id==hash("right") then self.right=action.pressed
+    if action_id==hash("left") then
+        if action.pressed and self.camera then set_camera_channel(self,self.camera_channel-1)
+        elseif action.pressed and not self.started and self.gallery_open then select_gallery_character(self,self.gallery_selected-1)
+        else self.left=action.pressed end
+    elseif action_id==hash("right") then
+        if action.pressed and self.camera then set_camera_channel(self,self.camera_channel+1)
+        elseif action.pressed and not self.started and self.gallery_open then select_gallery_character(self,self.gallery_selected+1)
+        else self.right=action.pressed end
     elseif action_id==hash("interact") and action.pressed then
         if not self.started then
             if self.gallery_open or self.settings_open or self.credits_open then close_menu_overlay(self)
@@ -1650,6 +1688,8 @@ function on_input(self,action_id,action)
                 elseif action.y<=25 then self.credits_open=true
                 else start_new_game(self); set_visible(self.title_back,false); set_visible(self.title,false); set_visible(self.brand,false); set_visible(self.start_label,false); set_visible(self.continue_label,false); set_visible(self.gallery_label,false); set_visible(self.settings_label,false); set_visible(self.credits_label,false); set_visible(self.player,not self.intro_active) end
             elseif self.intro_active then advance_intro(self)
+            elseif self.camera and action.y<90 and action.x<140 then set_camera_channel(self,self.camera_channel-1)
+            elseif self.camera and action.y<90 and action.x<250 then set_camera_channel(self,self.camera_channel+1)
             elseif action.y<90 and action.x<140 then self.touch_dir=-1
             elseif action.y<90 and action.x<250 then self.touch_dir=1
             elseif action.y<90 and action.x<420 then self.running=true
