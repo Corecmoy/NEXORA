@@ -932,22 +932,34 @@ local function set_room(self,next_room)
         say(self,"ДНЁМ ДОСТУПНЫ ТОЛЬКО ГОРОД, ДОМ, КАФЕ И ПАРК.",3)
         return
     end
+    if not self.day_mode and (next_room==16 or next_room==17 or next_room==18)
+        and not (self.commute_active and next_room==16) then
+        say(self,"ГОРОДСКИЕ МЕСТА ДОСТУПНЫ ТОЛЬКО УТРОМ.",2.5)
+        return
+    end
     local previous=self.room
+    if next_room==previous then return end
+    local old_y=self.player_y or 143
     self.room=next_room
     if self.map_destination_room==next_room then self.map_destination_room=-1 end
     local door=DOORS[next_room] and DOORS[next_room][previous]
     if door then
         self.player_x = door < 160 and 288 or 32
-        self.player_y = 143
     else
         local source=DOORS[previous] and DOORS[previous][next_room]
         self.player_x = source and (source < 160 and 288 or 32) or 160
-        self.player_y = 143
     end
     self.player_x=math.max(28,math.min(292,self.player_x))
+    self.player_y=math.max(112,math.min(143,old_y))
+    self.camera=false
+    self.flashlight_on=false
+    self.player_noise_timer=1.25
+    self.player_noise_strength=1.0
     gui.play_flipbook(self.bg,ROOM_ART[self.room+1])
     refresh_props(self)
     set_room_ambience(self)
+    play_audio("sfx","door_handle_turn",0.38)
+    play_audio("sfx","door_hinge_creak",0.38)
     play_audio("sfx","door_open",0.45)
     say(self,ROOM_NAMES[self.room+1].." — "..(self.room==0 and "СЛЕДИТЕ ЗА ПИТАНИЕМ." or "ОСМОТРИТЕСЬ И ПРОВЕРЬТЕ ВЫХОДЫ."),2.6)
     save_game(self)
@@ -1210,7 +1222,7 @@ local function start_new_game(self)
     self.evidence=false; self.hidden=false; self.inventory=false; self.map=false; self.camera=false; self.map_destination_room=-1; self.player_anim="idle"
     self.flashlight_on=false; self.running=false; self.player_facing=1; self.player_noise_timer=0; self.player_noise_strength=0
     self.world_active_item=nil; self.world_active_item_action=nil; self.world_active_item_timer=0; self.world_prop_action_timer=0; self.world_prop_target=nil
-    self.day_mode=false; self.day_quest_done=false; self.day_target=-1; self.sleep_transition_timer=0
+    self.day_mode=false; self.day_quest_done=false; self.day_intro_pending=false; self.day_target=-1; self.sleep_transition_timer=0
     self.springlock_active=false; self.springlock_timer=0; self.springlock_stage=0; self.springlock_safe_window=false
     self.room_clues={}; self.objective_stage={}; self.location_objectives={}; self.notes={}; self.camera_mascots={}; self.spare_parts_taken=false; self.old_store_searched=false; self.cafe_clue_heard=false
     self.meal_used_this_night=false; self.medicine_used_this_night=false
