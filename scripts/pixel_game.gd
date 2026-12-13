@@ -1441,6 +1441,8 @@ func _play_dialogue_voice(speaker: String) -> void:
         voice = "voice_ivan.wav"
     elif speaker.contains("ХОЗЯЙКА"):
         voice = "voice_cafe_owner.wav"
+    elif speaker.contains("АРКАДИЙ"):
+        voice = "voice_arkady.wav"
     elif speaker.contains("НЕИЗВЕСТНЫЙ ГОЛОС"):
         voice = "whisper.wav"
     if not voice.is_empty():
