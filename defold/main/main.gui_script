@@ -137,7 +137,7 @@ local function new_mascot_eye_nodes()
     end
     return nodes
 end
-local function update_mascot_eyes(nodes,mascot,clock,look)
+local function update_mascot_eyes(nodes,mascot,clock,look,threat)
     if not nodes or not mascot then return end
     local data=MASCOT_EYE_DATA[mascot.id]
     if not data then return end
@@ -154,7 +154,14 @@ local function update_mascot_eyes(nodes,mascot,clock,look)
         gui.set_position(nodes[i].lid,vmath.vector3(x,y,0))
         gui.set_color(nodes[i].lid,data.lid)
         local shine=math.floor(60+40*math.abs(math.sin(clock*2.4+i)))
-        gui.set_color(nodes[i].glint,color(255,244,218,shine))
+        if mascot.id=="hopper" and (threat or 0)>0.35 then
+            local red_glow=math.floor(20+31*math.abs(math.sin(clock*5+i)))
+            gui.set_color(nodes[i].pupil,color(255,62,42,235))
+            gui.set_color(nodes[i].glint,color(255,52,36,red_glow))
+        else
+            gui.set_color(nodes[i].pupil,color(10,12,12,245))
+            gui.set_color(nodes[i].glint,color(255,244,218,shine))
+        end
         set_visible(nodes[i].pupil,not blink)
         set_visible(nodes[i].glint,not blink)
         set_visible(nodes[i].lid,blink)
@@ -2438,7 +2445,7 @@ function update(self,dt)
             end
             gui.set_position(node,vmath.vector3(mascot.x*2,112+(130-(mascot.y or 130))*2,0))
             set_visible(node,true)
-            update_mascot_eyes(self.camera_eye_nodes[i],mascot,self.ai_clock or 0,0)
+            update_mascot_eyes(self.camera_eye_nodes[i],mascot,self.ai_clock or 0,0,self.threat or 0)
         else
             set_visible(node,false)
             for _,eye in ipairs(self.camera_eye_nodes[i] or {}) do set_visible(eye.pupil,false); set_visible(eye.glint,false); set_visible(eye.lid,false) end
@@ -2446,7 +2453,7 @@ function update(self,dt)
     end
     if self.visible_mascot and not self.camera then
         local look=(self.player_x<self.visible_mascot.x) and -1.4 or 1.4
-        update_mascot_eyes(self.enemy_eye_nodes,self.visible_mascot,self.ai_clock or 0,look)
+        update_mascot_eyes(self.enemy_eye_nodes,self.visible_mascot,self.ai_clock or 0,look,self.threat or 0)
     else
         for _,eye in ipairs(self.enemy_eye_nodes or {}) do set_visible(eye.pupil,false); set_visible(eye.glint,false); set_visible(eye.lid,false) end
     end
