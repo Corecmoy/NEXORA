@@ -238,6 +238,7 @@ effects = {
     "steps": (.28, lambda t,d,r: impact(t,d,r,96,False,.55)),
     "car_engine_start": (1.45, lambda t,d,r: .22*math.sin(TAU*(38+30*t)*t)*math.exp(-t*1.1)+.09*noise(r,.3)*math.exp(-t)),
     "car_door": (.62, lambda t,d,r: impact(t,d,r,126,True,.72)+.08*noise(r,.2)*math.exp(-t*9)),
+    "springlock_snap": (.72, lambda t,d,r: impact(t,d,r,74,True,.92)+.24*math.sin(TAU*39*t)*math.exp(-t*5)+.12*noise(r,.28)*math.exp(-t*8)),
 }
 for name, (duration, gen) in effects.items():
     write_wav(name, duration, gen)
