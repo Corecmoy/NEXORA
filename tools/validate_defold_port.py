@@ -16,6 +16,7 @@ audio_builder = (root / "patches/pererabotka_original_audio.py").read_text(encod
 animation_generator = (root / "tools/generate_mascot_animation_frames.py").read_text(encoding="utf-8")
 world_generator = (root / "tools/generate_world_asset_library.py").read_text(encoding="utf-8")
 item_generator = (root / "tools/generate_item_and_world_art.py").read_text(encoding="utf-8")
+item_validator = (root / "tools/validate_item_animation_frames.py").read_text(encoding="utf-8")
 gui = (project / "main/main.gui").read_text(encoding="utf-8")
 rooms = [
     "office","corridor","workshop","restroom","public_park","generator_shed",
@@ -184,6 +185,7 @@ assert 'play_audio("sfx","character_cloth_rustle",0.35)' in lua
 assert 'item_actions = ("idle", "pickup", "use", "inspect", "drop", "damaged", "open", "close")' in builder
 assert 'item_animation_frame_count' in builder and 'item_animation_group_count' in builder
 assert 'validate_item_animation_frames.py' in builder and 'item_svg = SVG / "item_sprites"' in builder
+assert 'FRAMES = 24' in item_validator and 'checked != 2304' in item_validator
 held_items=set(re.findall(r'held_item="([^"]+)"', lua))
 atlas_items=set(re.findall(r'^\s*"([^"]+)":', item_generator, re.MULTILINE))
 assert not (held_items-atlas_items), f"Missing item atlas entries: {held_items-atlas_items}"
