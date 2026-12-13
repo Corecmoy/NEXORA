@@ -25,6 +25,8 @@ def main():
         if len(sys.argv) > 3: roots["human"] = Path(sys.argv[3])
     errors, total = [], 0
     for kind, names in CHARACTERS.items():
+        if kind not in roots:
+            continue
         for name in names:
             for action in ACTIONS:
                 seen = set()
