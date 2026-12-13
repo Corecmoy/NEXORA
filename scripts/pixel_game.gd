@@ -1612,6 +1612,43 @@ func _advance_story() -> void:
 func _toggle_settings() -> void:
     settings_panel.visible = not settings_panel.visible
 
+func _investigation_hotspot_x(room_id: int, stage: int) -> float:
+    # Each room has two inspect points placed clear of its actual door anchors.
+    # This avoids the old bug where the evidence zone intercepted door inputs.
+    var hotspots: Dictionary = {
+        6: [128.0, 226.0],
+        7: [112.0, 220.0],
+        8: [112.0, 220.0],
+        9: [145.0, 205.0],
+        10: [130.0, 198.0],
+        11: [130.0, 198.0],
+        12: [130.0, 155.0],
+        13: [130.0, 155.0],
+        14: [130.0, 155.0],
+        15: [130.0, 220.0]
+    }
+    var points: Array = hotspots.get(room_id, [])
+    if stage < 0 or stage >= points.size():
+        return -1.0
+    return float(points[stage])
+
+
+func _nearby_room_exit() -> int:
+    if player_y < 108.0:
+        return -1
+    var nearest_room := -1
+    var nearest_distance := 11.0
+    for neighbor in _room_neighbors(room):
+        var door_x := _player_route_door_x(room, neighbor)
+        if door_x < 0.0:
+            continue
+        var distance := absf(player_x - door_x)
+        if distance <= nearest_distance:
+            nearest_distance = distance
+            nearest_room = neighbor
+    return nearest_room
+
+
 func _player_route_door_x(from_room: int, to_room: int) -> float:
     # Player door anchors mirror the actual E-interaction branches in _interact().
     var anchors: Dictionary = {
@@ -1644,12 +1681,16 @@ func _player_route_door_x(from_room: int, to_room: int) -> float:
 func _interaction_hint_text() -> String:
     if dead or won or paused or intro_active or story_active or finale_active or camera_mode or map_open or inventory_open or in_locker:
         return ""
+    var nearby_exit := _nearby_room_exit()
+    if nearby_exit >= 0:
+        return "E — ДВЕРЬ: " + ROOM_NAMES[nearby_exit]
     if room >= 6 and room <= 15:
         var objective_index := room - 6
-        if not location_objectives[objective_index] and player_x >= 126.0 and player_x <= 194.0:
+        var hotspot_x := _investigation_hotspot_x(room, objective_stage[objective_index])
+        if not location_objectives[objective_index] and hotspot_x >= 0.0 and absf(player_x - hotspot_x) <= 16.0:
             if not _quest_room_unlocked(room):
-                return "ОБЪЕКТ ЗАКРЫТ ДО СЛЕДУЮЩЕЙ СМЕНЫ"
-            return "E — ОСМОТРЕТЬ ЛЕВУЮ ЧАСТЬ" if objective_stage[objective_index] == 0 else "E — ПРОВЕРИТЬ ПРАВУЮ ЧАСТЬ"
+                return "УЛИКА ПОКА НЕДОСТУПНА"
+            return "E — ОСМОТРЕТЬ ПРЕДМЕТ (%d/2)" % (objective_stage[objective_index] + 1)
     match room:
         0:
             if player_x >= 202.0 and player_x <= 246.0 and not flashlight_owned:
@@ -2908,24 +2949,18 @@ func _interact() -> void:
             _play_sound("pickup.wav")
             _say("ИВАН НАШЁЛ УСПОКОИТЕЛЬНОЕ. ПСИХИКА +38%.", 3.0)
         return
-    # Each major company room contains one persistent piece of evidence.
-    # The central interaction point is reserved for inspection; exits remain at the sides.
+    # Office cleanup and investigation use dedicated physical hotspots.
+    # Hotspots are deliberately kept away from door anchors so evidence cannot
+    # swallow the E interaction used to move between rooms.
     if room == 0 and cleanup_active:
         if _clean_nearest_office_spot():
             return
-    if room >= 6 and room <= 15 and player_x >= 126.0 and player_x <= 194.0:
+    if room >= 6 and room <= 15:
         var objective_index := room - 6
-        if not location_objectives[objective_index]:
+        var hotspot_x := _investigation_hotspot_x(room, objective_stage[objective_index])
+        if not location_objectives[objective_index] and hotspot_x >= 0.0 and absf(player_x - hotspot_x) <= 11.0:
             if not _quest_room_unlocked(room):
                 _say("ЭТА ЧАСТЬ РАССЛЕДОВАНИЯ ПОКА ЗАКРЫТА. ПРОВЕРЬТЕ ДОСЬЕ ПОСЛЕ СЛЕДУЮЩЕЙ СМЕНЫ.", 3.0)
-                return
-            # Two distinct interaction positions make each investigation a real two-step task.
-            # The centre gap prevents completing both stages without physically repositioning.
-            if objective_stage[objective_index] == 0 and player_x > 150.0:
-                _say("ПЕРВЫЙ ЭТАП: ПОДОЙДИТЕ К ЛЕВОЙ СТОРОНЕ ОБЪЕКТА.", 2.0)
-                return
-            if objective_stage[objective_index] == 1 and player_x < 170.0:
-                _say("ВТОРОЙ ЭТАП: ПЕРЕЙДИТЕ К ПРАВОЙ СТОРОНЕ ОБЪЕКТА.", 2.0)
                 return
             _location_task_step(room)
             return
