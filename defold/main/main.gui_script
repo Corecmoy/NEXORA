@@ -564,6 +564,75 @@ local function set_room(self,next_room)
     say(self,ROOM_NAMES[self.room+1].." — "..(self.room==0 and "СЛЕДИТЕ ЗА ПИТАНИЕМ." or "ОСМОТРИТЕСЬ И ПРОВЕРЬТЕ ВЫХОДЫ."),2.6)
     save_game(self)
 end
+local function schedule_office_cleanup(self)
+    self.cleanup_active=false
+    self.cleanup_checked=false
+    self.cleanup_deadline=0
+    self.cleanup_done={false,false,false}
+    self.cleanup_total=0
+    self.cleanup_due=math.random()<0.72 and (48+math.random()*70) or -1
+end
+local function cleanup_remaining(self)
+    local n=0
+    for i=1,self.cleanup_total do if not self.cleanup_done[i] then n=n+1 end end
+    return n
+end
+local function tick_office_cleanup(self,dt)
+    if self.day_mode or self.room~=0 then
+        for _,node in ipairs(self.cleanup_nodes or {}) do set_visible(node,false) end
+    end
+    if not self.cleanup_checked and self.cleanup_due>=0 and self.night_clock>=self.cleanup_due then
+        self.cleanup_checked=true
+        self.cleanup_active=true
+        self.cleanup_total=math.random()<0.62 and 2 or 3
+        self.cleanup_done={false,false,false}
+        self.cleanup_deadline=78
+        play_audio("sfx","door_rattle",0.48)
+        say(self,"ВНУТРЕННЯЯ СВЯЗЬ: ИВАН, УБЕРИТЕ МУСОР В ОФИСЕ. У ВАС ЕСТЬ 78 СЕКУНД.",5)
+        save_game(self)
+    elseif self.cleanup_active then
+        self.cleanup_deadline=math.max(0,self.cleanup_deadline-dt)
+        if self.cleanup_deadline<=0 then
+            self.cleanup_active=false
+            self.power=math.max(0,self.power-8)
+            play_audio("sfx","task_fail",0.5)
+            say(self,"ОФИС НЕ УБРАН ВОВРЕМЯ. ШТРАФ: -8% ПИТАНИЯ.",4)
+            save_game(self)
+        end
+    end
+    for i,node in ipairs(self.cleanup_nodes or {}) do
+        local active=self.cleanup_active and self.room==0 and i<=self.cleanup_total and not self.cleanup_done[i]
+        set_visible(node,active)
+    end
+end
+local function clean_office_spot(self)
+    if not self.cleanup_active or self.room~=0 then return false end
+    local nearest,dist=nil,999
+    local xs={70,160,250}
+    for i=1,self.cleanup_total do
+        if not self.cleanup_done[i] then
+            local d=math.abs(self.player_x-xs[i])
+            if d<dist then nearest,dist=i,d end
+        end
+    end
+    if not nearest or dist>25 then return false end
+    self.cleanup_done[nearest]=true
+    set_visible(self.cleanup_nodes[nearest],false)
+    play_audio("sfx","pickup",0.35)
+    local left=cleanup_remaining(self)
+    if left==0 then
+        self.cleanup_active=false
+        self.cleanup_deadline=0
+        self.tasks_done=(self.tasks_done or 0)+1
+        self.power=math.min(100,self.power+2)
+        play_audio("sfx","task_success",0.5)
+        say(self,"ОФИС УБРАН. ЗАДАНИЕ ВЫПОЛНЕНО. +2% ПИТАНИЯ.",3.5)
+        save_game(self)
+    else
+        say(self,"МУСОР УБРАН. ОСТАЛОСЬ МЕСТ: "..left..".",2)
+    end
+    return true
+end
 local function start_new_game(self)
     self.started=true; self.dead=false; self.ended=false; self.paused=false
     set_touch_controls(self,true)
@@ -578,6 +647,7 @@ local function start_new_game(self)
     self.room_clues={}; self.objective_stage={}; self.location_objectives={}; self.notes={}
     self.tasks_done=0; self.park_clue=false; self.bathroom_body_found=false
     self.canister_pickups={false,false}; self.home_letter=false; self.visible_mascot=nil
+    schedule_office_cleanup(self)
     self.mascots=create_mascot_states()
     gui.play_flipbook(self.bg,"office")
     refresh_props(self)
@@ -634,6 +704,7 @@ local function interact(self)
     if self.hidden then
         self.hidden=false; say(self,"ВЫ ВЫШЛИ ИЗ ШКАФЧИКА.",2); return
     end
+    if self.room==0 and clean_office_spot(self) then return end
     if self.room==0 and self.player_x>205 and not self.flashlight then
         self.flashlight=true; self.tablet=true
         play_audio("sfx","pickup",0.6)
@@ -931,6 +1002,7 @@ local function update_mascots(self,dt)
 end
 local function refresh_ui(self)
     set_text(self.hud,string.format("СМЕНА %d/6     %s     ПИТАНИЕ %02d%%",self.night,ROOM_NAMES[self.room+1],math.floor(self.power)))
+    if self.cleanup_active and self.room==0 then hint="E — УБРАТЬ МУСОР ("..cleanup_remaining(self)..") · "..math.ceil(self.cleanup_deadline).." СЕК." end
     set_text(self.stats,string.format("ПСИХИКА %02d%%     УСТАЛОСТЬ %02d%%     УЛИКИ %d",math.floor(self.psyche),math.floor(self.fatigue),self.clues))
     local hint=""
     if not self.started then
@@ -1037,6 +1109,8 @@ function init(self)
     self.stats=new_text(320,319,"",0.78,color(169,188,171))
     self.hint=new_text(320,66,"",0.82,color(239,217,174))
     self.message_node=new_text(320,285,"",0.88,color(235,202,154))
+    self.cleanup_nodes={new_text(140,86,"▱",1.15,color(214,202,173)),new_text(320,86,"◩",1.15,color(181,151,117)),new_text(500,86,"▱",1.15,color(214,202,173))}
+    for _,node in ipairs(self.cleanup_nodes) do set_visible(node,false) end
     self.controls=new_text(320,25,"УПРАВЛЕНИЕ",0.68,color(170,179,164))
     self.touch_nodes={
         new_box(70,32,76,44,color(18,26,25,220)),
@@ -1144,6 +1218,7 @@ function update(self,dt)
         self.fatigue=math.min(100,self.fatigue+0.035*dt+(self.running and 0.12*dt or 0))
     else
         self.night_clock=self.night_clock+dt
+        tick_office_cleanup(self,dt)
         local shutter_drain=(self.left_shutter and 0.09 or 0)+(self.right_shutter and 0.09 or 0)
         self.power=math.max(0,self.power-(self.generator and 0.035 or 0.075+(self.flashlight_on and 0.085 or 0)+shutter_drain)*dt)
         self.fatigue=math.min(100,self.fatigue+0.12*dt+(self.running and move~=0 and 0.22*dt or 0))
@@ -1162,6 +1237,7 @@ function update(self,dt)
             self.night=completed_night+1
             self.day_mode=false; self.day_quest_done=false
             self.room=0; self.player_x=160
+            schedule_office_cleanup(self)
             gui.play_flipbook(self.bg,"office"); refresh_props(self)
             begin_story(self,"day_"..completed_night)
             advance_story(self)
