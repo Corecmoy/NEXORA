@@ -43,7 +43,7 @@ checks = {
         "gallery_selected == 8" in source
         and "human_animation_index := 0 if gallery_selected == 1 else (1 if gallery_selected == 2 else 2)" in source
         and "human_sprite_textures[human_offset + pose]" in source
-        and "var breath := sin(t * (1.35 if gallery_selected == 1 else 0.9))" in source
+        and "var breath := sin(t * (1.35 if gallery_selected == 1 else (0.9 if gallery_selected == 2 else 0.72)))" in source
         and "draw_set_transform(Vector2(x, y + breath)" in source
     ),
     "archive is rendered only while menu is active": "if gallery_open:" in source and "_draw_character_gallery_art()" in source,
