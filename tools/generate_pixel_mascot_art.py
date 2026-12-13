@@ -70,6 +70,91 @@ def detail_layer(name):
     return layers.get(name, "")
 
 
+def mechanical_layer(name):
+    """Visible endoskeleton, segmented shell plates and service hardware."""
+    common = """
+<g shape-rendering="crispEdges" stroke-linejoin="miter">
+ <g fill="#252a2b" stroke="#111719" stroke-width="2">
+  <circle cx="34" cy="104" r="5"/><circle cx="94" cy="104" r="5"/>
+  <circle cx="34" cy="126" r="4"/><circle cx="94" cy="126" r="4"/>
+  <circle cx="47" cy="151" r="5"/><circle cx="81" cy="151" r="5"/>
+  <path d="M34 108l-3 15m63-15 3 15M47 146l-2-10m36 10 2-10" fill="none" stroke="#77766b" stroke-width="3"/>
+ </g>
+ <g fill="#8d9187" stroke="#252a2b" stroke-width="2">
+  <circle cx="34" cy="104" r="2"/><circle cx="94" cy="104" r="2"/>
+  <circle cx="34" cy="126" r="2"/><circle cx="94" cy="126" r="2"/>
+  <circle cx="47" cy="151" r="2"/><circle cx="81" cy="151" r="2"/>
+ </g>
+ <g fill="none" stroke="#b3a17c" stroke-width="2">
+  <path d="M34 109l-4 9m64-9 4 9M47 145l-2-8m36 8 2-8"/>
+ </g>
+ <g fill="#171c1e" stroke="#8c897b" stroke-width="2">
+  <path d="M46 109h36v27H46z"/><path d="M50 113h28v19H50z" fill="#343a38"/>
+ </g>
+ <g fill="#a88d60">
+  <rect x="53" y="116" width="3" height="13"/><rect x="60" y="116" width="3" height="13"/><rect x="67" y="116" width="3" height="13"/>
+ </g>
+ <g fill="#c0b49a" stroke="#262b2b" stroke-width="1">
+  <circle cx="49" cy="112" r="1.7"/><circle cx="79" cy="112" r="1.7"/>
+  <circle cx="49" cy="133" r="1.7"/><circle cx="79" cy="133" r="1.7"/>
+ </g>
+</g>
+"""
+    unique = {
+      "bublik": """
+<g shape-rendering="crispEdges">
+ <path d="M42 92h44v8H42z" fill="#5a4737" stroke="#211d1a" stroke-width="2"/>
+ <path d="M47 94h34" stroke="#b68b55" stroke-width="2"/>
+ <path d="M31 108l-5 12 7 8m64-20 5 12-7 8" fill="none" stroke="#a78b63" stroke-width="3"/>
+ <circle cx="64" cy="123" r="5" fill="#d0a15e" stroke="#30251f" stroke-width="2"/>
+ <path d="M61 123h6m-3-3v6" stroke="#342a22" stroke-width="1"/>
+ <path d="M38 145l-5 9m57-9 5 9" stroke="#4d5651" stroke-width="3"/>
+</g>
+""",
+      "miss_murr": """
+<g shape-rendering="crispEdges">
+ <path d="M42 91l-4 9 5 6m43-15 4 9-5 6" fill="none" stroke="#aaa99e" stroke-width="3"/>
+ <path d="M39 111l-5 11 4 7m51-18 5 11-4 7" fill="none" stroke="#85877f" stroke-width="2"/>
+ <path d="M44 145l-3 11m43-11 3 11" stroke="#b6b1a5" stroke-width="3"/>
+ <path d="M53 88h22v5H53z" fill="#373a39" stroke="#15191b" stroke-width="2"/>
+ <path d="M57 89v-5m14 5v-5" stroke="#b8a98d" stroke-width="2"/>
+ <path d="M91 145q13 5 9 15" fill="none" stroke="#4d5552" stroke-width="3"/>
+</g>
+""",
+      "madam_saldo": """
+<g shape-rendering="crispEdges">
+ <path d="M36 100l-8 9 6 8 10-7m38-10 8 9-6 8-10-7" fill="#1e2825" stroke="#a88d60" stroke-width="3"/>
+ <path d="M28 110l-6 13 12 7 8-10m48-10 6 13-12 7-8-10" fill="#27715d" stroke="#17231f" stroke-width="2"/>
+ <path d="M47 88h34v8H47z" fill="#272b28" stroke="#d0a66c" stroke-width="2"/>
+ <path d="M52 91h24m-20-4v-5m16 5v-5" stroke="#d7bd80" stroke-width="2"/>
+ <path d="M48 145l-6 9 5 3 8-8m20-4 6 9-5 3-8-8" fill="none" stroke="#d0a66c" stroke-width="3"/>
+</g>
+""",
+      "ping": """
+<g shape-rendering="crispEdges">
+ <path d="M39 91h50v10H39z" fill="#343f43" stroke="#131a1e" stroke-width="2"/>
+ <path d="M45 94h38m-32-3v8m26-8v8" stroke="#8c9a98" stroke-width="2"/>
+ <path d="M30 107l-7 13 10 8 8-12m57-9 7 13-10 8-8-12" fill="#29343a" stroke="#b2b9b1" stroke-width="3"/>
+ <path d="M43 144h13v9H43zm29 0h13v9H72z" fill="#242c31" stroke="#d09b45" stroke-width="2"/>
+ <path d="M47 148h5m24 0h5" stroke="#c5c6b8" stroke-width="2"/>
+</g>
+""",
+      "hopper": """
+<g shape-rendering="crispEdges">
+ <path d="M43 86h42v12H43z" fill="#292725" stroke="#b7a58d" stroke-width="2"/>
+ <path d="M48 89h32m-28 4h24" stroke="#9c8c75" stroke-width="2"/>
+ <path d="M49 101l-5 7 5 8m30-15 5 7-5 8" fill="none" stroke="#c0ae8f" stroke-width="3"/>
+ <path d="M50 109l-8 25m36-25 8 25" stroke="#9d927d" stroke-width="3"/>
+ <path d="M55 115l9 8 9-8" fill="none" stroke="#b6a58b" stroke-width="2"/>
+ <path d="M48 146l-4 11m36-11 4 11" stroke="#a69a86" stroke-width="3"/>
+ <path d="M54 75h20v7H54z" fill="#262321" stroke="#a58d70" stroke-width="2"/>
+ <path d="M58 78h12" stroke="#c5b18d" stroke-width="2"/>
+</g>
+"""
+    }
+    return common + unique.get(name, "")
+
+
 def svg(name, label, body):
     # All geometry is aligned to a 2px grid and rendered with crisp edges.
     content = f'''<svg xmlns="http://www.w3.org/2000/svg" width="256" height="384" viewBox="0 0 128 192" shape-rendering="crispEdges">
@@ -80,6 +165,7 @@ def svg(name, label, body):
 </defs>
 {body}
 {detail_layer(name)}
+{mechanical_layer(name)}
 </svg>'''
     (OUT / f"{name}.svg").write_text(content, encoding="utf-8")
 
