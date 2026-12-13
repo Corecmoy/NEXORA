@@ -938,13 +938,28 @@ func _start_game() -> void:
     started = true
     paused = false
     night_clock = 0.0
-    _set_music("finale_theme" if night >= 7 else "prologue_theme")
     menu_panel.visible = false
     if night >= 7:
+        _set_music("finale_theme")
         _start_hopper_finale()
+    elif commute_active:
+        day_mode = false
+        room = 16
+        player_x = clampf(player_x, 13.0, 307.0)
+        player_y = 143.0
+        _set_room_ambience()
+        _set_music("night_theme")
+        _say("НОЧНОЙ ПУТЬ ВОЗОБНОВЛЁН. ДОЙДИТЕ ДО ВХОДА В КОМПАНИЮ.", 4.0)
+    elif day_mode:
+        room = clampi(room, 16, 18)
+        _set_room_ambience()
+        _set_music("dawn_theme")
+        _say("ДНЕВНОЕ ДЕЛО ВОЗОБНОВЛЕНО. " + _day_quest_prompt(), 5.0)
     elif night == 1 and clues == 0 and tasks_done == 0:
+        _set_music("prologue_theme")
         _start_intro_sequence()
     else:
+        _set_music("night_theme")
         _begin_story("night_%d" % night)
 
 func _start_intro_sequence() -> void:
@@ -1030,6 +1045,7 @@ func _advance_story() -> void:
             _set_room_ambience()
             _set_music("dawn_theme")
             _say("УТРО. " + _day_quest_prompt() + " ПОСЛЕ ДЕЛА ВЕРНИТЕСЬ ДОМОЙ И ЛОЖИТЕСЬ СПАТЬ.", 7.0)
+            _save_progress()
         elif story_chapter.begins_with("night_"):
             _set_music("night_theme")
             match night:
@@ -1345,6 +1361,7 @@ func _tick_game(delta: float) -> void:
             _set_room_ambience()
             _set_music("night_theme")
             _say("НОЧЬ. ИВАН ИДЁТ К КОМПАНИИ. УЛИЦЫ ПОЧТИ ПУСТЫ.", 4.0)
+            _save_progress()
         return
     if day_mode:
         _tick_day_world(delta)
@@ -2405,6 +2422,8 @@ func _change_room(next_room: int) -> void:
             _say(ROOM_NAMES[room] + " — " + ROOM_HINTS[room], 3.0)
     else:
         _say(ROOM_NAMES[room] + " — " + ROOM_HINTS[room], 3.0)
+    if day_mode:
+        _save_progress()
 
 func _finish_night() -> void:
     night_clock = 0.0
@@ -2543,7 +2562,12 @@ func _save_progress() -> void:
         "cafe_clue_heard": cafe_clue_heard,
         "spare_parts_taken": spare_parts_taken,
         "old_store_searched": old_store_searched,
-        "day_quest_done": day_quest_done
+        "day_quest_done": day_quest_done,
+        "day_mode": day_mode,
+        "commute_active": commute_active,
+        "day_room": room if day_mode else 16,
+        "day_player_x": player_x if day_mode else 160.0,
+        "day_player_y": player_y if day_mode else 143.0
     }
     var file := FileAccess.open("user://pererabotka_save.json", FileAccess.WRITE)
     if file != null:
@@ -2569,6 +2593,12 @@ func _load_progress() -> void:
     spare_parts_taken = bool(data.get("spare_parts_taken", false))
     old_store_searched = bool(data.get("old_store_searched", false))
     day_quest_done = bool(data.get("day_quest_done", false))
+    day_mode = bool(data.get("day_mode", false))
+    commute_active = bool(data.get("commute_active", false))
+    if day_mode or commute_active:
+        room = clampi(int(data.get("day_room", 16)), 16, 18) if day_mode else 16
+        player_x = clampf(float(data.get("day_player_x", 160.0 if day_mode else 18.0)), 13.0, 307.0)
+        player_y = clampf(float(data.get("day_player_y", 143.0)), 105.0, 143.0)
     night = clampi(int(data.get("night", 1)), 1, 7)
     clues = maxi(0, int(data.get("clues", 0)))
     tasks_done = maxi(0, int(data.get("tasks_done", 0)))
@@ -4651,6 +4681,7 @@ func _tick_commute_world(delta: float) -> void:
         player_y = 143.0
         night_clock = 0.0
         _set_room_ambience()
+        _save_progress()
         _begin_story("night_%d" % night)
         return
     if absf(axis) > 0.01:
