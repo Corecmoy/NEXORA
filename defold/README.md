@@ -10,10 +10,10 @@ This directory is the parallel Defold implementation. The Godot baseline remains
 - Original SVG art generators remain editable source; the build deterministically converts them to PNG atlases.
 
 ## First playable port slice
-- Title screen and new/continue flow.
+- Title screen with keyboard-selectable new/continue/gallery/settings/credits actions and restored saved-game continuation.
 - Ivan movement, room transitions and the original 22-room adjacency graph.
 - Starter flashlight/tablet, canisters and generator interaction.
-- Five-tab inventory (gear, resources, evidence, case progress, readable notes) and interactive 22-room map with current position, destination selection, shortest-route highlighting and next-door guidance; CCTV panels with fifteen feeds.
+- Five-tab inventory (gear, resources, evidence, case progress, readable notes) and tablet-gated interactive 22-room map with current position, destination selection, shortest-route highlighting and next-door guidance; CCTV panels with fifteen feeds.
 - Psyche, fatigue, power and evidence counters.
 - Save/load.
 - Locker hiding only in the designated locker room.

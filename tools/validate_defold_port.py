@@ -44,6 +44,10 @@ assert 'camera_mascot_nodes' in lua and 'MOTION DETECTED' in lua and 'camera_sca
 assert 'local function update_mascot_eyes(nodes,mascot,clock,look)' in lua and 'MASCOT_EYE_DATA' in lua
 assert 'local function refresh_map_overlay(self)' in lua and 'local function choose_map_room(self,room)' in lua
 assert 'local function inventory_page_text(self)' in lua and 'self.inventory_tabs[i]' in lua
+assert 'local function toggle_map(self)' in lua and 'if not self.tablet then' in lua
+assert 'local function activate_menu_selection(self)' in lua and 'local function continue_game(self)' in lua
+assert 'springlock_double_click' in lua and 'metal_body_shift' in lua
+assert 'local function inventory_page_text(self)' in lua and 'self.inventory_tabs[i]' in lua
 assert 'elseif self.inventory then' in lua and 'self.inventory_page' in lua
 assert 'map_destination_room' in lua and 'route_rooms[room]' in lua and 'БЫСТРОГО ПЕРЕМЕЩЕНИЯ НЕТ' in lua
 assert 'elseif not self.camera and enemy.room==self.room then' in lua, "Stunned mascots must remain visible in their room"
