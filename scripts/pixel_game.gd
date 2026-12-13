@@ -700,6 +700,7 @@ func _start_new_game() -> void:
     intro_active = false
     intro_phase = 0
     intro_clock = 0.0
+    intro_fade = 0.0
     finale_active = false
     finale_clock = 0.0
     newspaper_ending_active = false
@@ -719,6 +720,13 @@ func _start_new_game() -> void:
     jumpscare_time = 0.0
     threat = 0.0
     hopper_was_watched = false
+    message = ""
+    message_time = 0.0
+    interact_text = ""
+    ambience_event_clock = 0.0
+    ambience_event_room = -1
+    player_step_clock = 0.0
+    body_audio_clock = 0.0
     power = 100.0
     psyche = 100.0
     fatigue = 0.0
@@ -2548,16 +2556,16 @@ func _load_progress() -> void:
     clues = maxi(0, int(data.get("clues", 0)))
     tasks_done = maxi(0, int(data.get("tasks_done", 0)))
     canisters = clampi(int(data.get("canisters", 0)), 0, 2)
-    var saved_pickups: Array = data.get("canister_pickups", [false, false])
+    var saved_pickups: Array = data.get("canister_pickups", [false, false]) if data.get("canister_pickups", [false, false]) is Array else [false, false]
     canister_pickups = [bool(saved_pickups[0]) if saved_pickups.size() > 0 else false, bool(saved_pickups[1]) if saved_pickups.size() > 1 else false]
     evidence_collected = bool(data.get("evidence_collected", false))
     bathroom_body_found = bool(data.get("bathroom_body_found", false))
     park_clue_collected = bool(data.get("park_clue_collected", false))
-    var saved_objectives: Array = data.get("location_objectives", [])
+    var saved_objectives: Array = data.get("location_objectives", []) if data.get("location_objectives", []) is Array else []
     location_objectives = []
     for objective_index in range(10):
         location_objectives.append(bool(saved_objectives[objective_index]) if objective_index < saved_objectives.size() else false)
-    var saved_stages: Array = data.get("objective_stage", [])
+    var saved_stages: Array = data.get("objective_stage", []) if data.get("objective_stage", []) is Array else []
     objective_stage = []
     for stage_index in range(10):
         objective_stage.append(clampi(int(saved_stages[stage_index]), 0, 2) if stage_index < saved_stages.size() else (2 if location_objectives[stage_index] else 0))
@@ -2566,7 +2574,7 @@ func _load_progress() -> void:
     cleanup_deadline = maxf(0.0, float(data.get("cleanup_deadline", 0.0)))
     cleanup_event_due = float(data.get("cleanup_event_due", -1.0))
     cleanup_spots = []
-    var saved_cleanup: Array = data.get("cleanup_spots", [false, false, false])
+    var saved_cleanup: Array = data.get("cleanup_spots", [false, false, false]) if data.get("cleanup_spots", [false, false, false]) is Array else [false, false, false]
     for spot_index in range(3):
         cleanup_spots.append(bool(saved_cleanup[spot_index]) if spot_index < saved_cleanup.size() else false)
     cleanup_spots_total = clampi(int(data.get("cleanup_spots_total", 0)), 0, 3)
@@ -2578,7 +2586,7 @@ func _load_progress() -> void:
     flashlight_owned = bool(data.get("flashlight_owned", false))
     tablet_owned = bool(data.get("tablet_owned", false))
     readable_notes.clear()
-    var saved_notes: Array = data.get("readable_notes", [])
+    var saved_notes: Array = data.get("readable_notes", []) if data.get("readable_notes", []) is Array else []
     for saved_note in saved_notes:
         if saved_note is Dictionary and not str(saved_note.get("id", "")).is_empty():
             readable_notes.append({"id": str(saved_note.get("id", "")), "title": str(saved_note.get("title", "ЗАПИСЬ")), "body": str(saved_note.get("body", ""))})
