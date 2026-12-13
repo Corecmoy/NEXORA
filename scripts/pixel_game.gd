@@ -4328,6 +4328,9 @@ func _draw_mascot(index: int, x: float, y: float) -> void:
             elif not enemy_walking[index]:
                 animation_name = "idle"
                 animation_rate = 2.8
+            if index == 4 and hopper_was_watched:
+                animation_name = "idle"
+                animation_rate = 1.4
             var animation_library: Dictionary = mascot_animation_textures[index]
             var animation_frames: Array = animation_library.get(animation_name, [])
             if animation_frames.size() == 8:
