@@ -625,14 +625,34 @@ func _trigger_room_prop_action() -> void:
     world_active_item_action = held_action
     world_active_item_timer = 0.9
     if action_name == "open" or action_name == "close":
-        _play_sound("door_handle_turn.wav")
-        _play_sound("door_hinge_creak.wav")
+        if target == "locker" or target == "filing_cabinet" or target == "crate" or target == "toolbox":
+            _play_sound("key_jingle.wav")
+            _play_sound("drawer_open.wav" if action_name == "open" else "drawer_close.wav")
+        else:
+            _play_sound("door_handle_turn.wav")
+            _play_sound("door_hinge_creak.wav")
     elif action_name == "pickup":
         _play_sound("pickup.wav")
+        if held_item == "notebook" or held_item == "cassette":
+            _play_sound("paper_rustle.wav")
+        elif held_item == "keyring":
+            _play_sound("key_jingle.wav")
+        else:
+            _play_sound("object_drop.wav")
     elif room == 20:
         _play_sound("springlock_double_click.wav")
+        _play_sound("mechanical_whirr.wav")
     elif room == 5:
         _play_sound("generator_switch.wav")
+        _play_sound("mechanical_whirr.wav")
+    elif room == 9:
+        _play_sound("vending_dispense.wav")
+    elif room == 17:
+        _play_sound("paper_rustle.wav")
+    elif room == 18:
+        _play_sound("glass_clink.wav")
+    elif room == 2 or room == 13 or room == 19:
+        _play_sound("tool_clank.wav")
     else:
         _play_sound("character_cloth_rustle.wav")
 
@@ -1822,7 +1842,8 @@ func _process(delta: float) -> void:
             elif room == 4:
                 _play_sound("steps.wav")
             elif room == 16:
-                _play_sound("car_engine_start.wav")
+                _play_sound("car_passby.wav")
+                _play_sound("tire_roll.wav")
             elif room == 18:
                 _play_sound("paper_rustle.wav")
             elif room == 21:
