@@ -83,7 +83,10 @@ replacement = r'''func _physics_process(delta: float) -> void:
 	if awareness >= 0.62 or distance < 1.25:
 		if state != "chase":
 			game._play_sfx("mascot_chase_sting")
+			game._set_original_music("chase_theme")
 		state = "chase"
+	elif state == "chase":
+		game._set_original_music("night_theme")
 	elif investigate_timer > 0.0:
 		investigate_timer = maxf(0.0, investigate_timer - delta)
 		state = "investigate"
