@@ -1360,6 +1360,13 @@ func _draw_character_gallery_art() -> void:
             hopper_view = mascot_side_textures[4]
         elif gallery_angle == 2 and mascot_back_textures.size() > 4 and mascot_back_textures[4] is Texture2D:
             hopper_view = mascot_back_textures[4]
+        var hopper_frames: Array = mascot_animation_textures[4].get("idle", []) if mascot_animation_textures.size() > 4 else []
+        if hopper_frames.size() == 24:
+            var hopper_frame: Dictionary = hopper_frames[int(floor(t * 1.8)) % 24]
+            var hopper_direction := "front" if gallery_angle == 0 else ("side" if gallery_angle == 1 else "back")
+            var hopper_texture := _load_animation_texture(str(hopper_frame.get(hopper_direction + "_path", "")))
+            if hopper_texture is Texture2D:
+                hopper_view = hopper_texture
         draw_set_transform(Vector2(x, y + servo), sin(t * 0.31) * 0.004, Vector2.ONE)
         draw_texture_rect(hopper_view, Rect2(-34, -108, 68, 108), false)
         draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -1378,6 +1385,14 @@ func _draw_character_gallery_art() -> void:
         if idx == 4:
             bob = sin(t * 0.75) * 0.15
             sway = sin(t * 0.38) * 0.12
+        var mascot_gallery_frames: Array = mascot_animation_textures[idx].get("idle", []) if mascot_animation_textures.size() > idx else []
+        if mascot_gallery_frames.size() == 24:
+            var mascot_gallery_frame: Dictionary = mascot_gallery_frames[int(floor(t * 2.4 + float(idx))) % 24]
+            var mascot_gallery_direction := "front" if gallery_angle == 0 else ("side" if gallery_angle == 1 else "back")
+            var mascot_gallery_path := str(mascot_gallery_frame.get(mascot_gallery_direction + "_path", ""))
+            var mascot_gallery_texture := _load_animation_texture(mascot_gallery_path)
+            if mascot_gallery_texture is Texture2D:
+                mascot_view = mascot_gallery_texture
         draw_set_transform(Vector2(x + sway, y + bob - gait), sin(t * 0.8 + float(idx)) * 0.018, Vector2(1.0 + gait * 0.004, 1.0 - gait * 0.004))
         draw_texture_rect(mascot_view, Rect2(-31, -100, 62, 100), false)
         draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -1413,14 +1428,10 @@ func _draw_character_gallery_art() -> void:
             if preview_frames.size() == 24:
                 var preview_frame: Dictionary = preview_frames[int(floor(t * (7.0 if pose > 0 else 2.2))) % 24]
                 var preview_texture = human_texture
-                if gallery_angle == 1:
-                    var preview_frame_texture := _load_animation_texture(str(preview_frame.get("side_path", "")))
-                    if preview_frame_texture is Texture2D:
-                        preview_texture = preview_frame_texture
-                elif gallery_angle == 2:
-                    var preview_back_texture := _load_animation_texture(str(preview_frame.get("back_path", "")))
-                    if preview_back_texture is Texture2D:
-                        preview_texture = preview_back_texture
+                var preview_direction := "front" if gallery_angle == 0 else ("side" if gallery_angle == 1 else "back")
+                var preview_frame_texture := _load_animation_texture(str(preview_frame.get(preview_direction + "_path", "")))
+                if preview_frame_texture is Texture2D:
+                    preview_texture = preview_frame_texture
                 if preview_texture is Texture2D:
                     human_texture = preview_texture
         var breath := sin(t * (1.35 if gallery_selected == 1 else (0.9 if gallery_selected == 2 else 0.72))) * 0.5
