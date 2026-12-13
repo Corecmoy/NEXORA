@@ -85,8 +85,11 @@ for room in rooms:
 
 item_frames = list((ROOT / "art" / "item_sprites").glob("*/*.svg"))
 require(len(item_frames) == 768, f"expected 768 item animation frames, found {len(item_frames)}")
-world_props = list((ROOT / "art" / "world_props").glob("*.svg"))
-require(len(world_props) >= 90, f"expected at least 90 living-world prop assets, found {len(world_props)}")
+world_prop_root = ROOT / "art" / "world_props"
+world_prop_dirs = [path for path in world_prop_root.iterdir() if path.is_dir()] if world_prop_root.is_dir() else []
+world_prop_frames = list(world_prop_root.glob("*/*.svg")) if world_prop_root.is_dir() else []
+require(len(world_prop_dirs) >= 90, f"expected at least 90 animated world prop families, found {len(world_prop_dirs)}")
+require(len(world_prop_frames) >= 500, f"expected at least 500 animated world prop frames, found {len(world_prop_frames)}")
 
 audio_root = ROOT / "audio"
 require(audio_root.is_dir(), "audio directory is missing")
