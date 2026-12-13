@@ -435,9 +435,12 @@ local function update_door_interaction(self)
     local facing=self.player_facing or 1
     local px=self.world_prop_anchor_x or ((self.player_x or 160)*2+facing*58)
     local py=self.world_prop_anchor_y or (112+(143-(self.player_y or 143))*2)
-    local compact=(target=="locker" or target=="filing_cabinet" or target=="toolbox" or target=="crate" or target=="first_aid_kit")
-    local width=compact and 46 or 64
-    local height=compact and 82 or 130
+    px=math.max(40,math.min(600,px))
+    local vehicle=(target=="car_sedan" or target=="delivery_truck")
+    local small_case=(target=="toolbox" or target=="crate" or target=="first_aid_kit")
+    local compact=(target=="locker" or target=="filing_cabinet")
+    local width=vehicle and 96 or (small_case and 64 or (compact and 46 or 64))
+    local height=vehicle and 72 or (small_case and 52 or (compact and 82 or 130))
     local frame_width=width+12
     local progress=1-(self.world_prop_action_timer/0.9)
     progress=math.max(0,math.min(1,progress))
