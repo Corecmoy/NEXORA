@@ -709,6 +709,72 @@ local function advance_boris_call(self)
         play_audio("sfx","ui_select",0.4)
     end
 end
+local function apply_intro_phase(self,phase)
+    self.intro_phase=phase
+    local titles={
+        "ПРЕДЫСТОРИЯ / 18:42","ГОРОД / 19:16","HOPPER INC. / 19:38",
+        "ПЕРВЫЙ ЭТАЖ / 19:41","13-Й ЭТАЖ / 23:59"
+    }
+    local captions={
+        "ИВАН: «Здравствуйте. Я звоню по поводу вакансии ночного техника».",
+        "После короткого разговора Иван направляется к зданию HOPPER INC.",
+        "На фасаде горит только часть окон. Вход уже открыт.",
+        "БОРИС: «Иван? Отлично. Я Борис. Пойдёмте, покажу ваше рабочее место».",
+        "Борис заканчивает инструктаж. За дверью остаётся только гул вентиляции."
+    }
+    self.intro_title=titles[phase+1]
+    self.intro_text=captions[phase+1]
+    if phase==0 then
+        self.room=17; gui.play_flipbook(self.bg,"ivan_home"); refresh_props(self)
+        set_visible(self.player,false); set_visible(self.enemy,false)
+        play_audio("sfx","phone_ring",0.5)
+    elseif phase==1 then
+        self.room=16; gui.play_flipbook(self.bg,"city_street"); refresh_props(self)
+        gui.set_texture(self.props[1],"props"); gui.play_flipbook(self.props[1],"street_car"); set_visible(self.props[1],true)
+        play_audio("ambience","car_drive",0.35)
+    elseif phase==2 then
+        self.room=16; gui.play_flipbook(self.bg,"city_street"); refresh_props(self)
+        set_visible(self.player,false); set_visible(self.enemy,false)
+        play_audio("ambience","park_ambience",0.25)
+    elseif phase==3 then
+        self.room=6; gui.play_flipbook(self.bg,"reception"); refresh_props(self)
+        gui.set_texture(self.player,"characters"); gui.play_flipbook(self.player,"ivan_idle")
+        gui.set_position(self.player,vmath.vector3(220,112,0)); set_visible(self.player,true)
+        gui.set_texture(self.enemy,"characters"); gui.play_flipbook(self.enemy,"boris_talk")
+        gui.set_position(self.enemy,vmath.vector3(430,112,0)); set_visible(self.enemy,true)
+        self.enemy_texture="characters"; self.enemy_anim="boris_talk"
+        play_audio("ambience","reception_ambience",0.35)
+    elseif phase==4 then
+        self.room=0; gui.play_flipbook(self.bg,"office"); refresh_props(self)
+        gui.set_texture(self.player,"characters"); gui.play_flipbook(self.player,"ivan_idle")
+        gui.set_position(self.player,vmath.vector3(320,112,0)); set_visible(self.player,true)
+        set_visible(self.enemy,false)
+        play_audio("ambience","office_hum",0.35)
+    end
+end
+local function start_intro(self)
+    self.intro_active=true
+    self.intro_phase=0
+    apply_intro_phase(self,0)
+end
+local function advance_intro(self)
+    if not self.intro_active then return end
+    local next_phase=self.intro_phase+1
+    play_audio("sfx","ui_select",0.35)
+    if next_phase>=5 then
+        self.intro_active=false
+        self.room=0; self.player_x=160; self.player_y=143; self.night_clock=0
+        gui.play_flipbook(self.bg,"office"); refresh_props(self)
+        gui.set_texture(self.player,"characters"); gui.play_flipbook(self.player,"ivan_idle")
+        gui.set_position(self.player,vmath.vector3(320,112,0)); set_visible(self.player,true)
+        set_visible(self.enemy,false)
+        set_room_ambience(self)
+        begin_story(self,"prologue"); advance_story(self)
+        save_game(self)
+    else
+        apply_intro_phase(self,next_phase)
+    end
+end
 local function start_new_game(self)
     self.started=true; self.dead=false; self.ended=false; self.paused=false
     set_touch_controls(self,true)
@@ -729,11 +795,10 @@ local function start_new_game(self)
     gui.play_flipbook(self.bg,"office")
     refresh_props(self)
     gui.play_flipbook(self.player,"ivan_idle")
-    begin_story(self,"prologue")
-    advance_story(self)
-    save_game(self)
+    start_intro(self)
 end
 local function interact(self)
+    if self.intro_active then advance_intro(self); return end
     if self.boris_call_stage==2 then advance_boris_call(self); return end
     if self.watch_open then self.watch_open=false; return end
     if self.story_active then advance_story(self); return end
@@ -1087,6 +1152,8 @@ local function refresh_ui(self)
     local hint=""
     if not self.started then
         hint="ENTER / КОСНИТЕСЬ ЭКРАНА — НАЧАТЬ"
+    elseif self.intro_active then
+        hint="E / КАСАНИЕ — ПРОДОЛЖИТЬ СЦЕНУ"
     elseif self.story_active then
         hint="E / КАСАНИЕ — ДАЛЕЕ"
     elseif self.boris_call_stage==1 then
@@ -1135,9 +1202,12 @@ local function refresh_ui(self)
     set_text(self.message_node,self.message_time>0 and self.message or "")
     set_visible(self.watch_button,self.started and not self.day_mode and not self.story_active)
     set_visible(self.watch_label,self.started and not self.day_mode and not self.story_active)
-    local modal_visible=self.story_active or self.boris_call_stage==2 or self.watch_open or self.inventory or self.map or self.camera or self.paused or self.dead or self.ended
+    local modal_visible=self.intro_active or self.story_active or self.boris_call_stage==2 or self.watch_open or self.inventory or self.map or self.camera or self.paused or self.dead or self.ended
     set_visible(self.modal,modal_visible); set_visible(self.modal_title,modal_visible); set_visible(self.modal_body,modal_visible)
-    if self.story_active then
+    if self.intro_active then
+        set_text(self.modal_title,self.intro_title or "ПРЕДЫСТОРИЯ")
+        set_text(self.modal_body,(self.intro_text or "").."\\n\\nE / КАСАНИЕ — ПРОДОЛЖИТЬ")
+    elseif self.story_active then
         set_text(self.modal_title,self.story_speaker)
         set_text(self.modal_body,self.story_text)
     elseif self.boris_call_stage==2 then
@@ -1187,6 +1257,7 @@ function init(self)
     self.run_habit=0; self.flashlight_habit=0
     self.day_mode=false; self.day_quest_done=false; self.day_target=-1
     self.story_active=false; self.story_chapter=nil; self.story_lines={}; self.story_index=1; self.story_speaker=""; self.story_text=""
+    self.intro_active=false; self.intro_phase=0; self.intro_title=""; self.intro_text=""
     self.boris_call_stage=0; self.boris_call_lines={}; self.boris_call_index=1; self.boris_opening_sent=true; self.boris_midcall_sent=false; self.watch_open=false
     self.commute_active=false; self.commute_scare_stage=0; self.commute_pause_timer=0; self.commute_scare_flash=0
     self.message=""; self.message_time=0; self.ai_clock=0; self.player_noise_timer=0; self.player_noise_strength=0; self.player_facing=1; self.running=false
@@ -1257,7 +1328,7 @@ end
 function update(self,dt)
     dt=math.min(dt,0.05)
     if not self.started then return end
-    if self.story_active or self.boris_call_stage==2 or self.watch_open or self.paused or self.inventory or self.map or self.dead or self.ended then
+    if self.story_active or self.intro_active or self.boris_call_stage==2 or self.watch_open or self.paused or self.inventory or self.map or self.dead or self.ended then
         refresh_ui(self); return
     end
     if self.message_time>0 then self.message_time=math.max(0,self.message_time-dt) end
@@ -1446,7 +1517,7 @@ function on_input(self,action_id,action)
     elseif action_id==hash("interact") and action.pressed then
         if not self.started then
             start_new_game(self)
-            set_visible(self.title_back,false); set_visible(self.title,false); set_visible(self.brand,false); set_visible(self.start_label,false); set_visible(self.continue_label,false); set_visible(self.player,true)
+            set_visible(self.title_back,false); set_visible(self.title,false); set_visible(self.brand,false); set_visible(self.start_label,false); set_visible(self.continue_label,false); set_visible(self.player,not self.intro_active)
         else interact(self) end
     elseif action_id==hash("inventory") and action.pressed and self.started then self.inventory=not self.inventory; self.map=false; self.camera=false
     elseif action_id==hash("map") and action.pressed and self.started then self.map=not self.map; self.inventory=false; self.camera=false
@@ -1472,7 +1543,8 @@ function on_input(self,action_id,action)
                         advance_story(self)
                     end
                     set_visible(self.title_back,false); set_visible(self.title,false); set_visible(self.brand,false); set_visible(self.start_label,false); set_visible(self.continue_label,false); set_visible(self.player,true)
-                else start_new_game(self); set_visible(self.title_back,false); set_visible(self.title,false); set_visible(self.brand,false); set_visible(self.start_label,false); set_visible(self.continue_label,false); set_visible(self.player,true) end
+                else start_new_game(self); set_visible(self.title_back,false); set_visible(self.title,false); set_visible(self.brand,false); set_visible(self.start_label,false); set_visible(self.continue_label,false); set_visible(self.player,not self.intro_active) end
+            elseif self.intro_active then advance_intro(self)
             elseif action.y<90 and action.x<140 then self.touch_dir=-1
             elseif action.y<90 and action.x<250 then self.touch_dir=1
             elseif action.y<90 and action.x<420 then self.running=true
