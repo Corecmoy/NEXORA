@@ -133,7 +133,9 @@ assert 'generate_world_asset_library.py' in builder and 'validate_world_asset_li
 assert 'range(24)' in item_generator and 'for frame in range(24)' in builder
 
 assert 'gui.set_rotation(self.interaction_door_inset,vmath.quat_rotation_z(math.rad(angle)))' in lua
-assert 'self.world_prop_target=="generator" or self.world_prop_target=="monitor"' in lua and 'play_audio("sfx","door_hinge_creak",0.38)' in lua
+assert 'self.world_prop_target=="generator" or self.world_prop_target=="monitor"' in lua
+assert 'gui.set_scale(self.player,vmath.vector3(self.player_facing or 1,1,1))' in lua
+assert 'local mascot_facing=(self.player_x<self.visible_mascot.x) and -1 or 1' in lua and 'play_audio("sfx","door_hinge_creak",0.38)' in lua
 assert 'self.camera=false' in lua and 'self.flashlight_on=false' in lua
 assert 'id="madam_saldo", name="Мадам Сальдо", unlock=5, room=4' in lua
 assert 'id="ping", name="Пинг", unlock=4, room=3' in lua
