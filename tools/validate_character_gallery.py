@@ -20,9 +20,9 @@ checks = {
         and "gallery_button.pressed.connect(_open_character_gallery)" in source
     ),
     "archive can open and close": "func _open_character_gallery()" in source and "func _close_character_gallery()" in source,
-    "eight story characters are selectable": (
-        "for i in range(8):" in source
-        and '["ИВАН", "АСЯ", "БОРИС", "Б. ХОППЕР", "БУЛЬБИК", "МИСС МУРР", "МАДАМ САЛЬДО", "ПИНГ"]' in source
+    "nine story characters are selectable": (
+        "for i in range(9):" in source
+        and '["ИВАН", "АСЯ", "БОРИС", "Б. ХОППЕР", "БУЛЬБИК", "МИСС МУРР", "МАДАМ САЛЬДО", "ПИНГ", "ХОЗЯЙКА КАФЕ"]' in source
     ),
     "each profile has a description": "var descriptions := [" in source and "gallery_description_label.text = descriptions[gallery_selected]" in source,
     "mascots use their actual sprite assets": (
@@ -39,8 +39,10 @@ checks = {
         "var player_view: Texture2D = player_sprite_textures[0]" in source
         and "draw_texture_rect(player_view," in source
     ),
-    "human NPC profiles have an animated preview": (
-        "human_sprite_textures[human_offset + pose]" in source
+    "human NPC profiles have an animated preview including the cafe owner": (
+        "gallery_selected == 8" in source
+        and "human_animation_index := 0 if gallery_selected == 1 else (1 if gallery_selected == 2 else 2)" in source
+        and "human_sprite_textures[human_offset + pose]" in source
         and "var breath := sin(t * (1.35 if gallery_selected == 1 else 0.9))" in source
         and "draw_set_transform(Vector2(x, y + breath)" in source
     ),
