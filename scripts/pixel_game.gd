@@ -4425,7 +4425,7 @@ func _draw_mascot(index: int, x: float, y: float) -> void:
                 animation_name = "locker_search"
                 animation_rate = 6.0
             elif enemy_state[index] == MASCOT_INVESTIGATE:
-                animation_name = "vocalize"
+                animation_name = "investigate" if enemy_walking[index] else "vocalize"
                 animation_rate = 5.5
             elif enemy_state[index] == MASCOT_CHASE:
                 if absf(player_x - x) < 34.0:
