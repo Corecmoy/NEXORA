@@ -155,6 +155,8 @@ var hide_progress := 0.0
 var in_locker := false
 var inventory_open := false
 var map_open := false
+# A tablet destination is a navigation marker, never a teleport target.
+var map_destination_room := -1
 var ambience_clock := 0.0
 var player_move_axis: float = 0.0
 var player_depth_axis: float = 0.0
@@ -1931,18 +1933,39 @@ func _interact() -> void:
                 _say("ГЕНЕРАТОРУ НУЖНА КАНИСТРА.", 2.5)
 
 func _change_room(next_room: int) -> void:
+    var previous_room := room
+    var destination := clampi(next_room, 0, ROOM_NAMES.size() - 1)
+    if destination == previous_room:
+        return
+    # Carry Ivan through the actual doorway instead of respawning him in the room centre.
+    # The same authored doorway graph is shared with mascot navigation.
+    var target_door_x := _mascot_exit_x(destination, previous_room)
+    room = destination
+    if target_door_x >= 0.0:
+        player_x = clampf(target_door_x, 28.0, 292.0)
+    else:
+        player_x = _mascot_entry_x(destination, previous_room)
+    player_y = clampf(player_y, 112.0, 143.0)
     _play_sound("door_open.wav")
     player_noise_timer = 1.25
     player_noise_strength = 1.0
-    room = clampi(next_room, 0, ROOM_NAMES.size() - 1)
     _set_room_ambience()
-    player_x = 160.0
-    player_y = 143.0
     depth_facing = 0
     player_depth_axis = 0.0
     flashlight = false
     camera_mode = false
-    _say(ROOM_NAMES[room] + " — " + ROOM_HINTS[room], 3.0)
+    if map_destination_room == room:
+        map_destination_room = -1
+        _say("ВЫ ДОШЛИ ДО МАРШРУТА: " + ROOM_NAMES[room] + ".", 3.0)
+    elif map_destination_room >= 0:
+        var route := _find_room_path(room, map_destination_room)
+        if route.size() > 1:
+            _say("СЛЕДУЮЩАЯ ДВЕРЬ: " + ROOM_NAMES[route[1]] + ".", 2.5)
+        else:
+            map_destination_room = -1
+            _say(ROOM_NAMES[room] + " — " + ROOM_HINTS[room], 3.0)
+    else:
+        _say(ROOM_NAMES[room] + " — " + ROOM_HINTS[room], 3.0)
 
 func _finish_night() -> void:
     night_clock = 0.0
@@ -3685,20 +3708,24 @@ func _draw_map() -> void:
         var row := int(i / 3)
         var node := Rect2(x_positions[col], y_positions[row], node_w, node_h)
         var is_current: bool = room_ids[i] == room
-        draw_rect(node, Color("#783e34") if is_current else Color("#303d39"))
-        draw_rect(node, Color("#a18d6a") if is_current else Color("#65736a"), false, 1)
-        draw_rect(Rect2(node.position.x + 2, node.position.y + 2, 3, node_h - 4), Color("#d0b181") if is_current else Color("#708278"))
-        _pixel_text(labels[i], int(node.position.x + 6), int(node.position.y + 12), Color("#eee3cd") if is_current else Color("#d4d0c3"))
+        var is_destination: bool = room_ids[i] == map_destination_room
+        draw_rect(node, Color("#783e34") if is_current else Color("#66502d") if is_destination else Color("#303d39"))
+        draw_rect(node, Color("#e0c58f") if is_destination else Color("#a18d6a") if is_current else Color("#65736a"), false, 1)
+        draw_rect(Rect2(node.position.x + 2, node.position.y + 2, 3, node_h - 4), Color("#d0b181") if is_current else Color("#d6b66e") if is_destination else Color("#708278"))
+        _pixel_text(labels[i], int(node.position.x + 6), int(node.position.y + 12), Color("#eee3cd") if is_current or is_destination else Color("#d4d0c3"))
         if is_current:
             var marker_x := node.position.x + 5.0 + clampf(player_x / 320.0, 0.0, 1.0) * (node.size.x - 10.0)
             draw_circle(Vector2(marker_x, node.position.y + 8.0), 2.5, Color("#f4d7a1"))
     # Public park is a separate outdoor destination, deliberately outside the company boundary.
-    draw_rect(Rect2(211, 149, 82, 16), Color("#1d3028") if room != 4 else Color("#783e34"))
-    draw_rect(Rect2(211, 149, 82, 16), Color("#77907b"), false, 1)
+    draw_rect(Rect2(211, 149, 82, 16), Color("#66502d") if map_destination_room == 4 else Color("#1d3028") if room != 4 else Color("#783e34"))
+    draw_rect(Rect2(211, 149, 82, 16), Color("#e0c58f") if map_destination_room == 4 else Color("#77907b"), false, 1)
     _pixel_text("ПАРК / ВНЕ", 220, 160, Color("#d3d9bd"))
     if room == 4:
         draw_circle(Vector2(215.0 + clampf(player_x / 320.0, 0.0, 1.0) * 72.0, 157.0), 2.5, Color("#f4d7a1"))
-    _pixel_text("ИВАН: " + ROOM_NAMES[room] + "  •  ВЫБЕРИТЕ СОСЕДНЮЮ КОМНАТУ", 29, 169, Color("#e1d5bd"))
+    if map_destination_room >= 0:
+        _pixel_text("ЦЕЛЬ: " + ROOM_NAMES[map_destination_room] + "  •  КАСАНИЕ ЦЕЛИ ПРОЛОЖИТ МАРШРУТ", 29, 169, Color("#e1d5bd"))
+    else:
+        _pixel_text("ИВАН: " + ROOM_NAMES[room] + "  •  КАСАНИЕ КОМНАТЫ — МАРШРУТ, НЕ ТЕЛЕПОРТ", 29, 169, Color("#e1d5bd"))
 
 func _map_room_at(point: Vector2) -> int:
     var room_ids := [0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
@@ -3726,17 +3753,45 @@ func _room_neighbors(room_id: int) -> Array[int]:
         result.append(int(target))
     return result
 
+func _find_room_path(from_room: int, to_room: int) -> Array[int]:
+    var path: Array[int] = []
+    if from_room == to_room:
+        path.append(from_room)
+        return path
+    var queue: Array[int] = [from_room]
+    var previous: Dictionary = {from_room: -1}
+    while not queue.is_empty():
+        var current: int = queue.pop_front()
+        for neighbor in _room_neighbors(current):
+            if previous.has(neighbor):
+                continue
+            previous[neighbor] = current
+            if neighbor == to_room:
+                queue.clear()
+                break
+            queue.append(neighbor)
+    if not previous.has(to_room):
+        return path
+    var cursor := to_room
+    while cursor != -1:
+        path.push_front(cursor)
+        cursor = int(previous[cursor])
+    return path
+
 func _travel_from_map(target_room: int) -> void:
-    if target_room == room:
-        map_open = false
-        _say("ТЕКУЩЕЕ МЕСТО: " + ROOM_NAMES[room], 2.0)
-        return
-    if not _room_neighbors(room).has(target_room):
-        _say("НЕТ ПРЯМОГО ПРОХОДА. ИДИТЕ К СОЕДИНЯЮЩЕМУ КОРИДОРУ.", 2.8)
+    if target_room < 0 or target_room >= ROOM_NAMES.size():
         return
     map_open = false
-    _change_room(target_room)
-    _say("ПЕРЕХОД ПО ПЛАНУ: " + ROOM_NAMES[target_room], 2.0)
+    if target_room == room:
+        map_destination_room = -1
+        _say("МАРШРУТ СБРОШЕН. ВЫ НАХОДИТЕСЬ: " + ROOM_NAMES[room], 2.5)
+        return
+    var path := _find_room_path(room, target_room)
+    if path.size() < 2:
+        _say("МАРШРУТ НЕ НАЙДЕН.", 2.5)
+        return
+    map_destination_room = target_room
+    _say("МАРШРУТ ПРОЛОЖЕН: " + ROOM_NAMES[target_room] + ". СЛЕДУЮЩАЯ ДВЕРЬ: " + ROOM_NAMES[path[1]] + ". ИДИТЕ САМИ.", 4.0)
 
 func _draw_inventory() -> void:
     draw_rect(Rect2(48,43,224,106),Color("#090f11ee"))
