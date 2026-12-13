@@ -10,6 +10,8 @@ from pathlib import Path
 root = Path(__file__).resolve().parents[1]
 project = root / "defold"
 lua = (project / "main/main.gui_script").read_text(encoding="utf-8")
+builder = (root / "tools/build_defold_assets.py").read_text(encoding="utf-8")
+audio_builder = (root / "patches/pererabotka_original_audio.py").read_text(encoding="utf-8")
 gui = (project / "main/main.gui").read_text(encoding="utf-8")
 rooms = [
     "office","corridor","workshop","restroom","public_park","generator_shed",
@@ -120,6 +122,15 @@ assert 'local ambient_rooms=' in lua and 'car_passby' in lua and 'door_hinge_cre
 assert 'self.tasks_done=self.tasks_done+1' in lua and 'local pickup_index=self.player_x<160 and 1 or 2' in lua
 assert 'local is_running=self.running and is_moving and self.fatigue<96' in lua
 assert 'self.player_noise_timer=is_running and 1.05 or 0.82' in lua
+assert 'local function play_world_prop_action(self)' in lua
+assert 'self.world_active_item_timer=0.9' in lua and 'gui.play_flipbook(self.active_item_icon,active_animation)' in lua
+assert 'gui.play_flipbook(self.held_item,held_name.."_idle")' in lua
+assert 'play_audio("sfx","character_cloth_rustle",0.35)' in lua
+assert 'item_actions = ("idle", "pickup", "use", "inspect", "drop", "damaged", "open", "close")' in builder
+assert 'item_animation_frame_count' in builder and 'item_animation_group_count' in builder
+assert 'write_atlas(ASSETS / "items.atlas", [], item_animations)' in builder
+for sound in ("key_jingle","drawer_open","drawer_close","door_handle_turn","glass_clink","object_drop","bench_creak","chair_creak","crate_drag","tool_clank","springlock_double_click","mechanical_whirr","generator_switch","vending_dispense","character_cloth_rustle"):
+    assert f'"{sound}"' in audio_builder, f"Missing generated prop sound: {sound}"
 assert 'local function reset_mascots_for_new_shift(self)' in lua
 assert 'enemy.cooldown=12+(i-1)*3' in lua
 assert 'self.tasks_done=(self.tasks_done or 0)+1' in lua
