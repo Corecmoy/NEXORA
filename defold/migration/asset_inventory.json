@@ -1,0 +1,294 @@
+{
+  "source_archive": "pererabotka_godot_godot_project.zip",
+  "source_project_root": "pererabotka_godot",
+  "source_file_count": 36,
+  "source_uncompressed_bytes": 3566326,
+  "extension_counts": {
+    ".wav": 10,
+    ".png": 6,
+    ".md": 5,
+    ".gd": 4,
+    ".py": 2,
+    ".cfg": 1,
+    ".gdshader": 1,
+    ".godot": 1,
+    ".json": 1,
+    ".svg": 1,
+    ".tscn": 1,
+    ".txt": 1,
+    ".yml": 1,
+    "[none]": 1
+  },
+  "top_level_directories": {
+    ".github": 1,
+    "[root]": 8,
+    "art": 7,
+    "audio": 10,
+    "data": 1,
+    "scenes": 1,
+    "scripts": 4,
+    "shaders": 1,
+    "tools": 2,
+    "voice": 1
+  },
+  "gdscript_count": 4,
+  "gdscript": [
+    {
+      "path": "scripts/mascot.gd",
+      "extends": [
+        "CharacterBody3D"
+      ],
+      "class_name": [
+        "HorrorMascot"
+      ],
+      "signals": [],
+      "functions": [
+        "_ready",
+        "_mat",
+        "_part",
+        "_build_character",
+        "_process",
+        "_physics_process"
+      ],
+      "preloads": [],
+      "lines": 282
+    },
+    {
+      "path": "scripts/player.gd",
+      "extends": [
+        "CharacterBody3D"
+      ],
+      "class_name": [
+        "HorrorPlayer"
+      ],
+      "signals": [],
+      "functions": [
+        "_ready",
+        "_unhandled_input",
+        "_physics_process",
+        "set_mobile_action"
+      ],
+      "preloads": [],
+      "lines": 84
+    },
+    {
+      "path": "scripts/interactable.gd",
+      "extends": [
+        "StaticBody3D"
+      ],
+      "class_name": [
+        "GameInteractable"
+      ],
+      "signals": [],
+      "functions": [
+        "interact"
+      ],
+      "preloads": [],
+      "lines": 12
+    },
+    {
+      "path": "scripts/game.gd",
+      "extends": [
+        "Node3D"
+      ],
+      "class_name": [],
+      "signals": [],
+      "functions": [
+        "_ready",
+        "_process",
+        "_build_environment",
+        "_mat",
+        "_box_mesh",
+        "_cylinder",
+        "_build_map",
+        "_add_room_furniture",
+        "_add_sign",
+        "_add_interactable",
+        "_build_player",
+        "_build_mascots",
+        "_build_day_npcs",
+        "_add_day_npc",
+        "_set_day_npcs_active",
+        "_build_ui",
+        "_label",
+        "_button",
+        "_button_style",
+        "_build_mobile_controls",
+        "_bind_hold",
+        "_build_dialogue",
+        "_build_menu",
+        "_build_camera_layer",
+        "_build_death_layer",
+        "_build_ending_layer",
+        "_build_secret_layer",
+        "_build_pause_layer",
+        "_build_puzzle_layer",
+        "_open_task_puzzle",
+        "_press_puzzle_button",
+        "_close_task_puzzle",
+        "_complete_task",
+        "_load_audio",
+        "_show_main_menu",
+        "_begin_game",
+        "_continue_game",
+        "_save_progress",
+        "_start_night",
+        "_night_go_live",
+        "_tasks_for_night",
+        "_night_intro",
+        "show_dialogue",
+        "_display_dialogue_line",
+        "_advance_dialogue",
+        "_update_hud",
+        "_update_interaction_prompt",
+        "_get_interactable",
+        "try_interact",
+        "handle_interaction",
+        "_clue_text",
+        "_task_complete_text",
+        "_open_camera",
+        "_close_camera",
+        "_change_camera",
+        "_update_camera_channel",
+        "toggle_flashlight",
+        "_complete_night",
+        "_begin_day_interlude",
+        "trigger_jumpscare",
+        "_finish_good_ending",
+        "_show_ending",
+        "_start_secret_level",
+        "_unhandled_key_input",
+        "_secret_move",
+        "_pause_game",
+        "_resume_after_pause",
+        "_return_to_menu",
+        "_play_sfx"
+      ],
+      "preloads": [
+        "res://scripts/player.gd",
+        "res://scripts/mascot.gd",
+        "res://scripts/interactable.gd",
+        "res://art/floor_concrete.png",
+        "res://art/floor_concrete_normal.png",
+        "res://art/wall_plaster.png",
+        "res://art/wall_plaster_normal.png",
+        "res://art/metal_panel.png",
+        "res://art/metal_panel_normal.png",
+        "res://art/metal_panel.png",
+        "res://art/metal_panel_normal.png",
+        "res://shaders/vhs.gdshader",
+        "user://progress.cfg"
+      ],
+      "lines": 1530
+    }
+  ],
+  "scene_count": 1,
+  "scenes": [
+    {
+      "path": "scenes/main.tscn",
+      "node_count": 1,
+      "external_resources": []
+    }
+  ],
+  "imported_asset_count": 16,
+  "imported_asset_bytes": 3434403,
+  "imported_assets": [
+    {
+      "source": "art/floor_concrete_normal.png",
+      "destination": "assets/imported/art/floor_concrete_normal.png",
+      "type": "image",
+      "bytes": 432536
+    },
+    {
+      "source": "art/metal_panel.png",
+      "destination": "assets/imported/art/metal_panel.png",
+      "type": "image",
+      "bytes": 220746
+    },
+    {
+      "source": "art/wall_plaster_normal.png",
+      "destination": "assets/imported/art/wall_plaster_normal.png",
+      "type": "image",
+      "bytes": 398540
+    },
+    {
+      "source": "art/wall_plaster.png",
+      "destination": "assets/imported/art/wall_plaster.png",
+      "type": "image",
+      "bytes": 229691
+    },
+    {
+      "source": "art/metal_panel_normal.png",
+      "destination": "assets/imported/art/metal_panel_normal.png",
+      "type": "image",
+      "bytes": 385137
+    },
+    {
+      "source": "art/floor_concrete.png",
+      "destination": "assets/imported/art/floor_concrete.png",
+      "type": "image",
+      "bytes": 226021
+    },
+    {
+      "source": "audio/alarm.wav",
+      "destination": "assets/imported/audio/alarm.wav",
+      "type": "audio",
+      "bytes": 132344
+    },
+    {
+      "source": "audio/hum.wav",
+      "destination": "assets/imported/audio/hum.wav",
+      "type": "audio",
+      "bytes": 793844
+    },
+    {
+      "source": "audio/metal.wav",
+      "destination": "assets/imported/audio/metal.wav",
+      "type": "audio",
+      "bytes": 79424
+    },
+    {
+      "source": "audio/steps.wav",
+      "destination": "assets/imported/audio/steps.wav",
+      "type": "audio",
+      "bytes": 110294
+    },
+    {
+      "source": "audio/static.wav",
+      "destination": "assets/imported/audio/static.wav",
+      "type": "audio",
+      "bytes": 105884
+    },
+    {
+      "source": "audio/power.wav",
+      "destination": "assets/imported/audio/power.wav",
+      "type": "audio",
+      "bytes": 39734
+    },
+    {
+      "source": "audio/whisper.wav",
+      "destination": "assets/imported/audio/whisper.wav",
+      "type": "audio",
+      "bytes": 119114
+    },
+    {
+      "source": "audio/sting.wav",
+      "destination": "assets/imported/audio/sting.wav",
+      "type": "audio",
+      "bytes": 61782
+    },
+    {
+      "source": "audio/camera.wav",
+      "destination": "assets/imported/audio/camera.wav",
+      "type": "audio",
+      "bytes": 28708
+    },
+    {
+      "source": "audio/knock.wav",
+      "destination": "assets/imported/audio/knock.wav",
+      "type": "audio",
+      "bytes": 70604
+    }
+  ],
+  "migration_note": "Images/audio/fonts are copied byte-for-byte as source assets. GDScript, scenes and Godot resources require deliberate Lua/Defold conversion; they are not falsely presented as auto-converted."
+}
