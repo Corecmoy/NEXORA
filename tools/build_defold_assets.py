@@ -141,7 +141,7 @@ def main() -> None:
                     mascot_action_frame_count += 1
                 else:
                     human_action_frame_count += 1
-            if action in ("idle", "locker_search", "vocalize", "mechanical"):
+            if action in ("idle", "locker_search", "vocalize", "mechanical", "talk"):
                 fps, playback = 6, "PLAYBACK_LOOP_FORWARD"
             elif action in ("walk", "run"):
                 fps, playback = 12, "PLAYBACK_LOOP_FORWARD"
