@@ -214,6 +214,20 @@ local function add_note(self,id,title,body)
     for _,note in ipairs(self.notes) do if note.id==id then return end end
     self.notes[#self.notes+1]={id=id,title=title,body=body}
 end
+local function journal_preview(self)
+    local notes=self.notes or {}
+    if #notes==0 then return "\\nЖУРНАЛ ПОКА ПУСТ." end
+    local out={"\\n\\nДОКАЗАТЕЛЬСТВА ("..#notes..")"}
+    local first=math.max(1,#notes-1)
+    for i=first,#notes do
+        local note=notes[i]
+        out[#out+1]="\\n• "..tostring(note.title or "ЗАПИСЬ")
+        local body=tostring(note.body or "")
+        if #body>118 then body=body:sub(1,115).."..." end
+        out[#out+1]="\\n"..body
+    end
+    return table.concat(out)
+end
 local function advance_location_objective(self,room)
     local idx=room-6
     if idx<0 or idx>=10 or self.location_objectives[room] then return false end
