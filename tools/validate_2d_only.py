@@ -69,6 +69,22 @@ for person in ("ivan",):
             if not target.is_file() or target.stat().st_size < 500:
                 errors.append(f"missing player {view} pose: {target.relative_to(project)}")
 
+# The imported 4x3 AI-assisted Ivan atlas is the preferred runtime art; SVG remains
+# a deterministic fallback. Check all twelve directional/animation PNG frames.
+player_pngs = (
+    "ivan_idle.png", "ivan_idle_front.png", "ivan_idle_back.png", "ivan_idle_side.png",
+    "ivan_walk_a.png", "ivan_walk_b.png",
+    "ivan_walk_a_front.png", "ivan_walk_b_front.png",
+    "ivan_walk_a_back.png", "ivan_walk_b_back.png",
+    "ivan_walk_a_side.png", "ivan_walk_b_side.png",
+)
+for filename in player_pngs:
+    target = project / "art" / "player_sprites" / filename
+    if not target.is_file() or target.stat().st_size < 100:
+        errors.append(f"missing AI-assisted Ivan sprite frame: {target.relative_to(project)}")
+if "for extension in [\".png\", \".svg\"]:" not in game:
+    errors.append("runtime does not prefer compact transparent Ivan PNGs over SVG fallback")
+
 for person in ("asya", "boris"):
     root = project / "art" / "human_sprites"
     for pose in ("idle", "walk_a", "walk_b"):
@@ -82,7 +98,8 @@ for person in ("asya", "boris"):
 
 rooms = ("office", "corridor", "workshop", "restroom", "public_park", "generator_shed",
          "reception", "archive", "security_room", "cafeteria", "locker_room", "infirmary",
-         "loading_bay", "storage", "service_tunnel", "roof")
+         "loading_bay", "storage", "service_tunnel", "roof", "city_street", "ivan_home",
+         "mayak_cafe", "parts_storage", "springlock_room", "old_hopper_store")
 room_root = project / "art" / "room_backgrounds"
 for name in rooms:
     target = room_root / f"{name}.svg"
@@ -106,4 +123,4 @@ if errors:
 
 print("PASS: native Node2D entry point, 320x180 nearest-neighbour rendering,")
 print("      5 mascots × 3 poses × 4 views, Ivan/Asya/Boris directional poses,")
-print("      all 16 room plates, and no Blender/GLB source pipeline.")
+print("      all 22 room plates, 12 imported Ivan PNG frames, and no Blender/GLB source pipeline.")
