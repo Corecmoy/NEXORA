@@ -60,6 +60,9 @@ assert 'self.selected_note_index' in lua and 'note.body' in lua
 assert 'self.locker_frame' in lua and 'self.spring_frame' in lua
 assert 'local function activate_menu_selection(self)' in lua and 'local function continue_game(self)' in lua
 assert 'springlock_double_click' in lua and 'metal_body_shift' in lua
+assert 'self.ending_backdrop' in lua and 'self.ending_summary' in lua
+assert 'truth={' in lua and 'escape={' in lua and 'sealed={' in lua
+assert 'НЕЗАВИСИМОЙ КОМИССИИ' in lua and 'ЭВАКУАЦИЯ ПОДТВЕРЖДЕНА' in lua
 assert 'self.springlock_active and self.springlock_stage<3' in lua and 'not self.springlock_active and self.springlock_stage==0' in lua
 assert 'ПРУЖИННЫЙ МЕХАНИЗМ СОРВАЛСЯ' in lua and 'save_game(self)' not in lua[lua.index('if self.springlock_timer>=12 then'):lua.index('if self.day_mode then',lua.index('if self.springlock_timer>=12 then'))]
 assert 'not self.springlock_active and (not self.camera or camera_player_visible)' in lua
