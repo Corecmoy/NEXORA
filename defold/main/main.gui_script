@@ -1571,6 +1571,7 @@ local function update_mascots(self,dt)
     self.camera_mascots={}
     if self.day_mode or self.night==1 then return end -- First night is deliberately silent.
     local closest_distance=100000
+    local chase_nearby=false
     for i,enemy in ipairs(self.mascots) do
         local def=MASCOT_DEFS[i]
         enemy.walking=false
@@ -1682,9 +1683,16 @@ local function update_mascots(self,dt)
                             enemy.attack=1
                             enemy.walking=true
                             local chase_speed=MASCOT_CHASE_SPEED[i]+self.night*1.4
-                            enemy.x=move_toward(enemy.x,self.player_x,chase_speed*dt)
-                            if math.abs(enemy.x-self.player_x)<11 then
+                            -- Chase the last observed position, not a live player coordinate.
+                            enemy.x=move_toward(enemy.x,enemy.last_x,chase_speed*dt)
+                            enemy.y=move_toward(enemy.y,enemy.last_y,chase_speed*0.42*dt)
+                            local chase_dx=enemy.x-self.player_x
+                            local chase_dy=(enemy.y-self.player_y)*1.15
+                            local chase_distance=math.sqrt(chase_dx*chase_dx+chase_dy*chase_dy)
+                            if chase_distance<11 then
                                 trigger_jumpscare(self,enemy,enemy.name.." ДОГНАЛ ВАС.")
+                            elseif chase_distance<112 then
+                                chase_nearby=true
                             end
                         elseif enemy.state=="investigate" then
                             enemy.walking=true
@@ -1768,6 +1776,11 @@ local function update_mascots(self,dt)
     end
     if self.visible_mascot and self.visible_mascot.state=="chase" then
         self.psyche=math.max(0,self.psyche-dt*5)
+    end
+    if chase_nearby and not self.dead and not self.ended then
+        set_music(self,"chase_theme")
+    elseif self.current_music=="chase_theme" and not self.dead and not self.ended and not self.story_active then
+        set_music(self,"night_theme")
     end
 end
 local MAP_SHORT = {
