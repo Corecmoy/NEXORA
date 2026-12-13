@@ -19,3 +19,7 @@ textures {
   name: "props"
   texture: "/assets/props.atlas"
 }
+textures {
+  name: "mascot_actions"
+  texture: "/assets/mascot_actions.atlas"
+}
