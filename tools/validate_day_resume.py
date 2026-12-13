@@ -22,7 +22,7 @@ commute = body("_tick_commute_world")
 change = body("_change_room")
 checks = {
     "day mode, pending morning story and commute state are persisted": all(f'"{key}":' in save for key in ("day_mode", "day_intro_pending", "commute_active", "day_room", "day_player_x", "day_player_y")),
-    "day and commute state restore with safe room and coordinate bounds": all(token in load for token in ["day_mode = bool(data.get", "commute_active = bool(data.get", "restored_day_room in [4, 16, 17, 18]", 'data.get("day_player_x"', 'data.get("day_player_y"']),
+    "day and commute state restore with safe room and coordinate bounds": all(token in load for token in ["day_mode = bool(data.get", "day_intro_pending = bool(data.get", "commute_active = bool(data.get", "restored_day_room in [4, 16, 17, 18]", 'data.get("day_player_x"', 'data.get("day_player_y"']),
     "continue resumes the pending morning story before the day begins": "elif day_intro_pending:" in start and '"day_%d" % maxi(1, night - 1)' in start,
     "the morning story clears its pending flag before entering the day": "day_intro_pending = false" in story and "day_mode = true" in story,
     "continue resumes a daytime chapter instead of replaying the night": "elif day_mode:" in start and "_day_quest_prompt()" in start and "room not in [4, 16, 17, 18]" in start,
