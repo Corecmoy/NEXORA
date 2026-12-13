@@ -99,6 +99,25 @@ jobs:
           python3 tools/generate_world_asset_library.py /tmp/pererabotka-world-props
           python3 tools/validate_world_asset_library.py /tmp/pererabotka-world-props scripts/pixel_game.gd
 
+      - name: Generate and validate all game, character and environmental audio
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile patches/pererabotka_original_audio.py patches/pererabotka_character_audio.py tools/validate_audio_asset_contract.py
+          mkdir -p /tmp/pererabotka-audio/scripts
+          cat > /tmp/pererabotka-audio/scripts/game.gd <<'GDSCRIPT'
+          var ambient_clock := 0.0
+          func _ready() -> void:
+              pass
+          func _start_night(number: int, restore: bool = false) -> void:
+              player.camera.current = true
+          func _enter_room_404() -> void:
+              player.global_position
+          GDSCRIPT
+          python3 patches/pererabotka_original_audio.py /tmp/pererabotka-audio
+          python3 patches/pererabotka_character_audio.py /tmp/pererabotka-audio
+          python3 tools/validate_audio_asset_contract.py /tmp/pererabotka-audio/audio scripts/pixel_game.gd
+
       - name: Verify checked-in room background assets are integrated
         run: python3 tools/validate_pererabotka_room_art.py art/room_backgrounds
       - name: Generate and validate all twenty-two room art plates
