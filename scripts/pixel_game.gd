@@ -2044,6 +2044,8 @@ func _interact() -> void:
         19:
             if player_x < 55.0:
                 _change_room(0)
+            elif player_x > 250.0:
+                _change_room(20)
             elif not spare_parts_taken:
                 spare_parts_taken = true
                 _add_readable_note("parts_inventory", "ИНВЕНТАРИЗАЦИЯ ЗАПЧАСТЕЙ", "Эндоскелеты E-02 и E-04 разобраны на узлы. Старый костюм медведя — SPRINGLOCK / H-01 — числится утилизированным, но замки недавно смазывали. Ответственный: А. Хоппер.")
