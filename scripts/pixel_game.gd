@@ -84,6 +84,7 @@ var paused := false
 var dead := false
 var won := false
 var started := false
+var incompatible_save_detected := false
 var menu_panel: Panel
 var settings_panel: Panel
 var story_panel: Panel
@@ -243,7 +244,10 @@ func _ready() -> void:
     _setup_audio()
     randomize()
     _load_progress()
-    _say("СМЕНА %d. НЕ ДОВЕРЯЙТЕ ТИШИНЕ." % night, 4.0)
+    if incompatible_save_detected:
+        _say("СОХРАНЕНИЕ ИЗ БОЛЕЕ НОВОЙ ВЕРСИИ. ВЫБЕРИТЕ «НОВАЯ ИГРА», ЧТОБЫ НЕ ПОВРЕДИТЬ ЕГО.", 7.0)
+    else:
+        _say("СМЕНА %d. НЕ ДОВЕРЯЙТЕ ТИШИНЕ." % night, 4.0)
     set_process(true)
 
 func _load_mascot_sprites() -> void:
@@ -657,6 +661,8 @@ func _style_menu_button(button: Button, highlighted: bool) -> void:
     button.add_theme_stylebox_override("pressed", _style(Color("#681b18"), Color("#ef7868")))
 
 func _start_new_game() -> void:
+    # Explicitly starting over is the only action allowed to replace a newer save.
+    incompatible_save_detected = false
     # A new run must be isolated from every previous save, including late-game flags.
     night = 1
     night_clock = 0.0
@@ -926,6 +932,9 @@ func _draw_character_gallery_art() -> void:
     draw_rect(Rect2(99, 24, 58, 112), Color("#101719", 0.55), false, 1)
 
 func _start_game() -> void:
+    if incompatible_save_detected:
+        _say("ЭТО СОХРАНЕНИЕ СОЗДАНО В БОЛЕЕ НОВОЙ ВЕРСИИ. НАЧНИТЕ НОВУЮ ИГРУ, ЧТОБЫ СОЗДАТЬ ОТДЕЛЬНОЕ СОХРАНЕНИЕ.", 7.0)
+        return
     started = true
     paused = false
     night_clock = 0.0
@@ -2501,6 +2510,8 @@ func _die(index: int) -> void:
     _say("%s НАШЁЛ ВАС." % MASCOTS[index], 999.0)
 
 func _save_progress() -> void:
+    if incompatible_save_detected:
+        return
     var data := {
         "save_version": 2,
         "night": night,
@@ -2551,7 +2562,7 @@ func _load_progress() -> void:
     var data: Dictionary = parser.data
     var save_version := int(data.get("save_version", 1))
     if save_version > 2:
-        _say("СОХРАНЕНИЕ СОЗДАНО В БОЛЕЕ НОВОЙ ВЕРСИИ. НЕ ПЕРЕЗАПИСЫВАЙТЕ ЕГО ЭТОЙ СБОРКОЙ.", 5.0)
+        incompatible_save_detected = true
         return
     home_letter_read = bool(data.get("home_letter_read", false))
     cafe_clue_heard = bool(data.get("cafe_clue_heard", false))
