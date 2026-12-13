@@ -555,16 +555,17 @@ jobs:
           python3 tools/generate_human_pixel_sprites.py "$PROJECT_DIR/art/human_sprites"
           test -s "$PROJECT_DIR/art/human_sprites/unknown_employee_body.svg"
           test -s "$PROJECT_DIR/art/human_sprites/cafe_owner_idle.svg"
+          test -s "$PROJECT_DIR/art/human_sprites/arkady_idle.svg"
           python3 tools/validate_human_sprites.py scripts/pixel_game.gd
 
-      - name: Generate complete deterministic animation library for all nine characters
+      - name: Generate complete deterministic animation library for all ten characters
         shell: bash
         run: |
           set -euo pipefail
           python3 -m py_compile tools/generate_mascot_animation_frames.py tools/validate_mascot_animation_frames.py
           python3 tools/generate_mascot_animation_frames.py "$PROJECT_DIR/art/mascot_sprites" "$PROJECT_DIR/art/player_sprites" "$PROJECT_DIR/art/human_sprites"
           python3 tools/validate_mascot_animation_frames.py "$PROJECT_DIR/art/mascot_sprites" "$PROJECT_DIR/art/player_sprites" "$PROJECT_DIR/art/human_sprites"
-          echo "Generated and validated 1224 authored action frames for all nine characters."
+          echo "Generated and validated 1360 authored action frames for all ten characters."
 
       - name: Generate front rear and side views for every character
         shell: bash
@@ -572,7 +573,7 @@ jobs:
           set -euo pipefail
           python3 -m py_compile tools/generate_directional_sprite_variants.py
           python3 tools/generate_directional_sprite_variants.py "$PROJECT_DIR/art/player_sprites" "$PROJECT_DIR/art/human_sprites" "$PROJECT_DIR/art/mascot_sprites"
-          for file in "$PROJECT_DIR"/art/player_sprites/ivan_idle_{front,back,side}.svg "$PROJECT_DIR"/art/human_sprites/asya_idle_{front,back,side}.svg "$PROJECT_DIR"/art/human_sprites/boris_idle_{front,back,side}.svg "$PROJECT_DIR"/art/human_sprites/cafe_owner_idle_{front,back,side}.svg "$PROJECT_DIR"/art/mascot_sprites/hopper_{front,back,side}.svg; do
+          for file in "$PROJECT_DIR"/art/player_sprites/ivan_idle_{front,back,side}.svg "$PROJECT_DIR"/art/human_sprites/asya_idle_{front,back,side}.svg "$PROJECT_DIR"/art/human_sprites/boris_idle_{front,back,side}.svg "$PROJECT_DIR"/art/human_sprites/cafe_owner_idle_{front,back,side}.svg "$PROJECT_DIR"/art/human_sprites/arkady_idle_{front,back,side}.svg "$PROJECT_DIR"/art/mascot_sprites/hopper_{front,back,side}.svg; do
             test -s "$file"
           done
           echo "Generated front, rear and side variants for all character sprites."
@@ -622,7 +623,7 @@ jobs:
               test -s "$PROJECT_DIR/audio/mascot_${mascot}_${kind}.wav"
             done
           done
-          for person in ivan asya boris cafe_owner; do
+          for person in ivan asya boris cafe_owner arkady; do
             test -s "$PROJECT_DIR/audio/voice_${person}.wav"
           done
           for effect in door_handle_turn door_hinge_creak door_latch_lock springlock_double_click servo_motor_short metal_body_shift character_cloth_rustle dialogue_tick; do
