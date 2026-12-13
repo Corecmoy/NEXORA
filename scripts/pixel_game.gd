@@ -38,6 +38,8 @@ var day_quest_done := false
 var boris_call_stage := 0 # 0 idle, 1 incoming, 2 connected
 var boris_call_lines: Array[String] = []
 var boris_call_index := 0
+var boris_line_clock := 0.0
+var boris_line_duration := 3.0
 var boris_call_night := 0
 var boris_midcall_sent := false
 var boris_ring_clock := 0.0
@@ -92,6 +94,8 @@ var story_speaker: Label
 var story_text: Label
 var story_lines: Array = []
 var story_index := 0
+var story_line_clock := 0.0
+var story_line_duration := 3.0
 var story_chapter := ""
 var story_active := false
 var clues := 0
@@ -926,6 +930,7 @@ func _begin_story(chapter_id: String) -> void:
     _advance_story()
 
 func _advance_story() -> void:
+    story_line_clock = 0.0
     if story_index >= story_lines.size():
         story_active = false
         story_panel.visible = false
@@ -970,6 +975,8 @@ func _advance_story() -> void:
     story_speaker.text = str(line.get("speaker", ""))
     story_text.text = str(line.get("text", ""))
     story_index += 1
+    story_line_duration = clampf(2.8 + str(line.get("text", "")).length() / 17.0, 3.6, 9.0)
+    story_line_clock = 0.0
 
 func _toggle_settings() -> void:
     settings_panel.visible = not settings_panel.visible
@@ -1062,15 +1069,9 @@ func _unhandled_input(event: InputEvent) -> void:
             camera_channel = clampi(event.keycode - KEY_0, 1, 15)
             get_viewport().set_input_as_handled()
             return
-    if boris_call_stage == 2 and (direct_interact or event.is_action_pressed("interact") or event.is_action_pressed("ui_accept")):
-        _advance_boris_call()
+    if intro_active or story_active or boris_call_stage == 2:
         get_viewport().set_input_as_handled()
-    elif intro_active and (direct_interact or event.is_action_pressed("interact") or event.is_action_pressed("ui_accept")):
-        _advance_intro()
-        get_viewport().set_input_as_handled()
-    elif story_active and (direct_interact or event.is_action_pressed("interact") or event.is_action_pressed("ui_accept")):
-        _advance_story()
-        get_viewport().set_input_as_handled()
+        return
     elif (direct_interact or event.is_action_pressed("interact")) and started and (dead or won):
         _restart_or_next()
         get_viewport().set_input_as_handled()
@@ -1088,11 +1089,14 @@ func _toggle_wristwatch() -> void:
     if boris_call_stage == 1:
         boris_call_stage = 2
         boris_call_index = 0
+        boris_line_clock = 0.0
+        if not boris_call_lines.is_empty():
+            boris_line_duration = clampf(3.2 + boris_call_lines[0].length() / 18.0, 4.0, 9.0)
         watch_open = true
         _play_sound("camera_switch.wav")
         queue_redraw()
     elif boris_call_stage == 2:
-        _advance_boris_call()
+        watch_open = true
     else:
         watch_open = not watch_open
 
@@ -1101,6 +1105,7 @@ func _start_boris_call(call_night: int, is_midcall: bool) -> void:
         return
     boris_call_night = call_night
     boris_call_index = 0
+    boris_line_clock = 0.0
     boris_call_lines.clear()
     match call_night:
         1:
@@ -1124,6 +1129,7 @@ func _start_boris_call(call_night: int, is_midcall: bool) -> void:
             5: boris_call_lines = ["Я проверил старую накладную. H-01 отправили в склад уже после официального списания. Подпись получателя похожа на мою."]
             6: boris_call_lines = ["Если доберёшься до комнаты старого диспетчера, включи запись до того, как Хоппер заметит тебя. Там мой настоящий голос."]
     boris_call_stage = 1
+    boris_line_clock = 0.0
     watch_open = false
     boris_ring_clock = 0.0
     _play_sound("camera_switch.wav")
@@ -1134,6 +1140,7 @@ func _advance_boris_call() -> void:
     if boris_call_stage != 2:
         return
     boris_call_index += 1
+    boris_line_clock = 0.0
     if boris_call_index >= boris_call_lines.size():
         boris_call_stage = 0
         watch_open = false
@@ -1142,6 +1149,8 @@ func _advance_boris_call() -> void:
         queue_redraw()
         return
     _play_sound("ui_select.wav")
+    if boris_call_index < boris_call_lines.size():
+        boris_line_duration = clampf(3.2 + boris_call_lines[boris_call_index].length() / 18.0, 4.0, 9.0)
     queue_redraw()
 
 func _draw_boris_call_overlay() -> void:
@@ -1158,7 +1167,7 @@ func _draw_boris_call_overlay() -> void:
         draw_rect(Rect2(18, 106, 284, 70), Color("#8d9b91"), false, 1.0)
         _pixel_text("СОЕДИНЕНИЕ  //  БОРИС  //  НОЧЬ %d" % boris_call_night, 28, 122, Color("#a8c4ad"))
         _pixel_text(boris_call_lines[boris_call_index], 28, 153, Color("#e1dac9"), 260.0, 3)
-        _pixel_text("Q / ⌚ / E — ДАЛЕЕ  (%d/%d)" % [boris_call_index + 1, boris_call_lines.size()], 102, 170, Color("#c59b78"))
+        _pixel_text("СООБЩЕНИЕ %d/%d" % [boris_call_index + 1, boris_call_lines.size()], 116, 170, Color("#c59b78"))
 
 func _process(delta: float) -> void:
     # Release held mobile directions whenever gameplay input is unavailable.
@@ -1174,6 +1183,11 @@ func _process(delta: float) -> void:
         if boris_ring_clock >= 1.65:
             boris_ring_clock = 0.0
             _play_sound("camera_switch.wav")
+    elif boris_call_stage == 2:
+        boris_line_clock += delta
+        if boris_line_clock >= boris_line_duration:
+            boris_line_clock = 0.0
+            _advance_boris_call()
     flicker = 0.92 + 0.08 * sin(ambience_clock * 3.1)
     if started and not paused and not dead and not won and not camera_mode and room in [3, 8, 10, 14]:
         ambience_event_clock += delta
@@ -1205,6 +1219,10 @@ func _process(delta: float) -> void:
         jumpscare_time = maxf(0.0, jumpscare_time - delta)
     if finale_active:
         finale_clock += delta
+    if story_active:
+        story_line_clock += delta
+        if story_line_clock >= story_line_duration:
+            _advance_story()
     if intro_active:
         intro_clock += delta
         intro_fade = maxf(0.0, intro_fade - delta * 0.75)
@@ -1932,14 +1950,7 @@ func _exit_locker() -> void:
     _say("ВЫ ВЫШЛИ ИЗ ШКАФЧИКА.", 2.0)
 
 func _interact() -> void:
-    if boris_call_stage == 2:
-        _advance_boris_call()
-        return
-    if intro_active:
-        _advance_intro()
-        return
-    if story_active:
-        _advance_story()
+    if boris_call_stage == 2 or intro_active or story_active:
         return
     if dead or won:
         _restart_or_next()
