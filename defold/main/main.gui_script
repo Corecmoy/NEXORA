@@ -775,6 +775,30 @@ local function advance_intro(self)
         apply_intro_phase(self,next_phase)
     end
 end
+local function select_gallery_character(self,index)
+    local data={
+        {"ИВАН — НОВЫЙ СОТРУДНИК","Игрок. Пришёл на ночную смену и постепенно раскрывает, что скрывает компания. В покое едва заметно дышит, в движении меняет походку.","ivan"},
+        {"АСЯ — СОТРУДНИЦА","Связана с внутренней жизнью компании и оставляет важные следы в истории. Спокойная поза, небольшие движения головы.","asya"},
+        {"БОРИС — СОПРОВОЖДАЮЩИЙ","Встречает Ивана и проводит первоначальное знакомство. За приветливостью скрывается знание правил ночной смены.","boris"},
+        {"АРКАДИЙ ХОППЕР — ВЛАДЕЛЕЦ","Создатель H-01. Потёртая оболочка старого костюма, длинные уши и видимые детали пружинного механизма.","arkady"},
+        {"БУЛЬБИК — МАСКОТ-ХОМЯК","Передвигается короткими рывками, принюхивается и подёргивает усами. Его маршрут проходит через приёмную, столовую и архив.","bublik"},
+        {"МИСС МУРР — МАСКОТ-КОШКА","Двигается тихо, прислушивается и слегка подёргивает ушами. Появляется в мастерской и служебных помещениях.","miss_murr"},
+        {"МАДАМ САЛЬДО — МАСКОТ-ПОПУГАЙ","Перья подрагивают, голова поворачивается короткими рывками. Использует верхние и наружные маршруты.","madam_saldo"},
+        {"ПИНГ — МАСКОТ-ПИНГВИН","Дышит холодным паром и движется тяжеловато. Может вмешиваться в работу генератора.","ping"},
+        {"ХОЗЯЙКА КАФЕ — СВИДЕТЕЛЬ","Независимый свидетель истории Хоппера. Помнит старых работников и то, как компания присвоила чужие записи.","cafe_owner"}
+    }
+    self.gallery_selected=((index-1)%#data)+1
+    local entry=data[self.gallery_selected]
+    self.gallery_name=entry[1]
+    self.gallery_description=entry[2]
+    gui.set_texture(self.gallery_preview,"characters")
+    gui.play_flipbook(self.gallery_preview,entry[3].."_idle")
+    set_visible(self.gallery_preview,true)
+end
+local function close_menu_overlay(self)
+    self.gallery_open=false; self.settings_open=false; self.credits_open=false
+    set_visible(self.gallery_preview,false)
+end
 local function start_new_game(self)
     self.started=true; self.dead=false; self.ended=false; self.paused=false
     set_touch_controls(self,true)
@@ -790,6 +814,7 @@ local function start_new_game(self)
     self.tasks_done=0; self.park_clue=false; self.bathroom_body_found=false
     self.canister_pickups={false,false}; self.home_letter=false; self.visible_mascot=nil
     self.boris_call_stage=0; self.boris_call_lines={}; self.boris_call_index=1; self.boris_opening_sent=false; self.boris_midcall_sent=false; self.watch_open=false
+    close_menu_overlay(self)
     schedule_office_cleanup(self)
     self.mascots=create_mascot_states()
     gui.play_flipbook(self.bg,"office")
@@ -799,6 +824,7 @@ local function start_new_game(self)
 end
 local function interact(self)
     if self.intro_active then advance_intro(self); return end
+    if not self.started and (self.gallery_open or self.settings_open or self.credits_open) then close_menu_overlay(self); return end
     if self.boris_call_stage==2 then advance_boris_call(self); return end
     if self.watch_open then self.watch_open=false; return end
     if self.story_active then advance_story(self); return end
@@ -1162,6 +1188,8 @@ local function refresh_ui(self)
         hint="E / Q / ЧАСЫ — СЛЕДУЮЩАЯ ФРАЗА"
     elseif self.commute_active then
         hint="ИДИТЕ К КОМПАНИИ →"
+    elseif not self.started and (self.gallery_open or self.settings_open or self.credits_open) then
+        hint="E / КАСАНИЕ — НАЗАД"
     elseif self.day_mode and self.room==self.day_target and not self.day_quest_done then
         hint=DAY_PROMPTS[self.night] or "E — ВЫПОЛНИТЬ ЗАДАНИЕ"
     elseif self.day_mode and self.room==17 and self.day_quest_done and self.home_letter then
@@ -1202,9 +1230,18 @@ local function refresh_ui(self)
     set_text(self.message_node,self.message_time>0 and self.message or "")
     set_visible(self.watch_button,self.started and not self.day_mode and not self.story_active and not self.intro_active)
     set_visible(self.watch_label,self.started and not self.day_mode and not self.story_active and not self.intro_active)
-    local modal_visible=self.intro_active or self.story_active or self.boris_call_stage==2 or self.watch_open or self.inventory or self.map or self.camera or self.paused or self.dead or self.ended
+    local modal_visible=self.intro_active or self.story_active or self.boris_call_stage==2 or self.watch_open or self.inventory or self.map or self.camera or self.paused or self.dead or self.ended or self.gallery_open or self.settings_open or self.credits_open
     set_visible(self.modal,modal_visible); set_visible(self.modal_title,modal_visible); set_visible(self.modal_body,modal_visible)
-    if self.intro_active then
+    if self.gallery_open then
+        set_text(self.modal_title,"АРХИВ ПЕРСОНАЖЕЙ · "..tostring(self.gallery_selected).."/9")
+        set_text(self.modal_body,(self.gallery_name or "").."\\n\\n"..(self.gallery_description or "").."\\n\\n◀ / ▶ — ВЫБОР · E — НАЗАД")
+    elseif self.settings_open then
+        set_text(self.modal_title,"НАСТРОЙКИ И УПРАВЛЕНИЕ")
+        set_text(self.modal_body,"A / D ИЛИ ◀ / ▶ — ДВИЖЕНИЕ\\nW / S ИЛИ ↑ / ↓ — ГЛУБИНА\\nSHIFT — БЕГ · E — ДЕЙСТВИЕ\\nF — ФОНАРЬ · C — КАМЕРЫ\\nM — КАРТА · TAB — ИНВЕНТАРЬ\\nQ — ЧАСЫ / ЗВОНОК БОРИСА\\n\\nE — НАЗАД")
+    elseif self.credits_open then
+        set_text(self.modal_title,"HOPPER INC. / АВТОРЫ")
+        set_text(self.modal_body,"П Е Р Е Р А Б О Т К А\\nИгра и история: команда проекта.\\nСпасибо, что вышли на смену.\\n\\nE — НАЗАД")
+    elseif self.intro_active then
         set_text(self.modal_title,self.intro_title or "ПРЕДЫСТОРИЯ")
         set_text(self.modal_body,(self.intro_text or "").."\\n\\nE / КАСАНИЕ — ПРОДОЛЖИТЬ")
     elseif self.story_active then
@@ -1314,12 +1351,17 @@ function init(self)
     self.modal_body=new_text(320,170,"",0.9,color(229,220,199))
     gui.set_line_break(self.modal_body,true)
     gui.set_leading(self.modal_body,1.15)
+    self.gallery_preview=new_box(500,205,64,96,color(255,255,255)); gui.set_texture(self.gallery_preview,"characters"); set_visible(self.gallery_preview,false)
     set_visible(self.modal,false); set_visible(self.modal_title,false); set_visible(self.modal_body,false)
+    self.gallery_open=false; self.settings_open=false; self.credits_open=false; self.gallery_selected=1
     self.title_back=new_box(320,180,640,360,color(3,8,9,220))
     self.title=new_text(320,255,"П Е Р Е Р А Б О Т К А",1.55,color(231,207,166))
     self.brand=new_text(320,222,"HOPPER INC.  /  NIGHT OPERATIONS",0.82,color(166,180,161))
     self.start_label=new_text(320,135,"НАЧАТЬ НОВУЮ СМЕНУ",0.95,color(238,220,184))
     self.continue_label=new_text(320,100,self.has_save and "ПРОДОЛЖИТЬ" or "СОХРАНЕНИЕ НЕ НАЙДЕНО",0.82,color(161,170,155))
+    self.gallery_label=new_text(320,65,"ПЕРСОНАЖИ",0.76,color(185,192,174))
+    self.settings_label=new_text(320,40,"НАСТРОЙКИ",0.76,color(185,192,174))
+    self.credits_label=new_text(320,15,"АВТОРЫ",0.72,color(144,157,145))
     set_visible(self.bg,true); set_visible(self.player,false)
     set_visible(self.title_back,true)
     refresh_ui(self)
@@ -1516,8 +1558,8 @@ function on_input(self,action_id,action)
     elseif action_id==hash("right") then self.right=action.pressed
     elseif action_id==hash("interact") and action.pressed then
         if not self.started then
-            start_new_game(self)
-            set_visible(self.title_back,false); set_visible(self.title,false); set_visible(self.brand,false); set_visible(self.start_label,false); set_visible(self.continue_label,false); set_visible(self.player,not self.intro_active)
+            if self.gallery_open or self.settings_open or self.credits_open then close_menu_overlay(self)
+            else start_new_game(self); set_visible(self.title_back,false); set_visible(self.title,false); set_visible(self.brand,false); set_visible(self.start_label,false); set_visible(self.continue_label,false); set_visible(self.gallery_label,false); set_visible(self.settings_label,false); set_visible(self.credits_label,false); set_visible(self.player,not self.intro_active) end
         else interact(self) end
     elseif action_id==hash("inventory") and action.pressed and self.started then self.inventory=not self.inventory; self.map=false; self.camera=false
     elseif action_id==hash("map") and action.pressed and self.started then self.map=not self.map; self.inventory=false; self.camera=false
@@ -1533,7 +1575,10 @@ function on_input(self,action_id,action)
         if action.pressed then
             self.touch_id=action.id
             if not self.started then
-                if self.has_save and action.y>75 and action.y<118 then
+                if action.y>120 and action.y<160 then
+                    start_new_game(self)
+                    set_visible(self.title_back,false); set_visible(self.title,false); set_visible(self.brand,false); set_visible(self.start_label,false); set_visible(self.continue_label,false); set_visible(self.gallery_label,false); set_visible(self.settings_label,false); set_visible(self.credits_label,false); set_visible(self.player,not self.intro_active)
+                elseif self.has_save and action.y>75 and action.y<118 then
                     load_game(self); self.started=true; self.dead=false; set_touch_controls(self,true)
                     if not self.mascots or #self.mascots~=5 then self.mascots=create_mascot_states() end
                     gui.play_flipbook(self.bg,ROOM_ART[self.room+1]); refresh_props(self)
@@ -1542,8 +1587,11 @@ function on_input(self,action_id,action)
                         self.story_index=self.saved_story_index or 1
                         advance_story(self)
                     end
-                    set_visible(self.title_back,false); set_visible(self.title,false); set_visible(self.brand,false); set_visible(self.start_label,false); set_visible(self.continue_label,false); set_visible(self.player,true)
-                else start_new_game(self); set_visible(self.title_back,false); set_visible(self.title,false); set_visible(self.brand,false); set_visible(self.start_label,false); set_visible(self.continue_label,false); set_visible(self.player,not self.intro_active) end
+                    set_visible(self.title_back,false); set_visible(self.title,false); set_visible(self.brand,false); set_visible(self.start_label,false); set_visible(self.continue_label,false); set_visible(self.gallery_label,false); set_visible(self.settings_label,false); set_visible(self.credits_label,false); set_visible(self.player,true)
+                elseif action.y>50 and action.y<=75 then self.gallery_open=true; select_gallery_character(self,1)
+                elseif action.y>25 and action.y<=50 then self.settings_open=true
+                elseif action.y<=25 then self.credits_open=true
+                else start_new_game(self); set_visible(self.title_back,false); set_visible(self.title,false); set_visible(self.brand,false); set_visible(self.start_label,false); set_visible(self.continue_label,false); set_visible(self.gallery_label,false); set_visible(self.settings_label,false); set_visible(self.credits_label,false); set_visible(self.player,not self.intro_active) end
             elseif self.intro_active then advance_intro(self)
             elseif action.y<90 and action.x<140 then self.touch_dir=-1
             elseif action.y<90 and action.x<250 then self.touch_dir=1
