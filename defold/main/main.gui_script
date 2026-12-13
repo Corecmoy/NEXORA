@@ -471,8 +471,8 @@ local function begin_story(self,chapter_id)
             lines[#lines+1]={speaker="ИВАН",text="Значит, Аркадий создал меня... и всё это время скрывал правду?"}
             lines[#lines+1]={speaker="ТЕРМИНАЛ",text="NPC UNIT 13F. СЦЕНАРИЙ ЗАВЕРШЁН. ПЕРЕЗАПУСТИТЬ?"}
             lines[#lines+1]={speaker="АСЯ",text="Теперь ты знаешь правду. Не дай им запустить это снова."}
-        elseif self.evidence and self.home_letter then
-            self.ending_kind="truth"
+        elseif self.evidence then
+            self.ending_kind="escape"
             lines[#lines+1]={speaker="АСЯ",text="Мы собрали достаточно документов, чтобы доказать, что происходило в компании и кто скрывал ночные поставки. Архив теперь нельзя просто уничтожить."}
             lines[#lines+1]={speaker="ИВАН",text="Борис погиб, чтобы эти записи вышли наружу. Я доведу дело до конца."}
         elseif self.evidence then
