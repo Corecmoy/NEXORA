@@ -47,6 +47,8 @@ assert 'local function start_boris_call(self,midcall)' in lua
 assert 'local function answer_boris_call(self)' in lua and 'local function advance_boris_call(self)' in lua
 assert 'boris_midcall_sent' in lua and 'ВХОДЯЩИЙ ЗВОНОК · БОРИС' in lua
 assert 'input: KEY_Q' in (project/"input"/"game.input_binding").read_text()
+assert 'НАРУЧНЫЕ ЧАСЫ · HOPPER INC.' in lua
+assert 'self.commute_active=true' in lua and 'commute_scare_stage' in lua
 assert 'load_story_data' in lua and 'begin_story' in lua and 'advance_story' in lua
 assert (project/'data/story.json').is_file(), 'Original story chapters must be bundled'
 assert (project/'data/story.lua').is_file(), 'Compiled Lua story module must be generated'
