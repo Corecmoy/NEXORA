@@ -68,6 +68,9 @@ end
 local function set_visible(node,visible)
     gui.set_enabled(node,visible)
 end
+local function set_touch_controls(self,enabled)
+    for _,node in ipairs(self.touch_nodes or {}) do set_visible(node,enabled) end
+end
 local function path_next(start_room, goal_room)
     if start_room == goal_room then return start_room end
     local queue, previous, head = {start_room}, {[start_room]=-1}, 1
@@ -289,6 +292,7 @@ local function set_room(self,next_room)
 end
 local function start_new_game(self)
     self.started=true; self.dead=false; self.ended=false; self.paused=false
+    set_touch_controls(self,true)
     self.night=1; self.room=0; self.player_x=160; self.night_clock=0
     self.power=100; self.psyche=100; self.fatigue=0; self.clues=0
     self.flashlight=false; self.tablet=false; self.canisters=0; self.generator=false
@@ -531,7 +535,22 @@ function init(self)
     self.stats=new_text(320,319,"",0.78,color(169,188,171))
     self.hint=new_text(320,66,"",0.82,color(239,217,174))
     self.message_node=new_text(320,285,"",0.88,color(235,202,154))
-    self.controls=new_text(320,25,"< A     D >         E — ДЕЙСТВИЕ       TAB — ИНВЕНТАРЬ       M — КАРТА",0.7,color(170,179,164))
+    self.controls=new_text(320,25,"УПРАВЛЕНИЕ",0.68,color(170,179,164))
+    self.touch_nodes={
+        new_box(70,32,76,44,color(18,26,25,220)),
+        new_box(180,32,76,44,color(18,26,25,220)),
+        new_box(560,32,92,44,color(62,42,30,230)),
+        new_box(70,333,72,30,color(18,26,25,220)),
+        new_box(200,333,76,30,color(18,26,25,220)),
+        new_box(580,333,72,30,color(18,26,25,220)),
+        new_text(70,32,"◀",1.0,color(230,216,185)),
+        new_text(180,32,"▶",1.0,color(230,216,185)),
+        new_text(560,32,"E",0.9,color(245,219,176)),
+        new_text(70,333,"INV",0.65,color(190,205,186)),
+        new_text(200,333,"MAP",0.65,color(190,205,186)),
+        new_text(580,333,"Ⅱ",0.85,color(190,205,186))
+    }
+    set_touch_controls(self,false)
     self.modal=new_box(320,180,520,250,color(5,10,11,242))
     self.modal_title=new_text(320,275,"",1.2,color(215,181,125))
     self.modal_body=new_text(320,170,"",0.9,color(229,220,199))
@@ -645,7 +664,7 @@ function on_input(self,action_id,action)
             self.touch_id=action.id
             if not self.started then
                 if self.has_save and action.y>75 and action.y<118 then
-                    load_game(self); self.started=true; self.dead=false
+                    load_game(self); self.started=true; self.dead=false; set_touch_controls(self,true)
                     self.mascots={}
                     for i,d in ipairs(MASCOT_DEFS) do self.mascots[i]={id=d.id,name=d.name,room=d.room,x=d.x,speed=d.speed,think=8+i*2,attack=0,search=0} end
                     gui.play_flipbook(self.bg,ROOM_ART[self.room+1]); refresh_props(self)
