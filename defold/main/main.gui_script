@@ -64,6 +64,7 @@ local MASCOT_SEARCH_TIME = {4.8,5.2,4.4,5.0,6.0}
 local MASCOT_LOCKER_TIME = {5.2,3.7,4.6,6.8,3.0}
 local MASCOT_PATROL_SPEED = {22,18,17,20,16}
 local MASCOT_CHASE_SPEED = {39,35,32,37,46}
+local PROP_SIZES = require "data.props"
 local ROOM_AMBIENCE = {
     "office_hum","corridor_hum","workshop_ambience","restroom_ambience",
     "park_ambience","generator_ambience","reception_ambience","archive_ambience",
@@ -960,21 +961,42 @@ say=function(self,message,seconds)
 end
 refresh_props=function(self)
     local room_props = {
-        [4]={"bench","park_lamp","plant_pot"},
-        [9]={"vending_machine","wall_clock","wet_floor_sign"},
-        [14]={"pipe_bundle","vent_fan","road_barrier"},
-        [6]={"poster_frame","plant_pot","wall_clock"},
-        [12]={"street_car","road_barrier","trash_bin"}
+        [0]={"desk","office_chair","monitor","desk_lamp","filing_cabinet"},
+        [1]={"door","exit_sign","ceiling_light","cctv_camera","locker"},
+        [2]={"toolbox","generator","wrench","endoskeleton","mechanical_arm"},
+        [3]={"sink","toilet","mirror","ceiling_light","medicine_bottle"},
+        [4]={"bench","tree","bush","street_lamp","park_sign"},
+        [5]={"generator","canister","vent_fan","cable_spool","battery"},
+        [6]={"desk","office_chair","monitor","printer","exit_sign"},
+        [7]={"shelf","filing_cabinet","desk","notebook","photograph"},
+        [8]={"monitor","cctv_camera","desk","office_chair","radio"},
+        [9]={"table","coffee_machine","stool","lunch_tray","coffee_cup"},
+        [10]={"locker","bench","shelf","crate","exit_sign"},
+        [11]={"bed","medical_cart","first_aid_kit","medicine_bottle","sink"},
+        [12]={"delivery_truck","forklift","crate","road_cone","hand_truck"},
+        [13]={"shelf","crate","toolbox","canister","filing_cabinet"},
+        [14]={"shutter","vent_fan","exit_sign","battery","cable_spool"},
+        [15]={"antenna","radio","vent_fan","street_lamp","shutter"},
+        [16]={"car_sedan","car_van","street_lamp","mailbox","street_bin"},
+        [17]={"couch","table","bed","desk_lamp","photograph"},
+        [18]={"table","coffee_machine","coffee_cup","stool","window"},
+        [19]={"toolbox","mechanical_arm","endoskeleton","gear","cable_spool"},
+        [20]={"springlock_suit","mechanical_arm","generator","vent_fan","monitor"},
+        [21]={"shelf","toy_bear","plush_rabbit","doll","wooden_blocks"}
     }
     local chosen=room_props[self.room]
+    local positions={{64,83},{192,88},{320,86},{448,88},{576,83}}
     for i,node in ipairs(self.props or {}) do
         if chosen and chosen[i] then
+            local name=chosen[i]
+            local size=PROP_SIZES[name] or {84,63}
             gui.set_texture(node,"props")
-            gui.play_flipbook(node,chosen[i])
-            gui.set_position(node,vmath.vector3((70+i*125),88,0))
-            gui.set_enabled(node,true)
+            gui.play_flipbook(node,name)
+            gui.set_size(node,vmath.vector3(size[1],size[2],0))
+            gui.set_position(node,vmath.vector3(positions[i][1],positions[i][2],0))
+            set_visible(node,true)
         else
-            gui.set_enabled(node,false)
+            set_visible(node,false)
         end
     end
 end
@@ -2299,8 +2321,14 @@ function init(self)
     if not self.mascots or #self.mascots~=5 then self.mascots=create_mascot_states() end
     self.bg=new_box(320,180,640,360,color(5,9,10))
     gui.set_texture(self.bg,"rooms"); gui.play_flipbook(self.bg,"office"); refresh_props(self)
-    self.props={new_box(120,88,92,96,color(255,255,255)),new_box(320,88,92,96,color(255,255,255)),new_box(520,88,92,96,color(255,255,255))}
-    for _,node in ipairs(self.props) do gui.set_texture(node,"props"); set_visible(node,false) end
+    self.props={}
+    for i=1,5 do
+        local node=new_box(64+(i-1)*128,86,84,63,color(255,255,255))
+        gui.set_texture(node,"props")
+        set_visible(node,false)
+        self.props[i]=node
+    end
+    refresh_props(self)
     -- Lightweight layered door/locker interaction rig, created once and reused.
     self.interaction_door_frame=new_box(0,0,76,142,color(19,25,25,255))
     self.interaction_door_leaf=new_box(0,0,64,130,color(75,81,73,255))
