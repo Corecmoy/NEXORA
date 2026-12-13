@@ -1154,6 +1154,7 @@ func _advance_story() -> void:
     var line: Dictionary = story_lines[story_index]
     story_speaker.text = str(line.get("speaker", ""))
     story_text.text = str(line.get("text", ""))
+    _play_dialogue_voice(story_speaker.text)
     story_index += 1
     story_line_duration = clampf(2.8 + str(line.get("text", "")).length() / 17.0, 3.6, 9.0)
     story_line_clock = 0.0
@@ -1353,6 +1354,86 @@ func _draw_boris_call_overlay() -> void:
         _pixel_text(boris_call_lines[boris_call_index], 28, 153, Color("#e1dac9"), 260.0, 3)
         _pixel_text("СООБЩЕНИЕ %d/%d" % [boris_call_index + 1, boris_call_lines.size()], 116, 170, Color("#c59b78"))
 
+func _set_player_action(action: String, duration: float, next_action: String = "") -> void:
+    player_action_override = action
+    player_action_timer = maxf(0.05, duration)
+    player_action_next = next_action
+
+func _tick_player_action(delta: float) -> void:
+    if player_action_timer <= 0.0:
+        return
+    player_action_timer = maxf(0.0, player_action_timer - delta)
+    if player_action_timer <= 0.0:
+        if not player_action_next.is_empty():
+            player_action_override = player_action_next
+            player_action_next = ""
+            player_action_timer = 0.34
+            _play_sound("door_latch_lock.wav")
+        else:
+            player_action_override = ""
+
+func _tick_mascot_audio(delta: float) -> void:
+    var names := ["bublik", "miss_murr", "madam_saldo", "ping", "hopper"]
+    for i in range(5):
+        mascot_sound_cooldowns[i] = maxf(0.0, mascot_sound_cooldowns[i] - delta)
+        if night < _mascot_unlock_night(i) or enemy_room[i] != room or camera_mode or in_locker:
+            continue
+        var distance := Vector2(enemy_x[i] - player_x, (enemy_y[i] - player_y) * 1.15).length()
+        if distance > 180.0:
+            continue
+        var sound_kind := ""
+        var cooldown := 9.0
+        if enemy_state[i] == MASCOT_CHASE:
+            sound_kind = "chase"
+            cooldown = 3.8
+        elif enemy_state[i] == MASCOT_SEARCH:
+            sound_kind = "search"
+            cooldown = 4.8
+        elif enemy_state[i] == MASCOT_INVESTIGATE:
+            sound_kind = "alert"
+            cooldown = 6.2
+        elif enemy_stun_timer[i] > 0.0 or enemy_walking[i]:
+            sound_kind = "servo"
+            cooldown = 5.0
+        elif distance < 145.0:
+            sound_kind = "idle"
+            cooldown = 11.0
+        if not sound_kind.is_empty() and mascot_sound_cooldowns[i] <= 0.0:
+            _play_positioned_sound("mascot_" + names[i] + "_" + sound_kind + ".wav",
+                Vector2(enemy_x[i], enemy_y[i]), mascot_voice_players[i])
+            mascot_sound_cooldowns[i] = cooldown
+
+func _play_dialogue_voice(speaker: String) -> void:
+    var voice := ""
+    if speaker.contains("БОРИС"):
+        voice = "voice_boris.wav"
+    elif speaker.contains("АСЯ"):
+        voice = "voice_asya.wav"
+    elif speaker.contains("ИВАН"):
+        voice = "voice_ivan.wav"
+    elif speaker.contains("ХОЗЯЙКА"):
+        voice = "voice_cafe_owner.wav"
+    elif speaker.contains("НЕИЗВЕСТНЫЙ ГОЛОС"):
+        voice = "whisper.wav"
+    if not voice.is_empty():
+        _play_sound(voice)
+
+func _draw_dialogue_portrait(speaker: String, x: float, y: float) -> void:
+    var frames: Array = []
+    if speaker.contains("БОРИС") and human_animation_textures.size() > 1:
+        frames = human_animation_textures[1].get("talk", [])
+    elif speaker.contains("АСЯ") and human_animation_textures.size() > 0:
+        frames = human_animation_textures[0].get("talk", [])
+    elif speaker.contains("ИВАН"):
+        frames = player_animation_textures.get("talk", [])
+    if frames.size() != 8:
+        return
+    var frame_index := int(floor(ambience_clock * 8.0)) % 8
+    var portrait: Texture2D = frames[frame_index].get("side")
+    if portrait is Texture2D:
+        draw_rect(Rect2(x - 1, y - 1, 31, 47), Color("#080d10", 0.96))
+        draw_texture_rect(portrait, Rect2(x, y, 29, 45), false)
+
 func _process(delta: float) -> void:
     # Release held mobile directions whenever gameplay input is unavailable.
     # This prevents a finger leaving a button or opening a modal from trapping movement.
@@ -1362,6 +1443,7 @@ func _process(delta: float) -> void:
         depth_up_held = false
         depth_down_held = false
     ambience_clock += delta
+    _tick_player_action(delta)
     if boris_call_stage == 1:
         boris_ring_clock += delta
         if boris_ring_clock >= 1.65:
@@ -1527,6 +1609,7 @@ func _tick_game(delta: float) -> void:
         _start_boris_call(night, true)
     _tick_office_cleanup(delta)
     _update_enemies(delta)
+    _tick_mascot_audio(delta)
     if power <= 0.0:
         threat += delta * 0.06
         if threat > 9.0:
@@ -4160,7 +4243,7 @@ func _draw_player() -> void:
             sprite = player_back_textures[frame_index]
         elif depth_facing > 0 and player_front_textures.size() > frame_index and player_front_textures[frame_index] is Texture2D:
             sprite = player_front_textures[frame_index]
-        var player_action := "walk" if moving else "idle"
+        var player_action := player_action_override if not player_action_override.is_empty() else ("walk" if moving else "idle")
         var player_frames: Array = player_animation_textures.get(player_action, [])
         if player_frames.size() == 8:
             var player_frame: Dictionary = player_frames[int(floor(ambience_clock * (8.5 if moving else 2.4))) % 8]
