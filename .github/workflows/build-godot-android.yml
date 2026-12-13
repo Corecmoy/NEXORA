@@ -591,16 +591,16 @@ jobs:
           python3 -m py_compile tools/validate_directional_character_movement.py
           python3 tools/validate_directional_character_movement.py scripts/pixel_game.gd
 
-      - name: Generate detailed original backgrounds for all sixteen locations
+      - name: Generate detailed original backgrounds for all twenty-two locations
         shell: bash
         run: |
           set -euo pipefail
           python3 -m py_compile tools/generate_pererabotka_room_art.py
           python3 tools/generate_pererabotka_room_art.py "$PROJECT_DIR/art/room_backgrounds"
-          for room in office corridor workshop restroom public_park generator_shed reception archive security_room cafeteria locker_room infirmary loading_bay storage service_tunnel roof; do
+          for room in office corridor workshop restroom public_park generator_shed reception archive security_room cafeteria locker_room infirmary loading_bay storage service_tunnel roof city_street ivan_home mayak_cafe parts_storage springlock_room old_hopper_store; do
             test -s "$PROJECT_DIR/art/room_backgrounds/$room.svg"
           done
-          echo "Verified all 16 original room background plates."
+          echo "Verified all 22 original room background plates."
           python3 -m py_compile tools/validate_room_wayfinding_art.py
           python3 tools/validate_room_wayfinding_art.py
 
