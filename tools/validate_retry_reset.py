@@ -15,7 +15,7 @@ checks = {
     "retry clears accumulated threat": "threat = 0.0" in retry,
     "retry closes all modal interfaces": all(x in retry for x in ("camera_mode = false", "map_open = false", "inventory_open = false", "watch_open = false")),
     "retry exits locker and pause": "in_locker = false" in retry and "paused = false" in retry,
-    "retry restores authored mascot patrol starts": "var route_starts := [1, 2, 4, 5, 1]" in retry,
+    "retry restores authored mascot patrol starts": "var route_starts := [1, 2, 6, 8, 7]" in retry,
     "retry resets each mascot position and cooldown": "enemy_x[i] =" in retry and "enemy_cooldown[i] =" in retry,
     "retry persists the clean state": "_save_progress()" in retry,
 }
