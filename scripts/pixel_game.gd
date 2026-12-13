@@ -657,14 +657,68 @@ func _style_menu_button(button: Button, highlighted: bool) -> void:
     button.add_theme_stylebox_override("pressed", _style(Color("#681b18"), Color("#ef7868")))
 
 func _start_new_game() -> void:
+    # A new run must be isolated from every previous save, including late-game flags.
     night = 1
     night_clock = 0.0
+    room = 0
+    day_mode = false
+    day_quest_done = false
+    home_letter_read = false
+    cafe_clue_heard = false
+    spare_parts_taken = false
+    old_store_searched = false
+    commute_active = false
+    sleep_transition_timer = 0.0
+    commute_scare_stage = 0
+    commute_scare_flash = 0.0
+    commute_pause_timer = 0.0
+    springlock_stage = 0
+    springlock_timer = 0.0
+    springlock_safe_window = false
+    springlock_death_armed = false
+    springlock_inside = false
+    in_locker = false
+    hide_progress = 0.0
+    player_x = 160.0
+    player_y = 143.0
+    facing = 1
+    depth_facing = 0
     boris_call_stage = 0
     boris_call_lines.clear()
     boris_call_index = 0
+    boris_call_night = 0
     boris_midcall_sent = false
     boris_ring_clock = 0.0
-    _schedule_office_cleanup()
+    boris_line_clock = 0.0
+    boris_line_duration = 3.0
+    story_lines.clear()
+    story_index = 0
+    story_line_clock = 0.0
+    story_line_duration = 3.0
+    story_chapter = ""
+    story_active = false
+    intro_active = false
+    intro_phase = 0
+    intro_clock = 0.0
+    finale_active = false
+    finale_clock = 0.0
+    newspaper_ending_active = false
+    ending_kind = ""
+    dead = false
+    won = false
+    paused = false
+    started = false
+    camera_mode = false
+    watch_open = false
+    inventory_open = false
+    inventory_page = 0
+    map_open = false
+    map_destination_room = -1
+    player_noise_timer = 0.0
+    player_noise_strength = 0.0
+    jumpscare_time = 0.0
+    threat = 0.0
+    hopper_was_watched = false
     power = 100.0
     psyche = 100.0
     fatigue = 0.0
@@ -674,9 +728,11 @@ func _start_new_game() -> void:
     generator_on = false
     canisters = 0
     canister_pickups = [false, false]
+    left_shutter = false
+    right_shutter = false
+    flashlight = false
     flashlight_owned = false
     tablet_owned = false
-    flashlight = false
     clues = 0
     evidence_collected = false
     bathroom_body_found = false
@@ -684,6 +740,13 @@ func _start_new_game() -> void:
     tasks_done = 0
     location_objectives = [false, false, false, false, false, false, false, false, false, false]
     objective_stage = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    readable_notes.clear()
+    selected_note_index = 0
+    cleanup_event_checked = false
+    cleanup_active = false
+    cleanup_deadline = 0.0
+    cleanup_spots = [false, false, false]
+    cleanup_spots_total = 0
     _schedule_office_cleanup()
     enemy_room = [1, 2, 4, 3, 5]
     enemy_x = [25.0, 280.0, 145.0, 70.0, 250.0]
@@ -691,7 +754,6 @@ func _start_new_game() -> void:
     enemy_facing = [1, -1, 1, -1, 1]
     enemy_cooldown = [5.0, 9.0, 13.0, 17.0, 22.0]
     _reset_mascot_ai()
-    started = false
     _save_progress()
     _start_game()
 
@@ -1964,6 +2026,8 @@ func _exit_locker() -> void:
 func _interact() -> void:
     if boris_call_stage == 1:
         _toggle_wristwatch()
+        return
+    if newspaper_ending_active:
         return
     if boris_call_stage == 2 or intro_active or story_active or finale_active:
         return
