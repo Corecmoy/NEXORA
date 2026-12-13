@@ -128,6 +128,8 @@ def frame_svg(name: str, kind: str, action: str, frame: int, body: str,
         cue = f'<path d="M42 84l-5-4m49 4 5-4" stroke="{accent}" stroke-width="2"/><rect x="57" y="105" width="4" height="3" fill="{warning}"/><rect x="68" y="105" width="4" height="3" fill="{warning}"/>'
     elif action == "death":
         cue = f'<path d="M42 120l8 7-7 8m36-15-8 7 7 8" fill="none" stroke="{warning}" stroke-width="2"/>'
+    # Eight subtle sub-pixel head/body corrections keep even idle/talk cycles distinct.
+    rotation += (-1.4, -1.0, -0.6, -0.2, 0.2, 0.6, 1.0, 1.4)[frame]
     scale_x, scale_y = width / 128.0, height / 192.0
     source_to_design_x, source_to_design_y = 128.0 / width, 192.0 / height
     transform = f"translate({shift_x:.2f} {bob:.2f}) rotate({rotation:.2f} 64 126)"
