@@ -107,6 +107,14 @@ jobs:
           echo "Project files:"
           find "$PROJECT_DIR" -maxdepth 3 -type f | head -250
 
+      - name: Generate and validate original pixel APK icon
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/generate_pererabotka_app_icon.py tools/validate_pererabotka_app_icon.py
+          python3 tools/generate_pererabotka_app_icon.py "$PROJECT_DIR/art/icon.svg"
+          python3 tools/validate_pererabotka_app_icon.py "$PROJECT_DIR/art/icon.svg" "$PROJECT_DIR/project.godot"
+
       - name: Generate original detailed pixel mascot portraits
         shell: bash
         run: |
