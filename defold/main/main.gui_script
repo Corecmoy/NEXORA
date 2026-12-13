@@ -195,6 +195,15 @@ local function move_toward(current,target,amount)
     if current<target then return math.min(target,current+amount) end
     return math.max(target,current-amount)
 end
+local function play_player_action(self,action,duration)
+    self.player_action=action
+    self.player_action_timer=duration or 0.65
+    self.player_anim=action
+    self.player_texture="human_actions"
+    gui.set_texture(self.player,"human_actions")
+    gui.play_flipbook(self.player,"ivan_"..action)
+end
+
 local function create_mascot_states()
     local states={}
     for i,def in ipairs(MASCOT_DEFS) do
@@ -980,6 +989,7 @@ local function interact(self)
         self.inventory=false; self.map=false; self.camera=false; return
     end
 
+    play_player_action(self,"interact",0.55)
     if self.day_mode then
         if self.room==self.day_target and not self.day_quest_done then
             self.day_quest_done=true
@@ -1036,7 +1046,7 @@ local function interact(self)
             save_game(self); return
         end
         local door,target=nearest_door(self.room,self.player_x)
-        if target then set_room(self,target); return end
+        if target then play_player_action(self,"door_open",0.65); set_room(self,target); return end
         say(self,"СНАЧАЛА ВЫПОЛНИТЕ ДНЕВНОЕ ЗАДАНИЕ, ЗАТЕМ ВЕРНИТЕСЬ ДОМОЙ.",3)
         return
     end
@@ -1046,6 +1056,7 @@ local function interact(self)
     end
     if self.room==0 and clean_office_spot(self) then return end
     if self.room==0 and self.player_x>205 and not self.flashlight then
+        play_player_action(self,"item_pickup",0.7)
         self.flashlight=true; self.tablet=true
         play_audio("sfx","pickup",0.6)
         say(self,"ПОЛУЧЕНО: ФОНАРИК И ПЛАНШЕТ. КАМЕРЫ ДОСТУПНЫ ПО КЛАВИШЕ C.",4)
@@ -1063,6 +1074,7 @@ local function interact(self)
         save_game(self); return
     end
     if self.room==2 and self.canisters<2 and self.player_x>38 and self.player_x<285 then
+        play_player_action(self,"item_pickup",0.7)
         self.canisters=self.canisters+1
         self.canister_pickups=self.canister_pickups or {false,false}
         self.canister_pickups[self.canisters]=true
@@ -1070,6 +1082,7 @@ local function interact(self)
         save_game(self); return
     end
     if self.room==5 and self.canisters>0 and not self.generator then
+        play_player_action(self,"use_tool",0.8)
         self.generator=true; self.canisters=self.canisters-1
         play_audio("sfx","generator_start",0.65)
         self.power=math.min(100,self.power+35)
@@ -1085,6 +1098,7 @@ local function interact(self)
         if self.meal_used_this_night then
             say(self,"ПОДНОС ПУСТ. ДО СЛЕДУЮЩЕЙ СМЕНЫ ЗАПАСОВ НЕ БУДЕТ.",2.5)
         else
+            play_player_action(self,"item_pickup",0.7)
             self.meal_used_this_night=true; self.fatigue=math.max(0,self.fatigue-42)
             play_audio("sfx","pickup",0.5); say(self,"ИВАН ПЕРЕКУСИЛ. УСТАЛОСТЬ -42%.",3)
         end
@@ -1094,6 +1108,7 @@ local function interact(self)
         if self.medicine_used_this_night then
             say(self,"АПТЕЧКА ПУСТА. ЛЕКАРСТВ БОЛЬШЕ НЕТ.",2.5)
         else
+            play_player_action(self,"item_pickup",0.7)
             self.medicine_used_this_night=true; self.psyche=math.min(100,self.psyche+38)
             play_audio("sfx","pickup",0.5); say(self,"ИВАН НАШЁЛ УСПОКАИВАЮЩЕЕ. ПСИХИКА +38%.",3)
         end
@@ -1888,6 +1903,7 @@ end
 
 function update(self,dt)
     dt=math.min(dt,0.05)
+    self.player_action_timer=math.max(0,(self.player_action_timer or 0)-dt)
     if not self.started then
         if self.gallery_open then
             self.gallery_clock=(self.gallery_clock or 0)+dt
@@ -1976,15 +1992,17 @@ function update(self,dt)
         if move~=0 then self.player_facing=move>0 and 1 or -1 end
         self.player_noise_timer=self.running and 1.05 or 0.72
         self.player_noise_strength=self.running and 0.92 or 0.58
-        local wanted=self.running and "run" or "walk"
-        local texture=self.running and "human_actions" or "characters"
-        local animation=self.running and "ivan_run" or "ivan_walk"
-        if self.player_anim~=wanted or self.player_texture~=texture then
-            gui.set_texture(self.player,texture); gui.play_flipbook(self.player,animation)
-            self.player_anim=wanted; self.player_texture=texture
+        if (self.player_action_timer or 0)<=0 then
+            local wanted=self.running and "run" or "walk"
+            local texture=self.running and "human_actions" or "characters"
+            local animation=self.running and "ivan_run" or "ivan_walk"
+            if self.player_anim~=wanted or self.player_texture~=texture then
+                gui.set_texture(self.player,texture); gui.play_flipbook(self.player,animation)
+                self.player_anim=wanted; self.player_texture=texture
+            end
         end
     else
-        if self.player_anim~="idle" then
+        if (self.player_action_timer or 0)<=0 and self.player_anim~="idle" then
             gui.set_texture(self.player,"characters"); gui.play_flipbook(self.player,"ivan_idle")
             self.player_anim="idle"; self.player_texture="characters"
         end
