@@ -473,8 +473,7 @@ end
 local function begin_story(self,chapter_id)
     local lines=nil
     if chapter_id=="hopper_finale" then
-        -- Finale: Boris chooses to hold the failing security gate; Arkady's damaged
-        -- springlock suit fails during his attempt to escape. No boss fight, no android reveal.
+        -- Original Godot finale: Boris sacrifices himself; Arkady's H-01 springlocks fail.
         lines={
             {speaker="АРКАДИЙ ХОППЕР",text="Шесть ночей. И ты всё ещё думаешь, что выбрался из моей компании?"},
             {speaker="ИВАН",text="Сними костюм, Аркадий. Он разваливается."},
@@ -504,10 +503,6 @@ local function begin_story(self,chapter_id)
             lines[#lines+1]={speaker="ИВАН",text="Значит, Аркадий создал меня... и всё это время скрывал правду?"}
             lines[#lines+1]={speaker="ТЕРМИНАЛ",text="NPC UNIT 13F. СЦЕНАРИЙ ЗАВЕРШЁН. ПЕРЕЗАПУСТИТЬ?"}
             lines[#lines+1]={speaker="АСЯ",text="Теперь ты знаешь правду. Не дай им запустить это снова."}
-        elseif self.evidence then
-            self.ending_kind="escape"
-            lines[#lines+1]={speaker="АСЯ",text="Мы собрали достаточно документов, чтобы доказать, что происходило в компании и кто скрывал ночные поставки. Архив теперь нельзя просто уничтожить."}
-            lines[#lines+1]={speaker="ИВАН",text="Борис погиб, чтобы эти записи вышли наружу. Я доведу дело до конца."}
         elseif self.evidence then
             self.ending_kind="escape"
             lines[#lines+1]={speaker="ИВАН",text="У нас есть часть записей. Этого мало для всей правды, но достаточно, чтобы начать расследование."}
