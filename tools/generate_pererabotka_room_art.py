@@ -247,7 +247,111 @@ def room_foreground_details(index):
               rect(266,145,33,8,"#4a4b40","#121819",1),circle(282,149,2,"#b64b3f")]
     return a
 
+def build_expansion(index, name):
+    """Detailed 320x180 plates for the morning city and two restricted back rooms."""
+    palettes = {
+        16: ("#3c4748", "#353b36", "#7d7765", "#c5a879"),
+        17: ("#51483f", "#3c3933", "#9a8060", "#d0b98e"),
+        18: ("#51483d", "#393b35", "#a08059", "#d8bd8d"),
+        19: ("#30393a", "#343a36", "#786d59", "#b39a70"),
+        20: ("#292f30", "#302f2b", "#765b42", "#c19a62"),
+    }
+    wall, floor, trim, accent = palettes[index]
+    a = base(index, wall, floor, trim, accent)
+    if index == 16:  # Old town street
+        a += [poly([(0,110),(320,99),(320,180),(0,180)],"#45453d","none",0),
+              rect(8,49,82,62,"#685a49","#171f20",2), rect(15,57,68,31,"#263c40","#11191a",2),
+              rect(18,60,62,24,"#84938b","none",0), line(49,58,49,88,"#283331",2),
+              rect(110,44,98,70,"#79624b","#171f20",2), rect(118,54,82,38,"#263b3b","#111819",2),
+              rect(122,58,74,30,"#8d9c8d","none",0), rect(127,96,63,18,"#514335","#161d1b",2),
+              rect(229,53,78,59,"#5a5145","#151c1c",2), rect(236,62,64,28,"#233638","#111819",2),
+              rect(239,65,58,22,"#9c9b82","none",0),
+              *[line(x,29,x+35,48,"#202a2a",2) for x in (4,95,190,278)],
+              *[rect(x,116,3,33,"#222c29","none",0) for x in (34,286)],
+              rect(135,36,52,9,"#202b2a","#9a8866",1), wall_text(141,43,"СТАРЫЙ ГОРОД",4,"#e1d1b1"),
+              rect(16,91,36,13,"#8c704e","#1a211e",1), wall_text(20,100,"ПЕКАРНЯ",4,"#e9d8b8"),
+              rect(240,41,57,11,"#293633","#a38b67",1), wall_text(245,49,"ОСТАНОВКА",4,"#e4d3b1"),
+              *[line(x,153,x+18,180,"#77715d",1) for x in range(0,320,38)]]
+    elif index == 17:  # Ivan's home
+        a += [rect(18,42,110,75,"#3b3d38","#171e1c",2), rect(24,48,98,63,"#6e7468","#202725",1),
+              rect(30,54,86,48,"#82918a","none",0), line(73,54,73,102,"#28312e",2),
+              rect(144,48,69,67,"#5a4838","#171d1b",2), rect(150,54,57,56,"#c0ad89","#272b25",1),
+              rect(157,61,43,35,"#8b795f","none",0), rect(163,66,31,23,"#d4c7a6","none",0),
+              rect(229,57,69,58,"#343d3a","#111918",2),
+              *[line(240,70+i*7,286,70+i*7,"#b09a73",1) for i in range(5)],
+              rect(30,113,88,10,"#6b5945","#1a211e",1), rect(39,123,5,15,"#302e27","none",0),
+              rect(106,123,5,15,"#302e27","none",0), rect(155,113,50,5,"#6c5841","none",0),
+              rect(161,106,38,7,"#b7a583","#222823",1), circle(180,103,3,"#a58a61"),
+              rect(18,34,72,10,"#27332f","#aa9671",1), wall_text(24,41,"КВАРТИРА 14",4,"#e5d6b8"),
+              rect(235,38,52,12,"#292f2d","#9b8765",1), wall_text(240,46,"СЕМЬЯ",4,"#e5d6b8"),
+              poly([(20,147),(96,143),(113,153),(35,158)],"#4b4035","#171d1a",1)]
+    elif index == 18:  # Cafe "At the Lighthouse"
+        a += [rect(0,34,320,94,"#665844","none",0), rect(18,44,284,78,"#3d4138","#161e1c",2),
+              rect(27,51,105,58,"#233b3b","#121a1a",2), rect(33,57,93,45,"#a4a28a","none",0),
+              line(79,57,79,103,"#26312d",2), rect(188,51,103,58,"#233a39","#121a1a",2),
+              rect(194,57,91,45,"#9d9a80","none",0), line(239,57,239,103,"#26312d",2),
+              rect(108,86,111,28,"#594532","#171d1a",2), rect(116,80,95,9,"#9b7952","#282b25",1),
+              rect(38,113,59,6,"#6a543b","none",0), rect(47,119,5,17,"#302e27","none",0),
+              rect(83,119,5,17,"#302e27","none",0), rect(225,113,58,6,"#6a543b","none",0),
+              rect(233,119,5,17,"#302e27","none",0), rect(270,119,5,17,"#302e27","none",0),
+              rect(132,47,54,8,"#283633","#c4a575",1), wall_text(138,53,"У МАЯКА",5,"#e5d4b0"),
+              *[circle(x,70,3,"#e2c58a","none",0) for x in (47,112,208,275)]]
+    elif index == 19:  # Spare parts store and endoskeleton racks
+        for x in (12,92,216,296):
+            a += [rect(x,42,5,88,"#857b65","#151c1b",1), rect(x+3,52,66,4,"#9b8967","none",0),
+                  rect(x+3,83,66,4,"#9b8967","none",0), rect(x+3,113,66,4,"#9b8967","none",0)]
+        for x,y,label in ((22,61,"E-02"),(102,61,"E-04"),(226,61,"H-01"),(22,92,"ARM"),(226,92,"HEAD")):
+            a += [rect(x,y,49,19,"#514b3e","#171e1c",1), rect(x+4,y+4,41,11,"#9b8866","none",0),
+                  wall_text(x+9,y+12,label,5,"#202823")]
+        for x in (143,183):
+            a += [circle(x,54,10,"#9b9b86","#1a211f",2), circle(x-3,52,2,"#111918","none",0),
+                  circle(x+3,52,2,"#111918","none",0), line(x,64,x,103,"#a9a28d",4),
+                  line(x,72,x-13,84,"#8f9687",3), line(x,72,x+13,84,"#8f9687",3),
+                  line(x,103,x-9,123,"#8e9587",3), line(x,103,x+9,123,"#8e9587",3)]
+        a += [rect(121,132,84,7,"#494337","#141b19",1), wall_text(126,127,"РАЗОБРАННЫЕ УЗЛЫ",4,"#d5c4a2")]
+    else:  # Springlock chamber
+        a += [rect(18,42,284,82,"#202726","#101718",2), rect(24,48,272,70,"#3b4039","#73705f",1),
+              rect(110,48,100,77,"#292d29","#111817",2), rect(120,54,80,63,"#59432f","#171d1a",2),
+              circle(160,62,20,"#7a5a3c","#1a211c",2), circle(146,49,8,"#805f3f","#1a211c",2),
+              circle(174,49,8,"#805f3f","#1a211c",2), rect(145,72,30,44,"#6c5038","#171d1a",2),
+              rect(151,79,18,26,"#b08a58","#252922",1),
+              *[line(146,79+i*9,151,82+i*9,"#c6ad7d",2) for i in range(4)],
+              *[line(169,82+i*9,174,79+i*9,"#c6ad7d",2) for i in range(4)],
+              rect(35,58,50,43,"#1b2827","#8e8063",2), circle(60,79,15,"#202d2a","#b69c70",2),
+              line(60,64,60,94,"#a58c62",2), line(45,79,75,79,"#a58c62",2),
+              rect(235,57,48,46,"#1c2826","#8e8063",2), circle(259,80,15,"#202d2a","#b69c70",2),
+              line(259,65,259,95,"#a58c62",2), line(244,80,274,80,"#a58c62",2),
+              rect(16,35,97,10,"#211e1a","#a28b67",1), wall_text(22,42,"ПРОЦЕДУРА H-01",4,"#e1c79a"),
+              rect(214,35,90,10,"#3b2823","#a85f4c",1), wall_text(220,42,"НЕ ВХОДИТЬ",4,"#e6c6a9"),
+              *[line(x,126,x,143,"#8a775a",3) for x in (122,198)],
+              rect(116,142,88,5,"#8c7655","none",0)]
+    a += [rect(10,34,108,11,"#1c2725","#9c8966",1), wall_text(16,42,name.upper().replace("_"," "),4,"#e1d1b1"),
+          rect(0,128,320,3,"#111718","none",0,'opacity=".7"')]
+    for i in range(52):
+        x=(i*47+index*13)%318
+        y=134+(i*23+index*7)%44
+        a.append(rect(x,y,1+(i%3),1,"#0a1010","none",0,'opacity=".48"'))
+    def flatten(items):
+        for item in items:
+            if isinstance(item, (list, tuple)):
+                yield from flatten(item)
+            else:
+                yield item
+    a = list(flatten(a))
+    glow = {16:"#a9b9aa",17:"#c2a983",18:"#e0b77a",19:"#9da99c",20:"#b17c55"}[index]
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 320 180">
+<defs>
+ <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#020607" stop-opacity=".30"/><stop offset=".48" stop-color="#101719" stop-opacity="0"/><stop offset="1" stop-color="#020506" stop-opacity=".46"/></linearGradient>
+ <radialGradient id="lamp"><stop offset="0" stop-color="{glow}" stop-opacity=".18"/><stop offset="1" stop-color="{glow}" stop-opacity="0"/></radialGradient>
+ <radialGradient id="roomGlow"><stop offset="0" stop-color="{glow}" stop-opacity=".19"/><stop offset="1" stop-color="#05090b" stop-opacity="0"/></radialGradient>
+</defs>
+<g shape-rendering="crispEdges">{"".join(a)}</g>
+<g><ellipse cx="160" cy="73" rx="120" ry="78" fill="url(#lamp)"/><ellipse cx="160" cy="84" rx="150" ry="94" fill="url(#roomGlow)"/><rect width="320" height="180" fill="url(#shade)"/></g>
+</svg>'''
+
 def build(index, name):
+    if index >= 16:
+        return build_expansion(index, name)
     palettes=[
       ("#2c3433","#353b36","#6e6759","#a48d69"),("#252e30","#303431","#777363","#a18d6a"),
       ("#34312c","#3c3931","#6c5841","#b18b5d"),("#353d3a","#343a36","#8b8b7b","#c0b69d"),
@@ -566,7 +670,7 @@ def build(index, name):
 <g><ellipse cx="160" cy="73" rx="120" ry="78" fill="url(#lamp)"/><ellipse cx="{[160,160,160,160,160,160,160,160,160,160,160,160,160,160,160,160][index]}" cy="{[80,72,88,78,66,95,82,75,83,80,77,74,92,90,82,68][index]}" rx="{[150,138,130,142,170,132,142,130,125,145,140,128,136,135,130,160][index]}" ry="{[100,92,88,96,98,88,90,90,86,92,91,88,90,86,92,96][index]}" fill="url(#roomGlow)"/><rect width="320" height="180" fill="url(#shade)"/></g>
 </svg>'''
 
-NAMES=["office","corridor","workshop","restroom","public_park","generator_shed","reception","archive","security_room","cafeteria","locker_room","infirmary","loading_bay","storage","service_tunnel","roof"]
+NAMES=["office","corridor","workshop","restroom","public_park","generator_shed","reception","archive","security_room","cafeteria","locker_room","infirmary","loading_bay","storage","service_tunnel","roof","city_street","ivan_home","mayak_cafe","parts_storage","springlock_room"]
 def main():
     out=Path(sys.argv[1]) if len(sys.argv)>1 else Path("art/room_backgrounds")
     out.mkdir(parents=True,exist_ok=True)
