@@ -40,6 +40,7 @@ var springlock_stage := 0
 var springlock_timer := 0.0
 var springlock_safe_window := false
 var springlock_death_armed := false
+var springlock_inside := false
 var spare_parts_taken := false
 var player_x := 160.0
 var player_y := 143.0
@@ -2058,10 +2059,12 @@ func _interact() -> void:
             elif player_x > 245.0 and springlock_stage >= 3:
                 _change_room(19)
             elif springlock_stage == 0:
+                springlock_inside = true
                 springlock_stage = 1
                 springlock_timer = 0.0
                 springlock_death_armed = true
-                _say("СТАРЫЙ МЕДВЕДЬ. НЕ ДВИГАЙТЕСЬ РЕЗКО. СЛУШАЙТЕ ЩЕЛЧКИ И ЗАКРЕПИТЕ ТРИ ФИКСАТОРА ПО ОЧЕРЕДИ.", 4.0)
+                _play_sound("door_close.wav")
+                _say("ВЫ ВНУТРИ КОСТЮМА. ОБЗОР — ТОЛЬКО ЧЕРЕЗ ГЛАЗНЫЕ ПРОРЕЗИ. СЛУШАЙТЕ ЩЕЛЧКИ И ЗАКРЕПИТЕ ТРИ ФИКСАТОРА.", 4.0)
             elif springlock_stage < 3 and springlock_safe_window:
                 springlock_stage += 1
                 springlock_timer = 0.0
@@ -2072,6 +2075,8 @@ func _interact() -> void:
                 _say("СЛИШКОМ РАНО! ДОЖДИТЕСЬ ПРАВИЛЬНОГО ЩЕЛЧКА.", 2.0)
             else:
                 springlock_death_armed = false
+                springlock_inside = false
+                _play_sound("door_open.wav")
                 _add_readable_note("springlock_manual", "ПРЕДУПРЕЖДЕНИЕ SPRINGLOCK", "Каждый фиксатор переводить только после двойного щелчка. Резкие движения повышают натяжение. При нарушении фиксации немедленно покинуть костюм.")
                 _say("ВСЕ ФИКСАТОРЫ ЗАКРЕПЛЕНЫ. ВЫ УСПЕЛИ ОТСТУПИТЬ.", 3.0)
         5:
@@ -3043,7 +3048,49 @@ func _draw_room() -> void:
         _draw_player()
     _draw_room_lighting()
     _draw_vignette()
+    if in_locker:
+        _draw_locker_first_person()
+    elif springlock_inside:
+        _draw_springlock_first_person()
 
+func _draw_locker_first_person() -> void:
+    # First-person view from inside H-04: only the thin ventilation gaps remain visible.
+    draw_rect(Rect2(0, 0, W, 48), Color("#080d0e"))
+    draw_rect(Rect2(0, 132, W, 48), Color("#080d0e"))
+    draw_rect(Rect2(0, 48, 96, 84), Color("#080d0e"))
+    draw_rect(Rect2(224, 48, 96, 84), Color("#080d0e"))
+    draw_rect(Rect2(96, 48, 128, 5), Color("#111817"))
+    draw_rect(Rect2(96, 127, 128, 5), Color("#111817"))
+    for x in range(0, W, 8):
+        draw_line(Vector2(x, 48), Vector2(x + 5, 132), Color("#7d8170", 0.10), 1)
+    var breath := 0.025 + absf(sin(ambience_clock * 1.25)) * 0.035
+    draw_rect(Rect2(96, 49, 128, 2), Color("#b5a47d", breath))
+    draw_rect(Rect2(0, 0, W, H), Color(0.01, 0.025, 0.025, 0.12))
+    _pixel_text("H-04 / НЕ ДВИГАТЬСЯ", 103, 169, Color("#c1b18d", 0.72))
+
+func _draw_springlock_first_person() -> void:
+    # The bear's inner shell surrounds a pair of narrow eye openings.
+    draw_rect(Rect2(0, 0, W, 46), Color("#171311"))
+    draw_rect(Rect2(0, 134, W, 46), Color("#171311"))
+    draw_rect(Rect2(0, 42, 84, 98), Color("#241d18"))
+    draw_rect(Rect2(236, 42, 84, 98), Color("#241d18"))
+    draw_rect(Rect2(78, 40, 164, 12), Color("#493a2d"))
+    draw_rect(Rect2(78, 128, 164, 12), Color("#493a2d"))
+    draw_rect(Rect2(84, 52, 152, 76), Color("#080b0b", 0.88))
+    draw_rect(Rect2(91, 63, 138, 54), Color("#0c1716", 0.30))
+    draw_line(Vector2(84, 52), Vector2(236, 52), Color("#c19a5e", 0.72), 2)
+    draw_line(Vector2(84, 128), Vector2(236, 128), Color("#c19a5e", 0.55), 2)
+    for x in [72, 244]:
+        draw_circle(Vector2(x, 88), 5, Color("#9b805b"))
+        draw_circle(Vector2(x, 88), 2, Color("#1b1713"))
+    var tension := 0.25 + 0.25 * absf(sin(springlock_timer * 4.2))
+    draw_rect(Rect2(0, 44, 7, 92), Color("#a65d42", tension))
+    draw_rect(Rect2(313, 44, 7, 92), Color("#a65d42", tension))
+    _pixel_text("H-01  ФИКСАТОРЫ %d/3" % springlock_stage, 103, 169, Color("#d0b58a"))
+    if springlock_safe_window:
+        _pixel_text("ЩЕЛЧОК — СЕЙЧАС!", 119, 22, Color("#d4c28e"))
+    else:
+        _pixel_text("СЛУШАЙТЕ МЕХАНИЗМ", 111, 22, Color("#a18a69"))
 func _draw_hide_locker() -> void:
     # A separate, clearly marked H-04 locker is the sole hide interaction.
     var pulse := 0.5 + 0.5 * sin(ambience_clock * 2.6)
@@ -4065,6 +4112,7 @@ func _tick_springlock(delta: float) -> void:
     if springlock_timer >= 12.0:
         springlock_death_armed = false
         dead = true
+        springlock_inside = false
         last_death_index = 4
         jumpscare_time = 1.1
         _play_sound("springlock_snap.wav")
