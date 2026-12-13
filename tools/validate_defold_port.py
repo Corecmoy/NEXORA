@@ -147,7 +147,7 @@ assert 'location_objectives=source_location_objectives' in lua and 'location_obj
 assert 'local saved_objectives=safe_save_table(data.location_objectives_by_room,data.location_objectives or {})' in lua
 assert 'self.location_objectives[room]=safe_save_boolean(objective_value,false)' in lua
 assert 'local legacy_target_layout=version<4 and not has_room_keyed_objectives' in lua
-assert 'has_room_keyed_objectives and saved_objectives[room] or saved_objectives[index]' in lua
+assert 'if legacy_target_layout or has_room_keyed_objectives then' in lua and 'objective_value=saved_objectives[room]' in lua and 'objective_value=saved_objectives[index]' in lua
 assert 'cleanup_event_checked=self.cleanup_checked' in lua and 'cleanup_spots=self.cleanup_done' in lua
 assert 'home_letter_read=self.home_letter' in lua and 'day_intro_pending=self.day_intro_pending' in lua
 assert 'day_target=self.day_target' in lua and 'self.day_target=math.floor(safe_save_number(data.day_target,DAY_TARGETS[self.night] or -1,-1,21))' in lua
