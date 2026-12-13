@@ -31,6 +31,7 @@ assert 'texture: "/assets/rooms.atlas"' in gui
 assert 'texture: "/assets/characters.atlas"' in gui
 assert 'texture: "/assets/items.atlas"' in gui
 assert 'texture: "/assets/mascot_actions.atlas"' in gui
+assert 'texture: "/assets/human_actions.atlas"' in gui
 assert 'texture: "/assets/props.atlas"' in gui
 assert 'if self.day_mode or self.night==1 then return' in lua, "First night and daytime must keep mascots stationary"
 for expected in ['unlock=2','unlock=3','unlock=4','unlock=5','unlock=6']:
@@ -49,14 +50,18 @@ if len(sys.argv) > 1:
     assert manifest["room_count"] == 22
     assert manifest["character_count"] == 10
     assert manifest["character_pose_count"] == 480
-    assert manifest["mascot_action_frame_count"] == 360
+    assert manifest["mascot_action_frame_count"] == 2040
+    assert manifest["human_action_frame_count"] == 2040
+    assert manifest["mascot_action_group_count"] == 85
+    assert manifest["human_action_group_count"] == 85
     assert manifest["item_icon_count"] == 12
     assert manifest["world_prop_count"] == 12
     assert manifest["story_chapter_count"] == 12
-    for atlas in ["rooms.atlas","characters.atlas","mascot_actions.atlas","items.atlas","props.atlas"]:
+    for atlas in ["rooms.atlas","characters.atlas","mascot_actions.atlas","human_actions.atlas","items.atlas","props.atlas"]:
         assert (project/"assets"/atlas).is_file(), f"Missing atlas: {atlas}"
     assert (project/"assets"/"characters.atlas").read_text().count("animations {") == 20
-    assert (project/"assets"/"mascot_actions.atlas").read_text().count("animations {") == 15
+    assert (project/"assets"/"mascot_actions.atlas").read_text().count("animations {") == 85
+    assert (project/"assets"/"human_actions.atlas").read_text().count("animations {") == 85
     for name in rooms:
         assert (project/"assets"/"rooms"/f"{name}.png").is_file(), f"Missing room PNG: {name}"
     for name in ["ivan","bublik","miss_murr","madam_saldo","ping","hopper"]:
