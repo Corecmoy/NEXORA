@@ -128,7 +128,7 @@ def main() -> None:
             frame_paths = []
             for frame in range(anim_module.FRAMES):
                 svg = anim_module.frame_svg(name, kind, action, frame, body, x, y, w, h)
-                dst = ASSETS / "characters" / f"{name}_{action}_{frame_index:02}.png"
+                dst = ASSETS / "characters" / f"{name}_{action}_{frame:02}.png"
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 cairosvg.svg2png(bytestring=svg.encode("utf-8"), write_to=str(dst), output_width=64, output_height=96)
                 frame_paths.append(f"/assets/characters/{name}_{action}_{frame:02}.png")
@@ -143,7 +143,7 @@ def main() -> None:
             for frame_index in range(runtime_count):
                 source_frame = round(frame_index * (anim_module.FRAMES - 1) / max(1, runtime_count - 1))
                 svg = anim_module.frame_svg(name, kind, action, source_frame, body, x, y, w, h)
-                dst = ASSETS / ("mascot_actions" if kind == "mascot" else "human_actions") / f"{name}_{action}_{frame:02}.png"
+                dst = ASSETS / ("mascot_actions" if kind == "mascot" else "human_actions") / f"{name}_{action}_{frame_index:02}.png"
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 cairosvg.svg2png(bytestring=svg.encode("utf-8"), write_to=str(dst), output_width=64, output_height=96)
                 frame_paths.append(f"/assets/{'mascot_actions' if kind == 'mascot' else 'human_actions'}/{name}_{action}_{frame_index:02}.png")
@@ -229,7 +229,7 @@ def main() -> None:
         "human_action_atlas": "assets/human_actions.atlas",
         "item_atlas": "assets/items.atlas",
         "prop_atlas": "assets/props.atlas",
-        "notes": "Original SVG generators remain the editable source of truth. Room plates are rasterized at 640x360 for 1:1 viewport detail. Runtime contains 60-frame idle/walk cycles and every authored 60-frame action for all ten characters (39 mascot actions and 41 human actions), plus all 768 eight-frame item-action frames and a 96-frame-per-action world-prop source library in 96 looping/one-shot atlas animations."
+        "notes": "Original SVG generators remain the editable source of truth. All ten characters have 60-frame source animation sets (39 mascot actions and 41 human actions). Runtime atlases use 60 frames for core movement and eye actions and 24 sampled frames for one-shot actions. The item atlas contains 2,304 24-frame interaction images. A separate 35,040-frame world-prop SVG library is generated and validated as source art; it is not preloaded into phone texture memory."
     }
     (OUT / "migration" / "asset_manifest.json").parent.mkdir(parents=True, exist_ok=True)
     (OUT / "migration" / "asset_manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
