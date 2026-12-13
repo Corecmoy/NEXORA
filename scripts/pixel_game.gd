@@ -2532,7 +2532,7 @@ func _save_progress() -> void:
     if incompatible_save_detected:
         return
     var data := {
-        "save_version": 2,
+        "save_version": 3,
         "night": night,
         "clues": clues,
         "tasks_done": tasks_done,
@@ -2585,7 +2585,7 @@ func _load_progress() -> void:
         return
     var data: Dictionary = parser.data
     var save_version := int(data.get("save_version", 1))
-    if save_version > 2:
+    if save_version > 3:
         incompatible_save_detected = true
         return
     home_letter_read = bool(data.get("home_letter_read", false))
