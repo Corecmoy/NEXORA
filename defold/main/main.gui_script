@@ -106,7 +106,8 @@ local function save_game(self)
         flashlight=self.flashlight, tablet=self.tablet, canisters=self.canisters,
         generator=self.generator, evidence=self.evidence,
         day_mode=self.day_mode, day_quest_done=self.day_quest_done, home_letter=self.home_letter,
-        story_active=self.story_active, story_chapter=self.story_chapter, story_index=self.story_index,\n        room_clues=self.room_clues, ended=self.ended
+        story_active=self.story_active, story_chapter=self.story_chapter, story_index=self.story_index,
+        room_clues=self.room_clues, ended=self.ended
     }
     local ok,err = pcall(sys.save,"/pererabotka.save",data)
     if ok then self.has_save=true else print("[SAVE] "..tostring(err)) end
@@ -129,7 +130,9 @@ local function load_game(self)
         self.day_mode = data.day_mode or false
         self.day_quest_done = data.day_quest_done or false
         self.home_letter = data.home_letter or false
-        self.day_target = DAY_TARGETS[self.night] or -1\n        self.room_clues = data.room_clues or self.room_clues or {}\n        self.ended = data.ended or false
+        self.day_target = DAY_TARGETS[self.night] or -1
+        self.room_clues = data.room_clues or self.room_clues or {}
+        self.ended = data.ended or false
         self.saved_story_active = data.story_active or false
         self.saved_story_chapter = data.story_chapter
         self.saved_story_index = data.story_index or 1
