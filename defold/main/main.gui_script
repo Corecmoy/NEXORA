@@ -1242,6 +1242,17 @@ local function refresh_map_overlay(self)
     set_visible(self.map_panel,open)
     set_visible(self.map_heading,open)
     set_visible(self.map_route_text,open)
+    local route_rooms={}
+    if self.map_destination_room and self.map_destination_room>=0 then
+        local cursor=self.room
+        for _=1,22 do
+            local hop=path_next(cursor,self.map_destination_room)
+            if not hop or hop==cursor then break end
+            route_rooms[hop]=true
+            cursor=hop
+            if cursor==self.map_destination_room then break end
+        end
+    end
     for i=1,22 do
         local room=i-1
         local active=open
@@ -1250,12 +1261,11 @@ local function refresh_map_overlay(self)
         if active then
             local current=room==self.room
             local destination=room==self.map_destination_room
-            local next_hop=self.map_destination_room and self.map_destination_room>=0 and path_next(self.room,self.map_destination_room) or nil
-            local on_route=next_hop==room or (destination and room~=self.room)
+            local on_route=route_rooms[room]==true
             local fill=current and color(116,67,48,255) or destination and color(139,105,51,255) or on_route and color(63,91,69,255) or color(28,42,38,245)
-            local border=current or destination and color(239,205,139,255) or on_route and color(144,184,139,255) or color(86,105,92,255)
+            local label_color=(current or destination) and color(255,232,190,255) or color(195,207,187,255)
             gui.set_color(self.map_nodes[i],fill)
-            gui.set_color(self.map_labels[i],current or destination and color(255,232,190,255) or color(195,207,187,255))
+            gui.set_color(self.map_labels[i],label_color)
             set_text(self.map_labels[i],(current and "▶ " or destination and "◎ " or "")..MAP_SHORT[i])
         end
     end
