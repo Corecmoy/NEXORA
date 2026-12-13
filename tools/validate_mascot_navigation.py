@@ -23,7 +23,7 @@ checks = {
     "doorway exit positions are explicit": "_mascot_exit_x" in source and "to_room" in body("_mascot_exit_x"),
     "entry positions are reciprocal": "_mascot_exit_x" in body("_mascot_entry_x") and "from_room" in body("_mascot_entry_x"),
     "mascots physically approach exits before room changes": all(token in body("_advance_mascot_room") for token in ("_mascot_exit_x", "move_toward", "_mascot_entry_x", "_room_neighbors")),
-    "room changes are not performed by the global AI loop": "enemy_room[i] =" not in body("_update_enemies"),
+    "room changes are not performed by the global AI loop": not re.search(r"enemy_room\[i\]\s*=(?!=)", body("_update_enemies")),
     "perception is restricted to local or adjacent rooms": all(token in body("_update_mascot_perception") for token in ("enemy_room[index] == room", "_room_neighbors", "last_known")),
     "AI has patrol, investigate, search and chase states": all(token in body("_update_mascot_state") for token in ("PATROL", "INVESTIGATE", "SEARCH", "CHASE")),
     "enemy movement does not assign player coordinates directly": "enemy_x[index] = player_x" not in body("_update_mascot_state"),
