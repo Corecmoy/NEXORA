@@ -402,7 +402,7 @@ func _load_item_and_world_art() -> void:
         var actions: Dictionary = {}
         for action_name in item_actions:
             var frames: Array = []
-            for frame_index in range(24):
+            for frame_index in range(8):
                 var path := "res://art/item_sprites/" + item_name + "/" + action_name + "_" + str(frame_index).pad_zeros(2) + ".svg"
                 frames.append(load(path) if ResourceLoader.exists(path) else null)
             actions[action_name] = frames
