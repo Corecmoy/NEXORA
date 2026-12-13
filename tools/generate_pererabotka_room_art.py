@@ -95,6 +95,11 @@ def wayfinding_sign(x,y,label,number,accent="#c7ad7d",arrow="right"):
        rect(x+2,y+2,12,10,accent,"#111819",1),
        wall_text(x+5,y+9,str(number),5,"#17201d"),
        wall_text(x+18,y+9,label,5,"#e1d2b4")]
+    if label == "HOPPER INC.":
+        a += [rect(x+w-31,y+3,8,8,"#172221","#8f8061",1),
+              rect(x+w-29,y+4,2,6,"#c7b38b","none",0),
+              rect(x+w-26,y+4,2,6,"#c7b38b","none",0),
+              rect(x+w-29,y+6,5,2,"#c7b38b","none",0)]
     if arrow=="right":
         a.append(poly([(x+w-13,y+4),(x+w-5,y+7),(x+w-13,y+10)],accent,"#111819",1))
     elif arrow=="left":
