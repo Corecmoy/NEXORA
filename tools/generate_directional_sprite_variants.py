@@ -64,22 +64,28 @@ def motion_profile(stem: str) -> tuple[int, int, int, int, int]:
         "vocalize": [(-2,20,3,0,-2),(-1,22,4,1,-1),(0,24,5,2,0),(1,26,6,3,1),(2,28,7,2,2),(1,30,8,1,1),(0,32,9,0,0),(-1,34,10,1,-1)],
         "mechanical": [(-2,4,-4,0,-2),(-1,5,-3,1,-1),(0,6,-2,2,0),(1,7,-1,3,1),(2,8,1,2,2),(1,9,2,1,1),(0,10,3,0,0),(-1,11,4,1,-1)],
     }
-    # Preserve sub-pixel interpolation across all 60 temporal samples.
+    # Preserve sub-pixel interpolation across all 90 temporal samples.
     # Looping actions wrap between their key poses; one-shot actions ease to
     # their final pose. Harmonic offsets stop low-motion poses collapsing into
     # repeated SVGs while remaining subtle at the game's 320x180 render scale.
+    profiles.setdefault("look_camera", [(0,0,0,0,0),(0,0,0,0,0),(0,0,0,0,0),(0,0,0,0,0),(0,0,0,0,0),(0,0,0,0,0),(0,0,0,0,0),(0,0,0,0,0)])
+    profiles.setdefault("track_player", [(-2,0,0,0,0),(-1,1,0,0,0),(0,2,0,0,0),(1,1,0,0,0),(2,0,0,0,0),(1,-1,0,0,0),(0,-2,0,0,0),(-1,-1,0,0,0)])
+    profiles.setdefault("listen", [(-4,-2,1,0,0),(-6,-1,2,0,0),(-8,0,2,0,0),(-6,1,1,0,0),(-4,2,0,0,0),(-6,1,-1,0,0),(-8,0,-1,0,0),(-6,-1,0,0,0)])
+    profiles.setdefault("smash_prop", [(-5,-4,0,0,0),(-8,-2,2,0,0),(-3,4,4,0,0),(8,8,2,0,0),(14,4,-1,0,0),(10,1,-2,0,0),(4,0,0,0,0),(0,0,0,0,0)])
+    profiles.setdefault("yank_cable", [(-3,0,0,0,0),(-5,2,1,0,0),(2,5,2,0,0),(7,3,1,0,0),(2,-2,-1,0,0),(-4,-3,-1,0,0),(-2,1,0,0,0),(0,0,0,0,0)])
+    profiles.setdefault("collapse", [(0,0,0,0,0),(2,-2,2,0,0),(5,-4,5,0,0),(8,-6,8,0,0),(12,-8,12,0,0),(16,-10,16,0,0),(20,-12,20,0,0),(24,-14,24,0,0)])
     keyframes = profiles[action]
     looping = action in {"idle", "walk", "run", "talk", "vocalize", "mechanical"}
     if looping:
-        position = f * len(keyframes) / 60.0
+        position = f * len(keyframes) / 90.0
         left = int(position) % len(keyframes)
         right = (left + 1) % len(keyframes)
     else:
-        position = f * (len(keyframes) - 1) / 59.0
+        position = f * (len(keyframes) - 1) / 89.0
         left = min(len(keyframes) - 1, max(0, int(position)))
         right = min(len(keyframes) - 1, left + 1)
     amount = position - int(position)
-    phase = f * math.tau / 60.0
+    phase = f * math.tau / 90.0
     base = [keyframes[left][axis] * (1.0 - amount) + keyframes[right][axis] * amount
             for axis in range(5)]
     harmonics = (
