@@ -540,23 +540,25 @@ local function begin_story(self,chapter_id)
             and self.old_store_searched and self.home_letter and self.cafe_clue_heard
             and self.spare_parts_taken and complete_objectives and (self.tasks_done or 0)>=15
         if secret_ending then
-            self.ending_kind="truth"
+            self.ending_kind="secret"
             lines[#lines+1]={speaker="АСЯ",text="Иван, посмотри на архивную запись. Ты не новый сотрудник. Ты — андроид, созданный Аркадием Хоппером в рамках секретного проекта."}
             lines[#lines+1]={speaker="ИВАН",text="Значит, Аркадий создал меня... и всё это время скрывал правду?"}
             lines[#lines+1]={speaker="ТЕРМИНАЛ",text="NPC UNIT 13F. СЦЕНАРИЙ ЗАВЕРШЁН. ПЕРЕЗАПУСТИТЬ?"}
             lines[#lines+1]={speaker="АСЯ",text="Теперь ты знаешь правду. Не дай им запустить это снова."}
         elseif self.evidence then
-            self.ending_kind="escape"
-            lines[#lines+1]={speaker="ИВАН",text="У нас есть часть записей. Этого мало для всей правды, но достаточно, чтобы начать расследование."}
-            lines[#lines+1]={speaker="СИСТЕМА",text="ЭВАКУАЦИОННЫЙ КОРИДОР ОТКРЫТ. АРХИВ СОХРАНЁН ЧАСТИЧНО."}
+            self.ending_kind="standard"
+            lines[#lines+1]={speaker="ИВАН",text="Протокол сохранён. Я больше не позволю компании скрывать то, что здесь произошло."}
+            lines[#lines+1]={speaker="СИСТЕМА",text="АВАРИЙНЫЙ ЛИФТ РАЗБЛОКИРОВАН."}
+            lines[#lines+1]={speaker="ИВАН",text="Пора уходить. Если снаружи ещё остался хоть кто-то."}
         else
-            self.ending_kind="sealed"
-            lines[#lines+1]={speaker="СИСТЕМА",text="ДОКАЗАТЕЛЬСТВ НЕДОСТАТОЧНО. АВАРИЙНЫЙ ВЫХОД ОСТАЁТСЯ ЗАБЛОКИРОВАН."}
-            lines[#lines+1]={speaker="ИВАН",text="Борис не вернулся. А я даже не смог сохранить то, ради чего он остался."}
+            self.ending_kind="bad"
+            lines[#lines+1]={speaker="СИСТЕМА",text="ПРОТОКОЛ НЕ НАЙДЕН. ДОКАЗАТЕЛЬСТВА НЕ ПОДТВЕРЖДЕНЫ."}
+            lines[#lines+1]={speaker="СИСТЕМА",text="ЭВАКУАЦИЯ ОТМЕНЕНА. СОТРУДНИКУ НАЗНАЕТСЯ СЛЕДУЮЩАЯ СМЕНА."}
+            lines[#lines+1]={speaker="ИВАН",text="Нет... дверь не открывается."}
         end
-        lines[#lines+1]={speaker="ТЕРМИНАЛ",text="ПОСЛЕ ПОЖАРА ПОЛУЧЕНА ЗАПИСЬ ИЗ ВНЕШНЕГО УЗЛА H-01."}
-        lines[#lines+1]={speaker="НЕИЗВЕСТНЫЙ ГОЛОС",text="Если кто-нибудь нашёл эту запись, значит, смена закончилась не для всех. Я остался единственным, кто помнит ту ночь."}
-        lines[#lines+1]={speaker="ТЕРМИНАЛ",text="ИСТОЧНИК НЕ УСТАНОВЛЕН. СЛЕДУЮЩИЙ ФРАГМЕНТ ПОВРЕЖДЁН."}
+        lines[#lines+1]={speaker="ТЕРМИНАЛ",text="ВНЕШНИЙ УЗЕЛ H-01: ПОЛУЧЕН ПАКЕТ, ОТПРАВЛЕННЫЙ ПОСЛЕ ПОЖАРА."}
+        lines[#lines+1]={speaker="НЕИЗВЕСТНЫЙ ГОЛОС",text="АРКАДИЙ НЕ ВЕРНУЛСЯ В МАГАЗИН. НО ОН НЕ БЫЛ ПОСЛЕДНИМ, КТО ЗНАЛ КОД."}
+        lines[#lines+1]={speaker="ТЕРМИНАЛ",text="ИСТОЧНИК СИГНАЛА НЕ ОПРЕДЕЛЁН. КООРДИНАТЫ УДАЛЕНЫ."}
     else
         for _,chapter in ipairs(self.story_data and self.story_data.chapters or {}) do
             if chapter.id==chapter_id then lines=chapter.lines; break end
@@ -642,9 +644,9 @@ local function advance_story(self)
         self.ended=true
         self.night=7
         local ending_messages={
-            truth="СЕКРЕТНАЯ КОНЦОВКА: ИВАН — АНДРОИД, СОЗДАННЫЙ АРКАДИЕМ ХОППЕРОМ. ПРОЕКТ РАСКРЫТ.",
-            escape="КОНЦОВКА: ЭВАКУАЦИЯ. ПРАВДА ВЫЙДЕТ НАРУЖУ НЕ ПОЛНОСТЬЮ.",
-            sealed="КОНЦОВКА: ЗАПЕРТЫЙ АРХИВ. НЕДОСТАЮЩИЕ УЛИКИ НЕ ДАЮТ ОТКРЫТЬ ВЫХОД."
+            secret="СЕКРЕТНАЯ КОНЦОВКА: ИВАН — АНДРОИД, СОЗДАННЫЙ АРКАДИЕМ ХОППЕРОМ. ПРОЕКТ РАСКРЫТ.",
+            standard="КОНЦОВКА: ПРОТОКОЛ СОХРАНЁН. АВАРИЙНЫЙ ЛИФТ РАЗБЛОКИРОВАН.",
+            bad="КОНЦОВКА: ПРОТОКОЛ НЕ НАЙДЕН. ЭВАКУАЦИЯ ОТМЕНЕНА."
         }
         say(self,ending_messages[self.ending_kind or "sealed"] or ending_messages.sealed,7)
         save_game(self)
@@ -1806,13 +1808,13 @@ function refresh_ui(self)
     set_visible(self.ending_footer,ending_view); set_visible(self.ending_prompt,ending_view)
     if ending_view then
         local summaries={
-            truth={"СЕКРЕТНЫЙ ПРОЕКТ H-01.\nИВАН — АНДРОИД, СОЗДАННЫЙ\nАРКАДИЕМ ХОППЕРОМ.\n\nПРАВДА О ПРОИСХОЖДЕНИИ\nИВАНА РАСКРЫТА.","АРХИВ ПЕРЕДАН КОМИССИИ. ЗАПИСЬ О СОЗДАНИИ ИВАНА СОХРАНЕНА.","НЕИЗВЕСТНЫЙ ГОЛОС: «Я ОСТАЛСЯ ЕДИНСТВЕННЫМ, КТО ПОМНИТ ТУ НОЧЬ»."},
-            escape={"ЧАСТЬ АРХИВА СПАСЕНА.\nЭВАКУАЦИЯ ПОДТВЕРЖДЕНА.\n\nНЕКОТОРЫЕ ДОКУМЕНТЫ\nОСТАЛИСЬ В ЗДАНИИ.\nРАССЛЕДОВАНИЕ ПРОДОЛЖАЕТСЯ.","ЭВАКУАЦИЯ ПОДТВЕРЖДЕНА. ПРАВДА ВЫЙДЕТ НАРУЖУ НЕ ПОЛНОСТЬЮ.","ВНЕШНИЙ УЗЕЛ H-01: СИГНАЛ ПОЛУЧЕН. ИСТОЧНИК НЕ УСТАНОВЛЕН."},
-            sealed={"ДОКАЗАТЕЛЬСТВ НЕДОСТАТОЧНО.\nЭВАКУАЦИЯ ОТМЕНЕНА.\n\nАРХИВ ОСТАЛСЯ ЗАПЕРТ.\nДЕЛО ОСТАЁТСЯ ОТКРЫТЫМ.","СВИДЕТЕЛЕЙ НЕТ. ПРИЧИНА ПОЖАРА НЕ УСТАНОВЛЕНА.","ВНЕШНИЙ УЗЕЛ H-01: СИГНАЛ ПОЛУЧЕН. ИСТОЧНИК НЕ УСТАНОВЛЕН."}
+            secret={"СЕКРЕТНЫЙ ПРОЕКТ H-01.\nИВАН — АНДРОИД, СОЗДАННЫЙ\nАРКАДИЕМ ХОППЕРОМ.\n\nПРАВДА О ПРОИСХОЖДЕНИИ\nИВАНА РАСКРЫТА.","АРХИВ ПЕРЕДАН КОМИССИИ. ЗАПИСЬ О СОЗДАНИИ ИВАНА СОХРАНЕНА.","АРКАДИЙ НЕ ВЕРНУЛСЯ В МАГАЗИН. НО ОН НЕ БЫЛ ПОСЛЕДНИМ, КТО ЗНАЛ КОД."},
+            standard={"ПРОТОКОЛ СОХРАНЁН.\nАВАРИЙНЫЙ ЛИФТ\nРАЗБЛОКИРОВАН.\n\nИВАН ПОКИДАЕТ ЗДАНИЕ,\nНО ПРАВДА ЕЩЁ НЕ ПОЛНАЯ.","ДОКАЗАТЕЛЬСТВА ПЕРЕДАНЫ ДАЛЬШЕ. ДЕЛО ОСТАЁТСЯ ОТКРЫТЫМ.","АРКАДИЙ НЕ ВЕРНУЛСЯ В МАГАЗИН. НО ОН НЕ БЫЛ ПОСЛЕДНИМ, КТО ЗНАЛ КОД."},
+            bad={"ПРОТОКОЛ НЕ НАЙДЕН.\nДОКАЗАТЕЛЬСТВА\nНЕ ПОДТВЕРЖДЕНЫ.\n\nЭВАКУАЦИЯ ОТМЕНЕНА.\nСМЕНА НЕ ЗАКОНЧЕНА.","СОТРУДНИКУ НАЗНАЧАЕТСЯ СЛЕДУЮЩАЯ СМЕНА.","АРКАДИЙ НЕ ВЕРНУЛСЯ В МАГАЗИН. НО ОН НЕ БЫЛ ПОСЛЕДНИМ, КТО ЗНАЛ КОД."}
         }
         local report=summaries[self.ending_kind or "sealed"] or summaries.sealed
         set_text(self.ending_summary,report[1]); set_text(self.ending_subline,report[2]); set_text(self.ending_footer,report[3])
-        gui.set_color(self.ending_photo,self.ending_kind=="truth" and color(50,53,44,255) or (self.ending_kind=="escape" and color(58,48,38,255) or color(35,39,40,255)))
+        gui.set_color(self.ending_photo,self.ending_kind=="secret" and color(50,53,44,255) or (self.ending_kind=="standard" and color(58,48,38,255) or color(35,39,40,255)))
     end
     if spring_view then
         set_text(self.spring_label,"H-01 · ФИКСАТОРЫ "..tostring(self.springlock_stage or 0).."/3")
