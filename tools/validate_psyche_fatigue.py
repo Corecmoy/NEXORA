@@ -7,9 +7,9 @@ source = Path(sys.argv[1] if len(sys.argv) > 1 else "scripts/pixel_game.gd").rea
 checks = {
     "separate psyche and fatigue values": "var psyche := 100.0" in source and "var fatigue := 0.0" in source,
     "psyche drains in threatening conditions": "var psyche_drain := 0.012" in source and "if room == 14: psyche_drain" in source,
-    "fatigue rises while moving": "fatigue = clampf(fatigue + delta * (0.075 + (0.045 if is_moving else 0.0))" in source,
+    "fatigue rises while moving and running adds extra drain": "fatigue = clampf(fatigue + delta * (0.075 + (0.045 if is_moving else 0.0) + (0.16 if player_is_running else 0.0))" in source,
     "high fatigue slows movement": "var fatigue_speed_factor := 0.68 if fatigue >= 85.0" in source,
-    "low psyche affects threat and visuals": "1.16 if psyche < 25.0 else 1.0" in source and "if psyche < 25.0 and started" in source,
+    "low psyche causes heartbeat and visual hallucinations": 'if psyche < 28.0:' in source and '_play_sound("heartbeat.wav")' in source and "if psyche < 25.0 and started" in source,
     "cafeteria restores fatigue": "fatigue = maxf(0.0, fatigue - 42.0)" in source,
     "infirmary restores psyche": "psyche = minf(100.0, psyche + 38.0)" in source,
     "recovery limited once per shift": "meal_used_this_night" in source and "medicine_used_this_night" in source,
