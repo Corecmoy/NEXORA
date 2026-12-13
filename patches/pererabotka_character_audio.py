@@ -25,6 +25,7 @@ HUMANS = {
     "asya": (186.0, 0.10, 0.06),
     "boris": (92.0, 0.14, 0.10),
     "cafe_owner": (154.0, 0.09, 0.05),
+    "arkady": (58.0, 0.22, 0.18),
 }
 
 def write(name, duration, fn):
