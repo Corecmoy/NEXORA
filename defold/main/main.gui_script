@@ -116,6 +116,50 @@ end
 local function set_visible(node,visible)
     gui.set_enabled(node,visible)
 end
+local MASCOT_EYE_DATA = {
+    bublik={left=-7.25,right=8.25,y=12.0,period=5.63,phase=1.61,lid=color(70,48,34)},
+    miss_murr={left=-7.0,right=7.5,y=16.5,period=6.06,phase=3.22,lid=color(45,43,43)},
+    ping={left=-6.0,right=7.0,y=11.75,period=6.49,phase=4.83,lid=color(23,31,37)},
+    madam_saldo={left=-4.25,right=8.25,y=16.75,period=6.92,phase=6.44,lid=color(28,45,36)},
+    hopper={left=-9.0,right=9.0,y=9.5,period=7.35,phase=8.05,lid=color(28,23,21)}
+}
+local function new_mascot_eye_nodes()
+    local nodes={}
+    for i=1,2 do
+        nodes[i]={
+            pupil=new_box(0,0,2,3,color(10,12,12,245)),
+            glint=new_box(0,0,1,1,color(255,244,218,90)),
+            lid=new_box(0,0,9,2,color(45,36,31,255))
+        }
+        set_visible(nodes[i].pupil,false)
+        set_visible(nodes[i].glint,false)
+        set_visible(nodes[i].lid,false)
+    end
+    return nodes
+end
+local function update_mascot_eyes(nodes,mascot,clock,look)
+    if not nodes or not mascot then return end
+    local data=MASCOT_EYE_DATA[mascot.id]
+    if not data then return end
+    local center_x=mascot.x*2
+    local center_y=112+(130-(mascot.y or 130))*2
+    local phase=(clock+data.phase)%data.period
+    local blink=phase<0.14 or phase>data.period-0.08
+    local offsets={data.left,data.right}
+    for i=1,2 do
+        local x=center_x+offsets[i]
+        local y=center_y+data.y
+        gui.set_position(nodes[i].pupil,vmath.vector3(x+look,y,0))
+        gui.set_position(nodes[i].glint,vmath.vector3(x+look+0.6,y+0.8,0))
+        gui.set_position(nodes[i].lid,vmath.vector3(x,y,0))
+        gui.set_color(nodes[i].lid,data.lid)
+        local shine=math.floor(60+40*math.abs(math.sin(clock*2.4+i)))
+        gui.set_color(nodes[i].glint,color(255,244,218,shine))
+        set_visible(nodes[i].pupil,not blink)
+        set_visible(nodes[i].glint,not blink)
+        set_visible(nodes[i].lid,blink)
+    end
+end
 local function set_touch_controls(self,enabled)
     for _,node in ipairs(self.touch_nodes or {}) do set_visible(node,enabled) end
 end
@@ -1348,11 +1392,12 @@ function init(self)
     self.enemy=new_box(520,112,64,96,color(255,255,255))
     gui.set_texture(self.enemy,"characters"); gui.play_flipbook(self.enemy,"bublik_idle"); self.enemy_texture="characters"; self.enemy_anim="bublik_idle"
     set_visible(self.enemy,false)
-    self.camera_mascot_nodes={}; self.camera_mascot_textures={}; self.camera_mascot_anims={}
+    self.camera_mascot_nodes={}; self.camera_mascot_textures={}; self.camera_mascot_anims={}; self.camera_eye_nodes={}
     for i=1,5 do
         local node=new_box(320,112,64,96,color(255,255,255))
         gui.set_texture(node,"characters"); gui.play_flipbook(node,MASCOT_DEFS[i].id.."_idle")
         set_visible(node,false); self.camera_mascot_nodes[i]=node
+        self.camera_eye_nodes[i]=new_mascot_eye_nodes()
     end
     self.top=new_box(320,337,640,46,color(5,10,11,225))
     self.bottom=new_box(320,27,640,54,color(5,10,11,220))
@@ -1376,6 +1421,7 @@ function init(self)
     set_visible(self.camera_tint,false); set_visible(self.camera_top,false); set_visible(self.camera_bottom,false)
     set_visible(self.camera_title,false); set_visible(self.camera_status,false)
     for _,line in ipairs(self.camera_scanlines) do set_visible(line,false) end
+    self.enemy_eye_nodes=new_mascot_eye_nodes()
     self.watch_button=new_box(490,333,70,30,color(36,31,24,225)); self.watch_label=new_text(490,333,"⌚ Q",0.78,color(229,202,155))
     set_visible(self.watch_button,false); set_visible(self.watch_label,false)
     self.touch_nodes={
@@ -1639,9 +1685,17 @@ function update(self,dt)
             end
             gui.set_position(node,vmath.vector3(mascot.x*2,112+(130-(mascot.y or 130))*2,0))
             set_visible(node,true)
+            update_mascot_eyes(self.camera_eye_nodes[i],mascot,self.ai_clock or 0,0)
         else
             set_visible(node,false)
+            for _,eye in ipairs(self.camera_eye_nodes[i] or {}) do set_visible(eye.pupil,false); set_visible(eye.glint,false); set_visible(eye.lid,false) end
         end
+    end
+    if self.visible_mascot and not self.camera then
+        local look=(self.player_x<self.visible_mascot.x) and -1.4 or 1.4
+        update_mascot_eyes(self.enemy_eye_nodes,self.visible_mascot,self.ai_clock or 0,look)
+    else
+        for _,eye in ipairs(self.enemy_eye_nodes or {}) do set_visible(eye.pupil,false); set_visible(eye.glint,false); set_visible(eye.lid,false) end
     end
     local camera_player_visible=self.camera and self.room==CAMERA_ROOMS[self.camera_channel or 1] and not self.hidden and not self.dead
     gui.set_enabled(self.player,not self.hidden and (not self.camera or camera_player_visible))
