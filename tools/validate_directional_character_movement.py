@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 source = Path(sys.argv[1] if len(sys.argv) > 1 else "scripts/pixel_game.gd").read_text(encoding="utf-8")
 checks = {
-    "up and down touch controls": '_make_touch_button("▲", Vector2(8, 94), "up")' in source and '_make_touch_button("▼", Vector2(42, 94), "down")' in source,
+    "up and down touch controls": '_make_touch_button("▲", Vector2(8, 132), "up")' in source and '_make_touch_button("▼", Vector2(48, 132), "down")' in source,
     "keyboard depth controls": "Input.is_key_pressed(KEY_UP)" in source and "Input.is_key_pressed(KEY_DOWN)" in source,
     "bounded room depth movement": "player_y = clampf(player_y + player_depth_axis" in source,
     "side-facing player sprite": "player_side_textures[frame_index]" in source,
