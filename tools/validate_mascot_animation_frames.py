@@ -4,13 +4,18 @@ from pathlib import Path
 import sys
 import xml.etree.ElementTree as ET
 
-FRAMES = 24
+FRAMES = 60
 MASCOT_ACTIONS = ("idle", "walk", "run", "turn", "investigate", "attack", "jumpscare",
                   "locker_search", "damaged", "death", "door_open", "door_close",
-                  "interact", "item_pickup", "hurt", "vocalize", "mechanical")
+                  "interact", "item_pickup", "hurt", "vocalize", "mechanical", "peek", "listen", "look_left", "look_right", "blink",
+                  "crouch", "reach", "push", "pull", "stumble", "recoil", "sniff", "crawl",
+                  "sit", "stand", "hide", "search", "alert", "patrol", "turn_back", "lean", "wave")
 HUMAN_ACTIONS = ("idle", "walk", "run", "turn", "investigate", "attack", "jumpscare",
                  "locker_search", "damaged", "death", "door_open", "door_close",
-                 "interact", "item_pickup", "use_tool", "hurt", "talk")
+                 "interact", "item_pickup", "use_tool", "hurt", "talk", "boris_sacrifice", "arkady_springlock_failure",
+                 "peek", "listen", "look_left", "look_right", "blink", "crouch", "reach", "push",
+                 "pull", "stumble", "recoil", "crawl", "sit", "stand", "hide", "search",
+                 "alert", "turn_back", "lean", "wave", "use_switch", "insert_key")
 CHARACTERS = (("bublik","mascot"),("miss_murr","mascot"),("madam_saldo","mascot"),
               ("ping","mascot"),("hopper","mascot"),("ivan","player"),("asya","human"),("boris","human"),("cafe_owner","human"),("arkady","human"))
 
@@ -43,13 +48,13 @@ def main():
                     checked += 1
                 except (ET.ParseError, OSError) as exc:
                     failures.append(f"invalid {path}: {exc}")
-            if len(signatures) < 18:
+            if len(signatures) < 45:
                 failures.append(f"{name}/{action}: only {len(signatures)} distinct frames")
         if kind == "mascot" and (root / f"{name}_talk_00.svg").exists():
             failures.append(f"{name}: mascots must not have speech animation")
     if failures:
         raise SystemExit("\n".join(failures))
-    print(f"Validated {checked} distinct action frames for {len([c for c in CHARACTERS if c[1] in roots])} characters.")
+    print(f"Validated {checked} high-density action frames for {len([c for c in CHARACTERS if c[1] in roots])} characters.")
     print("Door actions, human talk, mascot non-verbal vocalization, tool use, damage and death frames are present.")
 
 if __name__ == "__main__":
