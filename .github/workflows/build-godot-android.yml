@@ -558,7 +558,7 @@ jobs:
           test -s "$PROJECT_DIR/art/human_sprites/arkady_idle.svg"
           python3 tools/validate_human_sprites.py scripts/pixel_game.gd
 
-      - name: Verify runtime use of 24-frame character animation cycles
+      - name: Verify runtime use of 60-frame character animation cycles
         shell: bash
         run: |
           set -euo pipefail
@@ -572,8 +572,8 @@ jobs:
           python3 -m py_compile tools/generate_mascot_animation_frames.py tools/validate_mascot_animation_frames.py
           python3 tools/generate_mascot_animation_frames.py "$PROJECT_DIR/art/mascot_sprites" "$PROJECT_DIR/art/player_sprites" "$PROJECT_DIR/art/human_sprites"
           python3 tools/validate_mascot_animation_frames.py "$PROJECT_DIR/art/mascot_sprites" "$PROJECT_DIR/art/player_sprites" "$PROJECT_DIR/art/human_sprites"
-          test "$(find "$PROJECT_DIR/art/mascot_sprites" "$PROJECT_DIR/art/player_sprites" "$PROJECT_DIR/art/human_sprites" -maxdepth 1 -name '*.svg' | grep -Ec '_(idle|walk|run|turn|investigate|attack|jumpscare|locker_search|damaged|death|door_open|door_close|interact|item_pickup|use_tool|hurt|talk|vocalize|mechanical)_[0-9]{2}\.svg$')" -eq 4080
-          echo "Generated and validated 4080 authored action frames (24 per action) for all ten characters."
+          test "$(find "$PROJECT_DIR/art/mascot_sprites" "$PROJECT_DIR/art/player_sprites" "$PROJECT_DIR/art/human_sprites" -maxdepth 1 -name '*.svg' | grep -Ec '_(idle|walk|run|turn|investigate|attack|jumpscare|locker_search|damaged|death|door_open|door_close|interact|item_pickup|use_tool|hurt|talk|vocalize|mechanical)_[0-9]{2}\.svg$')" -eq 10200
+          echo "Generated and validated 10,200 authored action frames (60 per action) for all ten characters."
 
       - name: Generate front rear and side views for every character
         shell: bash
@@ -584,8 +584,8 @@ jobs:
           for file in "$PROJECT_DIR"/art/player_sprites/ivan_idle_{front,back,side}.svg "$PROJECT_DIR"/art/human_sprites/asya_idle_{front,back,side}.svg "$PROJECT_DIR"/art/human_sprites/boris_idle_{front,back,side}.svg "$PROJECT_DIR"/art/human_sprites/cafe_owner_idle_{front,back,side}.svg "$PROJECT_DIR"/art/human_sprites/arkady_idle_{front,back,side}.svg "$PROJECT_DIR"/art/mascot_sprites/hopper_{front,back,side}.svg; do
             test -s "$file"
           done
-          test "$(find "$PROJECT_DIR/art/mascot_sprites" "$PROJECT_DIR/art/player_sprites" "$PROJECT_DIR/art/human_sprites" -maxdepth 1 -name '*.svg' | grep -Ec '_(idle|walk|run|turn|investigate|attack|jumpscare|locker_search|damaged|death|door_open|door_close|interact|item_pickup|use_tool|hurt|talk|vocalize|mechanical)_[0-9]{2}_(front|back|side)\.svg$')" -eq 12240
-          echo "Generated 12,240 directional character action views (front/side/rear) with 24 frames per action."
+          test "$(find "$PROJECT_DIR/art/mascot_sprites" "$PROJECT_DIR/art/player_sprites" "$PROJECT_DIR/art/human_sprites" -maxdepth 1 -name '*.svg' | grep -Ec '_(idle|walk|run|turn|investigate|attack|jumpscare|locker_search|damaged|death|door_open|door_close|interact|item_pickup|use_tool|hurt|talk|vocalize|mechanical)_[0-9]{2}_(front|back|side)\.svg$')" -eq 30600
+          echo "Generated 30,600 directional character action views (front/side/rear) with 60 frames per action."
           python3 -m py_compile tools/validate_directional_sprite_variants.py
           python3 tools/validate_directional_sprite_variants.py "$PROJECT_DIR/art/player_sprites" "$PROJECT_DIR/art/human_sprites" "$PROJECT_DIR/art/mascot_sprites"
 
