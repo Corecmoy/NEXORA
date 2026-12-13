@@ -434,6 +434,14 @@ local function refresh_ui(self)
     local hint=""
     if not self.started then
         hint="ENTER / КОСНИТЕСЬ ЭКРАНА — НАЧАТЬ"
+    elseif self.story_active then
+        hint="E / КАСАНИЕ — ДАЛЕЕ"
+    elseif self.day_mode and self.room==self.day_target and not self.day_quest_done then
+        hint=DAY_PROMPTS[self.night] or "E — ВЫПОЛНИТЬ ЗАДАНИЕ"
+    elseif self.day_mode and self.room==17 and self.day_quest_done and self.home_letter then
+        hint="E — ВЕРНУТЬСЯ ДОМОЙ И НАЧАТЬ НОЧНУЮ СМЕНУ"
+    elseif self.day_mode and self.room==17 and self.day_quest_done then
+        hint="E — ПРОЧИТАТЬ ПИСЬМО АРКАДИЯ"
     elseif self.dead then
         hint="СМЕНА ПРОВАЛЕНА — E / ENTER ДЛЯ ПОВТОРА"
     elseif self.ended then
@@ -461,9 +469,12 @@ local function refresh_ui(self)
     end
     set_text(self.hint,hint)
     set_text(self.message_node,self.message_time>0 and self.message or "")
-    local modal_visible=self.inventory or self.map or self.camera or self.paused or self.dead or self.ended
+    local modal_visible=self.story_active or self.inventory or self.map or self.camera or self.paused or self.dead or self.ended
     set_visible(self.modal,modal_visible); set_visible(self.modal_title,modal_visible); set_visible(self.modal_body,modal_visible)
-    if self.inventory then
+    if self.story_active then
+        set_text(self.modal_title,self.story_speaker)
+        set_text(self.modal_body,self.story_text)
+    elseif self.inventory then
         set_text(self.modal_title,"ИНВЕНТАРЬ ИВАНА")
         set_text(self.modal_body,string.format("ФОНАРИК: %s\nПЛАНШЕТ: %s\nКАНИСТРЫ: %d\nУЛИКИ: %d\n\nTAB / E — ЗАКРЫТЬ",self.flashlight and "ЕСТЬ" or "НЕТ",self.tablet and "ЕСТЬ" or "НЕТ",self.canisters,self.clues))
     elseif self.map then
@@ -498,7 +509,10 @@ function init(self)
     self.inventory=false; self.map=false; self.camera=false
     self.left=false; self.right=false; self.touch_dir=0; self.touch_id=nil
     self.room_clues={}; self.mascots={}
+    self.day_mode=false; self.day_quest_done=false; self.day_target=-1
+    self.story_active=false; self.story_chapter=nil; self.story_lines={}; self.story_index=1; self.story_speaker=""; self.story_text=""
     self.message=""; self.message_time=0; self.ai_clock=0
+    self.story_data=load_story_data()
     self.has_save=load_game(self)
     self.bg=new_box(320,180,640,360,color(5,9,10))
     gui.set_texture(self.bg,"rooms"); gui.play_flipbook(self.bg,"office"); refresh_props(self)
@@ -519,7 +533,9 @@ function init(self)
     self.modal=new_box(320,180,520,250,color(5,10,11,242))
     self.modal_title=new_text(320,275,"",1.2,color(215,181,125))
     self.modal_body=new_text(320,170,"",0.9,color(229,220,199))
-    set_visible(self.modal,false)
+    gui.set_line_break(self.modal_body,true)
+    gui.set_leading(self.modal_body,1.15)
+    set_visible(self.modal,false); set_visible(self.modal_title,false); set_visible(self.modal_body,false)
     self.title_back=new_box(320,180,640,360,color(3,8,9,220))
     self.title=new_text(320,255,"П Е Р Е Р А Б О Т К А",1.55,color(231,207,166))
     self.brand=new_text(320,222,"HOPPER INC.  /  NIGHT OPERATIONS",0.82,color(166,180,161))
