@@ -1407,7 +1407,7 @@ local function update_mascots(self,dt)
                                     end
                                     enemy.transition=0.52
                                     enemy.y=({126,118,124,132,128})[i]
-                                    if i==3 and next_room==5 and self.generator then
+                                    if i==4 and next_room==5 and self.generator then
                                         self.generator=false
                                         self.power=math.max(0,self.power-18)
                                         say(self,"ПИНГ ДОБРАЛСЯ ДО ГЕНЕРАТОРНОЙ И ОСТАНОВИЛ ГЕНЕРАТОР.",4)
