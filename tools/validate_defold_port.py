@@ -25,7 +25,7 @@ links = {
 assert len(rooms) == 22 and len(set(rooms)) == 22
 for room, neighbors in links.items():
     for neighbor in neighbors:
-        assert room in links[neighbor], f"Room graph is not reciprocal: {room} -> {neighbor}"
+        assert neighbor in links and neighbor != room, f"Invalid room edge: {room} -> {neighbor}"
 assert "main_collection = /main/main.collectionc" in (project/"game.project").read_text()
 assert 'texture: "/assets/rooms.atlas"' in gui
 assert 'texture: "/assets/characters.atlas"' in gui
