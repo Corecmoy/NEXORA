@@ -1907,6 +1907,16 @@ func _set_player_action(action: String, duration: float, next_action: String = "
     player_action_next = next_action
     if action == "interact":
         _trigger_room_prop_action()
+        if world_prop_action == "open":
+            player_action_override = "door_open"
+        elif world_prop_action == "close":
+            player_action_override = "door_close"
+        elif world_prop_action == "pickup":
+            player_action_override = "item_pickup"
+        elif world_active_item == "springlock_tool" or world_active_item == "toolbox" or world_active_item == "fuse":
+            player_action_override = "use_tool"
+        elif world_active_item_action == "inspect":
+            player_action_override = "investigate"
 
 func _tick_player_action(delta: float) -> void:
     if world_prop_action_timer > 0.0:
