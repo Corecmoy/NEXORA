@@ -415,7 +415,7 @@ local function save_game(self)
         night=self.night, room=self.room, player_x=self.player_x, player_y=self.player_y, power=self.power,
         psyche=self.psyche, fatigue=self.fatigue, clues=self.clues,
         flashlight=self.flashlight, flashlight_on=self.flashlight_on, tablet=self.tablet, canisters=self.canisters,
-        generator=self.generator, evidence=self.evidence,
+        generator=self.generator, fuel=self.fuel, threat=self.threat, evidence=self.evidence,
         day_mode=self.day_mode, day_quest_done=self.day_quest_done, home_letter=self.home_letter,
         commute_active=self.commute_active, commute_scare_stage=self.commute_scare_stage,
         commute_pause_timer=self.commute_pause_timer, commute_scare_flash=self.commute_scare_flash,
@@ -453,6 +453,8 @@ local function load_game(self)
         self.tablet = data.tablet or false
         self.canisters = data.canisters or 0
         self.generator = data.generator or false
+        self.fuel = data.fuel or 0
+        self.threat = data.threat or 0
         self.evidence = data.evidence or false
         self.day_mode = data.day_mode or false
         self.day_quest_done = data.day_quest_done or false
@@ -994,7 +996,7 @@ local function start_new_game(self)
     self.night=1; self.room=0; self.player_x=160; self.player_y=143; self.night_clock=0
     self.power=100; self.psyche=100; self.fatigue=0; self.clues=0
     self.left_shutter=false; self.right_shutter=false
-    self.flashlight=false; self.flashlight_on=false; self.tablet=false; self.canisters=0; self.generator=false
+    self.flashlight=false; self.flashlight_on=false; self.tablet=false; self.canisters=0; self.generator=false; self.fuel=0; self.threat=0
     self.evidence=false; self.hidden=false; self.inventory=false; self.map=false; self.camera=false; self.map_destination_room=-1; self.player_anim="idle"
     self.flashlight_on=false; self.running=false; self.player_facing=1; self.player_noise_timer=0; self.player_noise_strength=0
     self.day_mode=false; self.day_quest_done=false; self.day_target=-1; self.sleep_transition_timer=0
@@ -1161,21 +1163,35 @@ local function interact(self)
         say(self,self.right_shutter and "ПРАВАЯ ДВЕРЬ ЗАКРЫТА." or "ПРАВАЯ ДВЕРЬ ОТКРЫТА.",2)
         save_game(self); return
     end
-    if self.room==2 and self.canisters<2 and self.player_x>38 and self.player_x<285 then
-        play_player_action(self,"item_pickup",0.7)
-        self.canisters=self.canisters+1
+    if self.room==2 and self.player_x>=38 and self.player_x<=250 then
         self.canister_pickups=self.canister_pickups or {false,false}
-        self.canister_pickups[self.canisters]=true
-        say(self,"КАНИСТРА СОБРАНА: "..self.canisters.."/2",2)
+        local pickup_index=self.player_x<160 and 1 or 2
+        if self.canister_pickups[pickup_index] then
+            say(self,"ЭТА КАНИСТРА УЖЕ ЗАБРАНА. ПРОВЕРЬТЕ ДРУГОЙ СТЕЛЛАЖ.",2.5)
+            return
+        end
+        play_player_action(self,"item_pickup",0.7)
+        self.canister_pickups[pickup_index]=true
+        self.canisters=math.min(2,self.canisters+1)
+        self.tasks_done=self.tasks_done+1
+        play_audio("sfx","pickup",0.5)
+        say(self,"НАЙДЕНА КАНИСТРА. ("..self.canisters.."/2)",2.5)
         save_game(self); return
     end
-    if self.room==5 and self.canisters>0 and not self.generator then
-        play_player_action(self,"use_tool",0.8)
-        self.generator=true; self.canisters=self.canisters-1
-        play_audio("sfx","generator_start",0.65)
-        self.power=math.min(100,self.power+35)
-        say(self,"ГЕНЕРАТОР ЗАПУЩЕН. ПИТАНИЕ СТАБИЛИЗИРОВАНО.",3)
-        save_game(self); return
+    if self.room==5 and self.player_x>=40 and self.player_x<=260 then
+        if self.canisters>0 and not self.generator then
+            play_player_action(self,"use_tool",0.8)
+            self.generator=true; self.canisters=self.canisters-1; self.fuel=150
+            play_audio("sfx","generator_start",0.65)
+            say(self,"ГЕНЕРАТОР ЗАПУЩЕН. ТОПЛИВО: 150 СЕК.",3)
+            save_game(self); return
+        elseif self.generator then
+            say(self,"ГЕНЕРАТОР УЖЕ РАБОТАЕТ. ОСТАЛОСЬ ТОПЛИВА: "..math.ceil(self.fuel or 0).." СЕК.",2.5)
+            return
+        else
+            say(self,"ГЕНЕРАТОРУ НУЖНА КАНИСТРА.",2.5)
+            return
+        end
     end
     if self.room==10 and self.player_x>=214 and self.player_x<=244 and self.player_y>=110 and self.player_y<=143 then
         self.hidden=true; self.mascot_search=0; set_visible(self.player,false)
@@ -1206,20 +1222,21 @@ local function interact(self)
         if advance_location_objective(self,self.room) then return end
     end
     if self.room==3 and self.night>=3 and not self.bathroom_body_found and self.player_x>112 and self.player_x<194 then
-        self.bathroom_body_found=true; self.clues=self.clues+1
-        add_note(self,"bathroom_body","ОСМОТР В ТУАЛЕТЕ","За перегородкой обнаружено тело в форме сотрудника. Документы удалены, но на запястье сохранилась бирка H-04. Камеры не фиксировали вход.")
-        say(self,"ЗА ПЕРЕГОРОДКОЙ ОБНАРУЖЕНО ТЕЛО. ВЫ ОТСТУПАЕТЕ ОТ НЕГО.",4)
+        self.bathroom_body_found=true; self.clues=self.clues+1; self.tasks_done=self.tasks_done+1
+        add_note(self,"body_badge","ПРОПУСК НЕИЗВЕСТНОГО","На обороте пропуска выцарапано: «БОРИС НЕ ДОЛЖЕН БЫЛ ВОЗВРАЩАТЬСЯ». Дата увольнения стоит раньше даты последней смены. Фотография на пропуске кем-то содрана.")
+        play_audio("sfx","pickup",0.5)
+        say(self,"НАЙДЕНО ТЕЛО НЕИЗВЕСТНОГО СОТРУДНИКА. ПРОПУСК СОРВАН. НА ОБРАТНОЙ СТОРОНЕ: «БОРИС НЕ ДОЛЖЕН БЫЛ ВОЗВРАЩАТЬСЯ».",5)
         save_game(self); return
     end
     if self.room==3 and not self.evidence and self.night>=3 and self.player_x>90 and self.player_x<220 then
-        self.evidence=true; self.clues=self.clues+1
-        add_note(self,"mirror_evidence","НАДПИСЬ НА ЗЕРКАЛЕ","Под слоем запотевшего стекла процарапано: «НЕ СМОТРИ НА ТОГО, КТО ПОВТОРЯЕТ ТВОЙ ГОЛОС».")
+        self.evidence=true; self.clues=self.clues+1; self.tasks_done=self.tasks_done+1
+        add_note(self,"restroom_mirror","НАДПИСЬ НА ЗЕРКАЛЕ","Запотевшее зеркало проступает буквами: «ОН ВСЁ ЕЩЁ ЗДЕСЬ». Под надписью — следы пальцев и стёртая фраза: «ОН ИЩЕТ НЕ ТЕЛО. ОН ИЩЕТ ГОЛОС». На краю зеркала процарапано H-01. Кто-то пытался предупредить ночную смену.")
         say(self,"НАЙДЕНО ЧУЖОЕ УДОСТОВЕРЕНИЕ. ДАТА ВЫДАЧИ ПОДДЕЛАНА.",4)
         save_game(self); return
     end
     if self.room==4 and not self.park_clue then
-        self.park_clue=true; self.clues=self.clues+1
-        add_note(self,"park_traces","СЛЕДЫ В ПАРКЕ","Следы ведут от старого служебного входа к закрытому складу. На табличке выбито название кооператива, существовавшего до Hopper Inc.")
+        self.park_clue=true; self.clues=self.clues+1; self.tasks_done=self.tasks_done+1
+        add_note(self,"park_tracks","СЛЕДЫ У ЗАКРЫТОГО ВХОДА","Следы в песке идут от служебного входа к воротам парка. Обратных следов почти нет. На ржавой табличке написано: «ПАРК НЕ ЯВЛЯЕТСЯ ЧАСТЬЮ HOPPER INC.». Значит, компания не могла законно закрыть эту территорию.")
         say(self,"ВЫ НАШЛИ СЛЕДЫ И СТАРУЮ ТАБЛИЧКУ. ЗАПИСЬ ДОБАВЛЕНА.",4)
         save_game(self); return
     end
@@ -2227,12 +2244,13 @@ function update(self,dt)
     if self.touch_depth~=0 then depth_move=self.touch_depth end
     if self.camera then move=0; depth_move=0 end
     if (move~=0 or depth_move~=0) and not self.hidden and not self.springlock_active then
-        local speed=(self.running and 112 or 76)*(self.fatigue>80 and 0.72 or 1)*(self.power<=0 and 0.75 or 1)
-        self.player_x=math.max(28,math.min(292,self.player_x+move*speed*dt))
+        local fatigue_speed_factor=self.fatigue>=85 and 0.68 or (self.fatigue>=65 and 0.82 or 1.0)
+        local speed=62*fatigue_speed_factor*(self.running and 1.55 or 1.0)
+        self.player_x=math.max(13,math.min(307,self.player_x+move*speed*dt))
         self.player_y=math.max(105,math.min(143,self.player_y+depth_move*speed*0.62*dt))
         if move~=0 then self.player_facing=move>0 and 1 or -1 end
-        self.player_noise_timer=self.running and 1.05 or 0.72
-        self.player_noise_strength=self.running and 0.92 or 0.58
+        self.player_noise_timer=self.running and 1.05 or 0.82
+        self.player_noise_strength=self.running and 0.88 or 0.48
         if (self.player_action_timer or 0)<=0 then
             local wanted=self.running and "run" or "walk"
             local texture=self.running and "human_actions" or "characters"
@@ -2252,7 +2270,7 @@ function update(self,dt)
     self.ai_clock=self.ai_clock+dt
     if move~=0 or depth_move~=0 then
         self.step_clock=(self.step_clock or 0)+dt
-        local interval=self.running and 0.28 or 0.48
+        local interval=self.running and 0.31 or (self.fatigue<65 and 0.49 or 0.57)
         if self.step_clock>=interval then
             self.step_clock=0
             play_audio("sfx",self.running and "player_step_run" or "player_step",0.28)
@@ -2288,10 +2306,47 @@ function update(self,dt)
         if self.night_clock>=10 and not self.boris_opening_sent and self.boris_call_stage==0 then start_boris_call(self,false) end
         if self.night_clock>=185 and not self.boris_midcall_sent and self.boris_call_stage==0 then start_boris_call(self,true) end
         tick_office_cleanup(self,dt)
-        local shutter_drain=(self.left_shutter and 0.09 or 0)+(self.right_shutter and 0.09 or 0)
-        self.power=math.max(0,self.power-(self.generator and 0.035 or 0.075+(self.flashlight_on and 0.085 or 0)+shutter_drain)*dt)
-        self.fatigue=math.min(100,self.fatigue+0.12*dt+(self.running and move~=0 and 0.22*dt or 0))
-        if self.power<=0 then self.psyche=math.max(0,self.psyche-0.012*dt) end
+        local shutter_drain=0
+        if self.room==0 then
+            if self.left_shutter and self.right_shutter then shutter_drain=0.18
+            elseif self.left_shutter or self.right_shutter then shutter_drain=0.11 end
+        end
+        local power_drain=0.012+(self.flashlight_on and 0.009 or 0)+(self.camera and 0.008 or 0)+shutter_drain
+        self.power=math.max(0,self.power-power_drain*dt)
+        if self.generator and (self.fuel or 0)>0 then
+            self.fuel=math.max(0,self.fuel-dt)
+            self.power=math.min(100,self.power+0.055*dt)
+            if self.fuel<=0 then
+                self.generator=false
+                say(self,"ГЕНЕРАТОР ОСТАНОВИЛСЯ.",3)
+            end
+        end
+        self.power=math.max(0,math.min(100,self.power))
+        local is_moving=move~=0 or depth_move~=0
+        self.fatigue=math.min(100,self.fatigue+dt*(0.075+(is_moving and 0.045 or 0)+(self.running and is_moving and 0.16 or 0)))
+        local psyche_drain=0.012
+        if self.power<25 then psyche_drain=psyche_drain+0.045 end
+        if self.room==14 then psyche_drain=psyche_drain+0.055 end
+        if self.room==4 and self.night_clock<90 then psyche_drain=psyche_drain-0.006 end
+        for i,enemy in ipairs(self.mascots or {}) do
+            if self.night>=MASCOT_DEFS[i].unlock and enemy.room==self.room and not self.hidden and not self.camera then
+                local dx=enemy.x-self.player_x
+                local dy=(enemy.y-self.player_y)*1.15
+                local distance=math.sqrt(dx*dx+dy*dy)
+                if distance<105 then psyche_drain=psyche_drain+(105-distance)*0.0009 end
+            end
+        end
+        if self.hidden then psyche_drain=math.max(0,psyche_drain-0.018) end
+        self.psyche=math.max(0,math.min(100,self.psyche-dt*math.max(0,psyche_drain)))
+        if self.power<=0 then
+            self.threat=(self.threat or 0)+dt*0.06
+            if self.threat>9 then
+                trigger_jumpscare(self,nil,"ПИТАНИЕ ПОЛНОСТЬЮ ИСЧЕЗЛО. В ТЕМНОТЕ КТО-ТО ПОДОШЁЛ СЛИШКОМ БЛИЗКО.")
+            end
+        else
+            self.threat=0
+        end
+        if self.power<=0 then self.flashlight_on=false end
         update_mascots(self,dt)
         tick_mascot_footsteps(self,dt)
     end
@@ -2299,7 +2354,7 @@ function update(self,dt)
     if not self.day_mode and self.night_clock>=NIGHT_LENGTH then
         local completed_night=self.night
         self.night_clock=0
-        self.hidden=false; self.generator=false
+        self.hidden=false; self.generator=false; self.fuel=0; self.threat=0
         self.meal_used_this_night=false; self.medicine_used_this_night=false
         self.left_shutter=false; self.right_shutter=false
         self.commute_active=false; self.commute_scare_stage=0
