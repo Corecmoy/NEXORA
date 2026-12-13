@@ -530,7 +530,15 @@ func _draw_world_props() -> void:
             var origin := Vector2(float(placement.x), float(placement.y))
             if bool(placement.get("moving", false)):
                 origin.x = fposmod(ambience_clock * 19.0 + float(placement.get("offset", 0.0)), 430.0) - 90.0
+            # Grounded props receive a compact contact shadow; wall fixtures do not.
+            var wall_mounted := prop_name in ["cctv_camera", "ceiling_light", "exit_sign", "fire_alarm", "wall_clock", "mirror", "antenna", "vent_fan", "park_sign"]
+            if not wall_mounted:
+                var shadow_width := maxf(5.0, size.x * 0.68)
+                draw_rect(Rect2(origin.x + (size.x - shadow_width) * 0.5, origin.y + size.y - 1.0, shadow_width, 2.0), Color("#05090a", 0.30))
             draw_texture_rect(texture, Rect2(origin, size), false)
+            # Tiny edge glints help separate metal housings from the dark background.
+            if prop_name in ["filing_cabinet", "locker", "electrical_panel", "generator", "toolbox", "mechanical_arm"]:
+                draw_line(origin + Vector2(1.0, 2.0), origin + Vector2(1.0, size.y - 3.0), Color("#c4b38e", 0.12), 1.0)
             if prop_name == "street_lamp" or prop_name == "desk_lamp":
                 var lamp_flicker := 0.70 + 0.25 * absf(sin(ambience_clock * 3.2))
                 draw_circle(origin + Vector2(size.x * 0.5, size.y * 0.35), 8.0, Color("#e5c98d", 0.035 * lamp_flicker))
@@ -4390,6 +4398,10 @@ func _draw_menu_backdrop() -> void:
 
 func _draw_room() -> void:
     _draw_room_plate(room)
+    # Bring the authored architecture and material-wear passes into the live 2D scene.
+    # These are intentionally drawn below movable characters and room props.
+    _draw_room_details()
+    _draw_surface_wear()
     _draw_room_foreground()
     _draw_world_props()
     if room == 0:
