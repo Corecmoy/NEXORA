@@ -9,7 +9,7 @@ checks = {
     "mascot action libraries allocate 24 frames": "for frame_index in range(24):" in source and "mascot_animation_textures.append(action_library)" in source,
     "all three mascot directions are stored": all(k in source for k in ('"side_path"', '"front_path"', '"back_path"')),
     "human/player action libraries allocate 24 frames": "frames.size() == 24" in source and "player_animation_textures = _load_character_animation_library" in source,
-    "mascot AI selects action-specific animation": all(k in source for k in ('animation_name = "locker_search"', 'animation_name = "jumpscare"', 'animation_name = "attack"', 'animation_name = "run"', 'animation_name = "vocalize"')),
+    "mascot AI selects action-specific animation": all(k in source for k in ('animation_name = "locker_search"', 'animation_name = "jumpscare"', 'animation_name = "attack"', 'animation_name = "run"', 'else "vocalize"')),
     "mascot renderer loads the selected directional frame": "var mascot_frame_texture := _load_animation_texture(mascot_frame_path)" in source,
     "player renderer loads the selected directional frame": "var player_frame_texture := _load_animation_texture(player_frame_path)" in source,
     "gallery uses full idle cycles for mascots": "mascot_gallery_frames.size() == 24" in source,
