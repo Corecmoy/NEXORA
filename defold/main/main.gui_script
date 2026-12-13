@@ -1116,12 +1116,19 @@ refresh_props=function(self)
             self.prop_base_positions[i]={positions[i][1],prop_y}
             self.prop_base_sizes[i]={size[1],size[2]}
             local prop_key=tostring(self.room)..":"..name
-            if self.world_prop_open and self.world_prop_open[prop_key] and not self.world_prop_target then
-                self.world_prop_target=name
-                self.world_prop_action="open"
-                self.world_prop_node_index=i
-                self.world_prop_anchor_x=positions[i][1]
-                self.world_prop_anchor_y=prop_y
+            if self.world_prop_open and self.world_prop_open[prop_key] then
+                if name=="shutter" then
+                    gui.set_position(node,vmath.vector3(positions[i][1],prop_y+size[2]*0.55,0))
+                else
+                    gui.set_rotation(node,vmath.quat_rotation_z(math.rad(-9)))
+                end
+                if not self.world_prop_target then
+                    self.world_prop_target=name
+                    self.world_prop_action="open"
+                    self.world_prop_node_index=i
+                    self.world_prop_anchor_x=positions[i][1]
+                    self.world_prop_anchor_y=prop_y
+                end
             end
             set_visible(node,true)
         else
