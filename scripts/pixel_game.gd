@@ -1644,7 +1644,7 @@ func _unhandled_input(event: InputEvent) -> void:
             return
     if camera_mode and event is InputEventScreenTouch and event.pressed:
         var logical_size := get_viewport_rect().size
-        if event.position.y >= logical_size.y - 24.0:
+        if event.position.y <= 36.0:
             var segment_width := logical_size.x / 15.0
             camera_channel = clampi(int(event.position.x / segment_width) + 1, 1, 15)
         else:
@@ -5769,11 +5769,12 @@ func _draw_camera_feed() -> void:
     _pixel_text("‹ ЛЕВО / ПРАВО ›  •  C / ВЫХОД", 194, 174, Color("#91a295"))
     # Fifteen direct touch targets make camera changes predictable on a phone.
     for channel_index in range(15):
-        var chip := Rect2(8.0 + float(channel_index) * 20.25, 158, 18.0, 9.0)
+        var chip_width := float(W) / 15.0
+        var chip := Rect2(float(channel_index) * chip_width + 1.5, 21, chip_width - 3.0, 9.0)
         var selected := camera_channel == channel_index + 1
         draw_rect(chip, Color("#b58c54", 0.95) if selected else Color("#14201e", 0.92))
         draw_rect(chip, Color("#e8d2a4", 0.9) if selected else Color("#63766a", 0.72), false, 1)
-        _pixel_text(str(channel_index + 1), int(chip.position.x + 5), 166, Color("#101515") if selected else Color("#b8c5b6"))
+        _pixel_text(str(channel_index + 1), int(chip.position.x + chip.size.x * 0.5 - 2.0), 29, Color("#101515") if selected else Color("#b8c5b6"))
 
 func _draw_jumpscare() -> void:
     var i := last_death_index
