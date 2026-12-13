@@ -4170,7 +4170,7 @@ func _draw_intro_night() -> void:
     draw_rect(Rect2(0,0,W,H),Color(0.0,0.0,0.0,0.42+pulse))
     if intro_clock > 5.2:
         draw_rect(Rect2(0,0,W,H),Color(0.0,0.0,0.0,clampf((intro_clock-5.2)/2.0,0.0,0.88)))
-    _pixel_text("HOPPER INC. / 13F", 119, 88, Color("#8f988c"))
+    _pixel_text("HOPPER INC.", 119, 88, Color("#8f988c"))
     _pixel_text("00:00", 146, 104, Color("#b78b66"))
 
 func _draw_menu_backdrop() -> void:
