@@ -135,6 +135,109 @@ local function load_game(self)
     end
     return false
 end
+local function load_story_data()
+    local ok,raw=pcall(sys.load_resource,"/data/story.json")
+    if ok and raw then
+        local parsed_ok,parsed=pcall(json.decode,raw)
+        if parsed_ok and type(parsed)=="table" and type(parsed.chapters)=="table" then
+            return parsed
+        end
+        print("[STORY] Failed to decode story.json")
+    else
+        print("[STORY] story.json resource not available")
+    end
+    return {chapters={}}
+end
+
+local function begin_story(self,chapter_id)
+    local lines=nil
+    if chapter_id=="hopper_finale" then
+        lines={
+            {speaker="АРКАДИЙ ХОППЕР",text="Шесть ночей. И ты всё ещё думаешь, что выбрался из моей компании?"},
+            {speaker="ИВАН",text="Сними костюм, Аркадий. Он разваливается."},
+            {speaker="АРКАДИЙ ХОППЕР",text="Ты ничего не понимаешь. Он всегда меня защищал."},
+            {speaker="БОРИС",text="Иван! Отойди от него! Сейчас же!"},
+            {speaker="АРКАДИЙ ХОППЕР",text="Ты должен был остаться в архиве, Борис."},
+            {speaker="БОРИС",text="Я больше не буду молчать. Иван, беги!"},
+            {speaker="ИВАН",text="БОРИС, НЕТ!"},
+            {speaker="СИСТЕМА",text="КАМЕРА ЗАФИКСИРОВАЛА НАПАДЕНИЕ. СОТРУДНИК БОРИС НЕ ПОДАЁТ ПРИЗНАКОВ ДВИЖЕНИЯ."},
+            {speaker="АРКАДИЙ ХОППЕР",text="Теперь никто не помешает мне закончить начатое."},
+            {speaker="СИСТЕМА",text="ВНИМАНИЕ: НАРУШЕНА ФИКСАЦИЯ SPRINGLOCK. НЕМЕДЛЕННО ПОКИНЬТЕ КОСТЮМ."},
+            {speaker="АРКАДИЙ ХОППЕР",text="Нет... нет, только не сейчас. Держись... держись!"},
+            {speaker="СИСТЕМА",text="КРИТИЧЕСКИЙ ОТКАЗ МЕХАНИЗМА. АВАРИЙНАЯ ПРОЦЕДУРА НЕВОЗМОЖНА."},
+            {speaker="ИВАН",text="Аркадий?.."},
+            {speaker="СИСТЕМА",text="СОТРУДНИК АРКАДИЙ ХОППЕР НЕ ОБНАРУЖЕН. СМЕНА ЗАВЕРШЕНА."}
+        }
+        if self.evidence and self.home_letter and self.clues>=12 then
+            lines[#lines+1]={speaker="АСЯ",text="Иван, посмотри на архивную запись. Ты не новый сотрудник. Ты — андроид, созданный Аркадием Хоппером в рамках секретного проекта."}
+            lines[#lines+1]={speaker="ИВАН",text="Значит, Аркадий создал меня... и всё это время скрывал правду?"}
+            lines[#lines+1]={speaker="ТЕРМИНАЛ",text="NPC UNIT 13F. СЦЕНАРИЙ ЗАВЕРШЁН. ПЕРЕЗАПУСТИТЬ?"}
+        elseif self.evidence then
+            lines[#lines+1]={speaker="ИВАН",text="Протокол сохранён. Я больше не позволю компании скрывать то, что здесь произошло."}
+            lines[#lines+1]={speaker="СИСТЕМА",text="АВАРИЙНЫЙ ЛИФТ РАЗБЛОКИРОВАН. ЭВАКУАЦИЯ РАЗРЕШЕНА."}
+        else
+            lines[#lines+1]={speaker="СИСТЕМА",text="ПРОТОКОЛ НЕ НАЙДЕН. ДОКАЗАТЕЛЬСТВА НЕ ПОДТВЕРЖДЕНЫ. ЭВАКУАЦИЯ ОТМЕНЕНА."}
+            lines[#lines+1]={speaker="ИВАН",text="Нет... дверь не открывается."}
+        end
+        lines[#lines+1]={speaker="ТЕРМИНАЛ",text="ВНЕШНИЙ УЗЕЛ H-01: ПОЛУЧЕН ПАКЕТ, ОТПРАВЛЕННЫЙ ПОСЛЕ ПОЖАРА."}
+        lines[#lines+1]={speaker="НЕИЗВЕСТНЫЙ ГОЛОС",text="АРКАДИЙ НЕ ВЕРНУЛСЯ В МАГАЗИН. НО ОН НЕ БЫЛ ПОСЛЕДНИМ, КТО ЗНАЛ КОД."}
+        lines[#lines+1]={speaker="ТЕРМИНАЛ",text="ИСТОЧНИК СИГНАЛА НЕ ОПРЕДЕЛЁН. КООРДИНАТЫ УДАЛЕНЫ."}
+    else
+        for _,chapter in ipairs(self.story_data and self.story_data.chapters or {}) do
+            if chapter.id==chapter_id then lines=chapter.lines; break end
+        end
+    end
+    if not lines then
+        print("[STORY] Missing chapter: "..tostring(chapter_id))
+        self.story_active=false
+        return false
+    end
+    self.story_chapter=chapter_id
+    self.story_lines=lines
+    self.story_index=1
+    self.story_active=true
+    self.story_speaker=""
+    self.story_text=""
+    return true
+end
+
+local function advance_story(self)
+    if not self.story_active then return end
+    local line=self.story_lines[self.story_index]
+    if line then
+        self.story_speaker=tostring(line.speaker or "СИСТЕМА")
+        self.story_text=tostring(line.text or "")
+        self.story_index=self.story_index+1
+        return
+    end
+    local chapter=self.story_chapter
+    self.story_active=false
+    self.story_speaker=""
+    self.story_text=""
+    if chapter=="prologue" then
+        begin_story(self,"night_1")
+        advance_story(self)
+    elseif chapter and chapter:sub(1,4)=="day_" then
+        self.day_mode=true
+        self.day_quest_done=false
+        self.day_target=DAY_TARGETS[self.night] or 18
+        self.room=16
+        self.player_x=160
+        gui.play_flipbook(self.bg,"city_street")
+        refresh_props(self)
+        say(self,DAY_PROMPTS[self.night] or "ВЫПОЛНИТЕ ДНЕВНОЕ ЗАДАНИЕ И ВЕРНИТЕСЬ ДОМОЙ.",6)
+        save_game(self)
+    elseif chapter=="hopper_finale" then
+        self.ended=true
+        self.night=7
+        say(self,"АРХИВ HOPPER INC. ЗАКРЫТ. НО ПОСЛЕДНИЙ СИГНАЛ ОСТАЛСЯ БЕЗ ОТВЕТА.",6)
+        save_game(self)
+    elseif chapter and chapter:sub(1,6)=="night_" then
+        say(self,self.night==1 and "ПЕРВАЯ СМЕНА. МАСКОТЫ ОСТАЮТСЯ НЕПОДВИЖНЫМИ." or "НОВАЯ СМЕНА. МАСКОТЫ СТАНОВЯТСЯ ОПАСНЕЕ.",4)
+        save_game(self)
+    end
+end
+
 local function say(self,message,seconds)
     self.message=message
     self.message_time=seconds or 3
