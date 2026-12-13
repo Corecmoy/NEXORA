@@ -37,7 +37,7 @@ def svg_header(attrs: str) -> tuple[float, float, float, float]:
 
 def motion_profile(stem: str) -> tuple[int, int, int, int, int]:
     """Return eight visibly distinct authored poses for each action."""
-    match = re.search(r"_(idle|walk|run|turn|investigate|attack|jumpscare|locker_search|damaged|death|door_open|door_close|interact|item_pickup|use_tool|hurt|talk|vocalize|mechanical)_(\d{2})$", stem)
+    match = re.search(r"_(idle|walk|run|turn|investigate|attack|jumpscare|locker_search|damaged|death|door_open|door_close|interact|item_pickup|use_tool|hurt|talk|vocalize|mechanical|look_camera|track_player|listen|smash_prop|yank_cable|collapse)_(\d{2})$", stem)
     if not match:
         return (-1 if stem.endswith("walk_a") else 1 if stem.endswith("walk_b") else 0, 0, 0, 0, 0)
     action, frame_text = match.groups()
