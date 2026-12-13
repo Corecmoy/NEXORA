@@ -1484,6 +1484,18 @@ local function refresh_ui(self)
         end
     end
     set_text(self.message_node,self.message_time>0 and self.message or "")
+    local locker_view=self.started and self.hidden
+    local spring_view=self.started and self.springlock_active and self.room==20
+    for _,node in ipairs(self.locker_frame) do set_visible(node,locker_view) end
+    for _,node in ipairs(self.spring_frame) do set_visible(node,spring_view) end
+    set_visible(self.locker_label,locker_view)
+    set_visible(self.spring_label,spring_view)
+    set_visible(self.spring_prompt,spring_view)
+    if spring_view then
+        set_text(self.spring_label,"H-01 · ФИКСАТОРЫ "..tostring(self.springlock_stage or 0).."/3")
+        set_text(self.spring_prompt,self.springlock_safe_window and "ЩЕЛЧОК — СЕЙЧАС!" or "СЛУШАЙТЕ МЕХАНИЗМ")
+        gui.set_color(self.spring_frame[5],self.springlock_safe_window and color(26,42,30,230) or color(4,9,9,225))
+    end
     refresh_map_overlay(self)
     set_touch_controls(self,self.started and not self.map and not self.inventory and not self.camera and not self.story_active and not self.intro_active and not self.paused)
     set_visible(self.watch_button,self.started and not self.day_mode and not self.story_active and not self.intro_active)
@@ -1633,6 +1645,29 @@ function init(self)
     self.modal_title=new_text(320,275,"",1.2,color(215,181,125))
     self.modal_body=new_text(320,170,"",0.9,color(229,220,199))
     gui.set_line_break(self.modal_body,true)
+    self.locker_frame={
+        new_box(320,340,640,40,color(5,9,10,255)),
+        new_box(320,20,640,40,color(5,9,10,255)),
+        new_box(42,180,84,280,color(5,9,10,255)),
+        new_box(598,180,84,280,color(5,9,10,255)),
+        new_box(320,309,260,5,color(111,116,99,110)),
+        new_box(320,51,260,5,color(111,116,99,110))
+    }
+    self.spring_frame={
+        new_box(320,340,640,40,color(18,14,12,255)),
+        new_box(320,20,640,40,color(18,14,12,255)),
+        new_box(34,180,68,280,color(35,27,22,255)),
+        new_box(606,180,68,280,color(35,27,22,255)),
+        new_box(320,180,300,150,color(4,9,9,225)),
+        new_box(320,255,300,3,color(174,132,81,170)),
+        new_box(320,105,300,3,color(174,132,81,170))
+    }
+    self.locker_label=new_text(320,68,"H-04 / НЕ ДВИГАТЬСЯ",0.9,color(193,177,141))
+    self.spring_label=new_text(320,68,"H-01 · ФИКСАТОРЫ 0/3",0.95,color(208,181,137))
+    self.spring_prompt=new_text(320,44,"СЛУШАЙТЕ МЕХАНИЗМ",0.78,color(176,143,109))
+    for _,node in ipairs(self.locker_frame) do set_visible(node,false) end
+    for _,node in ipairs(self.spring_frame) do set_visible(node,false) end
+    set_visible(self.locker_label,false); set_visible(self.spring_label,false); set_visible(self.spring_prompt,false)
     self.map_panel=new_box(320,180,570,320,color(5,11,12,248))
     self.map_heading=new_text(320,326,"HOPPER INC. / ПЛАН МАРШРУТОВ",0.9,color(224,205,164))
     self.map_route_text=new_text(320,28,"",0.58,color(210,205,177))
