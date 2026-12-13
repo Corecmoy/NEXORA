@@ -97,7 +97,7 @@ def main() -> None:
     PROPS = list(world_library_manifest["props"].keys())
     size_map = {"small": [56, 42], "medium": [84, 63], "large": [112, 84]}
     prop_sizes = {name: size_map[entry["size"]] for name, entry in world_library_manifest["props"].items()}
-    (OUT / "data" / "props.lua").write_text("return " + lua_literal(prop_sizes) + "\\n", encoding="utf-8")
+    (OUT / "data" / "props.lua").write_text("return " + lua_literal(prop_sizes) + "\n", encoding="utf-8")
 
     room_images = []
     for name in ROOM_NAMES:
