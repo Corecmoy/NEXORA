@@ -587,37 +587,60 @@ func _draw_character_gallery_art() -> void:
     var x := 132.0
     var y := 133.0
     var idx := gallery_selected - 4
+    var gallery_angle := int(floor(t / 2.8)) % 3
     if gallery_selected == 3 and mascot_sprite_textures.size() > 4 and mascot_sprite_textures[4] is Texture2D:
         var servo := sin(t * 0.42) * 0.18
+        var hopper_view: Texture2D = mascot_sprite_textures[4]
+        if gallery_angle == 1 and mascot_side_textures.size() > 4 and mascot_side_textures[4] is Texture2D:
+            hopper_view = mascot_side_textures[4]
+        elif gallery_angle == 2 and mascot_back_textures.size() > 4 and mascot_back_textures[4] is Texture2D:
+            hopper_view = mascot_back_textures[4]
         draw_set_transform(Vector2(x, y + servo), sin(t * 0.31) * 0.004, Vector2.ONE)
-        draw_texture_rect(mascot_sprite_textures[4], Rect2(-34, -108, 68, 108), false)
+        draw_texture_rect(hopper_view, Rect2(-34, -108, 68, 108), false)
         draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-        _draw_mascot_animation_overlay(4, x, y + servo)
+        if gallery_angle == 0:
+            _draw_mascot_animation_overlay(4, x, y + servo)
     elif gallery_selected >= 4 and idx < mascot_sprite_textures.size() and mascot_sprite_textures[idx] is Texture2D:
         var bob: float = sin(t * [1.4, 1.0, 1.2, 0.8, 0.9][idx]) * [1.2, 0.55, 0.8, 0.4, 0.25][idx]
         var sway: float = sin(t * 0.7 + float(idx)) * [1.2, 0.6, 0.8, 0.3, 0.15][idx]
         var stride: float = sin(t * [8.5, 6.8, 6.2, 7.7, 4.8][idx])
         var gait := absf(stride) * 0.8
+        var mascot_view: Texture2D = mascot_sprite_textures[idx]
+        if gallery_angle == 1 and mascot_side_textures.size() > idx and mascot_side_textures[idx] is Texture2D:
+            mascot_view = mascot_side_textures[idx]
+        elif gallery_angle == 2 and mascot_back_textures.size() > idx and mascot_back_textures[idx] is Texture2D:
+            mascot_view = mascot_back_textures[idx]
         if idx == 4:
             bob = sin(t * 0.75) * 0.15
             sway = sin(t * 0.38) * 0.12
         draw_set_transform(Vector2(x + sway, y + bob - gait), sin(t * 0.8 + float(idx)) * 0.018, Vector2(1.0 + gait * 0.004, 1.0 - gait * 0.004))
-        draw_texture_rect(mascot_sprite_textures[idx], Rect2(-31, -100, 62, 100), false)
+        draw_texture_rect(mascot_view, Rect2(-31, -100, 62, 100), false)
         draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-        _draw_mascot_animation_overlay(idx, x + sway, y + bob - gait)
+        if gallery_angle == 0:
+            _draw_mascot_animation_overlay(idx, x + sway, y + bob - gait)
     elif gallery_selected == 0 and player_sprite_textures.size() > 0 and player_sprite_textures[0] is Texture2D:
         var bob := sin(t * 1.6) * 0.45
+        var player_view: Texture2D = player_sprite_textures[0]
+        if gallery_angle == 1 and player_side_textures.size() > 0 and player_side_textures[0] is Texture2D:
+            player_view = player_side_textures[0]
+        elif gallery_angle == 2 and player_back_textures.size() > 0 and player_back_textures[0] is Texture2D:
+            player_view = player_back_textures[0]
         draw_set_transform(Vector2(x, y + bob), sin(t * 1.1) * 0.008, Vector2.ONE)
-        draw_texture_rect(player_sprite_textures[0], Rect2(-26, -76, 52, 76), false)
+        draw_texture_rect(player_view, Rect2(-26, -76, 52, 76), false)
         draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-        var blink := pow(maxf(0.0, sin(t * 0.65 + 1.2)), 18.0)
-        draw_rect(Rect2(x - 4, y - 59, 2, 1), Color("#e4d3b8", blink * 0.55))
+        if gallery_angle == 0:
+            var blink := pow(maxf(0.0, sin(t * 0.65 + 1.2)), 18.0)
+            draw_rect(Rect2(x - 4, y - 59, 2, 1), Color("#e4d3b8", blink * 0.55))
     elif (gallery_selected == 1 or gallery_selected == 2) and human_sprite_textures.size() >= 6:
         var human_offset := 0 if gallery_selected == 1 else 3
         var pose := 0
         if fposmod(t * 2.2, 1.0) > 0.5:
             pose = 1 if int(t * 5.0) % 2 == 0 else 2
         var human_texture = human_sprite_textures[human_offset + pose]
+        if gallery_angle == 1 and human_side_textures.size() > human_offset + pose and human_side_textures[human_offset + pose] is Texture2D:
+            human_texture = human_side_textures[human_offset + pose]
+        elif gallery_angle == 2 and human_back_textures.size() > human_offset + pose and human_back_textures[human_offset + pose] is Texture2D:
+            human_texture = human_back_textures[human_offset + pose]
         var breath := sin(t * (1.35 if gallery_selected == 1 else 0.9)) * 0.5
         draw_set_transform(Vector2(x, y + breath), sin(t * 0.8) * 0.006, Vector2.ONE)
         if human_texture is Texture2D:
@@ -2936,7 +2959,10 @@ func _draw_mascot(index: int, x: float, y: float) -> void:
             directional_texture = mascot_front_textures[index]
         draw_texture_rect(directional_texture, Rect2(-sprite_width * 0.5, -sprite_height, sprite_width, sprite_height), false)
         draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-        _draw_mascot_animation_overlay(index, x + sprite_sway, y + sprite_bob)
+        # Face overlays are only drawn on the frontal sprite; side/rear views
+        # have their own authored silhouette and must not receive misplaced eyes.
+        if depth_delta < -3.0 or (absf(depth_delta) <= 3.0 and closing_distance):
+            _draw_mascot_animation_overlay(index, x + sprite_sway, y + sprite_bob)
         if closing_distance:
             # Contact shadows and tiny floor ticks make the approach legible at native scale.
             var foot_phase := fposmod(ambience_clock * stride_rate + float(index) * 1.9, TAU)
