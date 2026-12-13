@@ -338,6 +338,43 @@ local function play_player_action(self,action,duration)
     gui.play_flipbook(self.player,"ivan_"..action)
 end
 
+local function update_door_interaction(self)
+    local action=self.world_prop_action
+    local target=self.world_prop_target
+    local active=(action=="open" or action=="close") and (self.world_prop_action_timer or 0)>0
+        and (target=="door" or target=="locker" or target=="filing_cabinet" or target=="toolbox"
+            or target=="crate" or target=="shutter" or target=="old_store_door")
+    if not active then
+        for _,node in ipairs({self.interaction_door_frame,self.interaction_door_leaf,self.interaction_door_inset,self.interaction_door_handle}) do
+            if node then set_visible(node,false) end
+        end
+        return
+    end
+    local facing=self.player_facing or 1
+    local px=(self.player_x or 160)*2+facing*58
+    local py=112+(143-(self.player_y or 143))*2
+    local compact=(target=="locker" or target=="filing_cabinet" or target=="toolbox" or target=="crate")
+    local width=compact and 46 or 64
+    local height=compact and 82 or 130
+    local frame_width=width+12
+    local progress=1-(self.world_prop_action_timer/0.9)
+    progress=math.max(0,math.min(1,progress))
+    local angle=(action=="open" and -86 or 86)*(action=="open" and progress or (1-progress))
+    gui.set_size(self.interaction_door_frame,vmath.vector3(frame_width,height+12,0))
+    gui.set_size(self.interaction_door_leaf,vmath.vector3(width,height,0))
+    gui.set_size(self.interaction_door_inset,vmath.vector3(width*0.70,height*0.30,0))
+    gui.set_position(self.interaction_door_frame,vmath.vector3(px,py,0))
+    gui.set_position(self.interaction_door_leaf,vmath.vector3(px,py,0))
+    gui.set_position(self.interaction_door_inset,vmath.vector3(px+facing*2,py+height*0.20,0))
+    gui.set_position(self.interaction_door_handle,vmath.vector3(px+facing*(width*0.36),py,0))
+    gui.set_rotation(self.interaction_door_leaf,vmath.quat_rotation_z(math.rad(angle)))
+    gui.set_rotation(self.interaction_door_handle,vmath.quat_rotation_z(math.rad(angle)))
+    set_visible(self.interaction_door_frame,true)
+    set_visible(self.interaction_door_leaf,true)
+    set_visible(self.interaction_door_inset,true)
+    set_visible(self.interaction_door_handle,true)
+end
+
 local function create_mascot_states()
     local states={}
     for i,def in ipairs(MASCOT_DEFS) do
@@ -2245,6 +2282,14 @@ function init(self)
     gui.set_texture(self.bg,"rooms"); gui.play_flipbook(self.bg,"office"); refresh_props(self)
     self.props={new_box(120,88,92,96,color(255,255,255)),new_box(320,88,92,96,color(255,255,255)),new_box(520,88,92,96,color(255,255,255))}
     for _,node in ipairs(self.props) do gui.set_texture(node,"props"); set_visible(node,false) end
+    -- Lightweight layered door/locker interaction rig, created once and reused.
+    self.interaction_door_frame=new_box(0,0,76,142,color(19,25,25,255))
+    self.interaction_door_leaf=new_box(0,0,64,130,color(75,81,73,255))
+    self.interaction_door_inset=new_box(0,0,48,42,color(48,57,52,255))
+    self.interaction_door_handle=new_box(0,0,4,12,color(190,157,98,255))
+    gui.set_pivot(self.interaction_door_leaf,gui.PIVOT_W)
+    gui.set_pivot(self.interaction_door_handle,gui.PIVOT_W)
+    for _,node in ipairs({self.interaction_door_frame,self.interaction_door_leaf,self.interaction_door_inset,self.interaction_door_handle}) do set_visible(node,false) end
     self.player=new_box(320,112,64,96,color(255,255,255))
     gui.set_texture(self.player,"characters"); gui.play_flipbook(self.player,"ivan_idle")
     self.held_item=new_box(0,0,18,24,color(255,255,255))
@@ -2446,6 +2491,7 @@ function update(self,dt)
     self.player_action_timer=math.max(0,(self.player_action_timer or 0)-dt)
     self.world_active_item_timer=math.max(0,(self.world_active_item_timer or 0)-dt)
     self.world_prop_action_timer=math.max(0,(self.world_prop_action_timer or 0)-dt)
+    update_door_interaction(self)
     if self.started and not self.paused and not self.dead and not self.ended and not self.camera then
         local ambient_rooms={[3]="restroom_drip",[4]="steps",[8]="crt_tone",[10]="door_rattle",[14]="radio_static",[16]="car_passby",[18]="paper_rustle",[21]="door_hinge_creak"}
         local ambient_sound=ambient_rooms[self.room]
