@@ -33,7 +33,7 @@ if scene_path.is_file():
 game = game_path.read_text(encoding="utf-8") if game_path.is_file() else ""
 require(game.startswith("extends Node2D"), "pixel_game.gd is not a Node2D game")
 require(not (project / "models").exists(), "unused 3D model directory is still packaged")
-for legacy_dir in ("materials", "shaders", "environment"):
+for legacy_dir in ("materials", "shaders", "environment", "addons"):
     require(not (project / legacy_dir).exists(), f"unused 3D resource directory is still packaged: {legacy_dir}")
 if (project / "scripts").is_dir():
     extra_scripts = [path.name for path in (project / "scripts").iterdir() if path.name != "pixel_game.gd"]
