@@ -1,5 +1,6 @@
 -- PERERABOTKA: Defold 2D migration runtime.
 -- The original Godot source remains preserved; this is the first playable port slice.
+local json = require "json"
 local W, H = 640, 360
 local NIGHT_LENGTH = 360
 local ROOM_NAMES = {
@@ -33,6 +34,14 @@ local DOORS = {
     [13]={[8]=30,[11]=90,[12]=180,[14]=270}, [14]={[5]=30,[12]=90,[13]=180,[15]=270},
     [15]={[14]=30}, [16]={[4]=30,[17]=120,[18]=230}, [17]={[16]=30},
     [18]={[16]=30}, [19]={[0]=30,[20]=270}, [20]={[19]=30}, [21]={[4]=30}
+}
+local DAY_TARGETS = {[2]=18,[3]=4,[4]=18,[5]=4,[6]=18}
+local DAY_PROMPTS = {
+    [2]="КАФЕ «У МАЯКА»: СПРОСИТЕ О НОЧНОЙ ПОСТАВКЕ СТАРОГО КОСТЮМА.",
+    [3]="ПАРК: ПРОВЕРЬТЕ СТАРУЮ КНИГУ У СЛУЖЕБНОГО ВХОДА.",
+    [4]="КАФЕ: УЗНАЙТЕ, КТО РАБОТАЛ В КОМПАНИИ ДО БОРИСА.",
+    [5]="ПАРК: НАЙДИТЕ СТАРУЮ ПАМЯТНУЮ ТАБЛИЧКУ.",
+    [6]="КАФЕ: УЗНАЙТЕ, С ЧЕГО НАЧАЛАСЬ HOPPER INC."
 }
 local MASCOT_DEFS = {
     {id="bublik", name="Бублик", unlock=2, room=6, x=160, speed=19},
@@ -96,7 +105,8 @@ local function save_game(self)
         night=self.night, room=self.room, player_x=self.player_x, power=self.power,
         psyche=self.psyche, fatigue=self.fatigue, clues=self.clues,
         flashlight=self.flashlight, tablet=self.tablet, canisters=self.canisters,
-        generator=self.generator, evidence=self.evidence
+        generator=self.generator, evidence=self.evidence,
+        day_mode=self.day_mode, day_quest_done=self.day_quest_done, home_letter=self.home_letter
     }
     local ok,err = pcall(sys.save,"/pererabotka.save",data)
     if ok then self.has_save=true else print("[SAVE] "..tostring(err)) end
@@ -116,6 +126,10 @@ local function load_game(self)
         self.canisters = data.canisters or 0
         self.generator = data.generator or false
         self.evidence = data.evidence or false
+        self.day_mode = data.day_mode or false
+        self.day_quest_done = data.day_quest_done or false
+        self.home_letter = data.home_letter or false
+        self.day_target = DAY_TARGETS[self.night] or -1
         self.has_save=true
         return true
     end
