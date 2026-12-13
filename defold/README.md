@@ -14,7 +14,7 @@ This directory is the parallel Defold implementation. The Godot baseline remains
 - Ivan movement, room transitions and the original 22-room adjacency graph.
 - Starter flashlight/tablet, canisters and generator interaction.
 - Five-tab inventory (gear, resources, evidence, case progress, readable notes) and tablet-gated interactive 22-room map with current position, destination selection, shortest-route highlighting and next-door guidance; CCTV panels with fifteen feeds.
-- Psyche, fatigue, power and evidence counters.
+- Psyche, fatigue, power and evidence counters; one meal and one medicine use per shift, with the original +38 psyche / -42 fatigue values and saved stock state.
 - Save/load persists investigation flags, readable notes, mascot state, mid-commute scare progress and the timed office-cleanup event across app restarts.
 - Locker hiding only in the designated locker room.
 - First night deliberately has no roaming mascots. Bublik, Miss Murr, Ping, Madam Saldo and Hopper unlock progressively from nights 2–6.

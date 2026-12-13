@@ -41,6 +41,9 @@ assert 'self.room==10 and self.player_x>=214 and self.player_x<=244 and self.pla
 assert 'sys.save' in lua and 'sys.load' in lua
 assert 'commute_active=self.commute_active' in lua and 'self.commute_active=data.commute_active or false' in lua
 assert 'cleanup_active=self.cleanup_active' in lua and 'self.cleanup_done=data.cleanup_done' in lua
+assert 'meal_used_this_night=self.meal_used_this_night' in lua and 'medicine_used_this_night=self.medicine_used_this_night' in lua
+assert 'self.meal_used_this_night=false; self.medicine_used_this_night=false' in lua
+assert 'УСТАЛОСТЬ -42%' in lua and 'ПСИХИКА +38%' in lua
 assert 'function set_camera' in lua and 'camera_channel' in lua
 assert 'local CAMERA_ROOMS = {0,1,2,3,5,6,7,8,9,10,11,12,13,14,15}' in lua
 assert 'camera_mascot_nodes' in lua and 'MOTION DETECTED' in lua and 'camera_scanlines' in lua
