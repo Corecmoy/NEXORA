@@ -183,7 +183,7 @@ def main() -> None:
     write_atlas(ASSETS / "characters.atlas", [], char_animations)
     write_atlas(ASSETS / "mascot_actions.atlas", [], mascot_action_animations)
     write_atlas(ASSETS / "human_actions.atlas", [], human_action_animations)
-    write_atlas(ASSETS / "items.atlas", item_images, item_animations)
+    write_atlas(ASSETS / "items.atlas", [], item_animations)
     write_atlas(ASSETS / "props.atlas", prop_images)
 
     story_json = OUT / "data" / "story.json"
