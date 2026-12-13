@@ -2,7 +2,6 @@
 """Extract importable source assets and inventory the original Godot game for Defold."""
 from __future__ import annotations
 import json
-import re
 import sys
 import zipfile
 from collections import Counter
@@ -20,6 +19,9 @@ AUDIO = {".ogg", ".wav", ".mp3"}
 FONT = {".ttf", ".otf"}
 IMPORTABLE = IMAGE | AUDIO | FONT
 IGNORE_PARTS = {".godot", ".import", "__MACOSX"}
+
+def values_after(lines, prefix):
+    return [line.strip()[len(prefix):].strip() for line in lines if line.strip().startswith(prefix)]
 
 with zipfile.ZipFile(archive) as zf:
     members = [i for i in zf.infolist() if not i.is_dir()]
@@ -39,36 +41,35 @@ with zipfile.ZipFile(archive) as zf:
             rel = p.relative_to(project_dir) if project_dir.parts else p
         except ValueError:
             continue
-        if not rel.parts:
-            continue
-        relevant.append((info, rel))
+        if rel.parts:
+            relevant.append((info, rel))
 
     ext_counts = Counter(PurePosixPath(rel.as_posix()).suffix.lower() or "[none]" for _, rel in relevant)
     dirs = Counter(rel.parts[0] if len(rel.parts) > 1 else "[root]" for _, rel in relevant)
-    gd_scripts = []
-    scenes = []
-    imported_assets = []
+    gd_scripts, scenes, imported_assets = [], [], []
     total_bytes = sum(info.file_size for info, _ in relevant)
 
     for info, rel in relevant:
         suffix = PurePosixPath(rel.as_posix()).suffix.lower()
         if suffix == ".gd":
             raw = zf.read(info).decode("utf-8", "replace")
+            lines = raw.splitlines()
             gd_scripts.append({
                 "path": rel.as_posix(),
-                "extends": re.findall(r"^extends\s+([^\n#]+)", raw, re.M),
-                "class_name": re.findall(r"^class_name\s+([^\n#]+)", raw, re.M),
-                "signals": re.findall(r"^signal\s+([^\n#]+)", raw, re.M),
-                "functions": re.findall(r"^func\s+([A-Za-z0-9_]+)", raw, re.M),
-                "preloads": re.findall(r"(?:preload|load)\(\s*[\"']([^\"']+)", raw),
-                "lines": raw.count("\n") + 1,
+                "extends": values_after(lines, "extends "),
+                "class_name": values_after(lines, "class_name "),
+                "signals": values_after(lines, "signal "),
+                "functions": [line.strip()[4:].split("(", 1)[0] for line in lines if line.strip().startswith("func ")],
+                "resource_paths": [part.split("res://", 1)[1].split(chr(34), 1)[0].split(chr(39), 1)[0] for part in raw.split("res://")[1:]],
+                "lines": len(lines),
             })
         elif suffix == ".tscn":
             raw = zf.read(info).decode("utf-8", "replace")
+            lines = raw.splitlines()
             scenes.append({
                 "path": rel.as_posix(),
-                "node_count": len(re.findall(r"^\[node ", raw, re.M)),
-                "external_resources": re.findall(r'^path="([^"]+)"', raw, re.M),
+                "node_count": sum(1 for line in lines if line.startswith("[node ")),
+                "external_resources": [line.split(chr(34), 2)[1] for line in lines if line.startswith("path=") and chr(34) in line],
             })
         if suffix in IMPORTABLE:
             target = asset_root / Path(*rel.parts)
