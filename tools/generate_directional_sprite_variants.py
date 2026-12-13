@@ -41,8 +41,8 @@ def motion_profile(stem: str) -> tuple[int, int, int, int, int]:
     if not match:
         return (-1 if stem.endswith("walk_a") else 1 if stem.endswith("walk_b") else 0, 0, 0, 0, 0)
     action, frame_text = match.groups()
-    # Clamp frame indices defensively: generated frame libraries are zero-based 00..59.
-    f = min(max(int(frame_text), 0), 59)
+    # Clamp frame indices defensively: generated frame libraries are zero-based 00..89.
+    f = min(max(int(frame_text), 0), 89)
     profiles = {
         "idle": [(-2,-3,0,0,0),(-1,-2,0,1,0),(0,-1,0,2,0),(1,0,0,3,0),(2,1,0,2,0),(1,2,0,1,0),(0,3,0,0,0),(-1,2,0,1,0)],
         "walk": [(-5,-13,0,0,0),(-4,-10,0,1,0),(-2,-6,0,2,0),(0,0,0,1,0),(2,6,0,0,0),(4,10,0,1,0),(5,13,0,2,0),(1,3,0,1,0)],
@@ -75,7 +75,7 @@ def motion_profile(stem: str) -> tuple[int, int, int, int, int]:
     profiles.setdefault("yank_cable", [(-3,0,0,0,0),(-5,2,1,0,0),(2,5,2,0,0),(7,3,1,0,0),(2,-2,-1,0,0),(-4,-3,-1,0,0),(-2,1,0,0,0),(0,0,0,0,0)])
     profiles.setdefault("collapse", [(0,0,0,0,0),(2,-2,2,0,0),(5,-4,5,0,0),(8,-6,8,0,0),(12,-8,12,0,0),(16,-10,16,0,0),(20,-12,20,0,0),(24,-14,24,0,0)])
     keyframes = profiles[action]
-    looping = action in {"idle", "walk", "run", "talk", "vocalize", "mechanical"}
+    looping = action in {"idle", "walk", "run", "talk", "vocalize", "mechanical", "track_player", "listen"}
     if looping:
         position = f * len(keyframes) / 90.0
         left = int(position) % len(keyframes)
