@@ -1452,6 +1452,9 @@ func _update_enemies(delta: float) -> void:
 
         _update_mascot_perception(i, delta)
         _update_mascot_state(i, delta)
+        if enemy_stun_timer[i] > 0.0:
+            enemy_walking[i] = false
+            continue
 
         if in_locker and room == 10 and enemy_room[i] == 10:
             enemy_walking[i] = absf(enemy_x[i] - 229.0) > 2.0
