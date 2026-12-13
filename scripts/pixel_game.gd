@@ -248,7 +248,7 @@ func _setup_audio() -> void:
 
     music_player = AudioStreamPlayer.new()
     music_player.name = "OriginalSoundtrack"
-    music_player.volume_db = -16.0
+    music_player.volume_db = -10.0
     music_player.process_mode = Node.PROCESS_MODE_ALWAYS
     add_child(music_player)
 
@@ -291,6 +291,13 @@ func _set_room_ambience() -> void:
         "loading_bay_ambience", "storage_ambience", "tunnel_ambience", "roof_wind"
     ]
     var track_name: String = "locker_inside" if in_locker else room_tracks[clampi(room, 0, room_tracks.size() - 1)]
+    _set_ambient_track(track_name)
+    ambience_event_clock = 0.0
+    ambience_event_room = room
+
+func _set_ambient_track(track_name: String) -> void:
+    if ambience_player == null:
+        return
     var path := "res://audio/" + track_name + ".wav"
     if not ResourceLoader.exists(path):
         path = "res://audio/hum.wav"
@@ -300,8 +307,6 @@ func _set_room_ambience() -> void:
             stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
         audio_cache[path] = stream
     ambience_player.stream = audio_cache[path]
-    ambience_event_clock = 0.0
-    ambience_event_room = room
     if ambience_player.stream != null:
         ambience_player.play()
 
@@ -745,11 +750,25 @@ func _advance_intro() -> void:
     intro_phase += 1
     intro_clock = 0.0
     intro_fade = 1.0
+    match intro_phase:
+        1:
+            _set_ambient_track("car_drive")
+            _play_sound("car_engine_start.wav")
+        2:
+            _set_ambient_track("park_ambience")
+            _play_sound("car_door.wav")
+        3:
+            _set_ambient_track("reception_ambience")
+            _play_sound("door_open.wav")
+        4:
+            _set_ambient_track("office_hum")
+            _play_sound("door_close.wav")
     if intro_phase >= 5:
         intro_active = false
         room = 0
         player_x = 160.0
         night_clock = 0.0
+        _set_room_ambience()
         _begin_story("night_1")
 
 func _begin_story(chapter_id: String) -> void:
