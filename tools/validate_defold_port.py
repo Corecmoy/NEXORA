@@ -55,6 +55,8 @@ assert 'self.selected_note_index' in lua and 'note.body' in lua
 assert 'self.locker_frame' in lua and 'self.spring_frame' in lua
 assert 'local function activate_menu_selection(self)' in lua and 'local function continue_game(self)' in lua
 assert 'springlock_double_click' in lua and 'metal_body_shift' in lua
+assert 'self.springlock_active and self.springlock_stage<3' in lua and 'not self.springlock_active and self.springlock_stage==0' in lua
+assert 'not self.springlock_active and (not self.camera or camera_player_visible)' in lua
 assert 'local function inventory_page_text(self)' in lua and 'self.inventory_tabs[i]' in lua
 assert 'elseif self.inventory then' in lua and 'self.inventory_page' in lua
 assert 'map_destination_room' in lua and 'route_rooms[room]' in lua and 'БЫСТРОГО ПЕРЕМЕЩЕНИЯ НЕТ' in lua

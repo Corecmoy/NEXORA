@@ -892,7 +892,7 @@ local function continue_game(self)
     if not self.mascots or #self.mascots~=5 then self.mascots=create_mascot_states() end
     set_touch_controls(self,true)
     gui.play_flipbook(self.bg,ROOM_ART[self.room+1]); refresh_props(self)
-    set_visible(self.player,not self.hidden)
+    set_visible(self.player,not self.hidden and not self.springlock_active)
     gui.set_position(self.player,vmath.vector3(self.player_x*2,112+(143-self.player_y)*2,0))
     set_room_ambience(self)
     if self.saved_story_active and self.saved_story_chapter then
@@ -1797,7 +1797,7 @@ function update(self,dt)
     if self.touch_dir~=0 then move=self.touch_dir end
     if self.touch_depth~=0 then depth_move=self.touch_depth end
     if self.camera then move=0; depth_move=0 end
-    if (move~=0 or depth_move~=0) and not self.hidden then
+    if (move~=0 or depth_move~=0) and not self.hidden and not self.springlock_active then
         local speed=(self.running and 112 or 76)*(self.fatigue>80 and 0.72 or 1)*(self.power<=0 and 0.75 or 1)
         self.player_x=math.max(28,math.min(292,self.player_x+move*speed*dt))
         self.player_y=math.max(105,math.min(143,self.player_y+depth_move*speed*0.62*dt))
@@ -1951,7 +1951,7 @@ function update(self,dt)
         for _,eye in ipairs(self.enemy_eye_nodes or {}) do set_visible(eye.pupil,false); set_visible(eye.glint,false); set_visible(eye.lid,false) end
     end
     local camera_player_visible=self.camera and self.room==CAMERA_ROOMS[self.camera_channel or 1] and not self.hidden and not self.dead
-    gui.set_enabled(self.player,not self.hidden and (not self.camera or camera_player_visible))
+    gui.set_enabled(self.player,not self.hidden and not self.springlock_active and (not self.camera or camera_player_visible))
     gui.set_position(self.player,vmath.vector3(self.player_x*2,112+(143-self.player_y)*2,0))
     refresh_ui(self)
 end
