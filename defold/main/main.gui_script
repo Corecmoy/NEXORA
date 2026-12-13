@@ -1644,7 +1644,14 @@ local function refresh_ui(self)
         elseif self.room==21 and self.player_x>=126 and self.player_x<=194 then hint=self.night<5 and "ЗАМОК ЗАЕДАЕТ · ВОЗВРАЩАЙТЕСЬ ПОЗЖЕ" or "E — ОСМОТРЕТЬ СТАРЫЙ МАГАЗИН"
         elseif self.room==9 and self.player_x>=225 and self.player_x<=250 then hint=self.meal_used_this_night and "ПОДНОС ПУСТ ДО СЛЕДУЮЩЕЙ СМЕНЫ" or "E — ПЕРЕКУСИТЬ · УСТАЛОСТЬ -42%"
         elseif self.room==11 and self.player_x>=200 and self.player_x<=250 then hint=self.medicine_used_this_night and "АПТЕЧКА ПУСТА ДО СЛЕДУЮЩЕЙ СМЕНЫ" or "E — УСПОКАИВАЮЩЕЕ · ПСИХИКА +38%"
-        elseif self.room>=6 and self.room<=15 and not self.room_clues[self.room] then hint="E — ИЗУЧИТЬ ПРЕДМЕТЫ И СОБРАТЬ УЛИКУ"
+        elseif self.room>=6 and self.room<=15 and not self.location_objectives[self.room] then
+            local stage=self.objective_stage[self.room] or 0
+            local points=LOCATION_HOTSPOTS[self.room]
+            local labels=LOCATION_HOTSPOT_LABELS[self.room]
+            local target_x=points and points[stage+1]
+            if target_x and math.abs(self.player_x-target_x)<=13 then
+                hint=self.night<(LOCATION_UNLOCK_NIGHT[self.room] or 99) and "УЛИКА ПОКА НЕДОСТУПНА" or ("E — ИЗУЧИТЬ: "..(labels and labels[stage+1] or "УЛИКУ"))
+            end
         elseif door and target then hint="E — ДВЕРЬ: "..ROOM_NAMES[target+1]
         elseif self.flashlight then hint=self.flashlight_on and "F — ВЫКЛЮЧИТЬ ФОНАРИК" or "F — ВКЛЮЧИТЬ ФОНАРИК" end
     end
