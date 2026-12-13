@@ -20,7 +20,7 @@ for name, entry in props.items():
     if not folder.is_dir():
         raise SystemExit(f"FAIL: missing prop directory {name}")
     actions = entry.get("actions", {})
-    if "idle" not in actions or actions["idle"] < 4:
+    if "idle" not in actions or actions["idle"] < 96:
         raise SystemExit(f"FAIL: {name} has no complete idle loop")
     for action, count in actions.items():
         signatures = set()
@@ -31,12 +31,12 @@ for name, entry in props.items():
             ET.parse(path)
             signatures.add(path.read_bytes())
             total += 1
-        minimum = 3 if action == "idle" else max(4, count // 2)
+        minimum = 72 if action == "idle" else max(48, count * 3 // 4)
         if len(signatures) < minimum:
             raise SystemExit(f"FAIL: {name}/{action} has too few distinct frames ({len(signatures)}/{count})")
 if total != manifest.get("frame_count"):
     raise SystemExit(f"FAIL: manifest frame count mismatch: {manifest.get('frame_count')} vs {total}")
-if total < 2400:
+if total < 20000:
     raise SystemExit(f"FAIL: asset library too small: {total} frames")
 if len(sys.argv) > 2:
     source = Path(sys.argv[2]).read_text(encoding="utf-8")
