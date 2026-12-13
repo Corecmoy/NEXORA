@@ -36,14 +36,14 @@ else:
     config += "\n[application]\n" + main_scene + "\n"
 
 # The 2D game is rendered at 320x180 and enlarged with nearest-neighbour scaling.
-if "display/window/size/viewport_width" not in config:
+if "window/size/viewport_width" not in config:
     section = "[display]"
     settings = (
-        'display/window/size/viewport_width=320\n'
-        'display/window/size/viewport_height=180\n'
-        'display/window/size/window_width_override=960\n'
-        'display/window/size/window_height_override=540\n'
-        'display/window/stretch/mode="viewport"\n'
+        'window/size/viewport_width=320\n'
+        'window/size/viewport_height=180\n'
+        'window/size/window_width_override=960\n'
+        'window/size/window_height_override=540\n'
+        'window/stretch/mode="viewport"\n'
     )
     if section in config:
         config = config.replace(section, section + "\n" + settings, 1)
