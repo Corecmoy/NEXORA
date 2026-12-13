@@ -46,6 +46,20 @@ mascot_root = project / "art" / "mascot_sprites"
 mascots = ("bublik", "miss_murr", "madam_saldo", "ping", "hopper")
 poses = ("", "_walk_a", "_walk_b")
 views = ("front", "back", "side")
+
+# All five mascot designs must have their generated transparent PNG pose atlas.
+mascot_png_suffixes = (
+    "", "_front", "_back", "_side",
+    "_walk_a", "_walk_a_front", "_walk_a_back", "_walk_a_side",
+    "_walk_b", "_walk_b_front", "_walk_b_back", "_walk_b_side",
+)
+for name in mascots:
+    for suffix in mascot_png_suffixes:
+        target = mascot_root / f"{name}{suffix}.png"
+        if not target.is_file() or target.stat().st_size < 100:
+            errors.append(f"missing generated mascot PNG: {target.relative_to(project)}")
+if "func _load_sprite_texture" not in game or 'for extension in [".png", ".svg"]:' not in game:
+    errors.append("runtime does not prefer generated transparent character PNGs")
 for name in mascots:
     for pose in poses:
         stem = name + pose
@@ -122,5 +136,5 @@ if errors:
     raise SystemExit(f"2D-only release validation failed with {len(errors)} issue(s).")
 
 print("PASS: native Node2D entry point, 320x180 nearest-neighbour rendering,")
-print("      5 mascots × 3 poses × 4 views, Ivan/Asya/Boris directional poses,")
+print("      5 mascots × 12 generated PNG frames, 3 poses × 4 views, Ivan/Asya/Boris directional poses,")
 print("      all 22 room plates, 12 imported Ivan PNG frames, and no Blender/GLB source pipeline.")
