@@ -76,7 +76,7 @@ def main() -> None:
     mascot_svg = SVG / "mascots"
     player_svg = SVG / "player"
     human_svg = SVG / "humans"
-    item_svg = SVG / "items"
+    item_svg = SVG / "item_sprites"
     prop_svg = SVG / "world_props"
     for folder in (room_svg, mascot_svg, player_svg, human_svg, item_svg, prop_svg):
         folder.mkdir(parents=True, exist_ok=True)
@@ -172,7 +172,7 @@ def main() -> None:
         for action in item_actions:
             frame_paths = []
             for frame in range(24):
-                src = SVG / "item_sprites" / name / f"{action}_{frame:02}.svg"
+                src = item_svg / name / f"{action}_{frame:02}.svg"
                 dst = ASSETS / "items" / f"{name}_{action}_{frame:02}.png"
                 if not src.is_file():
                     raise SystemExit(f"Missing item animation frame: {src}")
