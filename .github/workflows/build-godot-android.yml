@@ -661,6 +661,8 @@ jobs:
             test -s "$PROJECT_DIR/audio/${effect}.wav"
           done
           echo "Verified mascot voices, five human dialogue cues and 24 original interaction/environment effects."
+          python3 -m py_compile tools/validate_audio_asset_contract.py
+          python3 tools/validate_audio_asset_contract.py "$PROJECT_DIR/audio" scripts/pixel_game.gd
 
       - name: Install complete narrative chapter pack into the Godot project
         shell: bash
