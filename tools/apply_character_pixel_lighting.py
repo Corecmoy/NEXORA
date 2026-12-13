@@ -8,8 +8,17 @@ from pathlib import Path
 import hashlib
 import re
 import sys
+import xml.etree.ElementTree as ET
 
 ROOTS = ("art/mascot_sprites", "art/player_sprites", "art/human_sprites")
+FORM_PROFILES = {
+    # Correct character-specific silhouettes without changing any animation poses.
+    "bublik": (1.10, 0.95),
+    "miss_murr": (0.90, 1.06),
+    "madam_saldo": (0.96, 1.02),
+    "ping": (1.08, 0.96),
+    "hopper": (0.97, 1.02),
+}
 PALETTES = {
     "bublik": ("#f0c58c", "#17110e", "#d99b60"),
     "miss_murr": ("#e6dfd0", "#17191c", "#b9b0a2"),
@@ -85,11 +94,15 @@ def shade_svg(path: Path) -> bool:
         f'v{max(1,h*.012):.2f}h{-w*.10:.2f}z" fill="{accent}" opacity=".20"/>'
     )
     overlay = f'<g clip-path="url(#{clip_id})" shape-rendering="crispEdges">{highlight}{side_shadow}{lower_shadow}{rim}{detail}</g>'
+    sx, sy = FORM_PROFILES.get(character_for(path), (1.0, 1.0))
+    cx, cy = x + w / 2.0, y + h / 2.0
+    transform = f"translate({cx*(1-sx):.2f} {cy*(1-sy):.2f}) scale({sx:.3f} {sy:.3f})"
     defs += (
-        f'<defs><clipPath id="{clip_id}"><use href="#{base_id}" xlink:href="#{base_id}"/></clipPath></defs>'
+        f'<defs><clipPath id="{clip_id}"><use href="#{base_id}"/></clipPath></defs>'
     )
-    new_body = defs + f'<g id="{base_id}">{body}</g>' + overlay
+    new_body = defs + f'<g id="{base_id}" transform="{transform}">{body}</g>' + overlay
     result = source[:root.end()] + '<!-- PIXEL_LIGHT_PASS_V1 -->' + new_body + source[close:]
+    ET.fromstring(result)
     path.write_text(result, encoding="utf-8")
     return True
 
