@@ -645,6 +645,8 @@ jobs:
         run: |
           set -euo pipefail
           install -D scripts/pixel_game.gd "$PROJECT_DIR/scripts/pixel_game.gd"
+          install -D art/brand/hopper_inc_mark.svg "$PROJECT_DIR/art/brand/hopper_inc_mark.svg"
+          test -s "$PROJECT_DIR/art/brand/hopper_inc_mark.svg"
           python3 -m py_compile patches/pererabotka_native_pixel_game.py
           python3 patches/pererabotka_native_pixel_game.py "$PROJECT_DIR"
           test -s "$PROJECT_DIR/scenes/pixel_game.tscn"
