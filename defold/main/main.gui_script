@@ -229,7 +229,14 @@ local function play_world_prop_action(self)
         else target="monitor"; held_item="tablet" end
     elseif self.room==1 then target="door"; action_name="open"; held_item="keyring"
     elseif self.room==2 then
-        if x<=250 then target="canister"; action_name="pickup"; held_item="canister"; held_action="pickup"
+        if x<=250 then
+            target="canister"
+            local pickup_index=x<160 and 1 or 2
+            if self.canister_pickups and self.canister_pickups[pickup_index] then
+                action_name="use"; held_item=nil; held_action=nil
+            else
+                action_name="pickup"; held_item="canister"; held_action="pickup"
+            end
         else target="toolbox"; action_name="open"; held_item="springlock_tool" end
     elseif self.room==3 then
         if x>=220 then target="toilet"
@@ -250,8 +257,10 @@ local function play_world_prop_action(self)
         if x>220 then target="cctv_camera"; held_item="tablet"
         else target="monitor"; held_item="tablet" end
     elseif self.room==9 then
-        if x>=225 and x<=250 and not self.meal_used_this_night then
-            target="lunch_tray"; action_name="pickup"; held_item="drink"; held_action="pickup"
+        if x>=225 and x<=250 then
+            target="lunch_tray"
+            if self.meal_used_this_night then action_name="use"; held_item=nil; held_action=nil
+            else action_name="pickup"; held_item="drink"; held_action="pickup" end
         elseif x>205 then target="table"; held_item="notebook"; held_action="inspect"
         else target="paper_note"; held_item="notebook"; held_action="inspect" end
     elseif self.room==10 then
@@ -260,7 +269,10 @@ local function play_world_prop_action(self)
         else target="bench"; held_item="keyring" end
     elseif self.room==11 then
         if x>250 then target="medical_cart"; held_item="medicine"
-        elseif x>=200 then target="medicine_bottle"; action_name="pickup"; held_item="medicine"; held_action="pickup"
+        elseif x>=200 then
+            target="medicine_bottle"
+            if self.medicine_used_this_night then action_name="use"; held_item=nil; held_action=nil
+            else action_name="pickup"; held_item="medicine"; held_action="pickup" end
         else target="first_aid_kit"; action_name="open"; held_item="medicine" end
     elseif self.room==12 then
         if x>185 then target="forklift"; action_name="loop"; held_item="toolbox"
