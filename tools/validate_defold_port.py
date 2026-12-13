@@ -126,11 +126,11 @@ assert 'self.world_prop_node_index=nil' in lua
 assert 'gui.set_scale(node,vmath.vector3(scale,scale,1))' in lua
 assert 'local function update_door_interaction(self)' in lua
 assert 'local hidden_props={}' in lua and 'self.canister_pickups[canister_index]' in lua
-assert 'self.medicine_used_this_night then hidden_props[i]=true' in lua
-assert 'self.meal_used_this_night then hidden_props[i]=true' in lua
-assert 'if x<=250 then target="canister"' in lua
-assert 'target="lunch_tray"; action_name="pickup"' in lua
-assert 'elseif x>=200 then target="medicine_bottle"' in lua
+assert 'elseif self.room==11 and name=="medicine_bottle" and self.medicine_used_this_night then' in lua
+assert 'elseif self.room==9 and name=="lunch_tray" and self.meal_used_this_night then' in lua
+assert 'if x<=250 then' in lua and 'target="canister"' in lua
+assert 'target="lunch_tray"' in lua and 'action_name="pickup"; held_item="drink"' in lua
+assert 'elseif x>=200 then' in lua and 'target="medicine_bottle"' in lua
 assert 'local preferred=self.player_x<160 and 2 or 4' in lua
 
 assert 'gui.set_rotation(self.interaction_door_leaf,vmath.quat_rotation_z(math.rad(angle*facing)))' in lua
