@@ -123,6 +123,8 @@ def main():
     missing = []
     written = 0
     for name, kind, filename in CHARACTERS:
+        if kind not in roots:
+            continue
         root = roots[kind]
         source_path = root / filename
         if not source_path.is_file():
