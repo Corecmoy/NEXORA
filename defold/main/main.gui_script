@@ -135,7 +135,9 @@ local function load_game(self)
     end
     return false
 end
-local say\n\nlocal function load_story_data()
+local say, refresh_props
+
+local function load_story_data()
     local ok,raw=pcall(sys.load_resource,"/data/story.json")
     if ok and raw then
         local parsed_ok,parsed=pcall(json.decode,raw)
@@ -242,7 +244,7 @@ say=function(self,message,seconds)
     self.message=message
     self.message_time=seconds or 3
 end
-local function refresh_props(self)
+refresh_props=function(self)
     local room_props = {
         [4]={"bench","park_lamp","plant_pot"},
         [9]={"vending_machine","wall_clock","wet_floor_sign"},
@@ -325,7 +327,7 @@ local function interact(self)
         say(self,day_notes[self.night] or "ДНЕВНАЯ УЛИКА ДОБАВЛЕНА В БЛОКНОТ. ТЕПЕРЬ ДОМОЙ.",5)
         save_game(self); return
     end
-    if self.day_mode and self.room==17 and self.day_quest_done and self.player_x>90 and self.player_x<245 then
+    if self.day_mode and self.room==17 and self.day_quest_done and self.home_letter and self.player_x>90 and self.player_x<245 then
         self.day_mode=false
         self.room=0; self.player_x=160; self.hidden=false
         gui.play_flipbook(self.bg,"office"); refresh_props(self)
