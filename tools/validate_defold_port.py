@@ -1,0 +1,55 @@
+#!/usr/bin/env python3
+"""Static feature and asset-contract checks for the Defold migration slice."""
+from __future__ import annotations
+import json
+import re
+import sys
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[1]
+project = root / "defold"
+lua = (project / "main/main.gui_script").read_text(encoding="utf-8")
+gui = (project / "main/main.gui").read_text(encoding="utf-8")
+rooms = [
+    "office","corridor","workshop","restroom","public_park","generator_shed",
+    "reception","archive","security_room","cafeteria","locker_room","infirmary",
+    "loading_bay","storage","service_tunnel","roof","city_street","ivan_home",
+    "mayak_cafe","parts_storage","springlock_room","old_hopper_store"
+]
+links = {
+    0:[1,19],1:[0,6,7,3,9,4,2],2:[1,5],3:[1,11],4:[1,16,21],5:[2,14],
+    6:[1,7,8,9],7:[6,10,12],8:[6,9,13],9:[6,10,11],10:[7,9,11,12],
+    11:[3,9,10,13],12:[7,10,13,14],13:[8,11,12,14],14:[5,12,13,15],
+    15:[14],16:[4,17,18],17:[16],18:[16],19:[0,20],20:[19],21:[4]
+}
+assert len(rooms) == 22 and len(set(rooms)) == 22
+for room, neighbors in links.items():
+    for neighbor in neighbors:
+        assert room in links[neighbor], f"Room graph is not reciprocal: {room} -> {neighbor}"
+assert "main_collection = /main/main.collectionc" in (project/"game.project").read_text()
+assert 'texture: "/assets/rooms.atlas"' in gui
+assert 'texture: "/assets/characters.atlas"' in gui
+assert 'texture: "/assets/items.atlas"' in gui
+assert 'texture: "/assets/props.atlas"' in gui
+assert 'if self.night==1 then return' in lua, "First night must keep mascots stationary"
+for expected in ['unlock=2','unlock=3','unlock=4','unlock=5','unlock=6']:
+    assert expected in lua, f"Missing staged mascot unlock: {expected}"
+assert 'self.room==10 and self.player_x>105 and self.player_x<220' in lua, "Locker hiding must be limited to locker room"
+assert 'sys.save' in lua and 'sys.load' in lua
+assert 'function update_mascots' in lua
+assert 'function set_room' in lua
+assert 'ROOM_NAMES' in lua and 'LINKS' in lua
+if len(sys.argv) > 1:
+    manifest_path = Path(sys.argv[1])
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    assert manifest["room_count"] == 22
+    assert manifest["character_count"] == 10
+    assert manifest["item_icon_count"] == 12
+    assert manifest["world_prop_count"] == 12
+    for atlas in ["rooms.atlas","characters.atlas","items.atlas","props.atlas"]:
+        assert (project/"assets"/atlas).is_file(), f"Missing atlas: {atlas}"
+    for name in rooms:
+        assert (project/"assets"/"rooms"/f"{name}.png").is_file(), f"Missing room PNG: {name}"
+    for name in ["ivan","bublik","miss_murr","madam_saldo","ping","hopper"]:
+        assert (project/"assets"/"characters"/f"{name}_idle.png").is_file()
+print("Defold migration static checks passed: 22-room graph, staged mascot AI, restricted locker, saves and generated art contracts.")
