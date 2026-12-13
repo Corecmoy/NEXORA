@@ -39,7 +39,7 @@ key_trigger {
   action: "camera"
 }
 key_trigger {
-  input: KEY_ESCAPE
+  input: KEY_ESC
   action: "pause"
 }
 touch_trigger {
