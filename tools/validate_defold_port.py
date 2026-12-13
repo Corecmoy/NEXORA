@@ -42,7 +42,7 @@ for expected in ['unlock=2','unlock=3','unlock=4','unlock=5','unlock=6']:
 assert 'self.room==10 and self.player_x>=214 and self.player_x<=244 and self.player_y>=110 and self.player_y<=143' in lua, "Locker hiding must match the designated H-04 bounds"
 assert 'sys.save' in lua and 'sys.load' in lua
 assert 'commute_active=self.commute_active' in lua and 'safe_save_boolean(data.commute_active,false)' in lua
-assert 'cleanup_active=self.cleanup_active' in lua and 'self.cleanup_done=data.cleanup_done' in lua
+assert 'cleanup_active=self.cleanup_active' in lua and 'cleanup_spots=self.cleanup_done' in lua
 assert 'meal_used_this_night=self.meal_used_this_night' in lua and 'medicine_used_this_night=self.medicine_used_this_night' in lua
 assert 'self.meal_used_this_night=false; self.medicine_used_this_night=false' in lua
 assert 'УСТАЛОСТЬ -42%' in lua and 'ПСИХИКА +38%' in lua
@@ -131,11 +131,17 @@ assert 'item_animation_frame_count' in builder and 'item_animation_group_count' 
 assert 'write_atlas(ASSETS / "items.atlas", [], item_animations)' in builder
 for sound in ("key_jingle","drawer_open","drawer_close","door_handle_turn","glass_clink","object_drop","bench_creak","chair_creak","crate_drag","tool_clank","springlock_double_click","mechanical_whirr","generator_switch","vending_dispense","character_cloth_rustle"):
     assert f'"{sound}"' in audio_builder, f"Missing generated prop sound: {sound}"
-assert 'save_version=1' in lua and 'local function safe_save_number' in lua
-assert 'Unsupported save version' in lua and 'safe_save_boolean(data.flashlight_on,false) and self.flashlight' in lua
-assert 'for i=1,3 do self.cleanup_done[i]=safe_save_boolean(saved_cleanup[i],false) end' in lua
-assert 'for _,note in ipairs(saved_notes) do' in lua and '#self.notes>=200' in lua
+assert 'save_version=4' in lua and 'local function safe_save_number' in lua
+assert 'Unsupported save version' in lua and 'flashlight_owned=self.flashlight' in lua
+assert 'tablet_owned=self.tablet' in lua and 'evidence_collected=self.evidence' in lua
+assert 'park_clue_collected=self.park_clue' in lua and 'readable_notes=self.notes' in lua
+assert 'cleanup_event_checked=self.cleanup_checked' in lua and 'cleanup_spots=self.cleanup_done' in lua
+assert 'home_letter_read=self.home_letter' in lua and 'day_intro_pending=self.day_intro_pending' in lua
+assert 'safe_save_boolean(data.flashlight_owned,data.flashlight or false)' in lua
+assert 'safe_save_boolean(data.evidence_collected,data.evidence or false)' in lua
+assert 'safe_save_boolean(data.park_clue_collected,data.park_clue or false)' in lua
 assert 'local saved_mascots=data.mascots' in lua and 'if valid then self.mascots=saved_mascots end' in lua
+assert 'for _,note in ipairs(saved_notes) do' in lua and '#self.notes>=200' in lua
 assert 'local function reset_mascots_for_new_shift(self)' in lua
 assert 'enemy.cooldown=12+(i-1)*3' in lua
 assert 'self.tasks_done=(self.tasks_done or 0)+1' in lua
