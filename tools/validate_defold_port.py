@@ -138,7 +138,7 @@ assert 'range(24)' in item_generator and 'for frame in range(24)' in builder
 assert 'gui.set_rotation(self.interaction_door_inset,vmath.quat_rotation_z(math.rad(angle)))' in lua
 assert 'self.world_prop_target=="generator" or self.world_prop_target=="monitor"' in lua
 assert 'gui.set_scale(self.player,vmath.vector3(self.player_facing or 1,1,1))' in lua
-assert 'local PROP_SIZES = require "data.props"' in lua
+assert 'local ok,sizes=pcall(require,"data.props")' in lua and 'PROP_SIZES=sizes' in lua
 assert 'for i=1,5 do' in lua and 'local room_props = {' in lua
 room_block = lua.split("local room_props = {", 1)[1].split("local chosen=room_props", 1)[0]
 placed_props = set(re.findall(r'"([a-z_]+)"', room_block))
