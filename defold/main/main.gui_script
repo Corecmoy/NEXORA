@@ -948,9 +948,18 @@ function update(self,dt)
         self.player_facing=move>0 and 1 or -1
         self.player_noise_timer=self.running and 1.05 or 0.72
         self.player_noise_strength=self.running and 0.92 or 0.58
-        if self.player_anim~="walk" then gui.play_flipbook(self.player,"ivan_walk"); self.player_anim="walk" end
+        local wanted=self.running and "run" or "walk"
+        local texture=self.running and "human_actions" or "characters"
+        local animation=self.running and "ivan_run" or "ivan_walk"
+        if self.player_anim~=wanted or self.player_texture~=texture then
+            gui.set_texture(self.player,texture); gui.play_flipbook(self.player,animation)
+            self.player_anim=wanted; self.player_texture=texture
+        end
     else
-        if self.player_anim~="idle" then gui.play_flipbook(self.player,"ivan_idle"); self.player_anim="idle" end
+        if self.player_anim~="idle" then
+            gui.set_texture(self.player,"characters"); gui.play_flipbook(self.player,"ivan_idle")
+            self.player_anim="idle"; self.player_texture="characters"
+        end
     end
     gui.set_position(self.player,vmath.vector3(self.player_x*2,112,0))
     self.ai_clock=self.ai_clock+dt
@@ -1008,8 +1017,18 @@ function update(self,dt)
             texture="mascot_actions"; anim=self.visible_mascot.id.."_jumpscare"
         elseif self.hidden and self.visible_mascot.search>0 then
             texture="mascot_actions"; anim=self.visible_mascot.id.."_locker_search"
+        elseif self.visible_mascot.stun>0 then
+            texture="mascot_actions"; anim=self.visible_mascot.id.."_damaged"
         elseif self.visible_mascot.attack>0.15 then
             texture="mascot_actions"; anim=self.visible_mascot.id.."_attack"
+        elseif self.visible_mascot.state=="chase" then
+            texture="mascot_actions"; anim=self.visible_mascot.id.."_run"
+        elseif self.visible_mascot.state=="investigate" or self.visible_mascot.state=="search" then
+            texture="mascot_actions"; anim=self.visible_mascot.id.."_investigate"
+        elseif self.visible_mascot.walking then
+            texture="mascot_actions"; anim=self.visible_mascot.id.."_walk"
+        else
+            texture="mascot_actions"; anim=self.visible_mascot.id.."_idle"
         end
         if self.enemy_texture~=texture then
             gui.set_texture(self.enemy,texture)
@@ -1024,7 +1043,7 @@ function update(self,dt)
     else
         gui.set_enabled(self.enemy,false)
     end
-    gui.set_enabled(self.player,not self.hidden)
+    gui.set_enabled(self.player,not self.hidden and not self.camera)
     gui.set_position(self.player,vmath.vector3(self.player_x*2,112,0))
     refresh_ui(self)
 end
