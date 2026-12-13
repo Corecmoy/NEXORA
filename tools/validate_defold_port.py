@@ -107,6 +107,10 @@ story_text=(project/"data/story.json").read_text(encoding="utf-8")
 for forbidden in ["личное дело заведено задолго до", "оформили раньше, чем я подписал договор", "ПРОФИЛЬ СОТРУДНИКА АКТИВИРОВАН", "сотрудник с моим именем, хотя я пришёл сюда только сейчас"]:
     assert forbidden not in story_text, f"Deferred Ivan-origin reveal leaked into first game: {forbidden}"
 assert 'function set_room' in lua
+assert 'if not self.day_mode and (next_room==16 or next_room==17 or next_room==18)' in lua
+assert 'self.player_noise_timer=1.25' in lua and 'self.player_noise_strength=1.0' in lua
+assert 'play_audio("sfx","door_handle_turn",0.38)' in lua and 'play_audio("sfx","door_hinge_creak",0.38)' in lua
+assert 'self.camera=false' in lua and 'self.flashlight_on=false' in lua
 assert 'id="madam_saldo", name="Мадам Сальдо", unlock=5, room=4' in lua
 assert 'id="ping", name="Пинг", unlock=4, room=3' in lua
 assert 'local MASCOT_VISION = {66,58,62,68,102}' in lua
