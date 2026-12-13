@@ -38,7 +38,8 @@ assert 'self.room==10 and self.player_x>105 and self.player_x<220' in lua, "Lock
 assert 'sys.save' in lua and 'sys.load' in lua
 assert 'function update_mascots' in lua
 assert 'load_story_data' in lua and 'begin_story' in lua and 'advance_story' in lua
-assert (project/'data/story.json').is_file(), 'Original story chapters must be bundled'\nassert (project/'data/story.lua').is_file(), 'Compiled Lua story module must be generated'
+assert (project/'data/story.json').is_file(), 'Original story chapters must be bundled'
+assert (project/'data/story.lua').is_file(), 'Compiled Lua story module must be generated'
 assert 'function set_room' in lua
 assert 'ROOM_NAMES' in lua and 'LINKS' in lua
 if len(sys.argv) > 1:
@@ -47,7 +48,8 @@ if len(sys.argv) > 1:
     assert manifest["room_count"] == 22
     assert manifest["character_count"] == 10
     assert manifest["item_icon_count"] == 12
-    assert manifest["world_prop_count"] == 12\n    assert manifest["story_chapter_count"] == 12
+    assert manifest["world_prop_count"] == 12
+    assert manifest["story_chapter_count"] == 12
     for atlas in ["rooms.atlas","characters.atlas","items.atlas","props.atlas"]:
         assert (project/"assets"/atlas).is_file(), f"Missing atlas: {atlas}"
     for name in rooms:
