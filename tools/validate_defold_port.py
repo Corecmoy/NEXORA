@@ -124,6 +124,9 @@ assert 'gui.set_pivot(self.interaction_door_leaf,gui.PIVOT_W)' in lua
 assert 'FRAMES = 60' in animation_generator
 assert '"peek"' in animation_generator and '"blink"' in animation_generator and '"use_switch"' in animation_generator
 assert '"door": {"idle": 96, "open": 96, "close": 96, "damaged": 96}' in world_generator
+assert 'micro_x = __import__("math").sin(phase * 3.0)' in world_generator
+assert 'total_source_frame_count' in builder
+assert 'self.world_prop_open[target]=(action_name=="open")' in lua
 assert 'world_prop_source_frame_count = world_library_manifest["frame_count"]' in builder
 assert 'generate_mascot_animation_frames.py' in builder and 'validate_mascot_animation_frames.py' in builder
 assert 'generate_world_asset_library.py' in builder and 'validate_world_asset_library.py' in builder
