@@ -1,0 +1,28 @@
+name: PERERABOTKA gameplay regression checks
+
+on:
+  push:
+    branches: [rework/real-art-world-overhaul]
+    paths:
+      - 'scripts/pixel_game.gd'
+      - 'tools/validate_*.py'
+      - '.github/workflows/pererabotka-regression.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/pixel_game.gd'
+      - 'tools/validate_*.py'
+      - '.github/workflows/pererabotka-regression.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  gameplay-contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify designated locker access
+        run: python3 tools/validate_locker_access.py scripts/pixel_game.gd
+      - name: Verify mascot navigation and story progression
+        run: python3 tools/validate_mascot_navigation.py scripts/pixel_game.gd
