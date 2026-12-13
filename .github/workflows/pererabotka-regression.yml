@@ -74,6 +74,15 @@ jobs:
           python3 tools/validate_mascot_animation_frames.py /tmp/pererabotka-mascots
           python3 tools/generate_directional_sprite_variants.py /tmp/pererabotka-mascots
           for file in /tmp/pererabotka-mascots/*_walk_{a,b}_{front,back,side}.svg; do test -s "$file"; done
+      - name: Generate and validate item animations and living-world props
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/generate_item_and_world_art.py tools/validate_item_world_art.py
+          rm -rf /tmp/pererabotka-items
+          python3 tools/generate_item_and_world_art.py /tmp/pererabotka-items
+          python3 tools/validate_item_world_art.py /tmp/pererabotka-items scripts/pixel_game.gd
+
       - name: Verify checked-in room background assets are integrated
         run: python3 tools/validate_pererabotka_room_art.py art/room_backgrounds
       - name: Generate and validate all twenty-two room art plates
