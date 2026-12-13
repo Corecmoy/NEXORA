@@ -132,6 +132,8 @@ assert '"door": {"idle": 96, "open": 96, "close": 96, "damaged": 96}' in world_g
 assert 'micro_x = __import__("math").sin(phase * 3.0)' in world_generator
 assert 'total_source_frame_count' in builder
 assert 'self.world_prop_open[prop_key]=(action_name=="open")' in lua
+assert 'local persistent_open=open_key and self.world_prop_open and self.world_prop_open[open_key]' in lua
+assert 'if self.world_prop_open and self.world_prop_open[prop_key] and not self.world_prop_target then' in lua
 assert 'world_prop_source_frame_count = world_library_manifest["frame_count"]' in builder
 assert 'generate_mascot_animation_frames.py' in builder and 'validate_mascot_animation_frames.py' in builder
 assert 'generate_world_asset_library.py' in builder and 'validate_world_asset_library.py' in builder
