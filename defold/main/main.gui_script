@@ -764,11 +764,13 @@ local function interact(self)
         end
         if self.room==17 and self.day_quest_done and self.home_letter and self.player_x>90 and self.player_x<245 then
             self.day_mode=false
-            self.room=0; self.player_x=160; self.hidden=false
+            self.room=16; self.player_x=18; self.player_y=143; self.hidden=false
             self.night_clock=0; self.power=100; self.generator=false
-            gui.play_flipbook(self.bg,"office"); refresh_props(self)
+            self.commute_active=true; self.commute_scare_stage=0; self.commute_pause_timer=0; self.commute_scare_flash=0
+            gui.play_flipbook(self.bg,"city_street"); refresh_props(self)
             self.mascots=create_mascot_states()
-            begin_story(self,"night_"..self.night); advance_story(self)
+            set_music(self,"night_theme"); set_room_ambience(self)
+            say(self,"НОЧЬ. ИВАН ИДЁТ К КОМПАНИИ. УЛИЦЫ ПОЧТИ ПУСТЫ.",4)
             save_game(self); return
         end
         local door,target=nearest_door(self.room,self.player_x)
@@ -1088,6 +1090,8 @@ local function refresh_ui(self)
         hint="Q / ЧАСЫ — ОТВЕТИТЬ БОРИСУ"
     elseif self.boris_call_stage==2 then
         hint="E / Q / ЧАСЫ — СЛЕДУЮЩАЯ ФРАЗА"
+    elseif self.commute_active then
+        hint="ИДИТЕ К КОМПАНИИ →"
     elseif self.day_mode and self.room==self.day_target and not self.day_quest_done then
         hint=DAY_PROMPTS[self.night] or "E — ВЫПОЛНИТЬ ЗАДАНИЕ"
     elseif self.day_mode and self.room==17 and self.day_quest_done and self.home_letter then
@@ -1177,6 +1181,7 @@ function init(self)
     self.day_mode=false; self.day_quest_done=false; self.day_target=-1
     self.story_active=false; self.story_chapter=nil; self.story_lines={}; self.story_index=1; self.story_speaker=""; self.story_text=""
     self.boris_call_stage=0; self.boris_call_lines={}; self.boris_call_index=1; self.boris_opening_sent=true; self.boris_midcall_sent=false
+    self.commute_active=false; self.commute_scare_stage=0; self.commute_pause_timer=0; self.commute_scare_flash=0
     self.message=""; self.message_time=0; self.ai_clock=0; self.player_noise_timer=0; self.player_noise_strength=0; self.player_facing=1; self.running=false
     self.story_data=load_story_data()
     self.has_save=load_game(self)
@@ -1249,6 +1254,56 @@ function update(self,dt)
         refresh_ui(self); return
     end
     if self.message_time>0 then self.message_time=math.max(0,self.message_time-dt) end
+    if self.commute_active then
+        self.commute_scare_flash=math.max(0,(self.commute_scare_flash or 0)-dt)
+        self.commute_pause_timer=math.max(0,(self.commute_pause_timer or 0)-dt)
+        if self.commute_pause_timer<=0 then
+            local axis=(self.right and 1 or 0)-(self.left and 1 or 0)
+            if self.touch_dir~=0 then axis=self.touch_dir end
+            if self.running and math.abs(axis)>0.01 and self.fatigue<96 then
+                self.player_x=math.max(18,math.min(294,self.player_x+axis*112*dt*0.78))
+                self.fatigue=math.min(100,self.fatigue+0.12*dt)
+            else
+                self.player_x=math.max(18,math.min(294,self.player_x+axis*76*dt*0.78))
+            end
+            if axis~=0 then
+                self.player_facing=axis>0 and 1 or -1
+                self.step_clock=(self.step_clock or 0)+dt
+                if self.step_clock>=(self.running and 0.31 or 0.52) then
+                    self.step_clock=0
+                    play_audio("sfx",self.running and "player_step_run" or "player_step",0.3)
+                end
+            else self.step_clock=0 end
+            if self.night==4 then
+                if self.commute_scare_stage==0 and self.player_x>=76 then
+                    self.commute_scare_stage=1; self.commute_pause_timer=1.35
+                    say(self,"В ОКНЕ ЗАКРЫТОГО МАГАЗИНА СТОИТ КТО-ТО В МАСКОТНОЙ ГОЛОВЕ. МОРГНИТЕ — ОКНО ПУСТОЕ.",4)
+                    play_audio("sfx","camera_switch",0.45)
+                elseif self.commute_scare_stage==1 and self.player_x>=151 then
+                    self.commute_scare_stage=2; self.commute_pause_timer=1.55
+                    say(self,"ЗА СПИНОЙ РАЗДАЮТСЯ ТЯЖЁЛЫЕ ШАГИ. КОГДА ИВАН ОБОРАЧИВАЕТСЯ, УЛИЦА ПУСТА.",4)
+                    play_audio("sfx","door_open",0.45)
+                elseif self.commute_scare_stage==2 and self.player_x>=226 then
+                    self.commute_scare_stage=3; self.commute_pause_timer=1.1; self.commute_scare_flash=0.62
+                    say(self,"НА СЕКУНДУ ПЕРЕД ЛИЦОМ ВОЗНИКАЕТ МОРДА МЕДВЕДЯ. ЭТО НЕ МОГЛО БЫТЬ ОТРАЖЕНИЕМ.",4.5)
+                    add_note(self,"night4_commute","ЗАПИСЬ ПЕРЕД СМЕНОЙ 4","На улице перед четвёртой сменой Иван увидел силуэт в окне, услышал шаги за спиной и на мгновение — лицо старого медведя прямо перед собой. Камеры компании не зафиксировали никого у входа.")
+                    play_audio("sfx","springlock_snap",0.6)
+                    save_game(self)
+                end
+            end
+        end
+        gui.set_position(self.player,vmath.vector3(self.player_x*2,112,0))
+        if self.player_x>=294 then
+            self.commute_active=false; self.room=0; self.player_x=90; self.player_y=143
+            self.night_clock=0
+            gui.play_flipbook(self.bg,"office"); refresh_props(self)
+            set_room_ambience(self)
+            begin_story(self,"night_"..self.night); advance_story(self)
+            save_game(self)
+        end
+        refresh_ui(self)
+        return
+    end
     local move=(self.right and 1 or 0)-(self.left and 1 or 0)
     local depth_move=(self.down and 1 or 0)-(self.up and 1 or 0)
     if self.touch_dir~=0 then move=self.touch_dir end
