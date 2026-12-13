@@ -13,7 +13,7 @@ This directory is the parallel Defold implementation. The Godot baseline remains
 - Title screen and new/continue flow.
 - Ivan movement, room transitions and the original 22-room adjacency graph.
 - Starter flashlight/tablet, canisters and generator interaction.
-- Inventory, map and CCTV panels.
+- Five-tab inventory and interactive 22-room map with current position, destination selection, shortest-route highlighting and next-door guidance; CCTV panels with fifteen feeds.
 - Psyche, fatigue, power and evidence counters.
 - Save/load.
 - Locker hiding only in the designated locker room.
@@ -44,4 +44,4 @@ The GitHub Actions workflow `.github/workflows/defold-android.yml` generates atl
 2. Do not remove the Godot source until Defold passes feature parity and Android device testing.
 3. Convert gameplay systems deliberately into Lua modules; do not claim GDScript files have been automatically translated.
 4. Keep room art, character frames and item art in separate atlases. Load only the required content in each gameplay phase.
-5. The current Lua script is a playable migration build. Opening/commute scenes, the menu gallery/settings, CCTV feeds and mascot eye gaze/blinking are now ported into Defold. Remaining work is a complete interaction/story parity audit against the preserved Godot source, any remaining mascot-specific edge cases, and Android device profiling; a successful CI APK proves compilation and bundling, not full parity or on-device validation. A successful CI APK proves compilation and bundling, not full feature parity or on-device validation. The generated APK is still a migration test build until those parity checks pass.
+5. The current Lua script is a playable migration build. Opening/commute scenes, the menu gallery/settings, CCTV feeds, mascot eye gaze/blinking, and interactive map route selection are ported into Defold. Remaining work is a complete interaction/story parity audit against the preserved Godot source, any remaining mascot-specific edge cases, and Android device profiling; a successful CI APK proves compilation and bundling, not full parity or on-device validation. The generated APK is still a migration test build until those parity checks pass.
