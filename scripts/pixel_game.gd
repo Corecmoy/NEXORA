@@ -1416,6 +1416,8 @@ func _tick_mascot_audio(delta: float) -> void:
         if not sound_kind.is_empty() and mascot_sound_cooldowns[i] <= 0.0:
             _play_positioned_sound("mascot_" + names[i] + "_" + sound_kind + ".wav",
                 Vector2(enemy_x[i], enemy_y[i]), mascot_voice_players[i])
+            if sound_kind == "servo":
+                _play_sound("servo_motor_short.wav")
             mascot_sound_cooldowns[i] = cooldown
 
 func _play_dialogue_voice(speaker: String) -> void:
@@ -1431,6 +1433,7 @@ func _play_dialogue_voice(speaker: String) -> void:
     elif speaker.contains("НЕИЗВЕСТНЫЙ ГОЛОС"):
         voice = "whisper.wav"
     if not voice.is_empty():
+        _play_sound("dialogue_tick.wav")
         _play_sound(voice)
 
 func _draw_dialogue_portrait(speaker: String, x: float, y: float) -> void:
@@ -1925,6 +1928,7 @@ func _advance_mascot_room(index: int, delta: float) -> void:
         enemy_goal_room[index] = -1
         enemy_transition_timer[index] = 0.52
         _play_sound("door_handle_turn.wav")
+        _play_sound("metal_body_shift.wav")
         _play_positioned_sound("door_hinge_creak.wav", Vector2(enemy_x[index], enemy_y[index]), mascot_door_players[index])
         enemy_cooldown[index] = 0.85 + float(index) * 0.16
         if index == 3 and next_room == 5 and generator_on:
@@ -2261,6 +2265,7 @@ func _interact() -> void:
         _exit_locker()
         return
     _set_player_action("interact", 0.48)
+    _play_sound("character_cloth_rustle.wav")
     if _can_hide_at_current_position():
         _enter_locker()
         return
@@ -5020,13 +5025,17 @@ func _tick_springlock(delta: float) -> void:
         return
     springlock_timer += delta
     var cycle := fposmod(springlock_timer, 3.8)
+    var was_safe_window := springlock_safe_window
     springlock_safe_window = cycle >= 1.45 and cycle <= 1.95
+    if springlock_safe_window and not was_safe_window:
+        _play_sound("springlock_double_click.wav")
     if springlock_timer >= 12.0:
         springlock_death_armed = false
         dead = true
         springlock_inside = false
         last_death_index = 4
         jumpscare_time = 1.1
+        _play_sound("metal_body_shift.wav")
         _play_sound("springlock_snap.wav")
         _say("ПРУЖИННЫЙ МЕХАНИЗМ СОРВАЛСЯ. ВЫ НЕ УСПЕЛИ ПОКИНУТЬ КОСТЮМ.", 4.0)
 
