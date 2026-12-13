@@ -47,6 +47,8 @@ jobs:
         run: |
           python -m py_compile tools/build_defold_assets.py tools/validate_defold_port.py
           python tools/build_defold_assets.py defold
+          python tools/build_defold_audio.py
+          test -s defold/audio/audio.go
           test -s defold/assets/rooms.atlas
           test -s defold/assets/characters.atlas
           test -s defold/assets/mascot_actions.atlas
