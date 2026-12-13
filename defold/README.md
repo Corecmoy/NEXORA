@@ -26,6 +26,7 @@ This directory is the parallel Defold implementation. The Godot baseline remains
 - The Ivan android-origin reveal is removed from the current story. It is deferred and must not appear in dialogue, notes, endings, or collectibles until explicitly requested.
 - Dedicated 24-frame cinematic action sets for Boris holding the door and Arkady's springlock failure; these are rendered from the existing human character art and played during the finale dialogue. The generated library currently contains 2,280 human action frames across 95 action groups.
 - Mascot AI adapts to repeated player habits: sustained running gradually increases hearing awareness, while repeated flashlight use reduces the stun window against Miss Murr.
+- Timed office-cleanup side task: debris appears unpredictably during a night shift, can be collected at three floor positions, and has a 78-second deadline with power reward/penalty.
 - Daytime investigation tasks and return-home transitions between night shifts; the five daytime objectives follow the original cafe/park route.
 - Two-stage evidence investigations across all ten interior locations, with a persistent readable-note journal.
 - Room-selectable CCTV, player four-direction movement, a limited H-04 locker hide point, office shutters, flashlight, generator, fatigue and psyche systems.
