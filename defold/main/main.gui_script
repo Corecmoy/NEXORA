@@ -92,6 +92,7 @@ local function set_room_ambience(self)
         elseif self.room==18 then name="cafe_morning"
         elseif self.room==4 then name="park_ambience" end
     end
+    if not self.day_mode and self.room==16 then name="car_drive" end
     if self.current_ambience==name then return end
     stop_audio("amb",self.current_ambience)
     play_audio("amb",name,0.22)
