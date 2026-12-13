@@ -296,8 +296,8 @@ func _load_mascot_sprites() -> void:
         mascot_animation_textures.append(action_library)
 
 func _load_sprite_texture(base_path: String) -> Texture2D:
-    # Prefer the compact AI-assisted raster frames; keep SVG as an offline fallback.
-    for extension in [".png", ".svg"]:
+    # Prefer the authored SVG frame library; legacy atlas PNGs must never override it.
+    for extension in [".svg", ".png"]:
         var texture_path := base_path + extension
         if ResourceLoader.exists(texture_path):
             var resource = load(texture_path)
