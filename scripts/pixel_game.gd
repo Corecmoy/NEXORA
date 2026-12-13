@@ -1295,8 +1295,9 @@ func _process(delta: float) -> void:
                 _play_sound("power_low.wav")
     for touch_button in touch_controls:
         var is_interact := touch_button == touch_interact_button
-        var modal_needs_interact := intro_active or story_active or finale_active or boris_call_stage > 0 or paused or dead or won
-        touch_button.visible = started and not newspaper_ending_active and not map_open and not gallery_open and not inventory_open and ((is_interact and modal_needs_interact) or (not modal_needs_interact and not intro_active and not story_active and not dead and not won))
+        var modal_needs_interact := paused or dead or (won and not newspaper_ending_active) or boris_call_stage == 1
+        var cinematic_input_locked := intro_active or story_active or finale_active or newspaper_ending_active or boris_call_stage == 2
+        touch_button.visible = started and not cinematic_input_locked and not map_open and not gallery_open and not inventory_open and ((is_interact and modal_needs_interact) or (not modal_needs_interact and not paused and not dead and not won))
     if jumpscare_time > 0.0:
         jumpscare_time = maxf(0.0, jumpscare_time - delta)
     if finale_active:
@@ -2694,17 +2695,21 @@ func _update_labels() -> void:
     message_label.visible = not intro_active
     prompt_label.visible = true
     if intro_active:
-        prompt_label.text = "E / КАСАНИЕ — ПРОДОЛЖИТЬ"
+        prompt_label.text = "ЭКСКУРСИЯ ПРОДОЛЖАЕТСЯ... ВНИМАТЕЛЬНО СМОТРИТЕ ПО СТОРОНАМ"
     elif not started:
         prompt_label.text = "НАЖМИТЕ НАЧАТЬ СМЕНУ"
     elif story_active:
-        prompt_label.text = "E / ENTER — ПРОДОЛЖИТЬ"
+        prompt_label.text = "ЗАПИСЬ ВОСПРОИЗВОДИТСЯ..."
     elif dead:
         prompt_label.text = "НАЖМИТЕ E ДЛЯ ПОВТОРА"
     elif newspaper_ending_active:
         prompt_label.text = "КОНЕЦ ПЕРВОЙ ЧАСТИ  /  СИГНАЛ НЕ ОТСЛЕЖЕН"
     elif won:
         prompt_label.text = "ИСТОРИЯ ПРОДОЛЖАЕТСЯ... НАЖМИТЕ E"
+    elif boris_call_stage == 1:
+        prompt_label.text = "ВХОДЯЩИЙ ЗВОНОК: Q / E — ОТВЕТИТЬ"
+    elif boris_call_stage == 2:
+        prompt_label.text = "СЛУЖЕБНЫЙ ЗВОНОК: ЗАПИСЬ ВОСПРОИЗВОДИТСЯ..."
     elif paused:
         prompt_label.text = "ПАУЗА — E: ПРОДОЛЖИТЬ"
     elif map_open:
