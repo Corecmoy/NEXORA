@@ -73,6 +73,11 @@ jobs:
         run: python3 tools/validate_evidence_notebook.py scripts/pixel_game.gd
       - name: Verify that full character animation cycles are used at runtime
         run: python3 tools/validate_runtime_animation_usage.py scripts/pixel_game.gd
+      - name: Validate Android workflow YAML structure
+        shell: bash
+        run: |
+          set -euo pipefail
+          ruby -e 'require "yaml"; data = YAML.load_file(".github/workflows/build-godot-android.yml"); abort "missing build job" unless data.fetch("jobs", {}).key?("build"); puts "PASS: Android workflow YAML parses and contains build job."'
       - name: Generate and validate all mascot walk-cycle poses
         shell: bash
         run: |
