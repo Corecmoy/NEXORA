@@ -162,6 +162,91 @@ def floor_guide_board(x,y):
           wall_text(x+6,y+51,"ВЫ ЗДЕСЬ",3,"#e2d3b3")]
     return a
 
+def room_foreground_details(index):
+    """Room-specific foreground silhouettes and tactile clutter to sell scale/depth."""
+    a=[]
+    if index == 0:  # Office: loose shift papers, desk cable and chair wheels.
+        a += [poly([(78,151),(126,149),(133,153),(83,157)],"#c1b394","#252a26",1),
+              line(86,152,119,151,"#756c58",1),line(88,155,111,154,"#756c58",1),
+              circle(73,165,5,"#222a28"),circle(245,165,5,"#222a28"),
+              line(245,164,267,171,"#171f20",2),line(267,171,286,167,"#171f20",2)]
+    elif index == 1:  # Corridor: floor threshold, emergency pull and cable shadow.
+        a += [rect(0,151,320,2,"#5b655b","none",0,'opacity=".35"'),
+              rect(18,157,48,3,"#a18c67","none",0,'opacity=".25"'),
+              rect(287,151,18,16,"#343b36","#101719",1),
+              circle(296,157,3,"#a6473d"),line(296,160,296,166,"#c0a27a",1)]
+    elif index == 2:  # Workshop: heavy bench feet, wrench and metal shavings.
+        a += [rect(98,145,8,22,"#282f2b","none",0),rect(211,145,8,22,"#282f2b","none",0),
+              poly([(121,151),(143,146),(151,149),(130,155)],"#8b795b","#222a26",1),
+              line(132,150,146,148,"#c5b28a",2),circle(157,158,2,"#b59a68"),
+              circle(166,162,1,"#d1c09a"),circle(175,156,1,"#b59a68")]
+    elif index == 3:  # Restroom: bucket, mop and broken tile fragments.
+        a += [rect(257,145,19,22,"#4b5651","#131b19",2),rect(260,148,13,3,"#9aa59a","none",0),
+              line(267,145,278,125,"#8d927e",2),line(278,125,283,121,"#a9b39e",2),
+              poly([(38,165),(54,160),(65,165),(51,170)],"#687e78","none",0),
+              line(44,165,59,163,"#b2c2b5",1)]
+    elif index == 4:  # Public park: near-camera leaves, bench feet and gravel.
+        a += [poly([(0,141),(17,136),(31,140),(22,146),(0,147)],"#293c2d","none",0),
+              poly([(294,139),(309,134),(320,138),(320,148),(300,146)],"#26392c","none",0),
+              rect(123,147,72,4,"#5a5140","none",0),rect(130,151,4,13,"#262f27","none",0),
+              rect(183,151,4,13,"#262f27","none",0),
+              circle(49,171,2,"#9a956c"),circle(64,167,1,"#b4a779"),circle(84,173,2,"#7f8860")]
+    elif index == 5:  # Generator: fuel can, pressure hose and vibrating base.
+        a += [rect(22,145,18,27,"#765536","#171d1a",2),rect(26,141,10,5,"#a18a62","none",0),
+              rect(27,151,8,12,"#292e28","none",0),line(39,156,65,156,"#b18b5b",2),
+              line(65,156,75,147,"#b18b5b",2),rect(122,151,76,5,"#151c1b","none",0),
+              line(132,157,187,157,"#6e7466",1)]
+    elif index == 6:  # Reception: queue post, brass bell and visitor cards.
+        a += [rect(22,151,4,21,"#272f2b","none",0),circle(24,149,4,"#a48c63"),
+              line(24,150,89,150,"#8b7857",2),rect(144,145,9,5,"#b69c70","#242a25",1),
+              circle(148,143,3,"#d1bc8f"),rect(156,148,17,11,"#c0b08b","#333a33",1),
+              line(160,151,169,151,"#6d6c5a",1)]
+    elif index == 7:  # Archive: fallen folders and paper stacks.
+        a += [poly([(18,153),(49,150),(60,155),(29,159)],"#76634a","#1b211e",1),
+              poly([(22,149),(51,147),(58,151),(28,154)],"#b6a47f","#292e27",1),
+              rect(248,148,34,8,"#8c785a","#252b26",1),line(253,151,275,151,"#d1bf98",1),
+              rect(254,157,27,6,"#4d584f","#202723",1)]
+    elif index == 8:  # Security: keyboard edge, CRT glow spill and cable loops.
+        a += [rect(100,145,69,9,"#171f20","#090f11",1),
+              *[rect(104+x*7,147,4,2,"#889185","none",0) for x in range(8)],
+              line(168,151,187,162,"#171f20",2),line(187,162,206,160,"#171f20",2),
+              circle(208,160,3,"#303a35"),circle(215,164,2,"#202a28")]
+    elif index == 9:  # Cafeteria: tray, cutlery and chair legs.
+        a += [rect(219,146,45,7,"#65513b","#191f1b",1),rect(224,143,34,3,"#b6a17b","none",0),
+              line(230,144,230,151,"#ded0ad",1),line(239,144,239,151,"#ded0ad",1),
+              line(223,153,220,170,"#252b27",2),line(260,153,263,170,"#252b27",2),
+              circle(74,164,3,"#8f7657")]
+    elif index == 10:  # Locker room: gym bag, shoes and a second bank of locker vents.
+        a += [rect(17,58,27,62,"#39443e","#111918",2),rect(21,62,19,54,"#202a27","#697367",1),
+              *[line(24,68+y*7,37,68+y*7,"#7c8477",1) for y in range(6)],
+              poly([(145,151),(173,148),(190,155),(185,166),(151,166)],"#343a35","#121918",2),
+              line(150,156,183,156,"#8c795a",1),rect(60,162,16,6,"#292b28","#111819",1)]
+    elif index == 11:  # Infirmary: bed footboard, IV stand and monitor cable.
+        a += [rect(20,141,99,5,"#b5b6a8","#303832",1),rect(25,146,5,21,"#353e3a","none",0),
+              rect(109,146,5,21,"#353e3a","none",0),line(229,52,229,148,"#a6aa9d",2),
+              circle(229,49,3,"#b9c3b4"),line(229,70,249,75,"#a5ad9e",1),
+              line(250,75,250,142,"#293330",1)]
+    elif index == 12:  # Loading bay: pallet corners, straps and wheel marks.
+        a += [rect(26,149,77,8,"#6a543b","#1a211e",1),rect(31,157,6,9,"#252d29","none",0),
+              rect(92,157,6,9,"#252d29","none",0),line(40,150,40,157,"#b69b6b",1),
+              line(80,150,80,157,"#b69b6b",1),line(202,167,241,165,"#101716",2)]
+    elif index == 13:  # Storage: tarp, torn carton and stacked wooden runners.
+        a += [poly([(17,137),(51,132),(66,139),(55,153),(24,153)],"#4a5048","#151b19",1),
+              line(21,140,57,147,"#899080",1),rect(244,148,51,7,"#594936","#151b19",1),
+              rect(250,155,5,11,"#2b302b","none",0),rect(284,155,5,11,"#2b302b","none",0),
+              poly([(126,160),(139,155),(151,159),(142,165)],"#b09b76","none",0)]
+    elif index == 14:  # Service tunnel: floor cable tray and a leaking joint.
+        a += [line(0,152,320,152,"#59645e",2),line(0,156,320,156,"#111918",2),
+              line(36,160,87,160,"#a18a61",2),line(87,160,98,169,"#a18a61",2),
+              circle(242,147,2,"#b3c2b4"),circle(245,155,1,"#b3c2b4"),
+              rect(270,162,28,3,"#a34437","none",0)]
+    else:  # Roof: HVAC base, rain channel and antenna cable.
+        a += [rect(18,143,72,18,"#303b3b","#11191b",2),rect(23,147,62,10,"#202b2d","none",0),
+              *[line(27+i*10,149,27+i*10,155,"#68777a",1) for i in range(6)],
+              line(89,152,120,168,"#252e30",2),line(120,168,158,164,"#252e30",2),
+              rect(266,145,33,8,"#4a4b40","#121819",1),circle(282,149,2,"#b64b3f")]
+    return a
+
 def build(index, name):
     palettes=[
       ("#2c3433","#353b36","#6e6759","#a48d69"),("#252e30","#303431","#777363","#a18d6a"),
@@ -457,6 +542,9 @@ def build(index, name):
         else:
             a += [poly([(arrow_x,147),(arrow_x-8,142),(arrow_x-8,145),(arrow_x-17,145),(arrow_x-17,149),(arrow_x-8,149),(arrow_x-8,152)],"#b79b6e","#111819",1)]
 
+    # Foreground prop silhouettes are unique to each room and add a second depth plane.
+    a += room_foreground_details(index)
+
     # Flatten nested helper output (shelves, desks, monitors) before SVG serialization.
     def flatten(items):
         for item in items:
@@ -472,9 +560,10 @@ def build(index, name):
 <defs>
  <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#020607" stop-opacity=".36"/><stop offset=".48" stop-color="#101719" stop-opacity="0"/><stop offset="1" stop-color="#020506" stop-opacity=".48"/></linearGradient>
  <radialGradient id="lamp"><stop offset="0" stop-color="#d7c49a" stop-opacity=".16"/><stop offset="1" stop-color="#d7c49a" stop-opacity="0"/></radialGradient>
+ <radialGradient id="roomGlow"><stop offset="0" stop-color="{['#9aaea1','#9eab9a','#b48e63','#9bb9b4','#91a57c','#d49a59','#c3aa7b','#a58a69','#7bb59c','#c7aa78','#9bb2a2','#bdc6b8','#b99163','#9c8869','#bb7159','#91a8bf'][index]}" stop-opacity=".17"/><stop offset="1" stop-color="#05090b" stop-opacity="0"/></radialGradient>
 </defs>
 <g shape-rendering="crispEdges">{"".join(a)}</g>
-<g><ellipse cx="160" cy="73" rx="120" ry="78" fill="url(#lamp)"/><rect width="320" height="180" fill="url(#shade)"/></g>
+<g><ellipse cx="160" cy="73" rx="120" ry="78" fill="url(#lamp)"/><ellipse cx="{[160,160,160,160,160,160,160,160,160,160,160,160,160,160,160,160][index]}" cy="{[80,72,88,78,66,95,82,75,83,80,77,74,92,90,82,68][index]}" rx="{[150,138,130,142,170,132,142,130,125,145,140,128,136,135,130,160][index]}" ry="{[100,92,88,96,98,88,90,90,86,92,91,88,90,86,92,96][index]}" fill="url(#roomGlow)"/><rect width="320" height="180" fill="url(#shade)"/></g>
 </svg>'''
 
 NAMES=["office","corridor","workshop","restroom","public_park","generator_shed","reception","archive","security_room","cafeteria","locker_room","infirmary","loading_bay","storage","service_tunnel","roof"]
