@@ -327,8 +327,14 @@ local function play_player_action(self,action,duration)
         if self.world_prop_action=="open" then action="door_open"
         elseif self.world_prop_action=="close" then action="door_close"
         elseif self.world_prop_action=="pickup" then action="item_pickup"
+        elseif self.world_prop_target=="generator" or self.world_prop_target=="monitor"
+            or self.world_prop_target=="desk_lamp" or self.world_prop_target=="vending_machine" then action="use_switch"
+        elseif self.world_prop_target=="door" or self.world_prop_target=="locker"
+            or self.world_prop_target=="filing_cabinet" then action="reach"
         elseif self.world_active_item=="springlock_tool" or self.world_active_item=="toolbox" or self.world_active_item=="fuse" then action="use_tool"
-        elseif self.world_active_item_action=="inspect" then action="investigate" end
+        elseif self.world_prop_target=="crate" or self.world_prop_target=="bench" then action="push"
+        elseif self.world_active_item_action=="inspect" then action="investigate"
+        else action="reach" end
     end
     self.player_action=action
     self.player_action_timer=duration or 0.65
@@ -368,6 +374,7 @@ local function update_door_interaction(self)
     gui.set_position(self.interaction_door_inset,vmath.vector3(px+facing*2,py+height*0.20,0))
     gui.set_position(self.interaction_door_handle,vmath.vector3(px+facing*(width*0.36),py,0))
     gui.set_rotation(self.interaction_door_leaf,vmath.quat_rotation_z(math.rad(angle)))
+    gui.set_rotation(self.interaction_door_inset,vmath.quat_rotation_z(math.rad(angle)))
     gui.set_rotation(self.interaction_door_handle,vmath.quat_rotation_z(math.rad(angle)))
     set_visible(self.interaction_door_frame,true)
     set_visible(self.interaction_door_leaf,true)
@@ -2288,6 +2295,7 @@ function init(self)
     self.interaction_door_inset=new_box(0,0,48,42,color(48,57,52,255))
     self.interaction_door_handle=new_box(0,0,4,12,color(190,157,98,255))
     gui.set_pivot(self.interaction_door_leaf,gui.PIVOT_W)
+    gui.set_pivot(self.interaction_door_inset,gui.PIVOT_W)
     gui.set_pivot(self.interaction_door_handle,gui.PIVOT_W)
     for _,node in ipairs({self.interaction_door_frame,self.interaction_door_leaf,self.interaction_door_inset,self.interaction_door_handle}) do set_visible(node,false) end
     self.player=new_box(320,112,64,96,color(255,255,255))
