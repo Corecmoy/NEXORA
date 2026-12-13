@@ -125,6 +125,7 @@ foley = {
     "crate_drag": (.76, lambda t,d,r: .16*noise(r,.32)*math.exp(-t*.8)+.07*math.sin(TAU*39*t)*math.exp(-t*1.4)),
     "glass_clink": (.34, lambda t,d,r: sum(.18*math.sin(TAU*f*(t-q))*math.exp(-(t-q)*19) for q,f in ((.01,1320),(.08,1780),(.15,990)) if t>=q)),
     "object_drop": (.46, lambda t,d,r: .31*math.sin(TAU*95*t)*math.exp(-t*16)+.13*noise(r,.2)*math.exp(-t*9)),
+    "springlock_snap": (.72, lambda t,d,r: .38*math.sin(TAU*86*t)*math.exp(-t*17)+.24*math.sin(TAU*710*t)*math.exp(-t*23)+.12*noise(r,.2)*math.exp(-t*12)),
 }
 for name, (duration, fn) in foley.items():
     write(name, duration, fn)
