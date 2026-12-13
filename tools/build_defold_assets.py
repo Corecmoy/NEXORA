@@ -87,6 +87,10 @@ def main() -> None:
     run_generator("generate_ivan_pixel_sprites.py", player_svg)
     run_generator("generate_human_pixel_sprites.py", human_svg)
     run_generator("generate_item_and_world_art.py", SVG)
+    world_library_svg = SVG / "world_prop_library"
+    run_generator("generate_world_asset_library.py", world_library_svg)
+    world_library_manifest = json.loads((world_library_svg / "manifest.json").read_text(encoding="utf-8"))
+    world_prop_source_frame_count = world_library_manifest["frame_count"]
 
     room_images = []
     for name in ROOM_NAMES:
@@ -120,7 +124,7 @@ def main() -> None:
             frame_paths = []
             for frame in range(anim_module.FRAMES):
                 svg = anim_module.frame_svg(name, kind, action, frame, body, x, y, w, h)
-                dst = ASSETS / "characters" / f"{name}_{action}_{frame:02}.png"
+                dst = ASSETS / "characters" / f"{name}_{action}_{frame_index:02}.png"
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 cairosvg.svg2png(bytestring=svg.encode("utf-8"), write_to=str(dst), output_width=64, output_height=96)
                 frame_paths.append(f"/assets/characters/{name}_{action}_{frame:02}.png")
@@ -131,12 +135,14 @@ def main() -> None:
         target_animations = mascot_action_animations if kind == "mascot" else human_action_animations
         for action in actions:
             frame_paths = []
-            for frame in range(anim_module.FRAMES):
-                svg = anim_module.frame_svg(name, kind, action, frame, body, x, y, w, h)
+            runtime_count = 60 if action in ("idle", "walk", "run", "turn", "look_left", "look_right", "blink") else 24
+            for frame_index in range(runtime_count):
+                source_frame = round(frame_index * (anim_module.FRAMES - 1) / max(1, runtime_count - 1))
+                svg = anim_module.frame_svg(name, kind, action, source_frame, body, x, y, w, h)
                 dst = ASSETS / ("mascot_actions" if kind == "mascot" else "human_actions") / f"{name}_{action}_{frame:02}.png"
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 cairosvg.svg2png(bytestring=svg.encode("utf-8"), write_to=str(dst), output_width=64, output_height=96)
-                frame_paths.append(f"/assets/{'mascot_actions' if kind == 'mascot' else 'human_actions'}/{name}_{action}_{frame:02}.png")
+                frame_paths.append(f"/assets/{'mascot_actions' if kind == 'mascot' else 'human_actions'}/{name}_{action}_{frame_index:02}.png")
                 if kind == "mascot":
                     mascot_action_frame_count += 1
                 else:
@@ -156,7 +162,7 @@ def main() -> None:
     for name in ITEMS:
         for action in item_actions:
             frame_paths = []
-            for frame in range(8):
+            for frame in range(24):
                 src = SVG / "item_sprites" / name / f"{action}_{frame:02}.svg"
                 dst = ASSETS / "items" / f"{name}_{action}_{frame:02}.png"
                 if not src.is_file():
@@ -210,6 +216,8 @@ def main() -> None:
         "story_chapter_count": len(story_data.get("chapters", [])),
         "room_logical_size": [640, 360],
         "character_frame_size": [64, 96],
+        "character_source_frame_count": (len(MASCOTS) * len(anim_module.MASCOT_ACTIONS) + (1 + len(HUMANS)) * len(anim_module.HUMAN_ACTIONS)) * anim_module.FRAMES,
+        "world_prop_source_frame_count": world_prop_source_frame_count,
         "room_atlas": "assets/rooms.atlas",
         "character_atlas": "assets/characters.atlas",
         "mascot_action_atlas": "assets/mascot_actions.atlas",
