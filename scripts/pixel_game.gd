@@ -283,13 +283,13 @@ func _load_mascot_sprites() -> void:
     var sprite_names := ["bublik", "miss_murr", "madam_saldo", "ping", "hopper"]
     var animation_names := ["idle", "walk", "run", "turn", "investigate", "attack", "jumpscare", "locker_search", "damaged", "death", "door_open", "door_close", "interact", "item_pickup", "hurt", "vocalize", "mechanical"]
     for sprite_name in sprite_names:
-        var base_path := "res://art/mascot_sprites/" + sprite_name
+        var base_path: String = "res://art/mascot_sprites/" + str(sprite_name)
         mascot_sprite_textures.append(_load_sprite_texture(base_path))
         mascot_side_textures.append(_load_sprite_texture(base_path + "_side"))
         mascot_front_textures.append(_load_sprite_texture(base_path + "_front"))
         mascot_back_textures.append(_load_sprite_texture(base_path + "_back"))
         for pose in ["walk_a", "walk_b"]:
-            var pose_path := base_path + "_" + pose
+            var pose_path: String = base_path + "_" + str(pose)
             var base_texture = _load_sprite_texture(pose_path)
             var side_texture = _load_sprite_texture(pose_path + "_side")
             var front_texture = _load_sprite_texture(pose_path + "_front")
@@ -308,7 +308,7 @@ func _load_mascot_sprites() -> void:
         for action_name in animation_names:
             var action_frames: Array = []
             for frame_index in range(24):
-                var frame_path := base_path + "_" + action_name + "_" + str(frame_index).pad_zeros(2)
+                var frame_path: String = base_path + "_" + str(action_name) + "_" + str(frame_index).pad_zeros(2)
                 action_frames.append({
                     "side_path": frame_path + "_side",
                     "front_path": frame_path + "_front",
@@ -320,7 +320,7 @@ func _load_mascot_sprites() -> void:
 func _load_sprite_texture(base_path: String) -> Texture2D:
     # Prefer the authored SVG frame library; legacy atlas PNGs must never override it.
     for extension in [".svg", ".png"]:
-        var texture_path := base_path + extension
+        var texture_path: String = base_path + str(extension)
         if ResourceLoader.exists(texture_path):
             var resource = load(texture_path)
             if resource is Texture2D:
@@ -384,7 +384,7 @@ func _load_character_animation_library(base_path: String) -> Dictionary:
     for animation_name in animation_names:
         var frames: Array = []
         for frame_index in range(24):
-            var frame_path := base_path + "_" + animation_name + "_" + str(frame_index).pad_zeros(2)
+            var frame_path: String = base_path + "_" + str(animation_name) + "_" + str(frame_index).pad_zeros(2)
             frames.append({
                 "side_path": frame_path + "_side",
                 "front_path": frame_path + "_front",
@@ -424,14 +424,14 @@ func _load_item_and_world_art() -> void:
         for action_name in item_actions:
             var frames: Array = []
             for frame_index in range(8):
-                var path := "res://art/item_sprites/" + item_name + "/" + action_name + "_" + str(frame_index).pad_zeros(2) + ".svg"
+                var path: String = "res://art/item_sprites/" + str(item_name) + "/" + str(action_name) + "_" + str(frame_index).pad_zeros(2) + ".svg"
                 frames.append(load(path) if ResourceLoader.exists(path) else null)
             actions[action_name] = frames
         item_animation_textures[item_name] = actions
     # Keep legacy static props as a fallback; the expanded library is loaded lazily per visible frame.
     world_prop_textures.clear()
     for prop_name in ["bench", "street_car", "park_lamp", "trash_bin", "vending_machine", "wall_clock", "vent_fan", "pipe_bundle", "plant_pot", "wet_floor_sign", "poster_frame", "road_barrier"]:
-        var prop_path := "res://art/world_props/" + prop_name + ".svg"
+        var prop_path: String = "res://art/world_props/" + str(prop_name) + ".svg"
         world_prop_textures[prop_name] = load(prop_path) if ResourceLoader.exists(prop_path) else null
 
 func _world_prop_texture(prop_name: String, action_name: String, frame_index: int) -> Texture2D:
@@ -1750,7 +1750,7 @@ func _camera_room_for_channel(channel: int) -> int:
     return feeds[clampi(channel - 1, 0, feeds.size() - 1)]
 
 func _unhandled_input(event: InputEvent) -> void:
-    var direct_interact := event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_E, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]
+    var direct_interact: bool = event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_E, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]
     if intro_active or story_active or finale_active or newspaper_ending_active or boris_call_stage == 2:
         # Cinematic scenes and recorded dialogue play to completion; all input is ignored.
         get_viewport().set_input_as_handled()
@@ -2419,7 +2419,7 @@ func _update_mascot_perception(index: int, delta: float) -> void:
         enemy_suspicion[index] = minf(1.0, enemy_suspicion[index] + delta * (1.15 if index != 4 else 1.35))
         enemy_lost_sight[index] = 0.0
     elif hears_player:
-        var hearing_gain := [0.48, 0.35, 0.58, 0.62, 0.42][index]
+        var hearing_gain: float = [0.48, 0.35, 0.58, 0.62, 0.42][index]
         enemy_suspicion[index] = minf(1.0, enemy_suspicion[index] + delta * hearing_gain)
     else:
         enemy_suspicion[index] = maxf(0.0, enemy_suspicion[index] - delta * 0.12)
@@ -5298,9 +5298,9 @@ func _draw_day_map() -> void:
     for id in ids:
         var center: Vector2 = centers[id]
         var node := Rect2(center.x - 35, center.y - 12, 70, 24)
-        var current := room == id
-        var destination := map_destination_room == id
-        var quest_target := day_mode and not day_quest_done and _day_quest_target_room() == id
+        var current: bool = room == id
+        var destination: bool = map_destination_room == id
+        var quest_target: bool = day_mode and not day_quest_done and _day_quest_target_room() == id
         draw_rect(node, Color("#75453a") if current else Color("#67522f") if destination else Color("#80633b") if quest_target else Color("#34443a"))
         draw_rect(node, Color("#e0c58f") if current or destination or quest_target else Color("#71816b"), false, 1)
         _pixel_text(labels[id], int(node.position.x + 17), int(node.position.y + 15), Color("#f0e2c6"))
