@@ -20,9 +20,12 @@ This directory is the parallel Defold implementation. The Godot baseline remains
 - First night deliberately has no roaming mascots. Bublik, Miss Murr, Ping, Madam Saldo and Hopper unlock progressively from nights 2–6.
 - Original room backgrounds, character poses, item icons and world props are generated from the repository's existing source tools.
 - 24-frame idle and walk cycles for all ten characters.
-- 24-frame attack, jumpscare and locker-search cycles for all five mascots.
+- Full 24-frame action libraries for all ten characters: 17 mascot actions and 17 human/player actions (including turn, run, investigate, attack, jumpscare, locker search, damaged/death, doors, interaction and character-specific vocal/mechanical states).
 - Original twelve story chapters compiled from JSON into a native Lua module; dialogue progress is saved and can be resumed.
 - Daytime investigation tasks and return-home transitions between night shifts; the five daytime objectives follow the original cafe/park route.
+- Two-stage evidence investigations across all ten interior locations, with a persistent readable-note journal.
+- Room-selectable CCTV, player four-direction movement, a limited H-04 locker hide point, office shutters, flashlight, generator, fatigue and psyche systems.
+- Original procedural soundtrack, 22 room ambience beds, distinct footsteps and interaction/horror sound effects are generated and bundled as Defold sound components.
 
 ## Build
 The GitHub Actions workflow `.github/workflows/defold-android.yml` generates atlases and builds a debug APK with Defold Bob 1.14.2.
@@ -32,4 +35,4 @@ The GitHub Actions workflow `.github/workflows/defold-android.yml` generates atl
 2. Do not remove the Godot source until Defold passes feature parity and Android device testing.
 3. Convert gameplay systems deliberately into Lua modules; do not claim GDScript files have been automatically translated.
 4. Keep room art, character frames and item art in separate atlases. Load only the required content in each gameplay phase.
-5. The current Lua script is a playable vertical slice, not yet a full parity port. Remaining work includes the complete 17-action character libraries, additional eye/head-specific motion, full investigation stage logic, more advanced per-mascot perception/pathing, original audio playback and soundscape routing, richer CCTV, detailed settings and device profiling.
+5. The current Lua script is a playable vertical slice, not yet a full parity port. Remaining work includes additional eye/head-specific motion, exact parity for the original story/intro/commute set pieces, deeper CCTV overlays, full settings/gallery, further mascot-specific behaviour and Android device profiling. The generated APK is still a migration test build until those parity checks pass.
