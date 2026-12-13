@@ -360,6 +360,7 @@ local function play_world_prop_action(self)
     elseif self.room==18 then play_audio("sfx","glass_clink",0.4)
     elseif self.room==2 or self.room==13 or self.room==19 then play_audio("sfx","tool_clank",0.4)
     else play_audio("sfx","character_cloth_rustle",0.35) end
+    save_game(self)
 end
 
 local function play_player_action(self,action,duration)
