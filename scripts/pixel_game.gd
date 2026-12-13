@@ -140,6 +140,8 @@ var sfx_player: AudioStreamPlayer
 var sfx_players: Array[AudioStreamPlayer] = []
 var sfx_player_cursor := 0
 var music_player: AudioStreamPlayer
+var player_step_player: AudioStreamPlayer2D
+var mascot_step_players: Array[AudioStreamPlayer2D] = []
 var current_music := ""
 var player_step_clock := 0.0
 var body_audio_clock := 0.0
@@ -260,6 +262,24 @@ func _setup_audio() -> void:
         add_child(channel_player)
         sfx_players.append(channel_player)
     sfx_player = sfx_players[0]
+
+    player_step_player = AudioStreamPlayer2D.new()
+    player_step_player.name = "PlayerFootsteps"
+    player_step_player.volume_db = -6.0
+    player_step_player.max_distance = 230.0
+    player_step_player.attenuation = 1.15
+    add_child(player_step_player)
+
+    mascot_step_players.clear()
+    for mascot_index in range(5):
+        var step_player := AudioStreamPlayer2D.new()
+        step_player.name = "MascotFootsteps_%d" % mascot_index
+        step_player.volume_db = -5.0
+        step_player.max_distance = 250.0
+        step_player.attenuation = 1.25
+        add_child(step_player)
+        mascot_step_players.append(step_player)
+
     _set_room_ambience()
     _set_music("menu_theme")
 
@@ -321,6 +341,19 @@ func _play_sound(file_name: String) -> void:
         return
     var channel := sfx_players[sfx_player_cursor]
     sfx_player_cursor = (sfx_player_cursor + 1) % sfx_players.size()
+    channel.stream = stream
+    channel.play()
+
+func _play_positioned_sound(file_name: String, at_position: Vector2, channel: AudioStreamPlayer2D) -> void:
+    if channel == null:
+        return
+    var path := "res://audio/" + file_name
+    if not audio_cache.has(path):
+        audio_cache[path] = load(path) if ResourceLoader.exists(path) else null
+    var stream = audio_cache[path]
+    if stream == null:
+        return
+    channel.position = at_position
     channel.stream = stream
     channel.play()
 
@@ -1008,7 +1041,7 @@ func _tick_game(delta: float) -> void:
         var step_interval := 0.49 if fatigue < 65.0 else 0.57
         if player_step_clock >= step_interval:
             player_step_clock = 0.0
-            _play_sound(_player_footstep_file())
+            _play_positioned_sound(_player_footstep_file(), Vector2(player_x, player_y), player_step_player)
     else:
         player_step_clock = 0.0
     fatigue = clampf(fatigue + delta * (0.075 + (0.045 if is_moving else 0.0)), 0.0, 100.0)
@@ -1122,7 +1155,7 @@ func _update_enemies(delta: float) -> void:
                 var mascot_sounds := ["mascot_step_bublik.wav", "mascot_step_miss_murr.wav", "mascot_step_madam_saldo.wav", "mascot_step_ping.wav", "mascot_step_hopper.wav"]
                 if mascot_step_clocks[i] >= mascot_intervals[i]:
                     mascot_step_clocks[i] = 0.0
-                    _play_sound(mascot_sounds[i])
+                    _play_positioned_sound(mascot_sounds[i], Vector2(enemy_x[i], enemy_y[i]), mascot_step_players[i])
             else:
                 mascot_step_clocks[i] = 0.0
             if distance < 108.0:
