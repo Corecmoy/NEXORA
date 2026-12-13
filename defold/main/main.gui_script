@@ -44,26 +44,26 @@ local DAY_PROMPTS = {
     [6]="КАФЕ: УЗНАЙТЕ, С ЧЕГО НАЧАЛАСЬ HOPPER INC."
 }
 local MASCOT_DEFS = {
-    {id="bublik", name="Бублик", unlock=2, room=6, x=160, speed=19},
-    {id="miss_murr", name="Мисс Мурр", unlock=3, room=2, x=245, speed=22},
-    {id="ping", name="Пинг", unlock=4, room=5, x=80, speed=24},
-    {id="madam_saldo", name="Мадам Сальдо", unlock=5, room=4, x=250, speed=17},
-    {id="hopper", name="Хоппер", unlock=6, room=0, x=260, speed=26}
+    {id="bublik", name="Бублик", unlock=2, room=1, x=25, y=125, speed=22},
+    {id="miss_murr", name="Мисс Мурр", unlock=3, room=2, x=280, y=117, speed=18},
+    {id="madam_saldo", name="Мадам Сальдо", unlock=5, room=4, x=145, y=133, speed=17},
+    {id="ping", name="Пинг", unlock=4, room=3, x=70, y=121, speed=20},
+    {id="hopper", name="Хоппер", unlock=6, room=5, x=250, y=128, speed=16}
 }
 local MASCOT_ROUTES = {
     {1,6,9,10,7,12,10,9,6,1,0},
     {2,1,3,11,13,14,12,7,10,9,6,1},
-    {5,14,13,11,10,9,6,1,2,5},
     {4,1,6,8,13,12,14,15,14,5,2,1},
+    {5,14,13,11,10,9,6,1,2,5},
     {1,7,12,14,15,14,13,8,6,1,0}
 }
-local MASCOT_VISION = {66,58,68,62,102}
-local MASCOT_HEARING = {122,88,108,138,116}
-local MASCOT_HEARING_GAIN = {0.48,0.35,0.62,0.58,0.42}
-local MASCOT_SEARCH_TIME = {4.8,5.2,5.0,4.4,6.0}
-local MASCOT_LOCKER_TIME = {5.2,3.7,6.8,4.6,3.0}
-local MASCOT_PATROL_SPEED = {22,18,20,17,16}
-local MASCOT_CHASE_SPEED = {39,35,37,32,46}
+local MASCOT_VISION = {66,58,62,68,102}
+local MASCOT_HEARING = {122,88,138,108,116}
+local MASCOT_HEARING_GAIN = {0.48,0.35,0.58,0.62,0.42}
+local MASCOT_SEARCH_TIME = {4.8,5.2,4.4,5.0,6.0}
+local MASCOT_LOCKER_TIME = {5.2,3.7,4.6,6.8,3.0}
+local MASCOT_PATROL_SPEED = {22,18,17,20,16}
+local MASCOT_CHASE_SPEED = {39,35,32,37,46}
 local ROOM_AMBIENCE = {
     "office_hum","corridor_hum","workshop_ambience","restroom_ambience",
     "park_ambience","generator_ambience","reception_ambience","archive_ambience",
@@ -208,7 +208,7 @@ local function create_mascot_states()
     local states={}
     for i,def in ipairs(MASCOT_DEFS) do
         states[i]={
-            id=def.id,name=def.name,room=def.room,x=def.x,y=128,speed=def.speed,
+            id=def.id,name=def.name,room=def.room,x=def.x,y=def.y or 128,speed=def.speed,
             state="patrol",route_index=1,suspicion=0,last_room=def.room,
             last_x=160,last_y=130,lost_sight=0,search_timer=0,search_clock=0,
             locker_search=0,stun=0,transition=0,cooldown=2+i,
