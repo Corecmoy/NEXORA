@@ -50,8 +50,18 @@ def svg_item(name, frame, action, label, main, dark, kind):
       "fuse": '<path d="M35 35h26m-26 5h26M37 92h22" stroke="#e4d7b6" stroke-width="1.2" fill="none"/><rect x="42" y="55" width="12" height="17" fill="#d6c89c" stroke="#343a36" stroke-width="1"/><path d="M48 58v10" stroke="#9b554b" stroke-width="2"/>',
       "tool": '<path d="M35 38l9-8m-4 14 9-8m10 41 12 13m-8-18 11 11" stroke="#e0d0a8" stroke-width="1.4" fill="none"/><circle cx="42" cy="47" r="3" fill="#d0c19a"/>'
     }[kind]
-    if action=="damaged": extra='<path d="M25 28l48 73M73 28L25 101" stroke="#b94d42" stroke-width="3"/>'
-    elif action=="use": extra='<path d="M82 34l9-8M84 48h12M82 62l9 8" stroke="#e0c47c" stroke-width="3"/>'
+    if action=="damaged":
+        crack_x = 48 + round(progress * 15)
+        flash = 0.18 + 0.42 * abs(__import__("math").sin(progress * 18.8496))
+        extra=f'<path d="M25 28l{crack_x} 49L25 101M73 28L{crack_x} 49 73 101" stroke="#b94d42" stroke-width="3" opacity="{flash:.2f}"/>'
+    elif action=="use":
+        flash = 0.22 + 0.55 * abs(__import__("math").sin(progress * 18.8496))
+        extra=f'<path d="M82 34l9-8M84 48h12M82 62l9 8" stroke="#e0c47c" stroke-width="3" opacity="{flash:.2f}"/>'
+    elif action=="drop":
+        extra=f'<path d="M24 {95+round(progress*10)}h48" stroke="#c5b28a" stroke-width="2" opacity="{0.5*(1-progress):.2f}"/><path d="M42 16l6 8 6-8" stroke="#e0c47c" stroke-width="2" opacity="{progress:.2f}"/>'
+    elif action in ("open","close"):
+        lid_progress = progress if action=="open" else 1-progress
+        extra=f'<path d="M24 28l{round(lid_progress*10)} -{round(lid_progress*8)}" stroke="#d8c8a6" stroke-width="2"/><circle cx="75" cy="27" r="2" fill="#d0bd8d" opacity="{lid_progress:.2f}"/>'
     else: extra=""
     return f'''<svg xmlns="http://www.w3.org/2000/svg" width="192" height="256" viewBox="0 0 96 128">
 <rect width="96" height="128" fill="none"/><g transform="translate(0 {bob}) rotate({rot} 48 64)" fill="{main}" stroke="{dark}" stroke-width="4" stroke-linejoin="round">{body}{details}</g>{extra}
