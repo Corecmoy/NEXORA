@@ -1622,7 +1622,55 @@ local function inventory_page_text(self)
         return table.concat(out)
     end
 end
-local function refresh_ui(self)
+local local function update_lighting(self)
+    if not self.room_tint then return end
+    local flicker=0.92+0.08*math.sin((self.ai_clock or 0)*3.1)
+    local tint=color(9,17,20,math.floor(52*flicker))
+    if self.room==0 then tint=color(7,16,24,math.floor(39*flicker))
+    elseif self.room==2 or self.room==5 or self.room==12 then tint=color(16,16,13,math.floor(78*flicker))
+    elseif self.room==4 then tint=color(7,19,14,108)
+    elseif self.room==8 or self.room==14 or self.room==21 then tint=color(16,11,11,math.floor(94*flicker))
+    elseif self.room==15 then tint=color(8,13,23,math.floor(76*flicker)) end
+    gui.set_color(self.room_tint,tint)
+    set_visible(self.room_tint,not self.camera)
+    local low_power=self.power<18
+    set_visible(self.power_tint,low_power and not self.camera)
+    if low_power then
+        local pulse=0.025+0.035*math.abs(math.sin((self.ai_clock or 0)*13))
+        gui.set_color(self.power_tint,color(75,16,11,math.floor(pulse*255)))
+    end
+    for i,node in ipairs(self.lamp_nodes or {}) do
+        local phase=math.sin((self.ai_clock or 0)*(2.1+(i-1)*0.37)+(self.room or 0)*0.8)
+        local glow=(0.035+0.025*math.abs(phase))*(0.45+flicker*0.55)
+        local lamp_color=(self.room==5 or self.room==8 or self.room==14) and color(209,139,98,math.floor(glow*255)) or color(212,189,140,math.floor(glow*255))
+        if low_power then lamp_color=color(184,77,62,math.floor(glow*90)) end
+        gui.set_color(node,lamp_color)
+        set_visible(node,not self.camera and self.room~=4)
+    end
+    for i,node in ipairs(self.park_lamp_nodes or {}) do
+        local x=({68,320,572})[i]
+        local glow=0.025+0.018*math.abs(math.sin((self.ai_clock or 0)*0.7+x))
+        gui.set_position(node,vmath.vector3(x,112,0))
+        gui.set_color(node,color(198,185,138,math.floor(glow*255)))
+        set_visible(node,not self.camera and self.room==4)
+    end
+    local beam_on=self.flashlight_on and self.power>0 and not self.camera and not self.hidden and not self.springlock_active
+    local px=(self.player_x or 160)*2
+    local py=112+(143-(self.player_y or 143))*2-7
+    local facing=self.player_facing or 1
+    local widths={180,124,72}
+    local heights={48,28,12}
+    local alphas={10,16,24}
+    for i,node in ipairs(self.flashlight_beam or {}) do
+        gui.set_position(node,vmath.vector3(px+facing*(widths[i]*0.5),py,0))
+        gui.set_color(node,color(242,219,169,alphas[i]))
+        set_visible(node,beam_on)
+    end
+    for _,node in ipairs(self.edge_vignette or {}) do set_visible(node,not self.camera) end
+end
+
+function refresh_ui(self)
+    update_lighting(self)
     set_text(self.hud,string.format("СМЕНА %d/6     %s     ПИТАНИЕ %02d%%",self.night,ROOM_NAMES[self.room+1],math.floor(self.power)))
     set_text(self.stats,string.format("ПСИХИКА %02d%%     УСТАЛОСТЬ %02d%%     УЛИКИ %d",math.floor(self.psyche),math.floor(self.fatigue),self.clues))
     local hint=""
@@ -1876,6 +1924,15 @@ function init(self)
         local line=new_box(320,38+i*28,640,1,color(174,207,181,24))
         self.camera_scanlines[i]=line
     end
+    self.room_tint=new_box(320,180,640,360,color(9,17,20,52))
+    self.power_tint=new_box(320,180,640,360,color(75,16,11,0))
+    self.lamp_nodes={new_box(96,30,24,12,color(212,189,140,16)),new_box(320,30,24,12,color(212,189,140,16)),new_box(544,30,24,12,color(212,189,140,16))}
+    self.park_lamp_nodes={new_box(68,112,34,34,color(198,185,138,8)),new_box(320,112,34,34,color(198,185,138,8)),new_box(572,112,34,34,color(198,185,138,8))}
+    self.flashlight_beam={new_box(0,0,180,48,color(242,219,169,10)),new_box(0,0,124,28,color(242,219,169,16)),new_box(0,0,72,12,color(242,219,169,24))}
+    self.edge_vignette={new_box(320,356,640,8,color(2,6,8,9)),new_box(320,4,640,8,color(2,6,8,11)),new_box(4,180,8,344,color(2,6,8,6)),new_box(636,180,8,344,color(2,6,8,6))}
+    set_visible(self.room_tint,true); set_visible(self.power_tint,false)
+    for _,node in ipairs(self.flashlight_beam) do set_visible(node,false) end
+    for _,node in ipairs(self.park_lamp_nodes) do set_visible(node,false) end
     set_visible(self.camera_tint,false); set_visible(self.camera_top,false); set_visible(self.camera_bottom,false)
     set_visible(self.camera_title,false); set_visible(self.camera_status,false)
     for _,line in ipairs(self.camera_scanlines) do set_visible(line,false) end
