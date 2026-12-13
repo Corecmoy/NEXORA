@@ -1414,7 +1414,7 @@ local function start_new_game(self)
     self.flashlight=false; self.flashlight_on=false; self.tablet=false; self.canisters=0; self.generator=false; self.fuel=0; self.threat=0
     self.evidence=false; self.hidden=false; self.inventory=false; self.map=false; self.camera=false; self.map_destination_room=-1; self.player_anim="idle"
     self.flashlight_on=false; self.running=false; self.player_facing=1; self.player_noise_timer=0; self.player_noise_strength=0
-    self.world_active_item=nil; self.world_active_item_action=nil; self.world_active_item_timer=0; self.world_prop_action_timer=0; self.world_prop_target=nil; self.world_prop_open={}; self.world_prop_open={}
+    self.world_active_item=nil; self.world_active_item_action=nil; self.world_active_item_timer=0; self.world_prop_action_timer=0; self.world_prop_target=nil; self.world_prop_open={}
     self.day_mode=false; self.day_quest_done=false; self.day_intro_pending=false; self.day_target=-1; self.sleep_transition_timer=0
     self.springlock_active=false; self.springlock_timer=0; self.springlock_stage=0; self.springlock_safe_window=false
     self.room_clues={}; self.objective_stage={}; self.location_objectives={}; self.notes={}; self.camera_mascots={}; self.spare_parts_taken=false; self.old_store_searched=false; self.cafe_clue_heard=false
@@ -2406,6 +2406,8 @@ function init(self)
     self.boris_ring_clock=0; self.boris_line_clock=0; self.boris_line_duration=4
     self.commute_active=false; self.commute_scare_stage=0; self.commute_pause_timer=0; self.commute_scare_flash=0
     self.message=""; self.message_time=0; self.ai_clock=0; self.ambience_event_clock=0; self.body_audio_clock=0; self.player_noise_timer=0; self.player_noise_strength=0; self.player_facing=1; self.running=false
+    self.world_active_item=nil; self.world_active_item_action=nil; self.world_active_item_timer=0
+    self.world_prop_action_timer=0; self.world_prop_target=nil; self.world_prop_open={}; self.world_prop_node_index=nil
     self.story_data=load_story_data()
     self.has_save=load_game(self)
     if not self.mascots or #self.mascots~=5 then self.mascots=create_mascot_states() end
