@@ -422,6 +422,34 @@ refresh_props=function(self)
         end
     end
 end
+local function set_camera(self,enabled)
+    self.camera=enabled
+    if enabled then
+        self.camera_channel=self.room+1
+        local saved_room=self.room
+        self.room=self.camera_channel-1
+        gui.play_flipbook(self.bg,ROOM_ART[self.room+1])
+        refresh_props(self)
+        self.room=saved_room
+        set_visible(self.player,false)
+    else
+        gui.play_flipbook(self.bg,ROOM_ART[self.room+1])
+        refresh_props(self)
+        set_visible(self.player,not self.hidden)
+    end
+    self.enemy_anim=nil
+end
+local function set_camera_channel(self,channel)
+    self.camera_channel=math.max(1,math.min(22,channel))
+    if self.camera then
+        local saved_room=self.room
+        self.room=self.camera_channel-1
+        gui.play_flipbook(self.bg,ROOM_ART[self.room+1])
+        refresh_props(self)
+        self.room=saved_room
+        self.enemy_anim=nil
+    end
+end
 local function set_room(self,next_room)
     if next_room == nil or next_room < 0 or next_room > 21 then return end
     if self.day_mode and next_room~=4 and next_room~=16 and next_room~=17 and next_room~=18 then
@@ -609,7 +637,7 @@ local function update_mascots(self,dt)
         if self.night>=def.unlock then
             if enemy.stun>0 then
                 enemy.stun=math.max(0,enemy.stun-dt)
-            elseif i==5 and self.camera and enemy.room==self.room then
+            elseif i==5 and self.camera and enemy.room==self.camera_channel-1 then
                 -- Hopper freezes while his camera channel is being watched.
                 enemy.suspicion=math.max(0,enemy.suspicion-dt*0.2)
                 enemy.state="patrol"
@@ -778,7 +806,8 @@ local function update_mascots(self,dt)
                         end
                     end
                 end
-                if enemy.room==self.room then
+                local display_room=self.camera and (self.camera_channel-1) or self.room
+                if enemy.room==display_room then
                     local d=math.abs(enemy.x-self.player_x)
                     if d<closest_distance then
                         closest_distance=d
@@ -847,8 +876,9 @@ local function refresh_ui(self)
         set_text(self.modal_body,"0 ОФИС   1 КОРИДОР   2 МАСТЕРСКАЯ   3 ТУАЛЕТ\n4 ПАРК   5 ГЕНЕРАТОРНАЯ   6 РЕСЕПШЕН\n7 АРХИВ   8 ОХРАНА   9 СТОЛОВАЯ\n10 РАЗДЕВАЛКА   11 МЕДПУНКТ\n12 ПОГРУЗОЧНАЯ   13 СКЛАД   14 ТОННЕЛЬ\n15 КРЫША   16 ГОРОД   17 ДОМ ИВАНА\n18 КАФЕ   19 ЗАПЧАСТИ   20 SPRINGLOCK\n21 СТАРЫЙ МАГАЗИН\n\nM / E — ЗАКРЫТЬ")
     elseif self.camera then
         set_text(self.modal_title,"СИСТЕМА CCTV")
+        local camera_room=self.camera_channel-1
         local active=self.visible_mascot and ("\nОБЪЕКТ: "..self.visible_mascot.name) or "\nОБЪЕКТЫ НЕ ОБНАРУЖЕНЫ"
-        set_text(self.modal_body,"КАНАЛ "..string.format("%02d",self.room+1).." — "..ROOM_NAMES[self.room+1]..active.."\n\nC / E — ВЫЙТИ")
+        set_text(self.modal_body,"КАНАЛ "..string.format("%02d",self.camera_channel).." — "..ROOM_NAMES[camera_room+1]..active.."\n\n◀ / ▶ — СМЕНИТЬ КАНАЛ\nC / E — ВЫЙТИ")
     elseif self.paused then
         set_text(self.modal_title,"ПАУЗА")
         set_text(self.modal_body,"ИГРА ПРИОСТАНОВЛЕНА\nESC / E — ПРОДОЛЖИТЬ")
@@ -904,6 +934,7 @@ function init(self)
         new_box(445,32,72,44,color(18,26,25,220)),
         new_box(70,333,72,30,color(18,26,25,220)),
         new_box(200,333,76,30,color(18,26,25,220)),
+        new_box(390,333,76,30,color(18,26,25,220)),
         new_box(580,333,72,30,color(18,26,25,220)),
         new_text(70,32,"◀",1.0,color(230,216,185)),
         new_text(180,32,"▶",1.0,color(230,216,185)),
@@ -912,6 +943,7 @@ function init(self)
         new_text(445,32,"F",0.85,color(190,205,186)),
         new_text(70,333,"INV",0.65,color(190,205,186)),
         new_text(200,333,"MAP",0.65,color(190,205,186)),
+        new_text(390,333,"C",0.85,color(190,205,186)),
         new_text(580,333,"Ⅱ",0.85,color(190,205,186))
     }
     set_touch_controls(self,false)
@@ -1059,7 +1091,7 @@ function on_input(self,action_id,action)
     elseif action_id==hash("inventory") and action.pressed and self.started then self.inventory=not self.inventory; self.map=false; self.camera=false
     elseif action_id==hash("map") and action.pressed and self.started then self.map=not self.map; self.inventory=false; self.camera=false
     elseif action_id==hash("camera") and action.pressed and self.started then
-        if self.tablet then self.camera=not self.camera; self.map=false; self.inventory=false else say(self,"СНАЧАЛА ЗАБЕРИТЕ ПЛАНШЕТ В ОФИСЕ.",2) end
+        if self.tablet then set_camera(self,not self.camera); self.map=false; self.inventory=false else say(self,"СНАЧАЛА ЗАБЕРИТЕ ПЛАНШЕТ В ОФИСЕ.",2) end
     elseif action_id==hash("pause") and action.pressed then toggle_pause(self)
     elseif action_id==hash("flashlight") and action.pressed then
         if self.flashlight and self.power>0 then self.flashlight_on=not self.flashlight_on else say(self,"ФОНАРИК ЕЩЁ НЕ ПОЛУЧЕН ИЛИ НЕТ ПИТАНИЯ.",2) end
@@ -1087,6 +1119,8 @@ function on_input(self,action_id,action)
             elseif action.y<100 and action.x>480 then interact(self)
             elseif action.y>260 and action.x<150 then self.inventory=not self.inventory
             elseif action.y>260 and action.x<280 then self.map=not self.map
+            elseif action.y>260 and action.x>330 and action.x<460 then
+                if self.tablet then set_camera(self,not self.camera) else say(self,"СНАЧАЛА ЗАБЕРИТЕ ПЛАНШЕТ В ОФИСЕ.",2) end
             elseif action.y>260 and action.x>500 then toggle_pause(self)
             else
                 if self.story_active or self.inventory or self.map or self.camera or self.paused then interact(self) end
