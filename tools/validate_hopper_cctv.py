@@ -5,7 +5,7 @@ import sys
 
 source = Path(sys.argv[1]).read_text(encoding="utf-8")
 start = source.find("func _hopper_is_observed() -> bool:")
-end = source.find("func _next_mascot_room(", start)
+end = source.find("func _mascot_route_waypoints(", start)
 if start < 0 or end < 0:
     raise SystemExit("FAIL: Hopper observation function is missing")
 observed = source[start:end]
