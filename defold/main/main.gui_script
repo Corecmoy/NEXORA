@@ -1618,7 +1618,7 @@ local function inventory_page_text(self)
         return table.concat(out)
     end
 end
-local local function update_lighting(self)
+local function update_lighting(self)
     if not self.room_tint then return end
     local flicker=0.92+0.08*math.sin((self.ai_clock or 0)*3.1)
     local tint=color(9,17,20,math.floor(52*flicker))
