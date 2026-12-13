@@ -56,18 +56,18 @@ with zipfile.ZipFile(archive) as zf:
             raw = zf.read(info).decode("utf-8", "replace")
             gd_scripts.append({
                 "path": rel.as_posix(),
-                "extends": re.findall(r"^extends\\s+([^\\n#]+)", raw, re.M),
-                "class_name": re.findall(r"^class_name\\s+([^\\n#]+)", raw, re.M),
-                "signals": re.findall(r"^signal\\s+([^\\n#]+)", raw, re.M),
-                "functions": re.findall(r"^func\\s+([A-Za-z0-9_]+)", raw, re.M),
-                "preloads": re.findall(r"(?:preload|load)\\(\\s*[\"']([^\"']+)", raw),
-                "lines": raw.count("\\n") + 1,
+                "extends": re.findall(r"^extends\s+([^\n#]+)", raw, re.M),
+                "class_name": re.findall(r"^class_name\s+([^\n#]+)", raw, re.M),
+                "signals": re.findall(r"^signal\s+([^\n#]+)", raw, re.M),
+                "functions": re.findall(r"^func\s+([A-Za-z0-9_]+)", raw, re.M),
+                "preloads": re.findall(r"(?:preload|load)\(\s*[\"']([^\"']+)", raw),
+                "lines": raw.count("\n") + 1,
             })
         elif suffix == ".tscn":
             raw = zf.read(info).decode("utf-8", "replace")
             scenes.append({
                 "path": rel.as_posix(),
-                "node_count": len(re.findall(r"^\\[node ", raw, re.M)),
+                "node_count": len(re.findall(r"^\[node ", raw, re.M)),
                 "external_resources": re.findall(r'^path="([^"]+)"', raw, re.M),
             })
         if suffix in IMPORTABLE:
