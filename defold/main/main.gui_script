@@ -1160,7 +1160,7 @@ local function interact(self)
         self.hidden=false; set_visible(self.player,true); say(self,"ВЫ ВЫШЛИ ИЗ ШКАФЧИКА.",2); return
     end
     if self.room==0 and clean_office_spot(self) then return end
-    if self.room==0 and self.player_x>205 and not self.flashlight then
+    if self.room==0 and self.player_x>=202 and self.player_x<=246 and not self.flashlight then
         play_player_action(self,"item_pickup",0.7)
         self.flashlight=true; self.tablet=true
         play_audio("sfx","pickup",0.6)
@@ -1249,7 +1249,7 @@ local function interact(self)
         say(self,"НАЙДЕНО ЧУЖОЕ УДОСТОВЕРЕНИЕ. ДАТА ВЫДАЧИ ПОДДЕЛАНА.",4)
         save_game(self); return
     end
-    if self.room==4 and not self.park_clue then
+    if self.room==4 and self.player_x>=45 and not self.park_clue then
         self.park_clue=true; self.clues=self.clues+1; self.tasks_done=self.tasks_done+1
         add_note(self,"park_tracks","СЛЕДЫ У ЗАКРЫТОГО ВХОДА","Следы в песке идут от служебного входа к воротам парка. Обратных следов почти нет. На ржавой табличке написано: «ПАРК НЕ ЯВЛЯЕТСЯ ЧАСТЬЮ HOPPER INC.». Значит, компания не могла законно закрыть эту территорию.")
         say(self,"ВЫ НАШЛИ СЛЕДЫ И СТАРУЮ ТАБЛИЧКУ. ЗАПИСЬ ДОБАВЛЕНА.",4)
