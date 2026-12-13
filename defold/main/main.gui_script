@@ -1258,7 +1258,14 @@ local function refresh_ui(self)
         local feed_room=CAMERA_ROOMS[channel] or 0
         set_text(self.camera_title,string.format("HOPPER INC. / CCTV     CAM %02d / 15     %s",channel,ROOM_NAMES[feed_room+1] or "UNKNOWN"))
         local status=self.power<=0.5 and "OFFLINE · NO POWER" or (detected>0 and ("MOTION DETECTED · "..detected) or "QUIET")
-        set_text(self.camera_status,status.."     REC ●")
+        local rec=(math.floor((self.ai_clock or 0)*2)%2==0) and "●" or "○"
+        set_text(self.camera_status,status.."     REC "..rec)
+        local signal_loss=math.max(0,math.min(1,(24-self.power)/24))
+        gui.set_color(self.camera_tint,color(104,145,116,24+math.floor(signal_loss*48)))
+        for i,line in ipairs(self.camera_scanlines or {}) do
+            local y=38+((self.ai_clock*27+i*28)%282)
+            gui.set_position(line,vmath.vector3(320,y,0))
+        end
     end
     set_text(self.message_node,self.message_time>0 and self.message or "")
     set_visible(self.watch_button,self.started and not self.day_mode and not self.story_active and not self.intro_active)
@@ -1636,8 +1643,9 @@ function update(self,dt)
             set_visible(node,false)
         end
     end
-    gui.set_enabled(self.player,not self.hidden and not self.camera)
-    gui.set_position(self.player,vmath.vector3(self.player_x*2,112,0))
+    local camera_player_visible=self.camera and self.room==CAMERA_ROOMS[self.camera_channel or 1] and not self.hidden and not self.dead
+    gui.set_enabled(self.player,not self.hidden and (not self.camera or camera_player_visible))
+    gui.set_position(self.player,vmath.vector3(self.player_x*2,112+(143-self.player_y)*2,0))
     refresh_ui(self)
 end
 
