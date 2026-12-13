@@ -5518,7 +5518,12 @@ func _day_quest_prompt() -> String:
     return "ВЕРНИТЕСЬ ДОМОЙ, КОГДА ЗАКОНЧИТЕ."
 
 func _complete_day_quest() -> void:
-    if day_quest_done:
+    # A day objective may only complete at its assigned destination; this also
+    # protects resumed saves and accidental E presses in unrelated locations.
+    if not day_mode or day_quest_done:
+        return
+    if room != _day_quest_target_room():
+        _say("ЭТО НЕ ТО МЕСТО. ПРОВЕРЬТЕ ЦЕЛЬ ДНЕВНОГО ДЕЛА.", 2.5)
         return
     var title := ""
     var body := ""
