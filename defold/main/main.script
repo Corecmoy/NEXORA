@@ -1,0 +1,27 @@
+local function log_state(self, message)
+    print("[PERERABOTKA][DEFOLD] " .. message)
+end
+
+function init(self)
+    msg.post(".", "acquire_input_focus")
+    self.elapsed = 0
+    self.state = "migration_boot"
+    self.touch_id = nil
+    log_state(self, "runtime initialized; migration bootstrap only")
+end
+
+function update(self, dt)
+    self.elapsed = self.elapsed + dt
+end
+
+function on_input(self, action_id, action)
+    if action_id == hash("back") and action.pressed then
+        msg.post("@system:", "exit")
+    elseif action_id == hash("touch") then
+        if action.pressed then
+            self.touch_id = action.id
+        elseif action.released and self.touch_id == action.id then
+            self.touch_id = nil
+        end
+    end
+end
