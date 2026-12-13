@@ -657,10 +657,10 @@ jobs:
           for person in ivan asya boris cafe_owner arkady; do
             test -s "$PROJECT_DIR/audio/voice_${person}.wav"
           done
-          for effect in door_handle_turn door_hinge_creak door_latch_lock springlock_double_click servo_motor_short metal_body_shift character_cloth_rustle dialogue_tick paper_rustle key_jingle tool_clank drawer_open drawer_close generator_switch mechanical_whirr car_passby tire_roll vending_dispense chair_creak bench_creak crate_drag glass_clink object_drop; do
+          for effect in door_handle_turn door_hinge_creak door_latch_lock springlock_double_click springlock_snap servo_motor_short metal_body_shift character_cloth_rustle dialogue_tick paper_rustle key_jingle tool_clank drawer_open drawer_close generator_switch mechanical_whirr car_passby tire_roll vending_dispense chair_creak bench_creak crate_drag glass_clink object_drop; do
             test -s "$PROJECT_DIR/audio/${effect}.wav"
           done
-          echo "Verified mascot voices, five human dialogue cues and 23 original interaction/environment effects."
+          echo "Verified mascot voices, five human dialogue cues and 24 original interaction/environment effects."
           python3 -m py_compile tools/validate_audio_asset_contract.py
           python3 tools/validate_audio_asset_contract.py "$PROJECT_DIR/audio" scripts/pixel_game.gd
 
