@@ -44,6 +44,8 @@ assert 'set_music' in lua and 'set_room_ambience' in lua and 'play_audio' in lua
 assert 'player_y' in lua and 'depth_move' in lua
 assert 'function update_mascots' in lua
 assert 'local function start_boris_call(self,midcall)' in lua
+assert 'local function start_intro(self)' in lua and 'local function advance_intro(self)' in lua
+assert 'ПРЕДЫСТОРИЯ / 18:42' in lua and 'HOPPER INC. / 19:38' in lua
 assert 'local function answer_boris_call(self)' in lua and 'local function advance_boris_call(self)' in lua
 assert 'boris_midcall_sent' in lua and 'ВХОДЯЩИЙ ЗВОНОК · БОРИС' in lua
 assert 'input: KEY_Q' in (project/"input"/"game.input_binding").read_text()
