@@ -52,8 +52,8 @@ for token in ("const W := 320", "const H := 180",
     require(token in game, f"2D rendering contract is missing: {token}")
 require('for extension in [".svg", ".png"]:' in game,
         "runtime must prefer authored SVG frames and use PNG only as fallback")
-require("func _load_character_animation_library" in game and "range(24)" in game,
-        "24-frame character animation loader is missing")
+require("func _load_character_animation_library" in game and "range(60)" in game,
+        "60-frame character animation loader is missing")
 
 actions = ("idle", "walk", "run", "turn", "investigate", "attack", "jumpscare",
            "locker_search", "damaged", "death", "door_open", "door_close",
@@ -77,10 +77,10 @@ for folder in character_roots:
             source_frames.append(path)
         elif view_pattern.match(path.stem):
             direction_frames.append(path)
-require(len(source_frames) == 4080,
-        f"expected 4,080 temporal character poses, found {len(source_frames)}")
-require(len(direction_frames) == 12240,
-        f"expected 12,240 front/rear/side character frames, found {len(direction_frames)}")
+require(len(source_frames) == 10200,
+        f"expected 10,200 temporal character poses, found {len(source_frames)}")
+require(len(direction_frames) == 30600,
+        f"expected 30,600 front/rear/side character frames, found {len(direction_frames)}")
 
 # Verify base portraits and the three legacy-compatible poses used by menus and fallbacks.
 mascots = ("bublik", "miss_murr", "madam_saldo", "ping", "hopper")
@@ -134,5 +134,5 @@ if errors:
     raise SystemExit(f"2D-only release validation failed with {len(errors)} issue(s).")
 
 print("PASS: Node2D Android entry point, 320x180 nearest-neighbour rendering,")
-print("      4,080 authored temporal poses × 3 directions = 12,240 character frame assets,")
+print("      10,200 authored temporal poses × 3 directions = 30,600 character frame assets,")
 print(f"      {len(item_frames)} item frames, {len(world_prop_dirs)} world prop families and {len(world_prop_frames)} prop frames and all {len(rooms)} room plates.")
