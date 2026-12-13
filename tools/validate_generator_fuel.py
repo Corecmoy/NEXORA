@@ -19,9 +19,9 @@ draw = section("func _draw_generator(", "func _draw_park(")
 
 checks = {
     "normal fuel consumption stops the generator at empty": "fuel = maxf(0.0, fuel - delta)" in tick and "if fuel <= 0.0:" in tick and "generator_on = false" in tick,
-    "Ping sabotage cannot make fuel negative": "fuel = maxf(0.0, fuel - 18.0)" in enemies,
-    "Ping immediately shuts down an emptied generator": "if fuel <= 0.0:" in enemies and "generator_on = false" in enemies,
-    "Ping shutdown gives the player a clear warning": "ПИНГ ИСПОРТИЛ ГЕНЕРАТОР" in enemies,
+    "Ping sabotage cannot make fuel negative": "fuel = maxf(0.0, fuel - 18.0)" in source,
+    "Ping immediately shuts down an emptied generator": "if fuel <= 0.0:" in source[source.find("fuel = maxf(0.0, fuel - 18.0)"):source.find("func _update_enemies(")] and "generator_on = false" in source[source.find("fuel = maxf(0.0, fuel - 18.0)"):source.find("func _update_enemies(")],
+    "Ping shutdown gives the player a clear warning": "ПИНГ ДОБРАЛСЯ ДО ГЕНЕРАТОРНОЙ И ОСТАНОВИЛ ГЕНЕРАТОР." in source,
     "refilling consumes one canister and adds 150 seconds": "canisters -= 1" in interact and "fuel += 150.0" in interact,
     "generator panel shows fuel level and low-fuel warning": "ТОПЛИВО %03d СЕК." in draw and "МАЛО ТОПЛИВА" in draw,
 }
