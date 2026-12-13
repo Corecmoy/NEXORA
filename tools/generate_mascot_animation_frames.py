@@ -216,9 +216,6 @@ def frame_svg(name: str, kind: str, action: str, frame: int, body: str,
     # Character source art is transformed as a whole; articulated overlays add
     # readable joints, eye acting and interaction reach without replacing its silhouette.
     door = ""
-    if action in ("door_open", "door_close"):
-        angle = (-88.0 * progress) if action == "door_open" else (-88.0 * (1.0-progress))
-        door = f'<path d="M92 44h27v108H92z" fill="#171d1d" stroke="#080d0f" stroke-width="3"/><path d="M95 47h21v102H95z" fill="#3c4843" stroke="#788174" stroke-width="1" transform="rotate({angle:.1f} 92 44)"/><rect x="108" y="95" width="3" height="7" fill="{accent}" transform="rotate({angle:.1f} 92 44)"/>'
     cue = ""
     if action in ("look_left", "look_right", "peek", "listen", "blink"):
         eye_shift = -2 if action in ("look_left", "peek") else (2 if action == "look_right" else 0)
