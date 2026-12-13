@@ -17,7 +17,7 @@ This directory is the parallel Defold implementation. The Godot baseline remains
 - Psyche, fatigue, power and evidence counters; one meal and one medicine use per shift, with the original +38 psyche / -42 fatigue values and saved stock state.
 - Save/load persists investigation flags, readable notes, mascot state, mid-commute scare progress and the timed office-cleanup event across app restarts.
 - Locker hiding only in the designated locker room.
-- First night deliberately has no roaming mascots. Bublik, Miss Murr, Ping, Madam Saldo and Hopper unlock progressively from nights 2–6.
+- First night deliberately has no roaming mascots; later mascot catches use a timed full-screen jumpscare beat with chase audio before the death/retry screen. Bublik, Miss Murr, Ping, Madam Saldo and Hopper unlock progressively from nights 2–6.
 - Original room backgrounds, character poses, item icons and world props are generated from the repository's existing source tools.
 - 24-frame idle and walk cycles for all ten characters.
 - Full 24-frame action libraries for all ten characters: 17 mascot actions and 19 human/player actions (including turn, run, investigate, attack, jumpscare, locker search, damaged/death, doors, interaction, Boris's sacrifice and Arkady's springlock failure).

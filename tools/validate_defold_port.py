@@ -61,6 +61,9 @@ assert 'self.locker_frame' in lua and 'self.spring_frame' in lua
 assert 'local function activate_menu_selection(self)' in lua and 'local function continue_game(self)' in lua
 assert 'springlock_double_click' in lua and 'metal_body_shift' in lua
 assert 'self.ending_backdrop' in lua and 'self.ending_summary' in lua
+assert 'local function trigger_jumpscare(self,enemy,message)' in lua and 'self.jumpscare_timer=1.15' in lua
+assert 'mascot_chase_sting' in lua and 'jumpscare_sting' in lua
+assert 'if self.dead and (self.jumpscare_timer or 0)>0 then' in lua
 assert 'ending_kind=self.ending_kind' in lua and 'self.ending_kind=data.ending_kind or "sealed"' in lua
 assert 'if self.ended or self.dead then interact(self)' in lua
 assert 'truth={' in lua and 'escape={' in lua and 'sealed={' in lua
