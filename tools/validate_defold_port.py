@@ -41,7 +41,7 @@ for expected in ['unlock=2','unlock=3','unlock=4','unlock=5','unlock=6']:
     assert expected in lua, f"Missing staged mascot unlock: {expected}"
 assert 'self.room==10 and self.player_x>=214 and self.player_x<=244 and self.player_y>=110 and self.player_y<=143' in lua, "Locker hiding must match the designated H-04 bounds"
 assert 'sys.save' in lua and 'sys.load' in lua
-assert 'commute_active=self.commute_active' in lua and 'self.commute_active=data.commute_active or false' in lua
+assert 'commute_active=self.commute_active' in lua and 'safe_save_boolean(data.commute_active,false)' in lua
 assert 'cleanup_active=self.cleanup_active' in lua and 'self.cleanup_done=data.cleanup_done' in lua
 assert 'meal_used_this_night=self.meal_used_this_night' in lua and 'medicine_used_this_night=self.medicine_used_this_night' in lua
 assert 'self.meal_used_this_night=false; self.medicine_used_this_night=false' in lua
