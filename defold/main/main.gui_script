@@ -1039,7 +1039,12 @@ local function update_mascots(self,dt)
         if self.night>=def.unlock then
             if enemy.stun>0 then
                 enemy.stun=math.max(0,enemy.stun-dt)
-                if self.camera and enemy.room==CAMERA_ROOMS[self.camera_channel or 1] then self.camera_mascots[#self.camera_mascots+1]=enemy end
+                if self.camera and enemy.room==CAMERA_ROOMS[self.camera_channel or 1] then
+                    self.camera_mascots[#self.camera_mascots+1]=enemy
+                elseif not self.camera and enemy.room==self.room then
+                    local d=math.abs(enemy.x-self.player_x)
+                    if d<closest_distance then closest_distance=d; self.visible_mascot=enemy end
+                end
             elseif i==5 and self.camera and enemy.room==CAMERA_ROOMS[self.camera_channel or 1] then
                 -- Hopper freezes while his camera channel is being watched.
                 enemy.suspicion=math.max(0,enemy.suspicion-dt*0.2)
