@@ -1131,6 +1131,18 @@ refresh_props=function(self)
             set_visible(node,false)
         end
     end
+    if not self.world_prop_target then
+        local prefix=tostring(self.room)..":"
+        for key,is_open in pairs(self.world_prop_open or {}) do
+            if is_open and string.sub(key,1,#prefix)==prefix then
+                self.world_prop_target=string.sub(key,#prefix+1)
+                self.world_prop_action="open"
+                self.world_prop_anchor_x=(self.player_x or 160)*2+(self.player_facing or 1)*58
+                self.world_prop_anchor_y=112+(143-(self.player_y or 143))*2
+                break
+            end
+        end
+    end
 end
 local function set_camera(self,enabled)
     self.camera=enabled
