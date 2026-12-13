@@ -310,7 +310,9 @@ func _load_mascot_sprites() -> void:
             for frame_index in range(24):
                 var frame_path := base_path + "_" + action_name + "_" + str(frame_index).pad_zeros(2)
                 action_frames.append({
-                    "side_path": frame_path + "_side"
+                    "side_path": frame_path + "_side",
+                    "front_path": frame_path + "_front",
+                    "back_path": frame_path + "_back"
                 })
             action_library[action_name] = action_frames
         mascot_animation_textures.append(action_library)
