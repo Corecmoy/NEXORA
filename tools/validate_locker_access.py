@@ -25,6 +25,13 @@ checks = {
     "office interaction cannot enter a locker": "in_locker = true" not in function_body("_interact").split("        1:", 1)[0],
     "changing-room interaction offers the locker": "_can_hide_at_current_position()" in function_body("_interact") and "_enter_locker()" in function_body("_interact"),
     "locker exit restores normal play": "in_locker = false" in function_body("_exit_locker"),
+    "locker uses a dedicated first-person interior view": "func _draw_locker_first_person() -> void:" in source and "_draw_locker_first_person()" in function_body("_draw"),
+    "locker eye slits restrict the visible field": all(token in function_body("_draw_locker_first_person") for token in ("Rect2(0, 0, W, 48)", "Rect2(0, 48, 96, 84)", "Rect2(224, 48, 96, 84)")),
+    "springlock has a dedicated first-person interior view": "func _draw_springlock_first_person() -> void:" in source and "_draw_springlock_first_person()" in function_body("_draw"),
+    "springlock view shows the three-fixator progress": '"H-01  ФИКСАТОРЫ %d/3" % springlock_stage' in function_body("_draw_springlock_first_person"),
+    "entering the bear suit switches to first person": "springlock_inside = true" in function_body("_interact") and "springlock_inside = false" in function_body("_tick_springlock"),
+    "springlock success safely exits the suit": "springlock_inside = false" in function_body("_interact"),
+
     "mascots must physically reach room 10 to search the locker": "enemy_room[i] == 10" in function_body("_update_enemies") and "room == 10" in function_body("_update_enemies"),
     "a mascot can discover a player who stays hidden too long": "locker_thresholds" in function_body("_update_enemies") and "_exit_locker()" in function_body("_update_enemies") and "_die(i)" in function_body("_update_enemies"),
 }
@@ -32,4 +39,4 @@ for label, passed in checks.items():
     print(("PASS" if passed else "FAIL") + ": " + label)
 if not all(checks.values()):
     raise SystemExit("Locker access regression validation failed.")
-print("Only the designated staff locker can hide Ivan.")
+print("Only the designated staff locker can hide Ivan; locker and springlock use first-person views.")
