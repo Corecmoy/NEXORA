@@ -1662,6 +1662,22 @@ local local function update_lighting(self)
         gui.set_color(node,color(242,219,169,alphas[i]))
         set_visible(node,beam_on)
     end
+    local held_name=nil
+    if self.flashlight_on then held_name="flashlight"
+    elseif self.map then held_name="tablet" end
+    local held_visible=held_name~=nil and not self.hidden and not self.springlock_active and not self.camera
+    if self.held_item and held_visible then
+        if self.held_item_name~=held_name then
+            gui.set_texture(self.held_item,"items")
+            gui.play_flipbook(self.held_item,held_name)
+            self.held_item_name=held_name
+        end
+        gui.set_position(self.held_item,vmath.vector3(px+facing*18,py-16,0))
+        set_visible(self.held_item,true)
+    elseif self.held_item then
+        set_visible(self.held_item,false)
+        self.held_item_name=nil
+    end
     for _,node in ipairs(self.edge_vignette or {}) do set_visible(node,not self.camera) end
 end
 
@@ -1891,6 +1907,9 @@ function init(self)
     for _,node in ipairs(self.props) do gui.set_texture(node,"props"); set_visible(node,false) end
     self.player=new_box(320,112,64,96,color(255,255,255))
     gui.set_texture(self.player,"characters"); gui.play_flipbook(self.player,"ivan_idle")
+    self.held_item=new_box(0,0,18,24,color(255,255,255))
+    gui.set_texture(self.held_item,"items"); set_visible(self.held_item,false)
+    self.held_item_name=nil
     self.enemy=new_box(520,112,64,96,color(255,255,255))
     gui.set_texture(self.enemy,"characters"); gui.play_flipbook(self.enemy,"bublik_idle"); self.enemy_texture="characters"; self.enemy_anim="bublik_idle"
     set_visible(self.enemy,false)
