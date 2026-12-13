@@ -127,9 +127,12 @@ def frame_svg(name: str, kind: str, action: str, frame: int, body: str,
     elif action == "death":
         cue = f'<path d="M42 120l8 7-7 8m36-15-8 7 7 8" fill="none" stroke="{warning}" stroke-width="2"/>'
     scale_x, scale_y = width / 128.0, height / 192.0
-    transform = f"translate({x} {y}) scale({scale_x:.6f} {scale_y:.6f}) translate({shift_x:.2f} {bob:.2f}) rotate({rotation:.2f} 64 126)"
+    source_to_design_x, source_to_design_y = 128.0 / width, 192.0 / height
+    transform = f"translate({shift_x:.2f} {bob:.2f}) rotate({rotation:.2f} 64 126)"
+    source_transform = f"scale({source_to_design_x:.6f} {source_to_design_y:.6f}) translate({-x:.2f} {-y:.2f})"
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{width:g}" height="{height:g}" viewBox="{x:g} {y:g} {width:g} {height:g}">'
-            f'<g shape-rendering="crispEdges">{door}<g transform="{transform}">{body}</g>{cue}</g></svg>')
+            f'<g shape-rendering="crispEdges" transform="translate({x:g} {y:g}) scale({scale_x:.6f} {scale_y:.6f})">'
+            f'{door}<g transform="{transform}"><g transform="{source_transform}">{body}</g></g>{cue}</g></svg>')
 
 def main():
     roots = {"mascot": Path("art/mascot_sprites"), "player": Path("art/player_sprites"), "human": Path("art/human_sprites")}
