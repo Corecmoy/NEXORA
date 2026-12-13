@@ -66,6 +66,7 @@ def frame_svg(name: str, kind: str, action: str, frame: int, body: str,
     bob = round(abs(swing) * (1 if action in ("idle", "walk") else 2))
     rotation = 0.0
     shift_x = 0.0
+    cue = ""
     if action == "walk":
         shift_x = round(swing * 2)
         rotation = swing * 1.8
@@ -164,7 +165,6 @@ def frame_svg(name: str, kind: str, action: str, frame: int, body: str,
     if action in ("door_open", "door_close"):
         angle = (-72.0 * progress) if action == "door_open" else (-72.0 * (1.0-progress))
         door = f'<path d="M92 44h27v108H92z" fill="#171d1d" stroke="#080d0f" stroke-width="3"/><path d="M95 47h21v102H95z" fill="#3c4843" stroke="#788174" stroke-width="1" transform="rotate({angle:.1f} 92 44)"/><rect x="108" y="95" width="3" height="7" fill="{accent}" transform="rotate({angle:.1f} 92 44)"/>'
-    cue = ""
     if action == "talk" and frame in (1, 2, 5, 6):
         cue = f'<path d="M59 66q5 {5 + (frame%3)} 10 0" fill="none" stroke="#211918" stroke-width="2"/><rect x="62" y="68" width="4" height="2" fill="{warning}"/>'
     elif action == "vocalize":
