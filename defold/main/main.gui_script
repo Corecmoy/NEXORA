@@ -879,7 +879,7 @@ local function start_boris_call(self,midcall)
     self.boris_call_mid=midcall
     self.message="ВХОДЯЩИЙ ЗВОНОК: БОРИС. НАЖМИ Q / ЧАСЫ, ЧТОБЫ ОТВЕТИТЬ."
     self.message_time=5
-    play_audio("sfx","camera_switch",0.5)
+    play_audio("sfx","phone_ring",0.5)
 end
 local function answer_boris_call(self)
     if self.boris_call_stage==1 then
@@ -2161,7 +2161,7 @@ function update(self,dt)
         self.boris_ring_clock=(self.boris_ring_clock or 0)+dt
         if self.boris_ring_clock>=1.65 then
             self.boris_ring_clock=0
-            play_audio("sfx","camera_switch",0.35)
+            play_audio("sfx","phone_ring",0.35)
         end
     elseif self.boris_call_stage==2 then
         self.boris_line_clock=(self.boris_line_clock or 0)+dt
