@@ -1,0 +1,439 @@
+-- PERERABOTKA: Defold 2D migration runtime.
+-- The original Godot source remains preserved; this is the first playable port slice.
+local W, H = 640, 360
+local NIGHT_LENGTH = 360
+local ROOM_NAMES = {
+    "ОФИС", "КОРИДОР", "МАСТЕРСКАЯ", "ТУАЛЕТ", "ПАРК", "ГЕНЕРАТОРНАЯ",
+    "РЕСЕПШЕН", "АРХИВ", "ПОСТ ОХРАНЫ", "СТОЛОВАЯ", "РАЗДЕВАЛКА",
+    "МЕДПУНКТ", "ПОГРУЗОЧНАЯ", "СКЛАД", "ТЕХНИЧЕСКИЙ ТОННЕЛЬ", "КРЫША",
+    "ГОРОДСКАЯ УЛИЦА", "ДОМ ИВАНА", "КАФЕ «У МАЯКА»", "СКЛАД ЗАПЧАСТЕЙ",
+    "КОМНАТА SPRINGLOCK", "СТАРЫЙ МАГАЗИН ХОППЕРА"
+}
+local ROOM_ART = {
+    "office", "corridor", "workshop", "restroom", "public_park", "generator_shed",
+    "reception", "archive", "security_room", "cafeteria", "locker_room", "infirmary",
+    "loading_bay", "storage", "service_tunnel", "roof", "city_street", "ivan_home",
+    "mayak_cafe", "parts_storage", "springlock_room", "old_hopper_store"
+}
+local LINKS = {
+    [0]={1,19}, [1]={0,6,7,3,9,4,2}, [2]={1,5}, [3]={1,11}, [4]={1,16,21},
+    [5]={2,14}, [6]={1,7,8,9}, [7]={6,10,12}, [8]={6,9,13}, [9]={6,10,11},
+    [10]={7,9,11,12}, [11]={3,9,10,13}, [12]={7,10,13,14}, [13]={8,11,12,14},
+    [14]={5,12,13,15}, [15]={14}, [16]={4,17,18}, [17]={16}, [18]={16},
+    [19]={0,20}, [20]={19}, [21]={4}
+}
+local DOORS = {
+    [0]={[1]=103,[19]=78},
+    [1]={[0]=30,[6]=75,[7]=110,[3]=157,[9]=200,[4]=235,[2]=285},
+    [2]={[1]=30,[5]=280}, [3]={[1]=30,[11]=285}, [4]={[1]=30,[16]=30,[21]=30},
+    [5]={[2]=30,[14]=280}, [6]={[1]=30,[7]=90,[8]=270,[9]=180},
+    [7]={[6]=30,[10]=270,[12]=160}, [8]={[6]=30,[9]=270,[13]=160},
+    [9]={[6]=30,[10]=90,[11]=270}, [10]={[7]=30,[9]=90,[11]=180,[12]=270},
+    [11]={[3]=30,[9]=90,[10]=180,[13]=270}, [12]={[7]=30,[10]=90,[13]=180,[14]=270},
+    [13]={[8]=30,[11]=90,[12]=180,[14]=270}, [14]={[5]=30,[12]=90,[13]=180,[15]=270},
+    [15]={[14]=30}, [16]={[4]=30,[17]=120,[18]=230}, [17]={[16]=30},
+    [18]={[16]=30}, [19]={[0]=30,[20]=270}, [20]={[19]=30}, [21]={[4]=30}
+}
+local MASCOT_DEFS = {
+    {id="bublik", name="Бублик", unlock=2, room=6, x=160, speed=19},
+    {id="miss_murr", name="Мисс Мурр", unlock=3, room=2, x=245, speed=22},
+    {id="ping", name="Пинг", unlock=4, room=5, x=80, speed=24},
+    {id="madam_saldo", name="Мадам Сальдо", unlock=5, room=4, x=250, speed=17},
+    {id="hopper", name="Хоппер", unlock=6, room=0, x=260, speed=26}
+}
+local function color(r,g,b,a) return vmath.vector4(r/255,g/255,b/255,(a or 255)/255) end
+local function new_box(x,y,w,h,c)
+    local n = gui.new_box_node(vmath.vector3(x,y,0), vmath.vector3(w,h,0))
+    gui.set_color(n,c)
+    return n
+end
+local function new_text(x,y,value,size,c)
+    local n = gui.new_text_node(vmath.vector3(x,y,0), value or "")
+    gui.set_font(n,"default")
+    gui.set_scale(n,vmath.vector3(size or 1,size or 1,1))
+    gui.set_color(n,c or color(235,224,198))
+    return n
+end
+local function set_text(node,value)
+    gui.set_text(node,tostring(value or ""))
+end
+local function set_visible(node,visible)
+    gui.set_enabled(node,visible)
+end
+local function path_next(start_room, goal_room)
+    if start_room == goal_room then return start_room end
+    local queue, previous, head = {start_room}, {[start_room]=-1}, 1
+    while head <= #queue do
+        local current = queue[head]
+        head = head + 1
+        for _,n in ipairs(LINKS[current] or {}) do
+            if previous[n] == nil then
+                previous[n] = current
+                if n == goal_room then
+                    local hop = goal_room
+                    while previous[hop] ~= start_room and previous[hop] ~= -1 do hop = previous[hop] end
+                    return hop
+                end
+                queue[#queue+1] = n
+            end
+        end
+    end
+    return -1
+end
+local function nearest_door(room,x)
+    local best, target, distance = nil, nil, 13
+    for next_room,door_x in pairs(DOORS[room] or {}) do
+        local d = math.abs(x-door_x)
+        if d < distance then best,target,distance = door_x,next_room,d end
+    end
+    return best,target,distance
+end
+local function unlocked_mascot(night,index)
+    return night >= MASCOT_DEFS[index].unlock
+end
+local function save_game(self)
+    local data = {
+        night=self.night, room=self.room, player_x=self.player_x, power=self.power,
+        psyche=self.psyche, fatigue=self.fatigue, clues=self.clues,
+        flashlight=self.flashlight, tablet=self.tablet, canisters=self.canisters,
+        generator=self.generator, evidence=self.evidence
+    }
+    local ok,err = pcall(sys.save,"/pererabotka.save",data)
+    if ok then self.has_save=true else print("[SAVE] "..tostring(err)) end
+end
+local function load_game(self)
+    local ok,data = pcall(sys.load,"/pererabotka.save")
+    if ok and type(data)=="table" and data.night then
+        self.night = math.max(1,math.min(6,data.night))
+        self.room = math.max(0,math.min(21,data.room or 0))
+        self.player_x = data.player_x or 160
+        self.power = data.power or 100
+        self.psyche = data.psyche or 100
+        self.fatigue = data.fatigue or 0
+        self.clues = data.clues or 0
+        self.flashlight = data.flashlight or false
+        self.tablet = data.tablet or false
+        self.canisters = data.canisters or 0
+        self.generator = data.generator or false
+        self.evidence = data.evidence or false
+        self.has_save=true
+        return true
+    end
+    return false
+end
+local function say(self,message,seconds)
+    self.message=message
+    self.message_time=seconds or 3
+end
+local function set_room(self,next_room)
+    if next_room == nil or next_room < 0 or next_room > 21 then return end
+    local previous=self.room
+    self.room=next_room
+    local door=DOORS[next_room] and DOORS[next_room][previous]
+    if door then
+        self.player_x = door < 160 and 288 or 32
+    else
+        local source=DOORS[previous] and DOORS[previous][next_room]
+        self.player_x = source and (source < 160 and 288 or 32) or 160
+    end
+    self.player_x=math.max(28,math.min(292,self.player_x))
+    gui.play_flipbook(self.bg,ROOM_ART[self.room+1])
+    say(self,ROOM_NAMES[self.room+1].." — "..(self.room==0 and "СЛЕДИТЕ ЗА ПИТАНИЕМ." or "ОСМОТРИТЕСЬ И ПРОВЕРЬТЕ ВЫХОДЫ."),2.6)
+    save_game(self)
+end
+local function start_new_game(self)
+    self.started=true; self.dead=false; self.ended=false; self.paused=false
+    self.night=1; self.room=0; self.player_x=160; self.night_clock=0
+    self.power=100; self.psyche=100; self.fatigue=0; self.clues=0
+    self.flashlight=false; self.tablet=false; self.canisters=0; self.generator=false
+    self.evidence=false; self.hidden=false; self.inventory=false; self.map=false; self.camera=false
+    self.mascots={}
+    for i,def in ipairs(MASCOT_DEFS) do
+        self.mascots[i]={id=def.id,name=def.name,room=def.room,x=def.x,speed=def.speed,think=8+i*2,attack=0,search=0}
+    end
+    gui.play_flipbook(self.bg,"office")
+    gui.play_flipbook(self.player,"ivan_idle")
+    say(self,"ПЕРВАЯ СМЕНА. МАСКОТЫ НЕ ДВИГАЮТСЯ. ИЗУЧИТЕ ЗДАНИЕ.",5)
+    save_game(self)
+end
+local function interact(self)
+    if not self.started then start_new_game(self); return end
+    if self.dead or self.ended then
+        start_new_game(self); return
+    end
+    if self.paused then self.paused=false; return end
+    if self.inventory or self.map or self.camera then
+        self.inventory=false; self.map=false; self.camera=false; return
+    end
+    if self.hidden then
+        self.hidden=false
+        say(self,"ВЫ ВЫШЛИ ИЗ ШКАФЧИКА.",2)
+        return
+    end
+    if self.room==0 and self.player_x>205 and not self.flashlight then
+        self.flashlight=true; self.tablet=true
+        say(self,"ПОЛУЧЕНО: ФОНАРИК И ПЛАНШЕТ. КАМЕРЫ ДОСТУПНЫ ПО КЛАВИШЕ C.",4)
+        save_game(self); return
+    end
+    if self.room==2 and self.canisters<2 and self.player_x>38 and self.player_x<285 then
+        self.canisters=self.canisters+1
+        say(self,"КАНИСТРА СОБРАНА: "..self.canisters.."/2",2)
+        save_game(self); return
+    end
+    if self.room==5 and self.canisters>0 and not self.generator then
+        self.generator=true; self.canisters=self.canisters-1
+        self.power=math.min(100,self.power+35)
+        say(self,"ГЕНЕРАТОР ЗАПУЩЕН. ПИТАНИЕ СТАБИЛИЗИРОВАНО.",3)
+        save_game(self); return
+    end
+    if self.room==10 and self.player_x>105 and self.player_x<220 then
+        self.hidden=true; self.mascot_search=0
+        say(self,"ВЫ СПРЯТАЛИСЬ. НЕ ОСТАВАЙТЕСЬ ЗДЕСЬ СЛИШКОМ ДОЛГО.",3)
+        return
+    end
+    if self.room==9 and self.player_x>210 and self.fatigue>0 then
+        self.fatigue=math.max(0,self.fatigue-38)
+        say(self,"ВЫ ПЕРЕКУСИЛИ. УСТАЛОСТЬ СНИЖЕНА.",2); return
+    end
+    if self.room==11 and self.player_x>195 and self.psyche<100 then
+        self.psyche=math.min(100,self.psyche+35)
+        say(self,"ВЫ ПРИНЯЛИ УСПОКОИТЕЛЬНОЕ.",2); return
+    end
+    if self.room>=6 and self.room<=15 then
+        if not self.room_clues[self.room] then
+            self.room_clues[self.room]=true; self.clues=self.clues+1
+            say(self,"УЛИКА СОБРАНА. ЗАПИСЬ ДОБАВЛЕНА В БЛОКНОТ.",3)
+            save_game(self); return
+        end
+    end
+    if self.room==3 and not self.evidence and self.night>=3 then
+        self.evidence=true; self.clues=self.clues+1
+        say(self,"НАЙДЕНО ЧУЖОЕ УДОСТОВЕРЕНИЕ. ДАТА ВЫДАЧИ ПОДДЕЛАНА.",4)
+        save_game(self); return
+    end
+    if self.room==17 and not self.home_letter then
+        self.home_letter=true; self.clues=self.clues+1
+        say(self,"ПИСЬМО АРКАДИЯ: «ТЫ ДОЛЖЕН БЫЛ ОСТАТЬСЯ В АРХИВЕ».",4)
+        save_game(self); return
+    end
+    local door,target=nearest_door(self.room,self.player_x)
+    if target then set_room(self,target); return end
+    say(self,"ЗДЕСЬ ПОКА НЕТ ДОСТУПНОГО ДЕЙСТВИЯ.",2)
+end
+local function toggle_pause(self)
+    if self.started and not self.dead and not self.ended then self.paused=not self.paused end
+end
+local function update_mascots(self,dt)
+    self.visible_mascot=nil
+    if self.night==1 then return end -- Explicitly keep the first night quiet.
+    local threat=0
+    for i,enemy in ipairs(self.mascots) do
+        local def=MASCOT_DEFS[i]
+        if self.night>=def.unlock then
+            enemy.think=enemy.think-dt
+            if enemy.room==self.room then
+                if not self.hidden then
+                    local direction=(self.player_x>enemy.x) and 1 or -1
+                    enemy.x=enemy.x+direction*enemy.speed*dt
+                    if math.abs(self.player_x-enemy.x)<39 then
+                        enemy.attack=enemy.attack+dt
+                        threat=math.max(threat,1)
+                        if enemy.attack>1.8 then self.dead=true; say(self,"ВЫ НЕ УСПЕЛИ УКРЫТЬСЯ. СМЕНА ОКОНЧЕНА.",5) end
+                    else enemy.attack=math.max(0,enemy.attack-dt*0.7) end
+                else
+                    enemy.search=enemy.search+dt
+                    if enemy.search>4 then
+                        enemy.room=LINKS[enemy.room] and LINKS[enemy.room][1] or 1
+                        enemy.search=0; enemy.attack=0
+                    end
+                end
+                self.visible_mascot=enemy
+            elseif enemy.think<=0 then
+                local hop=path_next(enemy.room,self.room)
+                if hop>=0 then enemy.room=hop end
+                enemy.think=math.max(7,15-i)
+                enemy.attack=0
+            end
+        end
+    end
+    if threat>0 then self.psyche=math.max(0,self.psyche-dt*5) end
+end
+local function refresh_ui(self)
+    set_text(self.hud,string.format("СМЕНА %d/6     %s     ПИТАНИЕ %02d%%",self.night,ROOM_NAMES[self.room+1],math.floor(self.power)))
+    set_text(self.stats,string.format("ПСИХИКА %02d%%     УСТАЛОСТЬ %02d%%     УЛИКИ %d",math.floor(self.psyche),math.floor(self.fatigue),self.clues))
+    local hint=""
+    if not self.started then
+        hint="ENTER / КОСНИТЕСЬ ЭКРАНА — НАЧАТЬ"
+    elseif self.dead then
+        hint="СМЕНА ПРОВАЛЕНА — E / ENTER ДЛЯ ПОВТОРА"
+    elseif self.ended then
+        hint="ИСТОРИЯ ПРОДОЛЖИТСЯ — E / ENTER"
+    elseif self.paused then
+        hint="ПАУЗА — E / ESC ДЛЯ ПРОДОЛЖЕНИЯ"
+    elseif self.inventory then
+        hint="ИНВЕНТАРЬ — TAB / E ДЛЯ ВОЗВРАТА"
+    elseif self.map then
+        hint="КАРТА — M / E ДЛЯ ВОЗВРАТА"
+    elseif self.camera then
+        hint="КАМЕРЫ — C / E ДЛЯ ВОЗВРАТА"
+    elseif self.hidden then
+        hint="ВЫ СПРЯТАНЫ — E ДЛЯ ВЫХОДА"
+    else
+        local door,target=nearest_door(self.room,self.player_x)
+        if self.room==0 and self.player_x>205 and not self.flashlight then hint="E — ЗАБРАТЬ ФОНАРЬ И ПЛАНШЕТ"
+        elseif self.room==2 and self.canisters<2 then hint="E — ПОДНЯТЬ КАНИСТРУ"
+        elseif self.room==5 and self.canisters>0 and not self.generator then hint="E — ЗАПУСТИТЬ ГЕНЕРАТОР"
+        elseif self.room==10 and self.player_x>105 and self.player_x<220 then hint="E — СПРЯТАТЬСЯ В ШКАФЧИК H-04"
+        elseif self.room==9 then hint="E — ПЕРЕКУСИТЬ / ВОССТАНОВИТЬ СИЛЫ"
+        elseif self.room==11 then hint="E — ВЗЯТЬ УСПОКАИВАЮЩЕЕ"
+        elseif self.room>=6 and self.room<=15 and not self.room_clues[self.room] then hint="E — ИЗУЧИТЬ ПРЕДМЕТЫ И СОБРАТЬ УЛИКУ"
+        elseif door and target then hint="E — ДВЕРЬ: "..ROOM_NAMES[target+1] end
+    end
+    set_text(self.hint,hint)
+    set_text(self.message_node,self.message_time>0 and self.message or "")
+    set_visible(self.modal,self.inventory or self.map or self.camera or self.paused or self.dead or self.ended)
+    if self.inventory then
+        set_text(self.modal_title,"ИНВЕНТАРЬ ИВАНА")
+        set_text(self.modal_body,string.format("ФОНАРИК: %s\nПЛАНШЕТ: %s\nКАНИСТРЫ: %d\nУЛИКИ: %d\n\nTAB / E — ЗАКРЫТЬ",self.flashlight and "ЕСТЬ" or "НЕТ",self.tablet and "ЕСТЬ" or "НЕТ",self.canisters,self.clues))
+    elseif self.map then
+        set_text(self.modal_title,"ПЛАН ЗДАНИЯ HOPPER INC.")
+        set_text(self.modal_body,"0 ОФИС   1 КОРИДОР   2 МАСТЕРСКАЯ   3 ТУАЛЕТ\n4 ПАРК   5 ГЕНЕРАТОРНАЯ   6 РЕСЕПШЕН\n7 АРХИВ   8 ОХРАНА   9 СТОЛОВАЯ\n10 РАЗДЕВАЛКА   11 МЕДПУНКТ\n12 ПОГРУЗОЧНАЯ   13 СКЛАД   14 ТОННЕЛЬ\n15 КРЫША   16 ГОРОД   17 ДОМ ИВАНА\n18 КАФЕ   19 ЗАПЧАСТИ   20 SPRINGLOCK\n21 СТАРЫЙ МАГАЗИН\n\nM / E — ЗАКРЫТЬ")
+    elseif self.camera then
+        set_text(self.modal_title,"СИСТЕМА CCTV")
+        local active=self.visible_mascot and ("\nОБЪЕКТ: "..self.visible_mascot.name) or "\nОБЪЕКТЫ НЕ ОБНАРУЖЕНЫ"
+        set_text(self.modal_body,"КАНАЛ "..string.format("%02d",self.room+1).." — "..ROOM_NAMES[self.room+1]..active.."\n\nC / E — ВЫЙТИ")
+    elseif self.paused then
+        set_text(self.modal_title,"ПАУЗА")
+        set_text(self.modal_body,"ИГРА ПРИОСТАНОВЛЕНА\nESC / E — ПРОДОЛЖИТЬ")
+    elseif self.dead then
+        set_text(self.modal_title,"СМЕНА ПРОВАЛЕНА")
+        set_text(self.modal_body,"ИВАН НЕ ВЕРНУЛСЯ С ОБЪЕКТА.\nУЛИКИ СОХРАНЯЮТСЯ В ПАМЯТИ.\nE / ENTER — НАЧАТЬ ЗАНОВО")
+    elseif self.ended then
+        set_text(self.modal_title,"HOPPER INC. — АРХИВ ЗАКРЫТ")
+        set_text(self.modal_body,"ШЕСТЬ СМЕН ПОЗАДИ.\nНО ИСТОРИЯ ИВАНА ЕЩЁ НЕ ЗАКОНЧЕНА.\nE / ENTER — ПОВТОРИТЬ")
+    else
+        set_text(self.modal_title,"")
+        set_text(self.modal_body,"")
+    end
+end
+
+function init(self)
+    msg.post(".", "acquire_input_focus")
+    self.started=false; self.dead=false; self.ended=false; self.paused=false
+    self.room=0; self.player_x=160; self.night=1; self.night_clock=0
+    self.power=100; self.psyche=100; self.fatigue=0; self.clues=0
+    self.flashlight=false; self.tablet=false; self.canisters=0; self.generator=false
+    self.evidence=false; self.home_letter=false; self.hidden=false
+    self.inventory=false; self.map=false; self.camera=false
+    self.left=false; self.right=false; self.touch_dir=0; self.touch_id=nil
+    self.room_clues={}; self.mascots={}
+    self.message=""; self.message_time=0; self.ai_clock=0
+    self.has_save=load_game(self)
+    self.bg=new_box(320,180,640,360,color(5,9,10))
+    gui.set_texture(self.bg,"rooms"); gui.play_flipbook(self.bg,"office")
+    self.player=new_box(320,112,64,96,color(255,255,255))
+    gui.set_texture(self.player,"characters"); gui.play_flipbook(self.player,"ivan_idle")
+    self.enemy=new_box(520,112,64,96,color(255,255,255))
+    gui.set_texture(self.enemy,"characters"); gui.play_flipbook(self.enemy,"bublik_idle")
+    set_visible(self.enemy,false)
+    self.top=new_box(320,337,640,46,color(5,10,11,225))
+    self.bottom=new_box(320,27,640,54,color(5,10,11,220))
+    self.hud=new_text(320,344,"",0.9,color(231,214,177))
+    self.stats=new_text(320,319,"",0.78,color(169,188,171))
+    self.hint=new_text(320,66,"",0.82,color(239,217,174))
+    self.message_node=new_text(320,285,"",0.88,color(235,202,154))
+    self.controls=new_text(320,25,"◀ A     D ▶         E — ДЕЙСТВИЕ       TAB — ИНВЕНТАРЬ       M — КАРТА",0.7,color(170,179,164))
+    self.modal=new_box(320,180,520,250,color(5,10,11,242))
+    self.modal_title=new_text(320,275,"",1.2,color(215,181,125))
+    self.modal_body=new_text(320,170,"",0.9,color(229,220,199))
+    set_visible(self.modal,false)
+    self.title_back=new_box(320,180,640,360,color(3,8,9,220))
+    self.title=new_text(320,255,"П Е Р Е Р А Б О Т К А",1.55,color(231,207,166))
+    self.brand=new_text(320,222,"HOPPER INC.  /  NIGHT OPERATIONS",0.82,color(166,180,161))
+    self.start_label=new_text(320,135,"НАЧАТЬ НОВУЮ СМЕНУ",0.95,color(238,220,184))
+    self.continue_label=new_text(320,100,self.has_save and "ПРОДОЛЖИТЬ" or "СОХРАНЕНИЕ НЕ НАЙДЕНО",0.82,color(161,170,155))
+    set_visible(self.bg,true); set_visible(self.player,false)
+    set_visible(self.title_back,true)
+    self.mascots={}
+    refresh_ui(self)
+end
+
+function update(self,dt)
+    dt=math.min(dt,0.05)
+    if not self.started then return end
+    if self.paused or self.inventory or self.map or self.camera or self.dead or self.ended then
+        refresh_ui(self); return
+    end
+    if self.message_time>0 then self.message_time=math.max(0,self.message_time-dt) end
+    local move=(self.right and 1 or 0)-(self.left and 1 or 0)
+    if self.touch_dir~=0 then move=self.touch_dir end
+    if move~=0 and not self.hidden then
+        local speed=76*(self.fatigue>80 and 0.72 or 1)*(self.power<=0 and 0.75 or 1)
+        self.player_x=math.max(28,math.min(292,self.player_x+move*speed*dt))
+        gui.play_flipbook(self.player,"ivan_walk")
+    else
+        gui.play_flipbook(self.player,"ivan_idle")
+    end
+    gui.set_position(self.player,vmath.vector3(self.player_x*2,112,0))
+    self.night_clock=self.night_clock+dt
+    self.power=math.max(0,self.power-(self.generator and 0.035 or 0.075)*dt)
+    self.fatigue=math.min(100,self.fatigue+0.018*dt)
+    if self.power<=0 then self.psyche=math.max(0,self.psyche-0.012*dt) end
+    update_mascots(self,dt)
+    if self.night_clock>=NIGHT_LENGTH then
+        self.night_clock=0
+        if self.night<6 then
+            self.night=self.night+1; self.room=0; self.player_x=160
+            self.hidden=false; self.generator=false
+            gui.play_flipbook(self.bg,"office")
+            say(self,"СМЕНА "..self.night..". "..(self.night==2 and "БУЛИК ПОКИНУЛ СВОЁ МЕСТО." or "НОЧЬ СТАНОВИТСЯ ОПАСНЕЕ."),5)
+            save_game(self)
+        else
+            self.ended=true; say(self,"АРХИВ HOPPER INC. РАСКРЫТ.",5); save_game(self)
+        end
+    end
+    if self.visible_mascot then
+        gui.set_enabled(self.enemy,true)
+        gui.play_flipbook(self.enemy,self.visible_mascot.id.."_walk")
+        gui.set_position(self.enemy,vmath.vector3(self.visible_mascot.x*2,112,0))
+    else
+        gui.set_enabled(self.enemy,false)
+    end
+    gui.set_enabled(self.player,not self.hidden)
+    gui.set_position(self.player,vmath.vector3(self.player_x*2,112,0))
+    refresh_ui(self)
+end
+
+function on_input(self,action_id,action)
+    if action_id==hash("left") then self.left=action.pressed
+    elseif action_id==hash("right") then self.right=action.pressed
+    elseif action_id==hash("interact") and action.pressed then interact(self)
+    elseif action_id==hash("inventory") and action.pressed and self.started then self.inventory=not self.inventory; self.map=false; self.camera=false
+    elseif action_id==hash("map") and action.pressed and self.started then self.map=not self.map; self.inventory=false; self.camera=false
+    elseif action_id==hash("camera") and action.pressed and self.started then
+        if self.tablet then self.camera=not self.camera; self.map=false; self.inventory=false else say(self,"СНАЧАЛА ЗАБЕРИТЕ ПЛАНШЕТ В ОФИСЕ.",2) end
+    elseif action_id==hash("pause") and action.pressed then toggle_pause(self)
+    elseif action_id==hash("touch") then
+        if action.pressed then
+            self.touch_id=action.id
+            if not self.started then
+                if self.has_save and action.y>75 and action.y<150 then load_game(self); self.started=true; self.dead=false; self.ended=false; self.mascots={}; for i,d in ipairs(MASCOT_DEFS) do self.mascots[i]={id=d.id,name=d.name,room=d.room,x=d.x,speed=d.speed,think=8+i*2,attack=0,search=0} end; gui.play_flipbook(self.bg,ROOM_ART[self.room+1]); set_visible(self.title_back,false); set_visible(self.title,false); set_visible(self.brand,false); set_visible(self.start_label,false); set_visible(self.continue_label,false); set_visible(self.player,true)
+                else start_new_game(self); set_visible(self.title_back,false); set_visible(self.title,false); set_visible(self.brand,false); set_visible(self.start_label,false); set_visible(self.continue_label,false); set_visible(self.player,true) end
+            elseif action.y<90 and action.x<140 then self.touch_dir=-1
+            elseif action.y<90 and action.x<250 then self.touch_dir=1
+            elseif action.y<100 and action.x>480 then interact(self)
+            elseif action.y>260 and action.x<150 then self.inventory=not self.inventory
+            elseif action.y>260 and action.x<280 then self.map=not self.map
+            elseif action.y>260 and action.x>500 then toggle_pause(self)
+            else
+                if self.inventory or self.map or self.camera or self.paused then interact(self) end
+            end
+        elseif action.released then
+            if self.touch_id==action.id then self.touch_dir=0; self.touch_id=nil end
+        end
+    end
+    if action_id==hash("interact") and action.pressed and not self.started then
+        start_new_game(self)
+        set_visible(self.title_back,false); set_visible(self.title,false); set_visible(self.brand,false); set_visible(self.start_label,false); set_visible(self.continue_label,false); set_visible(self.player,true)
+    end
+end
