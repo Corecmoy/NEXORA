@@ -40,6 +40,7 @@ var boris_call_lines: Array[String] = []
 var boris_call_index := 0
 var boris_call_night := 0
 var boris_midcall_sent := false
+var boris_ring_clock := 0.0
 var commute_active := false
 var sleep_transition_timer := 0.0
 var commute_scare_stage := 0
@@ -650,6 +651,11 @@ func _style_menu_button(button: Button, highlighted: bool) -> void:
 func _start_new_game() -> void:
     night = 1
     night_clock = 0.0
+    boris_call_stage = 0
+    boris_call_lines.clear()
+    boris_call_index = 0
+    boris_midcall_sent = false
+    boris_ring_clock = 0.0
     _schedule_office_cleanup()
     power = 100.0
     psyche = 100.0
@@ -1119,6 +1125,7 @@ func _start_boris_call(call_night: int, is_midcall: bool) -> void:
             6: boris_call_lines = ["Если доберёшься до комнаты старого диспетчера, включи запись до того, как Хоппер заметит тебя. Там мой настоящий голос."]
     boris_call_stage = 1
     watch_open = false
+    boris_ring_clock = 0.0
     _play_sound("camera_switch.wav")
     _say("ВХОДЯЩИЙ ЗВОНОК: БОРИС. НАЖМИТЕ Q ИЛИ ⌚, ЧТОБЫ ОТВЕТИТЬ.", 5.0)
     queue_redraw()
@@ -1142,16 +1149,16 @@ func _draw_boris_call_overlay() -> void:
         return
     if boris_call_stage == 1:
         var pulse := 0.72 + 0.28 * absf(sin(ambience_clock * 5.0))
-        draw_rect(Rect2(54, 7, 212, 36), Color("#080d10", 0.94))
-        draw_rect(Rect2(54, 7, 212, 36), Color("#b58c62", pulse), false, 1.0)
-        _pixel_text("ВХОДЯЩИЙ ЗВОНОК", 100, 19, Color("#e6d9bd"))
-        _pixel_text("БОРИС  •  Q / ⌚ ОТВЕТИТЬ", 75, 33, Color("#d5a77e"))
+        draw_rect(Rect2(54, 78, 212, 38), Color("#080d10", 0.97))
+        draw_rect(Rect2(54, 78, 212, 38), Color("#b58c62", pulse), false, 1.0)
+        _pixel_text("ВХОДЯЩИЙ ЗВОНОК", 100, 91, Color("#e6d9bd"))
+        _pixel_text("БОРИС  •  Q / ⌚ ОТВЕТИТЬ", 75, 105, Color("#d5a77e"))
     elif boris_call_stage == 2 and not boris_call_lines.is_empty():
-        draw_rect(Rect2(18, 119, 284, 54), Color("#070d10", 0.97))
-        draw_rect(Rect2(18, 119, 284, 54), Color("#8d9b91"), false, 1.0)
-        _pixel_text("СОЕДИНЕНИЕ  //  БОРИС  //  НОЧЬ %d" % boris_call_night, 28, 132, Color("#a8c4ad"))
-        _pixel_text(boris_call_lines[boris_call_index], 28, 146, Color("#e1dac9"))
-        _pixel_text("Q / ⌚ / E — ДАЛЕЕ  (%d/%d)" % [boris_call_index + 1, boris_call_lines.size()], 102, 168, Color("#c59b78"))
+        draw_rect(Rect2(18, 106, 284, 70), Color("#070d10", 0.98))
+        draw_rect(Rect2(18, 106, 284, 70), Color("#8d9b91"), false, 1.0)
+        _pixel_text("СОЕДИНЕНИЕ  //  БОРИС  //  НОЧЬ %d" % boris_call_night, 28, 122, Color("#a8c4ad"))
+        _pixel_text(boris_call_lines[boris_call_index], 28, 153, Color("#e1dac9"), 260.0, 3)
+        _pixel_text("Q / ⌚ / E — ДАЛЕЕ  (%d/%d)" % [boris_call_index + 1, boris_call_lines.size()], 102, 170, Color("#c59b78"))
 
 func _process(delta: float) -> void:
     # Release held mobile directions whenever gameplay input is unavailable.
@@ -1162,6 +1169,11 @@ func _process(delta: float) -> void:
         depth_up_held = false
         depth_down_held = false
     ambience_clock += delta
+    if boris_call_stage == 1:
+        boris_ring_clock += delta
+        if boris_ring_clock >= 1.65:
+            boris_ring_clock = 0.0
+            _play_sound("camera_switch.wav")
     flicker = 0.92 + 0.08 * sin(ambience_clock * 3.1)
     if started and not paused and not dead and not won and not camera_mode and room in [3, 8, 10, 14]:
         ambience_event_clock += delta
@@ -4730,7 +4742,7 @@ func _draw_vignette() -> void:
             var false_shadow_x := fposmod(ambience_clock * 53.0, 280.0) + 20.0
             draw_rect(Rect2(false_shadow_x, 104, 2, 22), Color("#090d0d", hallucination_alpha * 1.8))
 
-func _pixel_text(text: String, x: int, y: int, color: Color) -> void:
+func _pixel_text(text: String, x: int, y: int, color: Color, max_width: float = 300.0, max_lines: int = 3) -> void:
     # Larger high-contrast type is essential on phone screens; wrap long Russian captions.
     var font_ref := ThemeDB.fallback_font
     var font_size := 10
@@ -4739,13 +4751,13 @@ func _pixel_text(text: String, x: int, y: int, color: Color) -> void:
         var current := ""
         for word in paragraph.split(" "):
             var candidate := word if current.is_empty() else current + " " + word
-            if not current.is_empty() and font_ref.get_string_size(candidate, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > 300.0:
+            if not current.is_empty() and font_ref.get_string_size(candidate, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > max_width:
                 lines.append(current)
                 current = word
             else:
                 current = candidate
         lines.append(current)
-    var line_count := mini(lines.size(), 3)
+    var line_count := mini(lines.size(), max_lines)
     var first_y := y - (line_count - 1) * 11
     for line_index in range(line_count):
         var baseline := first_y + line_index * 11
