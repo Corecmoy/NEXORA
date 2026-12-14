@@ -541,6 +541,42 @@ local function update_prop_interaction(self)
     gui.set_rotation(node,vmath.quat_rotation_z(math.rad(angle)))
 end
 
+local function update_prop_effect(self)
+    local timer=self.world_prop_action_timer or 0
+    local active=timer>0 and self.world_prop_target~=nil
+    local target=self.world_prop_target
+    local action=self.world_prop_action
+    local is_switch=target=="generator" or target=="monitor" or target=="desk_lamp" or target=="vending_machine"
+    local is_damaged=action=="damaged" or action=="loop"
+    if not active or not (is_switch or is_damaged or action=="pickup") then
+        set_visible(self.prop_effect_glow,false)
+        set_visible(self.prop_effect_core,false)
+        for _,node in ipairs(self.prop_effect_sparks or {}) do set_visible(node,false) end
+        return
+    end
+    local x=self.world_prop_anchor_x or ((self.player_x or 160)*2+(self.player_facing or 1)*58)
+    local y=self.world_prop_anchor_y or (112+(143-(self.player_y or 143))*2)
+    local progress=math.max(0,math.min(1,1-timer/0.9))
+    local pulse=0.5+0.5*math.sin(progress*math.pi*8)
+    local alpha=math.floor((is_damaged and 100 or 42)*pulse)
+    local tint=is_damaged and color(255,116,76,alpha) or color(255,207,130,alpha)
+    gui.set_color(self.prop_effect_glow,tint)
+    gui.set_position(self.prop_effect_glow,vmath.vector3(x,y+12,0))
+    gui.set_scale(self.prop_effect_glow,vmath.vector3(0.7+pulse*0.5,0.7+pulse*0.5,1))
+    gui.set_color(self.prop_effect_core,color(255,239,190,math.floor(alpha*1.5)))
+    gui.set_position(self.prop_effect_core,vmath.vector3(x,y+12,0))
+    gui.set_scale(self.prop_effect_core,vmath.vector3(0.65+pulse*0.4,0.65+pulse*0.4,1))
+    set_visible(self.prop_effect_glow,true)
+    set_visible(self.prop_effect_core,true)
+    for i,node in ipairs(self.prop_effect_sparks or {}) do
+        local angle=progress*math.pi*4+i*math.pi*2/3
+        local radius=(is_damaged and 9 or 5)+pulse*4
+        gui.set_position(node,vmath.vector3(x+math.cos(angle)*radius,y+12+math.sin(angle)*radius,0))
+        gui.set_color(node,color(255,220,156,math.floor(alpha*2)))
+        set_visible(node,is_damaged or (is_switch and i==1))
+    end
+end
+
 local function update_door_interaction(self)
     local action=self.world_prop_action
     local target=self.world_prop_target
@@ -2661,6 +2697,11 @@ function init(self)
         self.props[i]=node
     end
     refresh_props(self)
+    self.prop_effect_glow=new_box(0,0,26,26,color(255,210,130,0))
+    self.prop_effect_core=new_box(0,0,8,8,color(255,238,188,0))
+    self.prop_effect_sparks={new_box(0,0,3,3,color(255,220,150,0)),new_box(0,0,3,3,color(255,220,150,0)),new_box(0,0,3,3,color(255,220,150,0))}
+    set_visible(self.prop_effect_glow,false); set_visible(self.prop_effect_core,false)
+    for _,node in ipairs(self.prop_effect_sparks) do set_visible(node,false) end
     -- Lightweight layered door/locker interaction rig, created once and reused.
     self.interaction_door_frame=new_box(0,0,76,142,color(19,25,25,255))
     self.interaction_door_leaf=new_box(0,0,64,130,color(75,81,73,255))
@@ -2671,7 +2712,7 @@ function init(self)
     gui.set_pivot(self.interaction_door_handle,gui.PIVOT_W)
     for _,node in ipairs({self.interaction_door_frame,self.interaction_door_leaf,self.interaction_door_inset,self.interaction_door_handle}) do set_visible(node,false) end
     self.player=new_box(320,112,64,96,color(255,255,255))
-    gui.set_texture(self.player,"human_actions"); gui.play_flipbook(self.player,"ivan_breathe")
+    gui.set_texture(self.player,"characters"); gui.play_flipbook(self.player,"ivan_idle")
     self.player_eye_nodes=new_player_eye_nodes()
     self.player_face_clock=0
     self.held_item=new_box(0,0,18,24,color(255,255,255))
@@ -2906,6 +2947,7 @@ function update(self,dt)
     self.world_active_item_timer=math.max(0,(self.world_active_item_timer or 0)-dt)
     self.world_prop_action_timer=math.max(0,(self.world_prop_action_timer or 0)-dt)
     update_prop_interaction(self)
+    update_prop_effect(self)
     update_door_interaction(self)
     if self.started and not self.paused and not self.dead and not self.ended and not self.camera then
         local ambient_rooms={[3]="restroom_drip",[4]="steps",[8]="crt_tone",[10]="door_rattle",[14]="radio_static",[16]="car_passby",[18]="paper_rustle",[21]="door_hinge_creak"}
@@ -3071,9 +3113,9 @@ function update(self,dt)
             end
         end
     else
-        if (self.player_action_timer or 0)<=0 and self.player_anim~="breathe" then
-            gui.set_texture(self.player,"human_actions"); gui.play_flipbook(self.player,"ivan_breathe")
-            self.player_anim="breathe"; self.player_texture="human_actions"
+        if (self.player_action_timer or 0)<=0 and self.player_anim~="idle" then
+            gui.set_texture(self.player,"characters"); gui.play_flipbook(self.player,"ivan_idle")
+            self.player_anim="idle"; self.player_texture="characters"
         end
     end
     gui.set_position(self.player,vmath.vector3(self.player_x*2,112+(143-self.player_y)*2,0))
