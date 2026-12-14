@@ -884,6 +884,11 @@ local function safe_save_table(value,fallback)
 end
 
 local function save_game(self)
+    -- Never overwrite a save created by a newer game version.
+    if self.incompatible_save_detected then
+        print("[SAVE] Existing save belongs to a newer version; preserving it.")
+        return false
+    end
     local source_location_objectives={}
     local source_objective_stage={}
     for room=6,15 do
@@ -938,7 +943,8 @@ local function load_game(self)
     if not ok or type(data)~="table" or data.night==nil then return false end
     local version=math.floor(safe_save_number(data.save_version,1,1,100))
     if version>4 then
-        print("[SAVE] Unsupported save version: "..tostring(version))
+        self.incompatible_save_detected=true
+        print("[SAVE] Unsupported save version: "..tostring(version).."; existing file will be preserved.")
         return false
     end
     self.night=math.floor(safe_save_number(data.night,1,1,7))
