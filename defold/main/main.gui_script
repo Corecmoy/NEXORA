@@ -2200,7 +2200,9 @@ local function update_mascots(self,dt)
                             enemy.walking=true
                             enemy.x=move_toward(enemy.x,enemy.last_x,(22+i*1.5)*dt)
                             enemy.y=move_toward(enemy.y,enemy.last_y,13*dt)
-                            if math.abs(enemy.x-enemy.last_x)<9 then
+                            local search_dx=enemy.x-enemy.last_x
+                            local search_dy=(enemy.y-(enemy.last_y or 130))*1.15
+                            if math.sqrt(search_dx*search_dx+search_dy*search_dy)<9 then
                                 enemy.state="search"
                                 enemy.search_timer=MASCOT_SEARCH_TIME[i]
                                 enemy.search_clock=0
