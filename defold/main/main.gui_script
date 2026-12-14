@@ -47,7 +47,7 @@ local MASCOT_DEFS = {
     {id="bublik", name="Бублик", unlock=2, room=1, x=25, y=125, speed=22},
     {id="miss_murr", name="Мисс Мурр", unlock=3, room=2, x=280, y=117, speed=18},
     {id="madam_saldo", name="Мадам Сальдо", unlock=5, room=4, x=145, y=133, speed=17},
-    {id="ping", name="Пинг", unlock=4, room=3, x=70, y=121, speed=20},
+    {id="ping", name="Пинг", unlock=4, room=5, x=70, y=121, speed=20},
     {id="hopper", name="Хоппер", unlock=6, room=5, x=250, y=128, speed=16}
 }
 local MASCOT_ROUTES = {
