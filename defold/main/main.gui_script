@@ -1805,8 +1805,8 @@ local function restart_current_night(self)
         self.home_letter=false; self.cafe_clue_heard=false
         self.spare_parts_taken=false; self.old_store_searched=false
         self.cleanup_event_checked=false; self.cleanup_active=false
-        self.cleanup_deadline=0; self.cleanup_spots={}; self.cleanup_spots_total=0
-        self.cleanup_event_due=0
+        self.cleanup_deadline=0; self.cleanup_done={false,false,false}; self.cleanup_total=0
+        self.cleanup_due=-1
         self.day_intro_pending=false; self.day_target=-1
         self.flashlight=false; self.tablet=false; self.flashlight_on=false
     end
