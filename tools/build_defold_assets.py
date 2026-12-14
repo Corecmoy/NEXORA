@@ -39,11 +39,12 @@ def render_room_pixel_art(source: Path, destination: Path) -> None:
     destination.parent.mkdir(parents=True, exist_ok=True)
     png = cairosvg.svg2png(url=str(source), output_width=320, output_height=180)
     with Image.open(io.BytesIO(png)) as image:
-        # Keep a compact per-room palette and disable dithering: no soft gradients
-        # or half-tone noise should survive into the final pixel-art background.
+        # BETA art direction: use a deliberately compact retro-game palette.
+        # Keep the authored 320x180 pixel grid and enlarge only with nearest-neighbour
+        # so the game's own mood survives without smooth/vector-looking edges.
         source = image.convert("RGB")
         palette = source.quantize(
-            colors=64,
+            colors=32,
             method=Image.Quantize.MEDIANCUT,
             dither=Image.Dither.NONE,
         )

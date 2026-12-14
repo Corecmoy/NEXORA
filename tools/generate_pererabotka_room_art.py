@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate original, detailed 320x180 pixel-art room plates for PERERABOTKA."""
+"""Generate original chunky 320x180 pixel-art room plates for PERERABOTKA beta."""
 from pathlib import Path
 import sys
 
