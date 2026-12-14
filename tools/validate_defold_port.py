@@ -380,7 +380,7 @@ exit_contracts = [
     "elseif x>245 then return 8",
     "elseif x>=214 and x<=244 then return nil",
     "if x<55 then return 3 elseif x<125 then return 9 elseif x<250 then return 10 else return 13 end",
-    "if x<55 then return 4 elseif x<125 then return 17 elseif x<220 then return 18 end",
+    "if x<52 then return 4 elseif x<125 then return 17 elseif x<220 then return 18 end",
     "elseif room==17 or room==18 then",
     "if x<55 or (x>245 and (self.springlock_stage or 0)>=3) then return 19",
     "if x<55 or x>265 then return 4"
