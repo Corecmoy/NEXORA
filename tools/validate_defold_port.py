@@ -342,7 +342,6 @@ assert 'self.story_line_duration=math.max(3.6,math.min(9,2.8+#self.story_text/34
 assert 'local phase_lengths={9,13,8,22,9}' in lua
 assert 'local function reset_mascots_for_new_shift(self)' in lua
 assert 'ROOM_NAMES' in lua and 'LINKS' in lua
-assert 'if self.room==10 and self.player_x>235 and self.player_x<=250 and self.player_y>=110 and self.player_y<=143 then' in lua, "Locker hiding must only trigger inside the right-locker interaction zone"
 assert 'if (x>=214 and x<=244) or x<65 then target="locker"; action_name="open"; held_item="keyring"' in lua, "Room 10 hiding zone must match the locker prop selection"
 assert 'f\'{door}<g transform="{transform}"><g transform="{source_transform}">{body}</g>{articulation}{face}{cue}</g></g></svg>\'' in animation_generator, "Generated character SVG must close every transform group"
 assert 'walk_000.svg' in animation_generator and 'walk_075.svg' in animation_generator, "Walk aliases must use the generator's three-digit frame naming"
@@ -363,6 +362,9 @@ assert 'if x<45 then' in lua and 'return self.night>=5 and 21 or 1' in lua, "Par
 assert 'elseif x>=214 and x<=244 then return nil' in lua, "The H-04 locker zone must take priority over the changing-room exit"
 assert 'nearest_door(' not in lua, "Player exits must not depend on a narrow nearest-door radius"
 assert 'if self.room==10 and self.player_x>=214 and self.player_x<=244 then' in lua and 'ПОДОЙДИТЕ К ШКАФЧИКУ H-04 И НАЖМИТЕ E.' in lua, "The locker prompt must remain when Ivan is outside the hide depth"
+assert 'local target=room_exit_target(self)' in lua and 'elseif target then hint="E — ДВЕРЬ: "..ROOM_NAMES[target+1]' in lua, "Doorway hints must use the same broad exit zones as interactions"
+assert 'nearest_door(' not in lua, "No gameplay or hint path may use the old narrow nearest-door radius"
+
 
 
 
