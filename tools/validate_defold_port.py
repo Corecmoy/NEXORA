@@ -76,6 +76,7 @@ pause_source = lua[pause_start:pause_end]
 assert "self.left=false; self.right=false; self.up=false; self.down=false" in pause_source
 assert "self.touch_dir=0; self.touch_depth=0; self.touch_id=nil" in pause_source
 assert "self.running=false" in pause_source and "save_game(self)" in pause_source
+assert "if self.room_transition_pending then" in pause_source and "self.player_x=self.room_transition_start_x or self.player_x or 160" in pause_source and "self.room_transition_pending=nil" in pause_source, "Pausing during a doorway animation must roll back before saving"
 assert lua.index("local function save_game(self)") < pause_start, "Pause checkpoint must call an already-defined save helper"
 update_start = lua.index("function update(self,dt)")
 pause_guard = lua.index("if self.started and self.paused then", update_start)
