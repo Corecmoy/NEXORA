@@ -334,6 +334,12 @@ assert 'action.y>=318 and action.y<=348 and action.x>=466 and action.x<514 then'
 assert 'action.y>=318 and action.y<=348 and action.x>=374 and action.x<=446 then' in lua and 'new_box(410,333,72,30' in lua, "Camera button and touch hitbox must be aligned"
 assert 'action.y>=318 and action.y<=348 and action.x>=326 and action.x<374 then self.touch_depth=1' in lua, "Depth and camera touch zones must be disjoint"
 assert 'action.y>=10 and action.y<=54 and action.x>=304 and action.x<=376 then self.running=true' in lua, "Top-row touch controls must match their visible hitboxes"
+assert 'if x<66 then target="shutter"; action_name=self.left_shutter and "open" or "close"; held_item="keyring"' in lua, "Left office shutter must animate in the correct direction"
+assert 'elseif x>250 then target="shutter"; action_name=self.right_shutter and "open" or "close"; held_item="keyring"' in lua, "Right office shutter must animate in the correct direction"
+assert 'elseif x>=66 and x<116 then target="door"; action_name="open"; held_item="keyring"' in lua, "Office exits must use the doorway interaction animation"
+assert 'elseif x>=202 and x<=246 then target="locker"; action_name="open"; held_item="keyring"' in lua, "Office equipment pickup must animate the locker, not the shutters"
+assert 'self.player_x>235 and self.player_x<=250 and self.player_y>=110 and self.player_y<=143 then hint="E — СПРЯТАТЬСЯ В ШКАФЧИК H-04"' in lua, "Locker hint must match the actual H-04 hide zone"
+
 
 if len(sys.argv) > 1:
     manifest_path = Path(sys.argv[1])
