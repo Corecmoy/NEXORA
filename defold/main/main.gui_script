@@ -3608,6 +3608,17 @@ function update(self,dt)
 end
 
 function on_input(self,action_id,action)
+    -- While paused, ignore gameplay/UI input. Only the pause key or the
+    -- on-screen pause button may resume the game.
+    if self.started and self.paused then
+        if action_id==hash("pause") and action.pressed then
+            toggle_pause(self)
+        elseif action_id==hash("touch") and action.pressed and action.y>260 and action.x>500 then
+            toggle_pause(self)
+        end
+        refresh_ui(self)
+        return
+    end
     if action_id==hash("left") then
         if action.pressed and self.inventory then self.inventory_page=math.max(1,(self.inventory_page or 1)-1); refresh_ui(self)
         elseif action.pressed and self.map then choose_map_room(self,math.max(0,(self.map_destination_room>=0 and self.map_destination_room or self.room)-1))
