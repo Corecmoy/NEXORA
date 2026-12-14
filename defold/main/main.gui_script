@@ -2072,28 +2072,27 @@ local function update_mascots(self,dt)
         enemy.attack=0
         enemy.search=0
         if self.night>=def.unlock then
-            if enemy.stun>0 then
-                enemy.stun=math.max(0,enemy.stun-dt)
-                if self.camera and enemy.room==CAMERA_ROOMS[self.camera_channel or 1] then
-                    self.camera_mascots[#self.camera_mascots+1]=enemy
-                elseif not self.camera and enemy.room==self.room then
-                    local d=math.abs(enemy.x-self.player_x)
-                    if d<closest_distance then closest_distance=d; self.visible_mascot=enemy end
-                end
-            elseif i==5 and (
+            if i==5 and (
                 (self.camera and self.power>0.5 and enemy.room==CAMERA_ROOMS[self.camera_channel or 1])
                 or (not self.camera and enemy.room==self.room and not self.hidden
                     and math.abs(enemy.x-self.player_x)<126
                     and (((enemy.x-self.player_x)>=0 and self.player_facing>0)
                         or ((enemy.x-self.player_x)<=0 and self.player_facing<0)))
             ) then
-                -- Hopper freezes when watched directly or through a powered CCTV feed.
-                -- Preserve his current state and route exactly as the source game does.
+                -- Observation takes priority over stun, matching the source AI.
                 if not self.hopper_was_watched then say(self,"ХОППЕР ЗАМЕР. НЕ ОТВОДИТЕ ВЗГЛЯД.",2.8) end
                 self.hopper_was_watched=true
                 if self.camera then
                     self.camera_mascots[#self.camera_mascots+1]=enemy
                 elseif enemy.room==self.room then
+                    local d=math.abs(enemy.x-self.player_x)
+                    if d<closest_distance then closest_distance=d; self.visible_mascot=enemy end
+                end
+            elseif enemy.stun>0 then
+                enemy.stun=math.max(0,enemy.stun-dt)
+                if self.camera and enemy.room==CAMERA_ROOMS[self.camera_channel or 1] then
+                    self.camera_mascots[#self.camera_mascots+1]=enemy
+                elseif not self.camera and enemy.room==self.room then
                     local d=math.abs(enemy.x-self.player_x)
                     if d<closest_distance then closest_distance=d; self.visible_mascot=enemy end
                 end
