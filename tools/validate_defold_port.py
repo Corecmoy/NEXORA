@@ -34,6 +34,30 @@ assert len(rooms) == 22 and len(set(rooms)) == 22
 for room, neighbors in links.items():
     for neighbor in neighbors:
         assert neighbor in links and neighbor != room, f"Invalid room edge: {room} -> {neighbor}"
+# Every room must be reachable from the office, and every corridor must be traversable both ways.
+for room, neighbors in links.items():
+    for neighbor in neighbors:
+        assert room in links[neighbor], f"One-way room connection: {room} -> {neighbor}"
+reachable = {0}
+frontier = [0]
+while frontier:
+    current = frontier.pop()
+    for neighbor in links[current]:
+        if neighbor not in reachable:
+            reachable.add(neighbor)
+            frontier.append(neighbor)
+assert reachable == set(range(22)), f"Unreachable rooms from office: {sorted(set(range(22)) - reachable)}"
+
+# Runtime input actions must all have a physical/touch binding.
+bindings = (project/"input"/"game.input_binding").read_text(encoding="utf-8")
+bound_actions = set(re.findall(r'action:\s*"([^"]+)"', bindings))
+runtime_actions = set(re.findall(r'action_id\s*==\s*hash\("([^"]+)"\)', lua))
+assert runtime_actions <= bound_actions, f"Runtime actions without bindings: {sorted(runtime_actions - bound_actions)}"
+
+# Local helper declarations must be unique; duplicate local functions silently shadow earlier definitions.
+local_functions = re.findall(r"^local function ([A-Za-z0-9_]+)\\s*\\(", lua, re.MULTILINE)
+duplicates = sorted({name for name in local_functions if local_functions.count(name) > 1})
+assert not duplicates, f"Duplicate local function declarations: {duplicates}"
 assert "main_collection = /main/main.collectionc" in (project/"game.project").read_text()
 assert 'texture: "/assets/rooms.atlas"' in gui
 assert 'texture: "/assets/characters.atlas"' in gui
