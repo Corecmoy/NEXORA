@@ -1195,6 +1195,7 @@ local function advance_story(self)
         begin_story(self,"night_1")
         advance_story(self)
     elseif chapter and chapter:sub(1,4)=="day_" then
+        self.day_intro_pending=false
         self.day_mode=true
         set_music(self,"dawn_theme"); set_room_ambience(self)
         self.day_quest_done=false
@@ -3411,6 +3412,7 @@ function update(self,dt)
         self.fatigue=math.max(0,self.fatigue-28)
         if completed_night<6 then
             self.night=completed_night+1
+            self.day_intro_pending=true
             self.day_mode=false; self.day_quest_done=false
             self.room=0; self.player_x=160
             reset_mascots_for_new_shift(self)
