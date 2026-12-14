@@ -1853,6 +1853,7 @@ local function hide_title_menu(self)
     set_visible(self.title_back,false); set_visible(self.title,false); set_visible(self.brand,false)
     set_visible(self.start_label,false); set_visible(self.continue_label,false)
     set_visible(self.gallery_label,false); set_visible(self.settings_label,false); set_visible(self.credits_label,false)
+    set_visible(self.beta_label,false)
 end
 local function continue_game(self)
     if not self.has_save or not load_game(self) then
@@ -2752,6 +2753,7 @@ function refresh_ui(self)
     set_visible(self.gallery_label,not self.started and not menu_overlay_open)
     set_visible(self.settings_label,not self.started and not menu_overlay_open)
     set_visible(self.credits_label,not self.started and not menu_overlay_open)
+    set_visible(self.beta_label,not self.started and not menu_overlay_open)
     if not self.started and not menu_overlay_open then
         local selected=self.menu_selection or 1
         gui.set_color(self.start_label,selected==1 and color(255,224,171,255) or color(238,220,184,255))
@@ -3149,6 +3151,7 @@ function init(self)
     self.gallery_label=new_text(320,65,"ПЕРСОНАЖИ",0.76,color(185,192,174))
     self.settings_label=new_text(320,40,"НАСТРОЙКИ",0.76,color(185,192,174))
     self.credits_label=new_text(320,15,"АВТОРЫ",0.72,color(144,157,145))
+    self.beta_label=new_text(580,15,"БЕТТА",0.72,color(214,174,112))
     set_visible(self.bg,true); set_visible(self.player,false)
     set_visible(self.title_back,true)
     refresh_ui(self)
