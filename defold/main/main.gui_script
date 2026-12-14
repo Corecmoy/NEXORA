@@ -2119,8 +2119,14 @@ local function update_mascots(self,dt)
                 elseif not self.hidden and self.player_noise_timer>0.25 and self.player_noise_strength>0.72 and path_next(enemy.room,self.room)>=0 then
                     hears=true
                     enemy.last_room=self.room
-                    enemy.last_x=enemy.x<160 and 288 or 32
-                    enemy.last_y=130
+                    -- Enter the newly revealed room from the actual connected doorway,
+                    -- matching the source game's edge-based sound investigation.
+                    local reverse_exit=DOORS[self.room] and DOORS[self.room][enemy.room]
+                    local source_exit=DOORS[enemy.room] and DOORS[enemy.room][self.room]
+                    if reverse_exit and reverse_exit<=60 then enemy.last_x=290
+                    elseif reverse_exit and reverse_exit>=260 then enemy.last_x=30
+                    else enemy.last_x=(source_exit or 999)<160 and 290 or 30 end
+                    enemy.last_y=132
                 end
 
                 if sees then
