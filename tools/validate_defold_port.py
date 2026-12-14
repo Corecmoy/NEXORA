@@ -328,6 +328,7 @@ assert 'ROOM_NAMES' in lua and 'LINKS' in lua
 assert 'if self.room==10 and self.player_x>235 and self.player_x<=250 and self.player_y>=110 and self.player_y<=143 then' in lua, "Locker hiding must only trigger inside the right-locker interaction zone"
 assert 'elseif x>235 or x<65 then target="locker"; action_name="open"; held_item="keyring"' in lua, "Room 10 hiding zone must match the locker prop selection"
 assert 'f\'{door}<g transform="{transform}"><g transform="{source_transform}">{body}</g>{articulation}{face}{cue}</g></g></svg>\'' in animation_generator, "Generated character SVG must close every transform group"
+assert 'walk_000.svg' in animation_generator and 'walk_075.svg' in animation_generator, "Walk aliases must use the generator's three-digit frame naming"
 assert 'action.y>=318 and action.y<=348 and action.x>=544 and action.x<=616 then toggle_pause(self)' in lua, "Pause touch hitbox must match its visible button"
 assert 'action.y>=318 and action.y<=348 and action.x>=466 and action.x<514 then' in lua, "Watch touch hitbox must not overlap adjacent controls"
 assert 'action.y>=318 and action.y<=348 and action.x>=374 and action.x<=446 then' in lua and 'new_box(410,333,72,30' in lua, "Camera button and touch hitbox must be aligned"
