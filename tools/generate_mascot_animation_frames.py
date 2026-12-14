@@ -218,7 +218,7 @@ def frame_svg(name: str, kind: str, action: str, frame: int, body: str,
     # counter-motion keep limbs readable while the authored base silhouette stays intact.
     arm_swing = math.sin(progress * math.tau * (2.0 if action in ("walk", "run", "patrol") else 1.0))
     reach = math.sin(progress * math.pi)
-    if action in ("attack", "jumpscare", "alert", "recoil"):
+    if action in ("attack", "jumpscare", "alert", "recoil", "flinch"):
         reach=0.55+0.45*abs(math.sin(progress*math.pi*2))
         left_elbow=(43-8*reach,96-8*reach)
         left_wrist=(30-12*reach,86-18*reach)
@@ -279,20 +279,20 @@ def frame_svg(name: str, kind: str, action: str, frame: int, body: str,
     # readable joints, eye acting and interaction reach without replacing its silhouette.
     door = ""
     cue = ""
-    if action in ("look_left", "look_right", "peek", "listen", "blink"):
+    if action in ("look_left", "look_right", "head_turn", "glance", "peek", "listen", "listen_close", "blink"):
         eye_shift = -2 if action in ("look_left", "peek") else (2 if action == "look_right" else 0)
         eye_height = 1 if action == "blink" and frame % 60 < 8 else 3
         cue = f'<g fill="{warning}"><rect x="{48+eye_shift}" y="48" width="3" height="{eye_height}"/><rect x="{62+eye_shift}" y="48" width="3" height="{eye_height}"/></g>'
     elif action in ("reach", "push", "pull", "use_switch", "insert_key"):
         reach_x = 15 if action in ("reach", "push", "use_switch") else -9
         cue = f'<path d="M66 91l{reach_x} -10 8 -7" fill="none" stroke="{light}" stroke-width="5" stroke-linecap="square"/><circle cx="{66+reach_x}" cy="81" r="3" fill="{accent}"/>'
-    elif action in ("crouch", "crawl", "sit", "hide"):
+    elif action in ("crouch", "crawl", "sit", "sit_down", "stand_up", "hide"):
         cue = f'<path d="M35 134h40" stroke="{dark}" stroke-width="3"/><path d="M40 130l-5 5m30-5 5 5" stroke="{light}" stroke-width="2"/>'
     elif action == "talk" and frame in (1, 2, 5, 6):
         cue = f'<path d="M59 66q5 {5 + (frame%3)} 10 0" fill="none" stroke="#211918" stroke-width="2"/><rect x="62" y="68" width="4" height="2" fill="{warning}"/>'
     elif action == "vocalize":
         cue = f'<path d="M54 68q10 {9 if frame%2 else 4} 20 0" fill="none" stroke="{warning}" stroke-width="3"/><path d="M48 54l-5-4m34 4 5-4M46 76h-7m43 0h7" stroke="{accent}" stroke-width="2"/>'
-    elif action in ("interact", "door_open", "door_close"):
+    elif action in ("interact", "door_open", "door_close", "door_handle", "use_item"):
         reach_x=12+round(progress*6)
         cue = f'<path d="M78 91l{reach_x} 7 8 8" fill="none" stroke="{light}" stroke-width="5"/><rect x="{92+reach_x-12}" y="104" width="5" height="5" fill="{accent}"/>'
     elif action == "item_pickup":
