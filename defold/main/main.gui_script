@@ -3146,7 +3146,8 @@ function update(self,dt)
             local is_running=self.running and math.abs(axis)>0.01 and self.fatigue<96
             local commute_speed=62*(is_running and 1.55 or 1.0)
             self.player_x=math.max(13,math.min(307,self.player_x+axis*commute_speed*dt*0.78))
-            if is_running then self.fatigue=math.min(100,self.fatigue+0.08*dt) end
+            -- The Godot commute segment does not increase fatigue;
+            -- fatigue accumulation starts in the actual shift/day movement.
             if axis~=0 then
                 self.player_facing=axis>0 and 1 or -1
                 self.step_clock=(self.step_clock or 0)+dt
