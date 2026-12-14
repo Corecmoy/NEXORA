@@ -87,7 +87,7 @@ def main() -> None:
     run_generator("generate_human_pixel_sprites.py", human_svg)
     run_generator("generate_item_and_world_art.py", SVG)
     run_generator("validate_item_animation_frames.py", item_svg)
-    # Keep the complete 150-frame vector source library editable and reproducible.
+    # Keep the complete high-resolution vector source library editable and reproducible.
     run_generator("generate_mascot_animation_frames.py", mascot_svg, player_svg, human_svg)
     run_generator("validate_mascot_animation_frames.py", mascot_svg, player_svg, human_svg)
     world_library_svg = SVG / "world_prop_library"
@@ -160,6 +160,9 @@ def main() -> None:
                 fps, playback = 6, "PLAYBACK_LOOP_FORWARD"
             elif action in ("walk", "run"):
                 fps, playback = 12, "PLAYBACK_LOOP_FORWARD"
+            elif action == "jumpscare":
+                # 24 frames at 21 fps finish in ~1.14 s, matching the 1.15 s scare window.
+                fps, playback = 21, "PLAYBACK_ONCE_FORWARD"
             else:
                 fps, playback = 12, "PLAYBACK_ONCE_FORWARD"
             target_animations.append(animation(f"{name}_{action}", frame_paths, fps, playback))
