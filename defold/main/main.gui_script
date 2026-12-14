@@ -1,6 +1,7 @@
 -- PERERABOTKA: Defold 2D migration runtime.
 -- The original Godot source remains preserved; this is the first playable port slice.
 local W, H = 640, 360
+local SAVE_FILE = sys.get_save_file("com.hopper.pererabotka","pererabotka.save")
 local NIGHT_LENGTH = 360
 local ROOM_NAMES = {
     "ОФИС", "КОРИДОР", "МАСТЕРСКАЯ", "ТУАЛЕТ", "ПАРК", "ГЕНЕРАТОРНАЯ",
@@ -935,7 +936,7 @@ local function save_game(self)
         springlock_active=self.springlock_active, springlock_timer=self.springlock_timer,
         springlock_stage=self.springlock_stage, left_shutter=self.left_shutter, right_shutter=self.right_shutter
     }
-    local ok,result = pcall(sys.save,"/pererabotka.save",data)
+    local ok,result = pcall(sys.save,SAVE_FILE,data)
     -- pcall only reports whether the API call threw; sys.save can also report
     -- failure through its boolean return value.
     if ok and result~=false then
@@ -948,7 +949,7 @@ local function save_game(self)
 end
 
 local function load_game(self)
-    local ok,data = pcall(sys.load,"/pererabotka.save")
+    local ok,data = pcall(sys.load,SAVE_FILE)
     if not ok or type(data)~="table" or data.night==nil then return false end
     local version=math.floor(safe_save_number(data.save_version,1,1,100))
     if version>4 then
