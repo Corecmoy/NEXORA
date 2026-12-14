@@ -2112,7 +2112,7 @@ local function interact(self)
             return
         end
     end
-    if self.room==10 and self.player_x>=214 and self.player_x<=244 and self.player_y>=110 and self.player_y<=143 then
+    if self.room==10 and self.player_x>235 and self.player_x<=250 and self.player_y>=110 and self.player_y<=143 then
         self.hidden=true; self.mascot_search=0; set_visible(self.player,false)
         say(self,"ВЫ СПРЯТАЛИСЬ В ШКАФЧИК H-04. НЕ ШУМИТЕ.",3)
         save_game(self); return
