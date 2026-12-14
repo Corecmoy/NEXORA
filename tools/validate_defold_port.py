@@ -55,7 +55,7 @@ runtime_actions = set(re.findall(r'action_id\s*==\s*hash\("([^"]+)"\)', lua))
 assert runtime_actions <= bound_actions, f"Runtime actions without bindings: {sorted(runtime_actions - bound_actions)}"
 
 # Local helper declarations must be unique; duplicate local functions silently shadow earlier definitions.
-local_functions = re.findall(r"^local function ([A-Za-z0-9_]+)\\s*\\(", lua, re.MULTILINE)
+local_functions = re.findall(r"^local function ([A-Za-z0-9_]+)\s*\(", lua, re.MULTILINE)
 duplicates = sorted({name for name in local_functions if local_functions.count(name) > 1})
 assert not duplicates, f"Duplicate local function declarations: {duplicates}"
 assert "main_collection = /main/main.collectionc" in (project/"game.project").read_text()
