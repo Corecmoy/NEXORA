@@ -461,6 +461,7 @@ local function play_player_action(self,action,duration)
     self.player_action=action
     self.player_action_timer=duration or 0.65
     self.player_anim=action
+    self.player_view="front"
     self.player_texture="human_actions"
     gui.set_texture(self.player,"human_actions")
     gui.play_flipbook(self.player,"ivan_"..action)
@@ -1836,7 +1837,7 @@ local function restart_current_night(self)
     self.boris_call_stage=0; self.boris_call_lines={}; self.boris_call_index=1
     self.boris_line_clock=0; self.boris_ring_clock=0
     self.room=0; self.player_x=160; self.player_y=143; self.player_facing=1
-    self.player_anim="idle"; self.player_action="idle"; self.player_action_timer=0
+    self.player_anim="idle"; self.player_view="front"; self.player_action="idle"; self.player_action_timer=0
     self.left=false; self.right=false; self.up=false; self.down=false; self.touch_dir=0; self.touch_depth=0
     self.player_noise_timer=0; self.player_noise_strength=0; self.step_clock=0
     self.mascots=create_mascot_states()
@@ -2905,7 +2906,7 @@ end
 function init(self)
     msg.post(".", "acquire_input_focus")
     self.started=false; self.dead=false; self.ended=false; self.paused=false; self.jumpscare_timer=0; self.last_death_id=nil
-    self.room=0; self.player_x=160; self.player_y=143; self.night=1; self.night_clock=0; self.player_anim="idle"
+    self.room=0; self.player_x=160; self.player_y=143; self.night=1; self.night_clock=0; self.player_anim="idle"; self.player_view="front"
     self.power=100; self.psyche=100; self.fatigue=0; self.clues=0
     self.flashlight=false; self.tablet=false; self.canisters=0; self.generator=false
     self.evidence=false; self.home_letter=false; self.hidden=false
@@ -3356,9 +3357,17 @@ function update(self,dt)
         self.player_x=math.max(13,math.min(307,self.player_x+move*speed*dt))
         self.player_y=math.max(105,math.min(143,self.player_y+depth_move*speed*0.62*dt))
         if move~=0 then self.player_facing=move>0 and 1 or -1 end
+        local view=self.player_view or "front"
+        if depth_move<0 then view="back"
+        elseif depth_move>0 then view="front"
+        elseif move~=0 then view="side" end
+        self.player_view=view
         if (self.player_action_timer or 0)<=0 then
             local wanted=is_running and "run" or "walk"
-            local texture=is_running and "human_actions" or "characters"
+            local texture
+            if view=="side" then texture="player_side"
+            elseif view=="back" then texture="player_back"
+            else texture=is_running and "human_actions" or "characters" end
             local animation=is_running and "ivan_run" or "ivan_walk"
             if self.player_anim~=wanted or self.player_texture~=texture then
                 gui.set_texture(self.player,texture); gui.play_flipbook(self.player,animation)
@@ -3368,11 +3377,18 @@ function update(self,dt)
     else
         if (self.player_action_timer or 0)<=0 then
             local idle_pose=(math.floor((self.ai_clock or 0)/4.2)%3==2) and "glance" or "breathe"
-            if self.player_anim~=idle_pose then
-                gui.set_texture(self.player,"human_actions")
-                gui.play_flipbook(self.player,"ivan_"..idle_pose)
+            local idle_texture="human_actions"
+            local idle_animation="ivan_"..idle_pose
+            if self.player_view=="side" then
+                idle_texture="player_side"; idle_animation="ivan_idle"
+            elseif self.player_view=="back" then
+                idle_texture="player_back"; idle_animation="ivan_idle"
+            end
+            if self.player_anim~=idle_pose or self.player_texture~=idle_texture then
+                gui.set_texture(self.player,idle_texture)
+                gui.play_flipbook(self.player,idle_animation)
                 self.player_anim=idle_pose
-                self.player_texture="human_actions"
+                self.player_texture=idle_texture
             end
         end
     end

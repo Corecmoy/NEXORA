@@ -90,6 +90,15 @@ def import_animation_generator():
     spec.loader.exec_module(module)
     return module
 
+
+def import_directional_generator():
+    path = ROOT / "tools" / "generate_directional_sprite_variants.py"
+    spec = importlib.util.spec_from_file_location("pererabotka_directional_views", path)
+    module = importlib.util.module_from_spec(spec)
+    assert spec and spec.loader
+    spec.loader.exec_module(module)
+    return module
+
 def main() -> None:
     room_svg = SVG / "rooms"
     mascot_svg = SVG / "mascots"
@@ -186,6 +195,43 @@ def main() -> None:
                 fps, playback = 12, "PLAYBACK_ONCE_FORWARD"
             target_animations.append(animation(f"{name}_{action}", frame_paths, fps, playback))
 
+    # Give Ivan real profile and rear silhouettes instead of mirroring the
+    # frontal sprite for every movement direction. Keep this in two small atlases
+    # so the phone only samples 24 frames per action and does not inflate the
+    # already large full-body action atlases.
+    directional_module = import_directional_generator()
+    _attrs, ivan_x, ivan_y, ivan_w, ivan_h, ivan_body = anim_module.root_data(
+        (player_svg / "ivan_idle.svg").read_text(encoding="utf-8")
+    )
+    directional_frame_count = 0
+    for direction in ("side", "back"):
+        direction_animations = []
+        for action in ("idle", "walk", "run"):
+            frame_paths = []
+            for frame_index in range(24):
+                source_frame = round(frame_index * (anim_module.FRAMES - 1) / 23)
+                front_svg = anim_module.frame_svg(
+                    "ivan", "player", action, source_frame,
+                    ivan_body, ivan_x, ivan_y, ivan_w, ivan_h
+                )
+                view_svg = directional_module.variant(
+                    front_svg, direction, f"ivan_{action}_{frame_index:02d}"
+                )
+                dst = ASSETS / f"player_{direction}" / f"ivan_{action}_{frame_index:02d}.png"
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                cairosvg.svg2png(
+                    bytestring=view_svg.encode("utf-8"),
+                    write_to=str(dst),
+                    output_width=64,
+                    output_height=96,
+                )
+                frame_paths.append(f"/assets/player_{direction}/ivan_{action}_{frame_index:02d}.png")
+                directional_frame_count += 1
+            fps = 6 if action == "idle" else 12
+            playback = "PLAYBACK_LOOP_FORWARD"
+            direction_animations.append(animation(f"ivan_{action}", frame_paths, fps, playback))
+        write_atlas(ASSETS / f"player_{direction}.atlas", [], direction_animations)
+
     item_images = []
     item_animations: list[str] = []
     item_animation_frame_count = 0
@@ -281,7 +327,10 @@ def main() -> None:
         "human_action_atlas": "assets/human_actions.atlas",
         "item_atlas": "assets/items.atlas",
         "prop_atlas": "assets/props.atlas",
-        "notes": f"Original SVG generators remain the editable source of truth. All ten characters have {anim_module.FRAMES}-frame source animation sets ({len(anim_module.MASCOT_ACTIONS)} mascot actions and {len(anim_module.HUMAN_ACTIONS)} human actions; {len(MASCOTS) * len(anim_module.MASCOT_ACTIONS) * anim_module.FRAMES:,} mascot frames and {(1 + len(HUMANS)) * len(anim_module.HUMAN_ACTIONS) * anim_module.FRAMES:,} human/player frames). Runtime atlases use 60 frames for core movement and eye actions and 24 sampled frames for one-shot actions. The item atlas contains {item_animation_frame_count:,} interaction source frames. The world-prop source library contains {world_prop_source_frame_count:,} frames and is not preloaded into phone texture memory."
+        "player_side_atlas": "assets/player_side.atlas",
+        "player_back_atlas": "assets/player_back.atlas",
+        "player_directional_frame_count": directional_frame_count,
+        "notes": f"Original SVG generators remain the editable source of truth. All ten characters have {anim_module.FRAMES}-frame source animation sets ({len(anim_module.MASCOT_ACTIONS)} mascot actions and {len(anim_module.HUMAN_ACTIONS)} human actions; {len(MASCOTS) * len(anim_module.MASCOT_ACTIONS) * anim_module.FRAMES:,} mascot frames and {(1 + len(HUMANS)) * len(anim_module.HUMAN_ACTIONS) * anim_module.FRAMES:,} human/player frames). Runtime atlases use 60 frames for core movement and eye actions and 24 sampled frames for one-shot actions. The item atlas contains {item_animation_frame_count:,} interaction source frames. The world-prop source library contains {world_prop_source_frame_count:,} frames and is not preloaded into phone texture memory. Ivan also receives {directional_frame_count:,} runtime profile/rear frames across idle, walk and run, split into separate mobile atlases."
     }
     (OUT / "migration" / "asset_manifest.json").parent.mkdir(parents=True, exist_ok=True)
     (OUT / "migration" / "asset_manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")

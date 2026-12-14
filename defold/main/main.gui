@@ -27,3 +27,11 @@ textures {
   name: "human_actions"
   texture: "/assets/human_actions.atlas"
 }
+textures {
+  name: "player_side"
+  texture: "/assets/player_side.atlas"
+}
+textures {
+  name: "player_back"
+  texture: "/assets/player_back.atlas"
+}
