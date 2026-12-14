@@ -658,7 +658,7 @@ local function create_mascot_states()
             last_x=def.x,last_y=def.y or 128,lost_sight=0,search_timer=0,search_clock=0,
             locker_search=0,stun=0,transition=0,cooldown=({5,9,13,17,22})[i],
             next_room=-1,goal_room=-1,attack=0,search=0,think=0,
-            seen=false,heard=false,walking=false,facing=1
+            seen=false,heard=false,walking=false,facing=({1,-1,1,-1,1})[i]
         }
     end
     return states
@@ -686,23 +686,22 @@ local function tick_mascot_footsteps(self,dt)
     end
 end
 
-local function reset_mascots_for_new_shift(self)
-    local route_starts={1,2,4,5,1}
-    for i,enemy in ipairs(self.mascots or {}) do
-        enemy.room=route_starts[i] or enemy.room
-        enemy.last_room=enemy.room
+local function reset_mascot_ai(self)
+    -- Match Godot's _reset_mascot_ai(): no stale sighting or sound target
+    -- survives a shift reset, new campaign, or retry.
+    for _,enemy in ipairs(self.mascots or {}) do
         enemy.state="patrol"
         enemy.route_index=1
         enemy.suspicion=0
-        enemy.last_x=enemy.x
-        enemy.last_y=enemy.y
+        enemy.last_room=-1
+        enemy.last_x=160
+        enemy.last_y=130
         enemy.lost_sight=0
         enemy.search_timer=0
         enemy.search_clock=0
         enemy.locker_search=0
         enemy.stun=0
         enemy.transition=0
-        enemy.cooldown=12+(i-1)*3
         enemy.next_room=-1
         enemy.goal_room=-1
         enemy.attack=0
@@ -711,6 +710,17 @@ local function reset_mascots_for_new_shift(self)
         enemy.heard=false
         enemy.walking=false
     end
+    self.player_noise_timer=0
+    self.player_noise_strength=0
+end
+
+local function reset_mascots_for_new_shift(self)
+    local route_starts={1,2,4,5,1}
+    for i,enemy in ipairs(self.mascots or {}) do
+        enemy.room=route_starts[i] or enemy.room
+        enemy.cooldown=12+(i-1)*3
+    end
+    reset_mascot_ai(self)
 end
 
 local LOCATION_HOTSPOTS = {
@@ -1752,6 +1762,7 @@ local function start_new_game(self)
     self.mascots[5].last_room=5
     self.mascots[5].last_x=self.mascots[5].x
     self.mascots[5].last_y=self.mascots[5].y
+    reset_mascot_ai(self)
     gui.play_flipbook(self.bg,"office")
     refresh_props(self)
     gui.play_flipbook(self.player,"ivan_idle")
@@ -1790,6 +1801,8 @@ local function restart_current_night(self)
     self.left=false; self.right=false; self.up=false; self.down=false; self.touch_dir=0; self.touch_depth=0
     self.player_noise_timer=0; self.player_noise_strength=0; self.step_clock=0
     self.mascots=create_mascot_states()
+    for i,enemy in ipairs(self.mascots) do enemy.cooldown=12+(i-1)*3 end
+    reset_mascot_ai(self)
     set_touch_controls(self,true)
     gui.play_flipbook(self.bg,"office")
     gui.set_texture(self.player,"characters"); gui.play_flipbook(self.player,"ivan_idle")
