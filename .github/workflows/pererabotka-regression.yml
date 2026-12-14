@@ -2,7 +2,7 @@ name: PERERABOTKA gameplay regression checks
 
 on:
   push:
-    branches: [rework/real-art-world-overhaul]
+    branches: [rework/real-art-world-overhaul, engine/defold-port-from-pixel-2d]
     paths:
       - 'scripts/pixel_game.gd'
       - 'data/story.json'
@@ -15,6 +15,9 @@ on:
       - 'patches/pererabotka_character_audio.py'
       - '.github/workflows/pererabotka-regression.yml'
       - '.github/workflows/build-godot-android.yml'
+      - 'defold/**'
+      - 'tools/**'
+      - 'patches/**'
   pull_request:
     branches: [main]
     paths:
@@ -137,3 +140,37 @@ jobs:
           mkdir -p /tmp/pererabotka-rooms
           python3 tools/generate_pererabotka_room_art.py /tmp/pererabotka-rooms
           python3 tools/validate_pererabotka_room_art.py /tmp/pererabotka-rooms
+
+  defold-source-contracts:
+    if: github.ref == 'refs/heads/engine/defold-port-from-pixel-2d'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Defold migration
+        uses: actions/checkout@v4
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Lua and SVG build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends lua5.1 libffi-dev libcairo2
+          python -m pip install --upgrade pip cairosvg pillow
+      - name: Generate Defold atlases, audio and migration manifest
+        run: |
+          set -euo pipefail
+          python -m py_compile tools/build_defold_assets.py tools/build_defold_audio.py tools/validate_defold_port.py
+          python tools/build_defold_assets.py defold
+          python tools/build_defold_audio.py
+          test -s defold/audio/audio.go
+          test -s defold/audio/menu_theme.sound
+          test -s defold/audio/office_hum.sound
+          test -s defold/assets/rooms.atlas
+          test -s defold/assets/characters.atlas
+          test -s defold/assets/mascot_actions.atlas
+          test -s defold/assets/human_actions.atlas
+          test -s defold/assets/items.atlas
+          test -s defold/assets/props.atlas
+          test -s defold/migration/asset_manifest.json
+          python tools/validate_defold_port.py defold/migration/asset_manifest.json
+          luac5.1 -p defold/main/main.gui_script
