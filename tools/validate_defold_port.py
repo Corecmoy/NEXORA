@@ -356,6 +356,8 @@ assert 'elseif x>=66 and x<116 then target="door"; action_name="open"; held_item
 assert 'elseif x>=202 and x<=246 then target="locker"; action_name="open"; held_item="keyring"' in lua, "Office equipment pickup must animate the locker, not the shutters"
 assert 'self.player_x>=214 and self.player_x<=244 and self.player_y>=110 and self.player_y<=143 then hint="E — СПРЯТАТЬСЯ В ШКАФЧИК H-04"' in lua, "Locker hint must match the original H-04 hide zone"
 assert 'local function room_exit_target(self)' in lua and 'local day_exit=room_exit_target(self)' in lua and 'local exit_target=room_exit_target(self)' in lua, "All room exits must use the original room-specific interaction zones"
+assert '(self.room==15 and (self.player_x or 160)>250)' in lua and '(self.room==20 and (self.player_x or 160)>245)' in lua and '(self.room==21 and (self.player_x or 160)>265)' in lua and 'transition_door_x=270' in lua, "Dual exits to one destination must preserve the side Ivan actually uses"
+
 assert 'if x<55 then return 0' in lua and 'elseif x<95 then return 6' in lua and 'elseif x<125 then return 7' in lua, "Corridor exits must preserve the original broad room ranges"
 assert 'if x<45 then return 1 elseif x>270 then return 11 end' in lua, "Restroom exits must preserve the original broad room ranges"
 assert 'if x<45 then' in lua and 'return self.night>=5 and 21 or 1' in lua, "Park exit must depend on daytime and the fifth-night unlock"
