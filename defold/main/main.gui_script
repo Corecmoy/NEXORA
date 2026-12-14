@@ -1742,6 +1742,10 @@ local function start_new_game(self)
     close_menu_overlay(self)
     schedule_office_cleanup(self)
     self.mascots=create_mascot_states()
+    -- Godot's fresh campaign starts Ping in room 3 and Hopper in room 5.
+    -- Their default definitions remain the post-shift/save fallback positions.
+    self.mascots[4].room=3
+    self.mascots[5].room=5
     gui.play_flipbook(self.bg,"office")
     refresh_props(self)
     gui.play_flipbook(self.player,"ivan_idle")
