@@ -389,6 +389,9 @@ for contract in exit_contracts:
     assert contract in lua, f"Missing original room-exit rule: {contract}"
 assert 'local day_exit=room_exit_target(self)' in lua and 'local exit_target=room_exit_target(self)' in lua
 assert 'if self.day_quest_done then' in lua and 'ПОЗДНО. ПОРА ДОМОЙ, ПЕРЕОДЕТЬСЯ И ЛЕЧЬ СПАТЬ.' in lua, "Completed daytime route must direct Ivan home from the street"
+assert 'В СТОЛОВОЙ ОСТАЛИСЬ ХОЛОДНЫЕ ПОДНОСЫ.' in lua and 'ВЕТЕР ГУЛЯЕТ МЕЖДУ АНТЕННАМИ.' in lua, "Rooms 9 and 15 must retain their original interaction feedback"
+assert 'НА ЗЕРКАЛЕ БОЛЬШЕ НИЧЕГО НЕТ.' in lua and 'ДО КОМПАНИИ ОСТАЛОСЬ НЕМНОГО. НЕ ОГЛЯДЫВАЙТЕСЬ.' in lua, "Completed clue and commute interactions must retain their source feedback"
+
 
 
 
