@@ -884,20 +884,6 @@ local function safe_save_table(value,fallback)
     return fallback
 end
 
-local function safe_save_number(value,fallback,minimum,maximum)
-    local number=tonumber(value)
-    if not number or number~=number then return fallback end
-    return math.max(minimum,math.min(maximum,number))
-end
-local function safe_save_boolean(value,fallback)
-    if type(value)=="boolean" then return value end
-    return fallback
-end
-local function safe_save_table(value,fallback)
-    if type(value)=="table" then return value end
-    return fallback
-end
-
 local function save_game(self)
     -- Never overwrite a save created by a newer game version.
     if self.incompatible_save_detected then
