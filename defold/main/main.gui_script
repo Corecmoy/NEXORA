@@ -1690,6 +1690,8 @@ local function close_menu_overlay(self)
     set_visible(self.gallery_preview,false)
 end
 local function start_new_game(self)
+    -- Choosing New Game explicitly authorizes replacing an incompatible old save.
+    self.incompatible_save_detected=false
     self.started=true; self.dead=false; self.ended=false; self.paused=false; self.jumpscare_timer=0; self.last_death_id=nil
     set_touch_controls(self,true)
     self.night=1; self.room=0; self.player_x=160; self.player_y=143; self.night_clock=0
