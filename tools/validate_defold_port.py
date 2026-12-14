@@ -68,7 +68,7 @@ assert 'texture: "/assets/props.atlas"' in gui
 assert 'if self.day_mode or self.night==1 then return' in lua, "First night and daytime must keep mascots stationary"
 for expected in ['unlock=2','unlock=3','unlock=4','unlock=5','unlock=6']:
     assert expected in lua, f"Missing staged mascot unlock: {expected}"
-assert 'self.room==10 and self.player_x>=214 and self.player_x<=244 and self.player_y>=110 and self.player_y<=143' in lua, "Locker hiding must match the designated H-04 bounds"
+assert 'if self.room==10 and self.player_x>235 and self.player_x<=250 and self.player_y>=110 and self.player_y<=143 then' in lua, "Locker hiding must only trigger inside the right-locker interaction zone"
 assert 'sys.save' in lua and 'sys.load' in lua
 pause_start = lua.index("local function toggle_pause(self)")
 pause_end = lua.index("local function trigger_jumpscare(self,enemy,message)", pause_start + 1)
@@ -329,6 +329,13 @@ assert 'local function reset_mascots_for_new_shift(self)' in lua
 assert 'ROOM_NAMES' in lua and 'LINKS' in lua
 assert 'if self.room==10 and self.player_x>235 and self.player_x<=250 and self.player_y>=110 and self.player_y<=143 then' in lua, "Locker hiding must only trigger inside the right-locker interaction zone"
 assert 'elseif x>235 or x<65 then target="locker"; action_name="open"; held_item="keyring"' in lua, "Room 10 hiding zone must match the locker prop selection"
+assert 'f\'{door}<g transform="{transform}"><g transform="{source_transform}">{body}</g>{articulation}{face}{cue}</g></g></svg>\'' in animation_generator, "Generated character SVG must close every transform group"
+assert 'action.y>=318 and action.y<=348 and action.x>=544 and action.x<=616 then toggle_pause(self)' in lua, "Pause touch hitbox must match its visible button"
+assert 'action.y>=318 and action.y<=348 and action.x>=466 and action.x<514 then' in lua, "Watch touch hitbox must not overlap adjacent controls"
+assert 'action.y>=318 and action.y<=348 and action.x>=374 and action.x<=446 then' in lua and 'new_box(410,333,72,30' in lua, "Camera button and touch hitbox must be aligned"
+assert 'action.y>=318 and action.y<=348 and action.x>=326 and action.x<374 then self.touch_depth=1' in lua, "Depth and camera touch zones must be disjoint"
+assert 'action.y>=10 and action.y<=54 and action.x>=304 and action.x<=376 then self.running=true' in lua, "Top-row touch controls must match their visible hitboxes"
+
 if len(sys.argv) > 1:
     manifest_path = Path(sys.argv[1])
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
