@@ -2108,7 +2108,19 @@ local function interact(self)
             self.sleep_transition_timer=2.2
             save_game(self); return
         end
-        say(self,"СНАЧАЛА ВЫПОЛНИТЕ ДНЕВНОЕ ЗАДАНИЕ, ЗАТЕМ ВЕРНИТЕСЬ ДОМОЙ.",3)
+        if self.room==16 then
+            if self.day_quest_done then say(self,"ПОЗДНО. ПОРА ДОМОЙ, ПЕРЕОДЕТЬСЯ И ЛЕЧЬ СПАТЬ.",3)
+            else say(self,"СНАЧАЛА ВЫПОЛНИТЕ ДНЕВНОЕ ЗАДАНИЕ, ЗАТЕМ ВЕРНИТЕСЬ ДОМОЙ.",3) end
+        elseif self.room==17 then
+            if not self.day_quest_done then say(self,"ДЕЛО НА СЕГОДНЯ ЕЩЁ НЕ ЗАКОНЧЕНО. "..(DAY_PROMPTS[self.night] or "ВЕРНИТЕСЬ ДОМОЙ ПОСЛЕ ЗАДАНИЯ."),3.5)
+            else say(self,"ТИХИЙ ДОМ. НА СТЕНЕ — ФОТО ИВАНА ДО УСТРОЙСТВА В HOPPER INC.",2.5) end
+        elseif self.room==18 then
+            say(self,"ХОЗЯЙКА ЗАКРЫВАЕТ КАФЕ. «НЕ ХОДИ К СТАРОМУ МАГАЗИНУ ПОСЛЕ ЗАКАТА».",2.5)
+        elseif self.room==4 then
+            say(self,"СЛЕДЫ УЖЕ ЗАНЕСЕНЫ В ДОСЬЕ. ДАЛЬШЕ ИДТИ ОПАСНО.",2.5)
+        else
+            say(self,"СНАЧАЛА ВЫПОЛНИТЕ ДНЕВНОЕ ЗАДАНИЕ, ЗАТЕМ ВЕРНИТЕСЬ ДОМОЙ.",3)
+        end
         return
     end
 
