@@ -5,13 +5,14 @@ This directory is the parallel Defold implementation. The Godot baseline remains
 ## BETA visual direction
 - Keep the existing PERERABOTKA atmosphere, story, character designs, locations, props, UI and gameplay unchanged. Only the rendering language changes.
 - Visual reference is the technical presentation of classic low-resolution horror minigames: clear block-shaped pixel clusters, compact palettes, hard silhouettes and economical frame animation. This is not a request to copy FNaF mood, composition, characters or environments.
-- Backgrounds keep the 320×180 authored canvas and 960×540 nearest-neighbour runtime texture. The 32-colour palette is a BETA treatment; do not blur, smooth, add film-grain overlays or replace the project’s own lighting and atmosphere.
+- Background SVGs remain editable on the 320×180 authoring canvas. Runtime backgrounds are consolidated onto a 160×90 effective pixel grid, quantized to 32 colours without dithering, then enlarged to 960×540 with nearest-neighbour (6×). This makes the pixels visibly larger while retaining the existing room compositions and mood.
+- Character, item, prop and logo sprites are rasterized at half of their existing frame dimensions, quantized to 32 colours without dithering, and enlarged back to their original atlas dimensions using nearest-neighbour. Transparency is retained. Atlas frame dimensions and runtime coordinates do not change.
 - Character and prop frame dimensions remain controlled by the existing generators and atlases. Do not alter gameplay coordinates, hitboxes, room graph, animation event timing or save data for this art pass.
 
 ## Engine and render target
 - Defold **1.14.2**.
 - Native 2D GUI/sprite pipeline; no 3D renderer.
-- 640×360 viewport; room backgrounds are authored on a 320×180 logical pixel grid, rasterized with a compact 32-colour per-room palette and no dithering, then enlarged to 960×540 using nearest-neighbour scaling. This gives the BETA a deliberately chunky retro-minigame pixel treatment while preserving the game’s own dark atmosphere, colour identity and room designs. No FNaF assets, characters, locations or story elements are copied.
+- 640×360 viewport; room backgrounds retain editable 320×180 source compositions, are consolidated onto a 160×90 effective pixel grid with a 32-colour palette and no dithering, then enlarged to 960×540 using nearest-neighbour scaling. Characters, items, props and branding use half-resolution rasterization and nearest-neighbour upscaling while keeping their existing atlas dimensions. This gives the BETA a deliberately chunky retro-minigame pixel treatment while preserving the game’s own dark atmosphere, colour identity and room designs. No FNaF assets, characters, locations or story elements are copied.
 - Android arm64 test target.
 - Original SVG art generators remain editable source; the build deterministically converts them to PNG atlases.
 

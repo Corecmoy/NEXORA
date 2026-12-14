@@ -17,9 +17,10 @@ The visual technique takes inspiration from the readability and chunky pixel clu
 - No blur, antialiasing, bilinear filtering, photorealism, 3D rendering, generic FNaF-like purple/black palette, or copied assets.
 
 ## Technical rules
-- Room authoring grid: 320×180.
-- Room runtime texture: 960×540, nearest-neighbour ×3.
+- Editable room authoring canvas: 320×180.
+- Effective room pixel grid: 160×90; runtime texture: 960×540, nearest-neighbour ×6.
 - Room palette target: 32 colours, no dithering.
+- Character, item, prop and logo sprites are rasterized at half native frame size and enlarged back to their existing atlas dimensions with nearest-neighbour. Their atlas dimensions and gameplay alignment remain unchanged.
 - Character, item and prop frame sizes remain defined by the current generators and Defold atlases. Do not arbitrarily resize frames or change atlas identifiers.
 - Preserve all gameplay coordinates, collision/hitbox geometry, interaction points, animation timing, save fields and scene transitions.
 - Keep the existing mobile-conscious 2D pipeline. Do not increase texture dimensions or load all animation frames into memory.
@@ -28,7 +29,7 @@ The visual technique takes inspiration from the readability and chunky pixel clu
 ## Order of work
 1. Establish one representative room, Ivan sprite and one mascot as the style sample.
 2. Apply the same pixel scale and palette discipline to the other rooms.
-3. Convert all characters, props, inventory art, effects and UI while preserving their identities and functions.
+3. Apply the same half-resolution pixel treatment to every generated character, prop, inventory and branding sprite while preserving their identities and functions. Keep the existing square-node UI layout and use the same compact palette for future UI artwork.
 4. Review the complete game visually at normal phone display size.
 5. Only after the art conversion is complete, proceed to build or runtime validation when explicitly requested.
 

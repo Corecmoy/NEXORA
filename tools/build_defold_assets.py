@@ -34,49 +34,62 @@ def render(source: Path, destination: Path, width: int, height: int) -> None:
     cairosvg.svg2png(url=str(source), write_to=str(destination), output_width=width, output_height=height)
 
 
+SPRITE_PIXEL_DIVISOR = 2
+ROOM_PIXEL_SIZE = (160, 90)
+BETA_PALETTE_SIZE = 32
+
+
 def quantize_sprite_png(png_bytes: bytes, destination: Path) -> None:
-    """Apply the BETA's compact pixel palette while preserving sprite transparency."""
+    """Downsample sprites to chunky pixel clusters, quantize, then upscale sharply."""
     destination.parent.mkdir(parents=True, exist_ok=True)
     with Image.open(io.BytesIO(png_bytes)) as image:
         rgba = image.convert("RGBA")
         alpha = rgba.getchannel("A")
-        palette = rgba.convert("RGB").quantize(
-            colors=32,
+        pixel_size = (max(1, rgba.width // SPRITE_PIXEL_DIVISOR),
+                      max(1, rgba.height // SPRITE_PIXEL_DIVISOR))
+        rgb = rgba.convert("RGB").resize(pixel_size, Image.Resampling.BOX)
+        palette = rgb.quantize(
+            colors=BETA_PALETTE_SIZE,
             method=Image.Quantize.MEDIANCUT,
             dither=Image.Dither.NONE,
         )
         result = palette.convert("RGB").convert("RGBA")
-        result.putalpha(alpha)
+        result.putalpha(alpha.resize(pixel_size, Image.Resampling.NEAREST))
+        result = result.resize(rgba.size, Image.Resampling.NEAREST)
         result.save(destination, format="PNG", optimize=True)
 
 
 def render_sprite_svg(svg: str, destination: Path, width: int, height: int) -> None:
-    """Rasterize a sprite at its native frame size and keep the BETA palette crisp."""
+    """Rasterize at half resolution and upscale with nearest-neighbour for chunky pixels."""
+    render_width = max(1, width // SPRITE_PIXEL_DIVISOR)
+    render_height = max(1, height // SPRITE_PIXEL_DIVISOR)
     png = cairosvg.svg2png(
         bytestring=svg.encode("utf-8"),
-        output_width=width,
-        output_height=height,
+        output_width=render_width,
+        output_height=render_height,
     )
     quantize_sprite_png(png, destination)
 
 
 def render_sprite_file(source: Path, destination: Path, width: int, height: int) -> None:
-    """Rasterize a source sprite at native size, retaining its alpha channel."""
-    png = cairosvg.svg2png(url=str(source), output_width=width, output_height=height)
+    """Rasterize at half resolution, preserve transparency, and upscale sharply."""
+    render_width = max(1, width // SPRITE_PIXEL_DIVISOR)
+    render_height = max(1, height // SPRITE_PIXEL_DIVISOR)
+    png = cairosvg.svg2png(url=str(source), output_width=render_width, output_height=render_height)
     quantize_sprite_png(png, destination)
 
 
 def render_room_pixel_art(source: Path, destination: Path) -> None:
-    """Rasterize room plates on the authored 320x180 pixel grid, then scale cleanly."""
+    """Render a 160x90 pixel grid and enlarge it 6x to the 960x540 runtime plate."""
     destination.parent.mkdir(parents=True, exist_ok=True)
+    width, height = ROOM_PIXEL_SIZE
     png = cairosvg.svg2png(url=str(source), output_width=320, output_height=180)
     with Image.open(io.BytesIO(png)) as image:
-        # BETA art direction: use a deliberately compact retro-game palette.
-        # Keep the authored 320x180 pixel grid and enlarge only with nearest-neighbour
-        # so the game's own mood survives without smooth/vector-looking edges.
-        source = image.convert("RGB")
+        # The source composition remains editable at 320x180. The BETA output
+        # intentionally consolidates it onto a 160x90 grid for visibly larger pixels.
+        source = image.convert("RGB").resize((width, height), Image.Resampling.BOX)
         palette = source.quantize(
-            colors=32,
+            colors=BETA_PALETTE_SIZE,
             method=Image.Quantize.MEDIANCUT,
             dither=Image.Dither.NONE,
         )
@@ -165,7 +178,7 @@ def main() -> None:
     icon_png = ASSETS / "branding" / "pererabotka_icon.png"
     icon_svg.parent.mkdir(parents=True, exist_ok=True)
     run_generator("generate_pererabotka_app_icon.py", icon_svg)
-    render(icon_svg, icon_png, 128, 128)
+    render_sprite_file(icon_svg, icon_png, 128, 128)
     write_atlas(
         ASSETS / "branding.atlas",
         [],
@@ -222,7 +235,7 @@ def main() -> None:
                 svg = anim_module.frame_svg(name, kind, action, source_frame, body, x, y, w, h)
                 dst = ASSETS / ("mascot_actions" if kind == "mascot" else "human_actions") / f"{name}_{action}_{frame_index:02}.png"
                 dst.parent.mkdir(parents=True, exist_ok=True)
-                cairosvg.svg2png(bytestring=svg.encode("utf-8"), write_to=str(dst), output_width=64, output_height=96)
+                render_sprite_svg(svg, dst, 64, 96)
                 frame_paths.append(f"/assets/{'mascot_actions' if kind == 'mascot' else 'human_actions'}/{name}_{action}_{frame_index:02}.png")
                 if kind == "mascot":
                     mascot_action_frame_count += 1
@@ -315,7 +328,7 @@ def main() -> None:
         dst = ASSETS / "props" / f"car_sedan_loop_{frame_index:02d}.png"
         if not src.is_file():
             raise SystemExit(f"Missing car animation frame: {src}")
-        render(src, dst, 128, 96)
+        render_sprite_file(src, dst, 128, 96)
         frame_path = f"/assets/props/car_sedan_loop_{frame_index:02d}.png"
         prop_images.append(frame_path)
         car_frames.append(frame_path)
@@ -352,6 +365,12 @@ def main() -> None:
         "story_chapter_count": len(story_data.get("chapters", [])),
         "room_logical_size": [640, 360],
         "character_frame_size": [64, 96],
+        "sprite_pixel_divisor": SPRITE_PIXEL_DIVISOR,
+        "sprite_palette_size": BETA_PALETTE_SIZE,
+        "room_source_size": [320, 180],
+        "room_effective_pixel_size": list(ROOM_PIXEL_SIZE),
+        "room_runtime_size": [960, 540],
+        "room_palette_size": BETA_PALETTE_SIZE,
         "character_source_frame_count": (len(MASCOTS) * len(anim_module.MASCOT_ACTIONS) + (1 + len(HUMANS)) * len(anim_module.HUMAN_ACTIONS)) * anim_module.FRAMES,
         "mascot_source_frames_per_character": len(anim_module.MASCOT_ACTIONS) * anim_module.FRAMES,
         "human_source_frames_per_character": len(anim_module.HUMAN_ACTIONS) * anim_module.FRAMES,
@@ -371,7 +390,7 @@ def main() -> None:
         "branding_atlas": "assets/branding.atlas",
         "player_directional_frame_count": directional_frame_count,
         "branding_icon": "assets/branding/pererabotka_icon.png",
-        "notes": f"Original SVG generators remain the editable source of truth. All ten characters have {anim_module.FRAMES}-frame source animation sets ({len(anim_module.MASCOT_ACTIONS)} mascot actions and {len(anim_module.HUMAN_ACTIONS)} human actions; {len(MASCOTS) * len(anim_module.MASCOT_ACTIONS) * anim_module.FRAMES:,} mascot frames and {(1 + len(HUMANS)) * len(anim_module.HUMAN_ACTIONS) * anim_module.FRAMES:,} human/player frames). Runtime atlases use 60 frames for core movement and eye actions and 24 sampled frames for one-shot actions. The item atlas contains {item_animation_frame_count:,} interaction source frames. The world-prop source library contains {world_prop_source_frame_count:,} frames and is not preloaded into phone texture memory. Ivan also receives {directional_frame_count:,} runtime profile/rear frames across idle, walk and run, split into separate mobile atlases."
+        "notes": f"BETA art uses a 160x90 effective room pixel grid (from editable 320x180 source art), 32-colour no-dither palettes, and half-resolution sprite rasterization enlarged with nearest-neighbour. Original SVG generators remain the editable source of truth. All ten characters have {anim_module.FRAMES}-frame source animation sets ({len(anim_module.MASCOT_ACTIONS)} mascot actions and {len(anim_module.HUMAN_ACTIONS)} human actions; {len(MASCOTS) * len(anim_module.MASCOT_ACTIONS) * anim_module.FRAMES:,} mascot frames and {(1 + len(HUMANS)) * len(anim_module.HUMAN_ACTIONS) * anim_module.FRAMES:,} human/player frames). Runtime atlases use 60 frames for core movement and eye actions and 24 sampled frames for one-shot actions. The item atlas contains {item_animation_frame_count:,} interaction source frames. The world-prop source library contains {world_prop_source_frame_count:,} frames and is not preloaded into phone texture memory. Ivan also receives {directional_frame_count:,} runtime profile/rear frames across idle, walk and run, split into separate mobile atlases."
     }
     (OUT / "migration" / "asset_manifest.json").parent.mkdir(parents=True, exist_ok=True)
     (OUT / "migration" / "asset_manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
