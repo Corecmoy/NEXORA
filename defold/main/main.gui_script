@@ -2089,22 +2089,24 @@ local function update_mascots(self,dt)
             else
                 local same_room=enemy.room==self.room
                 local dx=enemy.x-self.player_x
-                local distance=math.abs(dx)
+                local dy=(enemy.y-self.player_y)*1.15
+                local distance=math.sqrt(dx*dx+dy*dy)
                 local faces_enemy=(dx>=0 and self.player_facing>0) or (dx<=0 and self.player_facing<0)
                 local sees=same_room and not self.hidden and distance<MASCOT_VISION[i] and (faces_enemy or self.flashlight_on)
                 local hears=false
                 if same_room and not self.hidden then
-                    local moving=self.left or self.right
+                    local moving=self.left or self.right or self.up or self.down
+                        or (self.touch_dir or 0)~=0 or (self.touch_depth or 0)~=0
                     local learned_hearing=math.min(34,(self.run_habit or 0)*0.42)
                     hears=(moving or self.player_noise_timer>0) and distance<(MASCOT_HEARING[i]+learned_hearing)
                     if sees then
                         enemy.last_room=self.room
                         enemy.last_x=self.player_x
-                        enemy.last_y=130
+                        enemy.last_y=self.player_y
                     elseif hears then
                         enemy.last_room=self.room
                         enemy.last_x=math.max(20,math.min(300,self.player_x+math.sin(self.ai_clock+i)*18))
-                        enemy.last_y=130
+                        enemy.last_y=math.max(104,math.min(148,self.player_y+math.cos(self.ai_clock*1.6+i)*8))
                     end
                     if i==2 and self.flashlight_on and distance<62 then
                         enemy.stun=math.max(1.0,2.2-(self.flashlight_habit or 0)*0.08)
