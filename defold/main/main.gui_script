@@ -2553,7 +2553,10 @@ function refresh_ui(self)
         gui.set_color(self.credits_label,selected==5 and color(255,224,171,255) or color(144,157,145,255))
     end
     set_visible(self.gallery_preview,self.gallery_open)
-    if not self.inventory then for i=1,5 do set_visible(self.inventory_tabs[i],false); set_visible(self.inventory_tab_labels[i],false) end end
+    if not self.inventory then
+        for i=1,5 do set_visible(self.inventory_tabs[i],false); set_visible(self.inventory_tab_labels[i],false) end
+        for i=1,6 do set_visible(self.inventory_icon_nodes[i],false); set_visible(self.inventory_icon_labels[i],false) end
+    end
     local cctv=self.started and self.camera
     set_visible(self.camera_tint,cctv); set_visible(self.camera_top,cctv); set_visible(self.camera_bottom,cctv)
     set_visible(self.camera_title,cctv); set_visible(self.camera_status,cctv)
@@ -2640,6 +2643,30 @@ function refresh_ui(self)
             set_visible(self.inventory_tabs[i],true); set_visible(self.inventory_tab_labels[i],true)
             gui.set_color(self.inventory_tabs[i],i==(self.inventory_page or 1) and color(104,76,43,255) or color(31,45,39,255))
             gui.set_color(self.inventory_tab_labels[i],i==(self.inventory_page or 1) and color(255,226,178,255) or color(174,190,170,255))
+        end
+        local item_pages={
+            [1]={{"flashlight","ФОНАРЬ",self.flashlight},{"tablet","ПЛАНШЕТ",self.tablet},{"keyring","КЛЮЧИ",true},{"notebook","БЛОКНОТ",#(self.notes or {})>0},{"badge","ЗНАЧОК",self.clues>0},{"springlock_tool","ИНСТРУМЕНТ",self.spare_parts_taken}},
+            [2]={{"canister","КАНИСТРА",self.canisters>0},{"fuse","ПРЕДОХР.",self.spare_parts_taken},{"medicine","МЕДИЦИНА",not self.medicine_used_this_night},{"drink","НАПИТОК",not self.meal_used_this_night},{"toolbox","ЯЩИК",self.room==2 or self.room==19},{"flashlight","ФОНАРЬ",self.flashlight}},
+            [3]={{"notebook","ЗАПИСИ",#(self.notes or {})>0},{"cassette","КАССЕТА",self.clues>0},{"badge","ЗНАЧОК",self.clues>1},{"keyring","КЛЮЧИ",true},{"tablet","КАМЕРЫ",self.tablet},{"fuse","ДЕТАЛЬ",self.spare_parts_taken}},
+            [4]={{"notebook","ДОКУМЕНТЫ",#(self.notes or {})>0},{"cassette","ЗАПИСЬ",self.clues>0},{"badge","ПРОПУСК",self.clues>1},{"keyring","КЛЮЧИ",true},{"tablet","CCTV",self.tablet},{"springlock_tool","H-01",self.spare_parts_taken}}
+        }
+        local page_items=item_pages[self.inventory_page or 1]
+        for i=1,6 do
+            local item=page_items and page_items[i]
+            local icon=self.inventory_icon_nodes[i]
+            local label=self.inventory_icon_labels[i]
+            if item then
+                if self.inventory_icon_names[i]~=item[1] then
+                    gui.play_flipbook(icon,item[1].."_idle")
+                    self.inventory_icon_names[i]=item[1]
+                end
+                gui.set_color(icon,item[3] and color(255,255,255,255) or color(104,111,102,150))
+                set_text(label,item[2])
+                gui.set_color(label,item[3] and color(205,197,170,255) or color(112,121,111,180))
+                set_visible(icon,true); set_visible(label,true)
+            else
+                set_visible(icon,false); set_visible(label,false)
+            end
         end
     elseif self.map then
         set_text(self.modal_title,"ПЛАН ЗДАНИЯ HOPPER INC.")
@@ -2891,6 +2918,16 @@ function init(self)
         self.inventory_tabs[i]=new_box(x,226,88,25,color(31,45,39,255))
         self.inventory_tab_labels[i]=new_text(x,226,tab_titles[i],0.56,color(190,201,181))
         set_visible(self.inventory_tabs[i],false); set_visible(self.inventory_tab_labels[i],false)
+    end
+    self.inventory_icon_nodes={}; self.inventory_icon_labels={}; self.inventory_icon_names={}
+    for i=1,6 do
+        local x=88+(i-1)*92
+        local icon=new_box(x,91,30,36,color(255,255,255))
+        gui.set_texture(icon,"items"); set_visible(icon,false)
+        local label=new_text(x,65,"",0.48,color(176,187,169))
+        set_visible(label,false)
+        self.inventory_icon_nodes[i]=icon
+        self.inventory_icon_labels[i]=label
     end
     self.inventory_page=1
     self.gallery_preview=new_box(500,205,64,96,color(255,255,255)); gui.set_texture(self.gallery_preview,"characters"); set_visible(self.gallery_preview,false)
