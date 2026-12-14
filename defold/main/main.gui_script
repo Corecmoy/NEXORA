@@ -1529,7 +1529,15 @@ local function set_room(self,next_room)
         self.room_transition_duration=0.9
         self.room_transition_start_x=self.player_x or 160
         self.room_transition_from=self.room
-        self.room_transition_facing=(DOORS[self.room] and DOORS[self.room][next_room] or 160)<160 and -1 or 1
+        local transition_door_x=DOORS[self.room] and DOORS[self.room][next_room] or 160
+        -- These rooms have two exits leading to the same destination; use the
+        -- side Ivan is actually standing on instead of the single graph anchor.
+        if (self.room==15 and (self.player_x or 160)>250)
+            or (self.room==20 and (self.player_x or 160)>245)
+            or (self.room==21 and (self.player_x or 160)>265) then
+            transition_door_x=270
+        end
+        self.room_transition_facing=transition_door_x<160 and -1 or 1
         self.player_facing=self.room_transition_facing
         self.player_action="door_open"
         self.player_action_timer=0.9
