@@ -2026,9 +2026,8 @@ local function interact(self)
         elseif self.springlock_active and self.springlock_stage>=3 then
             self.springlock_active=false; self.springlock_safe_window=false
             set_visible(self.player,true); play_audio("sfx","door_open",0.6)
-            add_note(self,"springlock_escape","ПРОТОКОЛ SPRINGLOCK","Вы закрепили все три фиксатора и выбрались из H-01. Внутри корпуса сохранилась голосовая запись Аркадия: «H-01 должен помнить всё».")
-            self.clues=self.clues+1
-            say(self,"ВЫ ВЫБРАЛИСЬ ИЗ SPRINGLOCK. ТЕПЕРЬ ВЕРНИТЕСЬ К ДВЕРИ.",3)
+            add_note(self,"springlock_manual","ПРЕДУПРЕЖДЕНИЕ SPRINGLOCK","Каждый фиксатор переводить только после двойного щелчка. Резкие движения повышают натяжение. При нарушении фиксации немедленно покинуть костюм.")
+            say(self,"ВСЕ ФИКСАТОРЫ ЗАКРЕПЛЕНЫ. ВЫ УСПЕЛИ ОТСТУПИТЬ.",3)
         else
             say(self,"НАЙДИТЕ ВЫХОД ИЗ ПОМЕЩЕНИЯ SPRINGLOCK.",2)
         end
