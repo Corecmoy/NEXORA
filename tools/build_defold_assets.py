@@ -128,6 +128,17 @@ def main() -> None:
     prop_sizes = {name: size_map[entry["size"]] for name, entry in world_library_manifest["props"].items()}
     (OUT / "data" / "props.lua").write_text("return " + lua_literal(prop_sizes) + "\n", encoding="utf-8")
 
+    icon_svg = SVG / "branding" / "pererabotka_icon.svg"
+    icon_png = ASSETS / "branding" / "pererabotka_icon.png"
+    icon_svg.parent.mkdir(parents=True, exist_ok=True)
+    run_generator("generate_pererabotka_app_icon.py", icon_svg)
+    render(icon_svg, icon_png, 128, 128)
+    write_atlas(
+        ASSETS / "branding.atlas",
+        [],
+        [animation("pererabotka_icon", ["/assets/branding/pererabotka_icon.png"], 1, "PLAYBACK_NONE")],
+    )
+
     room_images = []
     for name in ROOM_NAMES:
         src = room_svg / f"{name}.svg"
@@ -329,7 +340,9 @@ def main() -> None:
         "prop_atlas": "assets/props.atlas",
         "player_side_atlas": "assets/player_side.atlas",
         "player_back_atlas": "assets/player_back.atlas",
+        "branding_atlas": "assets/branding.atlas",
         "player_directional_frame_count": directional_frame_count,
+        "branding_icon": "assets/branding/pererabotka_icon.png",
         "notes": f"Original SVG generators remain the editable source of truth. All ten characters have {anim_module.FRAMES}-frame source animation sets ({len(anim_module.MASCOT_ACTIONS)} mascot actions and {len(anim_module.HUMAN_ACTIONS)} human actions; {len(MASCOTS) * len(anim_module.MASCOT_ACTIONS) * anim_module.FRAMES:,} mascot frames and {(1 + len(HUMANS)) * len(anim_module.HUMAN_ACTIONS) * anim_module.FRAMES:,} human/player frames). Runtime atlases use 60 frames for core movement and eye actions and 24 sampled frames for one-shot actions. The item atlas contains {item_animation_frame_count:,} interaction source frames. The world-prop source library contains {world_prop_source_frame_count:,} frames and is not preloaded into phone texture memory. Ivan also receives {directional_frame_count:,} runtime profile/rear frames across idle, walk and run, split into separate mobile atlases."
     }
     (OUT / "migration" / "asset_manifest.json").parent.mkdir(parents=True, exist_ok=True)

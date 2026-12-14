@@ -35,3 +35,7 @@ textures {
   name: "player_back"
   texture: "/assets/player_back.atlas"
 }
+textures {
+  name: "branding"
+  texture: "/assets/branding.atlas"
+}

@@ -1854,7 +1854,7 @@ local function restart_current_night(self)
 end
 
 local function hide_title_menu(self)
-    set_visible(self.title_back,false); set_visible(self.title,false); set_visible(self.brand,false)
+    set_visible(self.title_back,false); set_visible(self.title,false); set_visible(self.brand,false); set_visible(self.logo,false)
     set_visible(self.start_label,false); set_visible(self.continue_label,false)
     set_visible(self.gallery_label,false); set_visible(self.settings_label,false); set_visible(self.credits_label,false)
     set_visible(self.beta_label,false)
@@ -2752,6 +2752,7 @@ function refresh_ui(self)
     set_visible(self.title_back,not self.started and not menu_overlay_open)
     set_visible(self.title,not self.started and not menu_overlay_open)
     set_visible(self.brand,not self.started and not menu_overlay_open)
+    set_visible(self.logo,not self.started and not menu_overlay_open)
     set_visible(self.start_label,not self.started and not menu_overlay_open)
     set_visible(self.continue_label,not self.started and not menu_overlay_open)
     set_visible(self.gallery_label,not self.started and not menu_overlay_open)
@@ -3148,6 +3149,7 @@ function init(self)
     set_visible(self.modal,false); set_visible(self.modal_title,false); set_visible(self.modal_body,false)
     self.gallery_open=false; self.settings_open=false; self.credits_open=false; self.gallery_selected=1; self.menu_selection=1; self.inventory_page=1; self.selected_note_index=1
     self.title_back=new_box(320,180,640,360,color(3,8,9,220))
+    self.logo=new_box(320,306,48,48,color(255,255,255)); gui.set_texture(self.logo,"branding"); gui.play_flipbook(self.logo,"pererabotka_icon")
     self.title=new_text(320,255,"П Е Р Е Р А Б О Т К А",1.55,color(231,207,166))
     self.brand=new_text(320,222,"HOPPER INC.  /  NIGHT OPERATIONS",0.82,color(166,180,161))
     self.start_label=new_text(320,135,"НАЧАТЬ НОВУЮ СМЕНУ",0.95,color(238,220,184))
@@ -3648,7 +3650,7 @@ function on_input(self,action_id,action)
                 elseif action.y>50 and action.y<=75 then self.gallery_open=true; select_gallery_character(self,1)
                 elseif action.y>25 and action.y<=50 then self.settings_open=true
                 elseif action.y<=25 then self.credits_open=true
-                else start_new_game(self); set_visible(self.title_back,false); set_visible(self.title,false); set_visible(self.brand,false); set_visible(self.start_label,false); set_visible(self.continue_label,false); set_visible(self.gallery_label,false); set_visible(self.settings_label,false); set_visible(self.credits_label,false); set_visible(self.player,not self.intro_active) end
+                else start_new_game(self); set_visible(self.title_back,false); set_visible(self.title,false); set_visible(self.brand,false); set_visible(self.logo,false); set_visible(self.start_label,false); set_visible(self.continue_label,false); set_visible(self.gallery_label,false); set_visible(self.settings_label,false); set_visible(self.credits_label,false); set_visible(self.player,not self.intro_active) end
             elseif self.intro_active then advance_intro(self)
             elseif self.inventory then
                 if action.y>=210 and action.y<=245 then
