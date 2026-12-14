@@ -2108,8 +2108,6 @@ local function interact(self)
             self.sleep_transition_timer=2.2
             save_game(self); return
         end
-        local door,target=nearest_door(self.room,self.player_x)
-        if target then play_player_action(self,"door_open",0.65); set_room(self,target); return end
         say(self,"СНАЧАЛА ВЫПОЛНИТЕ ДНЕВНОЕ ЗАДАНИЕ, ЗАТЕМ ВЕРНИТЕСЬ ДОМОЙ.",3)
         return
     end
@@ -2864,7 +2862,7 @@ function refresh_ui(self)
     elseif self.cleanup_active and self.room==0 then
         hint="E — УБРАТЬ МУСОР ("..cleanup_remaining(self)..") · "..math.ceil(self.cleanup_deadline).." СЕК."
     else
-        local door,target=nearest_door(self.room,self.player_x)
+        local target=room_exit_target(self)
         if self.room==0 and self.player_x>=202 and self.player_x<=246 and not self.flashlight then hint="E — ЗАБРАТЬ ФОНАРЬ И ПЛАНШЕТ"
         elseif self.room==0 and self.player_x>125 and self.player_x<194 then hint=self.tablet and "E — ОТКРЫТЬ СИСТЕМУ КАМЕР" or "СНАЧАЛА ЗАБЕРИТЕ ПЛАНШЕТ"
         elseif self.room==2 and self.player_x>=38 and self.player_x<=250 then
@@ -2877,6 +2875,7 @@ function refresh_ui(self)
         elseif self.room==0 and self.player_x<66 then hint=self.left_shutter and "E — ОТКРЫТЬ ЛЕВУЮ ДВЕРЬ" or "E — ЗАКРЫТЬ ЛЕВУЮ ДВЕРЬ"
         elseif self.room==0 and self.player_x>250 then hint=self.right_shutter and "E — ОТКРЫТЬ ПРАВУЮ ДВЕРЬ" or "E — ЗАКРЫТЬ ПРАВУЮ ДВЕРЬ"
         elseif self.room==10 and self.player_x>=214 and self.player_x<=244 and self.player_y>=110 and self.player_y<=143 then hint="E — СПРЯТАТЬСЯ В ШКАФЧИК H-04"
+        elseif self.room==10 and self.player_x>=214 and self.player_x<=244 then hint="ПОДОЙДИТЕ К ШКАФЧИКУ H-04 И НАЖМИТЕ E."
         elseif self.room==18 and self.player_x>=55 and not self.cafe_clue_heard then hint="E — ПОГОВОРИТЬ С ХОЗЯЙКОЙ КАФЕ"
         elseif self.room==19 and self.player_x>55 and self.player_x<250 and not self.spare_parts_taken then hint="E — ИЗУЧИТЬ СТЕЛЛАЖИ С ЗАПЧАСТЯМИ"
         elseif self.room==21 and self.player_x>=126 and self.player_x<=194 then hint=self.night<5 and "ЗАМОК ЗАЕДАЕТ · ВОЗВРАЩАЙТЕСЬ ПОЗЖЕ" or "E — ОСМОТРЕТЬ СТАРЫЙ МАГАЗИН"
@@ -2890,7 +2889,7 @@ function refresh_ui(self)
             if target_x and math.abs(self.player_x-target_x)<=13 then
                 hint=self.night<(LOCATION_UNLOCK_NIGHT[self.room] or 99) and "УЛИКА ПОКА НЕДОСТУПНА" or ("E — ИЗУЧИТЬ: "..(labels and labels[stage+1] or "УЛИКУ"))
             end
-        elseif door and target then hint="E — ДВЕРЬ: "..ROOM_NAMES[target+1]
+        elseif target then hint="E — ДВЕРЬ: "..ROOM_NAMES[target+1]
         elseif self.flashlight then hint=self.flashlight_on and "F — ВЫКЛЮЧИТЬ ФОНАРИК" or "F — ВКЛЮЧИТЬ ФОНАРИК" end
     end
     if not self.map and self.map_destination_room and self.map_destination_room>=0 then
