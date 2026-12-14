@@ -2153,7 +2153,12 @@ local function trigger_jumpscare(self,enemy,message)
     set_visible(self.player,false)
     set_music(self,"chase_theme")
     play_audio("sfx","mascot_chase_sting",0.75)
-    play_audio("sfx","jumpscare_sting",0.9)
+    local mascot_id=enemy and enemy.id or nil
+    if mascot_id=="bublik" or mascot_id=="miss_murr" or mascot_id=="madam_saldo" or mascot_id=="ping" or mascot_id=="hopper" then
+        play_audio("sfx","mascot_"..mascot_id.."_jumpscare",0.9)
+    else
+        play_audio("sfx","jumpscare_sting",0.9)
+    end
     say(self,message,4)
 end
 local function update_mascots(self,dt)
