@@ -2257,6 +2257,27 @@ local function toggle_pause(self)
         self.left=false; self.right=false; self.up=false; self.down=false
         self.touch_dir=0; self.touch_depth=0; self.touch_id=nil
         self.running=false
+        -- A doorway transition is not part of the save schema. Roll it back
+        -- before checkpointing so continue never loads an in-between doorway state.
+        if self.room_transition_pending then
+            self.player_x=self.room_transition_start_x or self.player_x or 160
+            self.room_transition_pending=nil
+            self.room_transition_timer=0
+            self.room_transition_duration=0
+            self.room_transition_start_x=nil
+            self.room_transition_from=nil
+            self.world_prop_target=nil
+            self.world_prop_action=nil
+            self.world_prop_action_timer=0
+            self.player_action="idle"
+            self.player_action_timer=0
+            self.player_anim="idle"
+            self.player_texture="characters"
+            gui.set_texture(self.player,"characters")
+            gui.play_flipbook(self.player,"ivan_idle")
+            gui.set_position(self.player,vmath.vector3(self.player_x*2,112+(143-(self.player_y or 143))*2,0))
+            gui.set_scale(self.player,vmath.vector3(self.player_facing or 1,1,1))
+        end
         -- A pause is an explicit checkpoint: preserve the exact room, position,
         -- investigation progress and mascot state before the app is backgrounded.
         save_game(self)
