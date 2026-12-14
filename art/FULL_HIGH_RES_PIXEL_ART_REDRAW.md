@@ -52,7 +52,7 @@ For wide/tall props, preserve their natural aspect ratio while meeting the corre
 
 - Keep the project 2D-only.
 - Do not switch the entire game renderer to 1K/4K. High-resolution source assets and the game's internal render resolution are separate decisions.
-- The active rendering target is a 640x360 viewport. Existing gameplay coordinates remain 320x180 and are drawn at 2x scale with nearest-neighbour filtering; this preserves the existing layout and interaction geometry while giving the artwork a denser render surface.
+- The active rendering target is a 640x360 viewport. Existing gameplay coordinates remain 320x180 and are drawn at 2x scale with nearest-neighbour filtering; this preserves the existing layout and interaction geometry. Room plates are authored at 1280x720 and the Defold asset pipeline renders them to 960x540 runtime textures for additional detail without forcing a 1K+ texture into every mobile draw.
 - Evaluate a 960x540 option only after frame-time and memory tests on Android.
 - Use texture atlases/streaming and room-local loading where appropriate. Avoid loading every animation and every room's large textures into memory simultaneously.
 - Keep a mobile quality tier that can use 512x288 or the existing low-cost path if thermal or memory tests show a problem.
@@ -62,7 +62,7 @@ For wide/tall props, preserve their natural aspect ratio while meeting the corre
 
 - Inventory the complete asset set and record per-category counts before replacing anything.
 - Every source asset must meet its category's native resolution target; any exception must be documented and justified.
-- Verify all 12,240 directional animation frames remain present and are actually referenced by runtime animation data.
+- Generate and retain the complete 90,000-frame source library (180 frames for each of 49 mascot actions across five mascots and 51 human actions across five human/player characters). Runtime atlases sample 24 or 60 frames per action to avoid loading the entire archive into mobile memory at once.
 - Verify every mascot's front/side/rear silhouette and every existing action cycle.
 - Verify all 22 room plates and all interactive prop families are present.
 - Run Godot resource import, script validation, headless startup, Android export and APK artifact checks.
