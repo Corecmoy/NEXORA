@@ -424,6 +424,9 @@ local function play_world_prop_action(self)
         elseif target=="coffee_cup" or target=="lunch_tray" then play_audio("sfx","glass_clink",0.42)
         elseif held_item=="keyring" then play_audio("sfx","key_jingle",0.42)
         else play_audio("sfx","object_drop",0.35) end
+    elseif target=="radio" then
+        play_audio("sfx","radio_static",0.34)
+        play_audio("sfx","camera_switch",0.18)
     elseif target=="bench" then play_audio("sfx","bench_creak",0.42)
     elseif target=="office_chair" or target=="stool" then play_audio("sfx","chair_creak",0.42)
     elseif target=="crate" or target=="cardboard_box" then play_audio("sfx","crate_drag",0.42)
