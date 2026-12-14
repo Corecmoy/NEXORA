@@ -245,6 +245,10 @@ assert 'Unsupported save version' in lua and 'flashlight_owned=self.flashlight' 
 assert 'world_prop_open=self.world_prop_open' in lua and 'player_facing=self.player_facing' in lua
 assert 'hidden=self.hidden' in lua and 'self.hidden=safe_save_boolean(data.hidden,false)' in lua, "Locker concealment must survive save/load"
 assert 'sleep_transition_timer=self.sleep_transition_timer' in lua and 'self.sleep_transition_timer=safe_save_number(data.sleep_transition_timer,0,0,2.2)' in lua, "Day-to-night transition must resume after save/load"
+assert 'local selected=math.max(first,math.min(#notes,self.selected_note_index or #notes))' in lua and 'local marker=i==selected and "▶ " or "• "' in lua, "Journal selection marker must match the displayed note"
+assert 'self.selected_note_index=math.max(1,(self.selected_note_index or #self.notes)-1); save_game(self); refresh_ui(self)' in lua
+assert 'self.selected_note_index=math.min(#self.notes,(self.selected_note_index or 0)+1); save_game(self); refresh_ui(self)' in lua
+assert 'self.selected_note_index=math.max(first,math.min(#self.notes,first+row)); save_game(self); refresh_ui(self)' in lua
 assert 'if self.room==10 and name=="locker" then prop_key=prop_key..":"..i end' in lua
 assert 'if self.room==10 and target=="locker" and self.world_prop_node_index then' in lua
 assert '[2]={"generator","canister","endoskeleton","canister","toolbox"}' in lua
