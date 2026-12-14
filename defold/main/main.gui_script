@@ -934,7 +934,13 @@ local function save_game(self)
         run_habit=self.run_habit, flashlight_habit=self.flashlight_habit,
         night_clock=self.night_clock, mascots=self.mascots,
         springlock_active=self.springlock_active, springlock_timer=self.springlock_timer,
-        springlock_stage=self.springlock_stage, left_shutter=self.left_shutter, right_shutter=self.right_shutter
+        springlock_stage=self.springlock_stage, left_shutter=self.left_shutter, right_shutter=self.right_shutter,
+        -- Preserve Boris's call across pause/continue, including the current line.
+        boris_opening_sent=self.boris_opening_sent, boris_midcall_sent=self.boris_midcall_sent,
+        boris_call_stage=self.boris_call_stage, boris_call_lines=self.boris_call_lines,
+        boris_call_index=self.boris_call_index, boris_line_clock=self.boris_line_clock,
+        boris_ring_clock=self.boris_ring_clock, boris_line_duration=self.boris_line_duration,
+        boris_call_mid=self.boris_call_mid, boris_call_night=self.boris_call_night
     }
     local ok,result = pcall(sys.save,SAVE_FILE,data)
     -- pcall only reports whether the API call threw; sys.save can also report
@@ -1055,6 +1061,32 @@ local function load_game(self)
     self.springlock_active=safe_save_boolean(data.springlock_active,false)
     self.springlock_timer=safe_save_number(data.springlock_timer,0,0,12)
     self.springlock_stage=math.floor(safe_save_number(data.springlock_stage,0,0,3))
+    -- Restore phone-call progress. Older v4 saves simply start with no active call.
+    self.boris_opening_sent=safe_save_boolean(data.boris_opening_sent,self.boris_opening_sent or false)
+    self.boris_midcall_sent=safe_save_boolean(data.boris_midcall_sent,false)
+    self.boris_call_stage=math.floor(safe_save_number(data.boris_call_stage,0,0,2))
+    self.boris_call_mid=safe_save_boolean(data.boris_call_mid,false)
+    self.boris_call_night=math.floor(safe_save_number(data.boris_call_night,self.night,1,6))
+    local saved_call_lines=safe_save_table(data.boris_call_lines,{})
+    self.boris_call_lines={}
+    for i=1,6 do
+        local line=saved_call_lines[i]
+        if type(line)=="string" and #line<=1200 then
+            self.boris_call_lines[#self.boris_call_lines+1]=line
+        else
+            break
+        end
+    end
+    self.boris_call_index=math.floor(safe_save_number(data.boris_call_index,1,1,math.max(1,#self.boris_call_lines)))
+    self.boris_line_clock=safe_save_number(data.boris_line_clock,0,0,9)
+    self.boris_ring_clock=safe_save_number(data.boris_ring_clock,0,0,1.65)
+    self.boris_line_duration=safe_save_number(data.boris_line_duration,4,4,9)
+    if self.boris_call_stage>0 and (#self.boris_call_lines==0 or self.boris_call_night~=self.night) then
+        self.boris_call_stage=0
+        self.boris_call_lines={}
+        self.boris_call_index=1
+    end
+    self.watch_open=self.boris_call_stage==2
     self.left_shutter=safe_save_boolean(data.left_shutter,false)
     self.right_shutter=safe_save_boolean(data.right_shutter,false)
     local saved_mascots=data.mascots
@@ -1861,7 +1893,12 @@ local function continue_game(self)
         return
     end
     self.started=true; self.dead=false; self.paused=false
-    self.inventory=false; self.map=false; self.camera=false; self.watch_open=false
+    self.inventory=false; self.map=false; self.camera=false
+    self.watch_open=self.boris_call_stage==2
+    if self.boris_call_stage==1 then
+        self.message="ВХОДЯЩИЙ ЗВОНОК: БОРИС. НАЖМИ Q / ЧАСЫ, ЧТОБЫ ОТВЕТИТЬ."
+        self.message_time=5
+    end
     if not self.mascots or #self.mascots~=5 then self.mascots=create_mascot_states() end
     set_touch_controls(self,true)
     gui.play_flipbook(self.bg,ROOM_ART[self.room+1]); refresh_props(self)
