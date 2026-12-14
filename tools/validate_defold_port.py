@@ -216,6 +216,7 @@ assert 'local MASCOT_VISION = {66,58,62,68,102}' in lua
 assert 'local MASCOT_HEARING = {122,88,138,108,116}' in lua
 assert 'local MASCOT_LOCKER_TIME = {5.2,3.7,4.6,6.8,3.0}' in lua
 assert 'fuel=self.fuel, threat=self.threat' in lua
+assert 'springlock_safe_window=self.springlock_safe_window' in lua and 'self.springlock_safe_window=safe_save_boolean(data.springlock_safe_window,false)' in lua, "Springlock timing window must survive save/load"
 assert 'self.fuel=150' in lua and 'self.fuel=math.max(0,self.fuel-dt)' in lua
 assert 'local power_drain=0.012+(self.flashlight_on and 0.009 or 0)+(self.camera and 0.008 or 0)+shutter_drain' in lua
 assert 'local psyche_drain=0.012' in lua and 'self.threat>9' in lua
