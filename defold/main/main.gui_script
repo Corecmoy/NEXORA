@@ -272,7 +272,10 @@ local function play_world_prop_action(self)
     local target,action_name,held_item,held_action="","use","","use"
     local x=self.player_x
     if self.room==0 then
-        if x>=205 then target="locker"; action_name="open"; held_item="keyring"
+        if x<66 then target="shutter"; action_name=self.left_shutter and "open" or "close"; held_item="keyring"
+        elseif x>250 then target="shutter"; action_name=self.right_shutter and "open" or "close"; held_item="keyring"
+        elseif x>=66 and x<116 then target="door"; action_name="open"; held_item="keyring"
+        elseif x>=202 and x<=246 then target="locker"; action_name="open"; held_item="keyring"
         else target="monitor"; held_item="tablet" end
     elseif self.room==1 then target="door"; action_name="open"; held_item="keyring"
     elseif self.room==2 then
@@ -2810,7 +2813,7 @@ function refresh_ui(self)
             hint=self.canisters>0 and "E — ЗАПУСТИТЬ ГЕНЕРАТОР" or "E — НУЖНА КАНИСТРА ДЛЯ ГЕНЕРАТОРА"
         elseif self.room==0 and self.player_x<66 then hint=self.left_shutter and "E — ОТКРЫТЬ ЛЕВУЮ ДВЕРЬ" or "E — ЗАКРЫТЬ ЛЕВУЮ ДВЕРЬ"
         elseif self.room==0 and self.player_x>250 then hint=self.right_shutter and "E — ОТКРЫТЬ ПРАВУЮ ДВЕРЬ" or "E — ЗАКРЫТЬ ПРАВУЮ ДВЕРЬ"
-        elseif self.room==10 and self.player_x>=214 and self.player_x<=244 and self.player_y>=110 and self.player_y<=143 then hint="E — СПРЯТАТЬСЯ В ШКАФЧИК H-04"
+        elseif self.room==10 and self.player_x>235 and self.player_x<=250 and self.player_y>=110 and self.player_y<=143 then hint="E — СПРЯТАТЬСЯ В ШКАФЧИК H-04"
         elseif self.room==18 and self.player_x>=55 and not self.cafe_clue_heard then hint="E — ПОГОВОРИТЬ С ХОЗЯЙКОЙ КАФЕ"
         elseif self.room==19 and self.player_x>55 and self.player_x<250 and not self.spare_parts_taken then hint="E — ИЗУЧИТЬ СТЕЛЛАЖИ С ЗАПЧАСТЯМИ"
         elseif self.room==21 and self.player_x>=126 and self.player_x<=194 then hint=self.night<5 and "ЗАМОК ЗАЕДАЕТ · ВОЗВРАЩАЙТЕСЬ ПОЗЖЕ" or "E — ОСМОТРЕТЬ СТАРЫЙ МАГАЗИН"
