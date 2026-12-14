@@ -3289,11 +3289,16 @@ function update(self,dt)
         self.springlock_safe_window=cycle>=1.45 and cycle<=1.95
         if self.springlock_safe_window and not was_safe then play_audio("sfx","springlock_double_click",0.55) end
         if self.springlock_timer>=12 then
+            -- Mirror Godot's fatal springlock outcome: leave the suit state,
+            -- stop the armed cycle, and preserve the Hopper death presentation.
             self.springlock_active=false; self.springlock_safe_window=false
+            self.springlock_death_armed=false; self.springlock_inside=false
             self.dead=true; self.jumpscare_timer=1.1; self.last_death_id="hopper"
+            self.last_death_index=4; self.player_anim="hurt"
             set_visible(self.player,true)
             play_audio("sfx","metal_body_shift",0.7); play_audio("sfx","springlock_snap",0.75)
             say(self,"ПРУЖИННЫЙ МЕХАНИЗМ СОРВАЛСЯ. ВЫ НЕ УСПЕЛИ ПОКИНУТЬ КОСТЮМ.",4)
+            save_game(self)
         end
     end
     if self.day_mode then
