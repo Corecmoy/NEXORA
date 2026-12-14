@@ -71,7 +71,7 @@ for expected in ['unlock=2','unlock=3','unlock=4','unlock=5','unlock=6']:
 assert 'self.room==10 and self.player_x>=214 and self.player_x<=244 and self.player_y>=110 and self.player_y<=143' in lua, "Locker hiding must match the designated H-04 bounds"
 assert 'sys.save' in lua and 'sys.load' in lua
 pause_start = lua.index("local function toggle_pause(self)")
-pause_end = lua.index("\\nlocal function ", pause_start + 1)
+pause_end = lua.index("local function trigger_jumpscare(self,enemy,message)", pause_start + 1)
 pause_source = lua[pause_start:pause_end]
 assert "self.left=false; self.right=false; self.up=false; self.down=false" in pause_source
 assert "self.touch_dir=0; self.touch_depth=0; self.touch_id=nil" in pause_source
