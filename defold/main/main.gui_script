@@ -1952,7 +1952,7 @@ local function interact(self)
     if self.room==3 and not self.evidence and self.player_x>=90 and self.player_x<=220 then
         self.evidence=true; self.clues=self.clues+1; self.tasks_done=self.tasks_done+1
         add_note(self,"restroom_mirror","НАДПИСЬ НА ЗЕРКАЛЕ","Запотевшее зеркало проступает буквами: «ОН ВСЁ ЕЩЁ ЗДЕСЬ». Под надписью — следы пальцев и стёртая фраза: «ОН ИЩЕТ НЕ ТЕЛО. ОН ИЩЕТ ГОЛОС». На краю зеркала процарапано H-01. Кто-то пытался предупредить ночную смену.")
-        say(self,"НАЙДЕНО ЧУЖОЕ УДОСТОВЕРЕНИЕ. ДАТА ВЫДАЧИ ПОДДЕЛАНА.",4)
+        say(self,"ЗАПИСЬ НА ЗЕРКАЛЕ: «ОН ВСЁ ЕЩЁ ЗДЕСЬ». ДОБАВЛЕНО В БЛОКНОТ.",3)
         save_game(self); return
     end
     if self.room==4 and self.player_x>=45 and not self.park_clue then
