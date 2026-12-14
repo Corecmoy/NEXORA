@@ -1580,10 +1580,11 @@ local function clean_office_spot(self)
         self.power=math.min(100,self.power+2)
         play_audio("sfx","task_success",0.5)
         say(self,"ОФИС УБРАН. ЗАДАНИЕ ВЫПОЛНЕНО. +2% ПИТАНИЯ.",3.5)
-        save_game(self)
     else
         say(self,"МУСОР УБРАН. ОСТАЛОСЬ МЕСТ: "..left..".",2)
     end
+    -- Persist every cleaned spot, not only the final one, so partial cleanup survives continue.
+    save_game(self)
     return true
 end
 local function start_boris_call(self,midcall)
