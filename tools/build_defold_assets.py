@@ -226,6 +226,11 @@ def main() -> None:
         "room_logical_size": [640, 360],
         "character_frame_size": [64, 96],
         "character_source_frame_count": (len(MASCOTS) * len(anim_module.MASCOT_ACTIONS) + (1 + len(HUMANS)) * len(anim_module.HUMAN_ACTIONS)) * anim_module.FRAMES,
+        "mascot_source_frames_per_character": len(anim_module.MASCOT_ACTIONS) * anim_module.FRAMES,
+        "human_source_frames_per_character": len(anim_module.HUMAN_ACTIONS) * anim_module.FRAMES,
+        "mascot_action_count": len(anim_module.MASCOT_ACTIONS),
+        "human_action_count": len(anim_module.HUMAN_ACTIONS),
+        "source_frames_per_action": anim_module.FRAMES,
         "world_prop_source_frame_count": world_prop_source_frame_count,
         "total_source_frame_count": ((len(MASCOTS) * len(anim_module.MASCOT_ACTIONS) + (1 + len(HUMANS)) * len(anim_module.HUMAN_ACTIONS)) * anim_module.FRAMES) + world_prop_source_frame_count + item_animation_frame_count + character_frame_count,
         "room_atlas": "assets/rooms.atlas",
@@ -234,7 +239,7 @@ def main() -> None:
         "human_action_atlas": "assets/human_actions.atlas",
         "item_atlas": "assets/items.atlas",
         "prop_atlas": "assets/props.atlas",
-        "notes": "Original SVG generators remain the editable source of truth. All ten characters have 150-frame source animation sets (39 mascot actions and 41 human actions). Runtime atlases use 60 frames for core movement and eye actions and 24 sampled frames for one-shot actions. The item atlas contains 2,304 24-frame interaction images. A separate 35,040-frame world-prop SVG library is generated and validated as source art; it is not preloaded into phone texture memory."
+        "notes": f"Original SVG generators remain the editable source of truth. All ten characters have {anim_module.FRAMES}-frame source animation sets ({len(anim_module.MASCOT_ACTIONS)} mascot actions and {len(anim_module.HUMAN_ACTIONS)} human actions; {len(MASCOTS) * len(anim_module.MASCOT_ACTIONS) * anim_module.FRAMES:,} mascot frames and {(1 + len(HUMANS)) * len(anim_module.HUMAN_ACTIONS) * anim_module.FRAMES:,} human/player frames). Runtime atlases use 60 frames for core movement and eye actions and 24 sampled frames for one-shot actions. The item atlas contains {item_animation_frame_count:,} interaction source frames. The world-prop source library contains {world_prop_source_frame_count:,} frames and is not preloaded into phone texture memory."
     }
     (OUT / "migration" / "asset_manifest.json").parent.mkdir(parents=True, exist_ok=True)
     (OUT / "migration" / "asset_manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
