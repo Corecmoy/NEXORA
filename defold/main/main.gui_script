@@ -1781,7 +1781,12 @@ local function interact(self)
     play_player_action(self,"interact",0.48)
     play_audio("sfx","character_cloth_rustle",0.35)
     if self.day_mode then
-        if self.room==self.day_target and not self.day_quest_done then
+        -- Keep the daytime clue physically separate from the exit doorway.
+        -- Godot's original interaction checks the city/park exit first, so
+        -- pressing interact at the threshold must never auto-complete the task.
+        local at_day_clue_spot=(self.room==4 and self.player_x>=45)
+            or (self.room==18 and self.player_x>=55)
+        if self.room==self.day_target and at_day_clue_spot and not self.day_quest_done then
             self.day_quest_done=true
             self.tasks_done=(self.tasks_done or 0)+1
             self.clues=self.clues+1
