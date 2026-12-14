@@ -70,6 +70,13 @@ for expected in ['unlock=2','unlock=3','unlock=4','unlock=5','unlock=6']:
     assert expected in lua, f"Missing staged mascot unlock: {expected}"
 assert 'self.room==10 and self.player_x>=214 and self.player_x<=244 and self.player_y>=110 and self.player_y<=143' in lua, "Locker hiding must match the designated H-04 bounds"
 assert 'sys.save' in lua and 'sys.load' in lua
+pause_start = lua.index("local function toggle_pause(self)")
+pause_end = lua.index("\\nlocal function ", pause_start + 1)
+pause_source = lua[pause_start:pause_end]
+assert "self.left=false; self.right=false; self.up=false; self.down=false" in pause_source
+assert "self.touch_dir=0; self.touch_depth=0; self.touch_id=nil" in pause_source
+assert "self.running=false" in pause_source and "save_game(self)" in pause_source
+assert lua.index("local function save_game(self)") < pause_start, "Pause checkpoint must call an already-defined save helper"
 assert 'commute_active=self.commute_active' in lua and 'safe_save_boolean(data.commute_active,false)' in lua
 assert 'cleanup_active=self.cleanup_active' in lua and 'cleanup_spots=self.cleanup_done' in lua
 assert 'meal_used_this_night=self.meal_used_this_night' in lua and 'medicine_used_this_night=self.medicine_used_this_night' in lua
