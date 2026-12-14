@@ -1772,8 +1772,12 @@ local function start_new_game(self)
     self.bathroom_body_found=false; self.tasks_done=0; self.canister_pickups={false,false}
     self.meal_used_this_night=false; self.medicine_used_this_night=false
     self.generator=false; self.fuel=0; self.flashlight=false; self.flashlight_on=false; self.tablet=false
-    self.map_destination_room=-1; self.touch_dir=0; self.left=false; self.right=false; self.up=false; self.down=false
+    self.map_destination_room=-1; self.touch_dir=0; self.touch_depth=0; self.touch_id=nil
+    self.left=false; self.right=false; self.up=false; self.down=false
+    self.camera_channel=1; self.camera_mascots={}; self.camera_mascot_textures={}; self.camera_mascot_anims={}
+    self.player_action="idle"; self.player_action_timer=0; self.player_step_clock=0; self.step_clock=0
     self.run_habit=0; self.flashlight_habit=0; self.hopper_was_watched=false
+    self.ai_clock=0; self.player_face_clock=0; self.enemy_anim=nil; self.enemy_texture=nil
     close_menu_overlay(self)
     schedule_office_cleanup(self)
     self.mascots=create_mascot_states()
