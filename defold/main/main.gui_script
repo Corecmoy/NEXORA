@@ -300,7 +300,8 @@ local function play_world_prop_action(self)
         elseif x<75 then target="shelf"; held_item="notebook"; held_action="inspect"
         else target="printer"; held_item="badge" end
     elseif self.room==8 then
-        if x>220 then target="cctv_camera"; held_item="tablet"
+        if x>250 then target="cctv_camera"; held_item="tablet"
+        elseif x>170 then target="radio"; held_item="cassette"; held_action="inspect"
         else target="monitor"; held_item="tablet" end
     elseif self.room==9 then
         if x>=225 and x<=250 then
