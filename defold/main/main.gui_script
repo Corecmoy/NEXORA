@@ -3145,7 +3145,8 @@ function update(self,dt)
                     gui.set_texture(self.gallery_preview,"characters")
                     gui.play_flipbook(self.gallery_preview,self.gallery_character_id.."_idle")
                 else
-                    local atlas=(self.gallery_selected>=5 and self.gallery_selected<=9) and "mascot_actions" or "human_actions"
+                    local is_mascot=(self.gallery_selected>=5 and self.gallery_selected<=8) or self.gallery_selected==10
+                    local atlas=is_mascot and "mascot_actions" or "human_actions"
                     gui.set_texture(self.gallery_preview,atlas)
                     gui.play_flipbook(self.gallery_preview,self.gallery_character_id.."_"..self.gallery_signature_action)
                 end
@@ -3375,6 +3376,7 @@ function update(self,dt)
             begin_story(self,"day_"..completed_night)
             advance_story(self)
         else
+            self.night=7
             begin_story(self,"hopper_finale")
             advance_story(self)
         end
