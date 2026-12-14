@@ -1709,6 +1709,35 @@ local function start_new_game(self)
     self.meal_used_this_night=false; self.medicine_used_this_night=false
     self.canister_pickups={false,false}; self.home_letter=false; self.visible_mascot=nil
     self.boris_call_stage=0; self.boris_call_lines={}; self.boris_call_index=1; self.boris_opening_sent=false; self.boris_midcall_sent=false; self.watch_open=false
+    -- Match Godot's full fresh-run reset: no commute, Springlock, cinematic,
+    -- investigation, or previous-shift state may leak into a new campaign.
+    self.commute_active=false; self.commute_scare_stage=0; self.commute_scare_flash=0
+    self.commute_pause_timer=0; self.sleep_transition_timer=0
+    self.springlock_active=false; self.springlock_timer=0; self.springlock_stage=0
+    self.springlock_safe_window=false; self.springlock_death_armed=false; self.springlock_inside=false
+    self.in_locker=false; self.hide_progress=0
+    self.story_active=false; self.story_chapter=nil; self.story_index=1
+    self.saved_story_active=false; self.saved_story_chapter=nil; self.saved_story_index=1
+    self.intro_active=false; self.intro_phase=0; self.intro_clock=0; self.intro_fade=0
+    self.finale_active=false; self.finale_clock=0; self.ending_kind=""
+    self.dead=false; self.ended=false; self.paused=false; self.won=false
+    self.watch_open=false; self.boris_call_stage=0; self.boris_call_lines={}
+    self.boris_call_index=1; self.boris_line_clock=0; self.boris_ring_clock=0
+    self.message=""; self.message_time=0; self.interact_text=""
+    self.ambience_event_clock=0; self.body_audio_clock=0; self.player_step_clock=0
+    self.player_noise_timer=0; self.player_noise_strength=0; self.jumpscare_timer=0
+    self.selected_note_index=0; self.day_target=-1; self.day_quest_done=false
+    self.day_intro_pending=false; self.day_mode=false
+    self.cleanup_checked=false; self.cleanup_active=false; self.cleanup_deadline=0
+    self.cleanup_done={false,false,false}; self.cleanup_total=0
+    self.room_clues={}; self.objective_stage={}; self.location_objectives={}
+    self.notes={}; self.park_clue=false; self.home_letter=false; self.cafe_clue_heard=false
+    self.spare_parts_taken=false; self.old_store_searched=false; self.evidence=false
+    self.bathroom_body_found=false; self.tasks_done=0; self.canister_pickups={false,false}
+    self.meal_used_this_night=false; self.medicine_used_this_night=false
+    self.generator=false; self.fuel=0; self.flashlight=false; self.flashlight_on=false; self.tablet=false
+    self.map_destination_room=-1; self.touch_dir=0; self.left=false; self.right=false; self.up=false; self.down=false
+    self.run_habit=0; self.flashlight_habit=0; self.hopper_was_watched=false
     close_menu_overlay(self)
     schedule_office_cleanup(self)
     self.mascots=create_mascot_states()
