@@ -2089,6 +2089,7 @@ local function update_mascots(self,dt)
                     if d<closest_distance then closest_distance=d; self.visible_mascot=enemy end
                 end
             elseif enemy.stun>0 then
+                if i==5 then self.hopper_was_watched=false end
                 enemy.stun=math.max(0,enemy.stun-dt)
                 if self.camera and enemy.room==CAMERA_ROOMS[self.camera_channel or 1] then
                     self.camera_mascots[#self.camera_mascots+1]=enemy
