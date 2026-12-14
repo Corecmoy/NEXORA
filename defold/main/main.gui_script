@@ -1745,7 +1745,13 @@ local function start_new_game(self)
     -- Godot's fresh campaign starts Ping in room 3 and Hopper in room 5.
     -- Their default definitions remain the post-shift/save fallback positions.
     self.mascots[4].room=3
+    self.mascots[4].last_room=3
+    self.mascots[4].last_x=self.mascots[4].x
+    self.mascots[4].last_y=self.mascots[4].y
     self.mascots[5].room=5
+    self.mascots[5].last_room=5
+    self.mascots[5].last_x=self.mascots[5].x
+    self.mascots[5].last_y=self.mascots[5].y
     gui.play_flipbook(self.bg,"office")
     refresh_props(self)
     gui.play_flipbook(self.player,"ivan_idle")
