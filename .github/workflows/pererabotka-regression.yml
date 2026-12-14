@@ -102,7 +102,7 @@ jobs:
           python3 tools/generate_item_and_world_art.py /tmp/pererabotka-items
           python3 tools/validate_item_world_art.py /tmp/pererabotka-items scripts/pixel_game.gd
 
-      - name: Generate and validate the expanded 90-prop animated world library
+      - name: Generate and validate the expanded 115-prop animated world library
         shell: bash
         run: |
           set -euo pipefail
