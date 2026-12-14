@@ -922,6 +922,7 @@ local function save_game(self)
         day_room=self.day_mode and self.room or 16,
         day_player_x=(self.day_mode or self.commute_active) and self.player_x or 160,
         day_player_y=(self.day_mode or self.commute_active) and self.player_y or 143,
+        sleep_transition_timer=self.sleep_transition_timer,
         -- Defold runtime continuity and additional gameplay systems.
         flashlight_on=self.flashlight_on, generator=self.generator, fuel=self.fuel, threat=self.threat,
         -- Keep the player concealed when continuing from a paused locker checkpoint.
@@ -1004,6 +1005,7 @@ local function load_game(self)
     self.day_quest_done=safe_save_boolean(data.day_quest_done,false)
     self.day_mode=safe_save_boolean(data.day_mode,false)
     self.day_intro_pending=safe_save_boolean(data.day_intro_pending,false)
+    self.sleep_transition_timer=safe_save_number(data.sleep_transition_timer,0,0,2.2)
     self.day_target=math.floor(safe_save_number(data.day_target,DAY_TARGETS[self.night] or -1,-1,21))
     if self.day_target<0 then self.day_target=DAY_TARGETS[self.night] or -1 end
     self.commute_active=safe_save_boolean(data.commute_active,false)
