@@ -5,7 +5,7 @@ This directory is the parallel Defold implementation. The Godot baseline remains
 ## Engine and render target
 - Defold **1.14.2**.
 - Native 2D GUI/sprite pipeline; no 3D renderer.
-- 640×360 viewport; original room plates are authored at 1280×720 and rasterized to 960×540 runtime textures for extra detail with bounded mobile memory.
+- 640×360 viewport; room backgrounds are authored on a 320×180 logical pixel grid, rasterized with a 64-colour per-room palette and no dithering, then enlarged to 960×540 using nearest-neighbour scaling. This preserves hard pixel edges without blur.
 - Android arm64 test target.
 - Original SVG art generators remain editable source; the build deterministically converts them to PNG atlases.
 

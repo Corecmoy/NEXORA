@@ -39,7 +39,15 @@ def render_room_pixel_art(source: Path, destination: Path) -> None:
     destination.parent.mkdir(parents=True, exist_ok=True)
     png = cairosvg.svg2png(url=str(source), output_width=320, output_height=180)
     with Image.open(io.BytesIO(png)) as image:
-        pixel_art = image.convert("RGBA").resize((960, 540), Image.Resampling.NEAREST)
+        # Keep a compact per-room palette and disable dithering: no soft gradients
+        # or half-tone noise should survive into the final pixel-art background.
+        source = image.convert("RGB")
+        palette = source.quantize(
+            colors=64,
+            method=Image.Quantize.MEDIANCUT,
+            dither=Image.Dither.NONE,
+        )
+        pixel_art = palette.convert("RGB").resize((960, 540), Image.Resampling.NEAREST)
         pixel_art.save(destination, format="PNG", optimize=True)
 
 def atlas_header() -> str:
