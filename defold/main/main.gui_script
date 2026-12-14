@@ -1282,6 +1282,11 @@ local function set_room(self,next_room)
         self.player_action_timer=0.38
         self.player_anim="door_open"
         self.player_texture="human_actions"
+        self.world_prop_target="door"
+        self.world_prop_action="open"
+        self.world_prop_action_timer=0.38
+        self.world_prop_anchor_x=math.max(40,math.min(600,(self.player_x or 160)*2+self.player_facing*58))
+        self.world_prop_anchor_y=112+(143-(self.player_y or 143))*2
         gui.set_texture(self.player,"human_actions")
         gui.play_flipbook(self.player,"ivan_door_open")
         play_audio("sfx","door_handle_turn",0.42)
@@ -2817,6 +2822,8 @@ function update(self,dt)
     if self.room_transition_pending then
         self.room_transition_timer=math.max(0,(self.room_transition_timer or 0)-dt)
         self.player_action_timer=math.max(0,(self.player_action_timer or 0)-dt)
+        self.world_prop_action_timer=math.max(0,(self.world_prop_action_timer or 0)-dt)
+        update_door_interaction(self)
         if self.room_transition_timer<=0 then
             local destination=self.room_transition_pending
             self.room_transition_pending=nil
