@@ -935,8 +935,16 @@ local function save_game(self)
         springlock_active=self.springlock_active, springlock_timer=self.springlock_timer,
         springlock_stage=self.springlock_stage, left_shutter=self.left_shutter, right_shutter=self.right_shutter
     }
-    local ok,err = pcall(sys.save,"/pererabotka.save",data)
-    if ok then self.has_save=true else print("[SAVE] "..tostring(err)) end
+    local ok,result = pcall(sys.save,"/pererabotka.save",data)
+    -- pcall only reports whether the API call threw; sys.save can also report
+    -- failure through its boolean return value.
+    if ok and result~=false then
+        self.has_save=true
+        return true
+    end
+    self.has_save=false
+    print("[SAVE] "..tostring(ok and "sys.save returned false" or result))
+    return false
 end
 
 local function load_game(self)
