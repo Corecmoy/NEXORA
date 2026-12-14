@@ -3154,9 +3154,14 @@ function update(self,dt)
             end
         end
     else
-        if (self.player_action_timer or 0)<=0 and self.player_anim~="breathe" then
-            gui.set_texture(self.player,"human_actions"); gui.play_flipbook(self.player,"ivan_breathe")
-            self.player_anim="breathe"; self.player_texture="human_actions"
+        if (self.player_action_timer or 0)<=0 then
+            local idle_pose=(math.floor((self.ai_clock or 0)/4.2)%3==2) and "glance" or "breathe"
+            if self.player_anim~=idle_pose then
+                gui.set_texture(self.player,"human_actions")
+                gui.play_flipbook(self.player,"ivan_"..idle_pose)
+                self.player_anim=idle_pose
+                self.player_texture="human_actions"
+            end
         end
     end
     gui.set_position(self.player,vmath.vector3(self.player_x*2,112+(143-self.player_y)*2,0))
