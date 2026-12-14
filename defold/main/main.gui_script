@@ -1474,7 +1474,7 @@ end
 local function clean_office_spot(self)
     if not self.cleanup_active or self.room~=0 then return false end
     local nearest,dist=nil,999
-    local xs={70,160,250}
+    local xs={88,160,232}
     for i=1,self.cleanup_total do
         if not self.cleanup_done[i] then
             local d=math.abs(self.player_x-xs[i])
@@ -2823,7 +2823,7 @@ function init(self)
     self.stats=new_text(320,319,"",0.78,color(169,188,171))
     self.hint=new_text(320,66,"",0.82,color(239,217,174))
     self.message_node=new_text(320,285,"",0.88,color(235,202,154))
-    self.cleanup_nodes={new_text(140,86,"▱",1.15,color(214,202,173)),new_text(320,86,"◩",1.15,color(181,151,117)),new_text(500,86,"▱",1.15,color(214,202,173))}
+    self.cleanup_nodes={new_text(176,86,"▱",1.15,color(214,202,173)),new_text(320,86,"◩",1.15,color(181,151,117)),new_text(464,86,"▱",1.15,color(214,202,173))}
     for _,node in ipairs(self.cleanup_nodes) do set_visible(node,false) end
     self.controls=new_text(320,25,"УПРАВЛЕНИЕ",0.68,color(170,179,164))
     self.camera_tint=new_box(320,180,640,360,color(104,145,116,24))
