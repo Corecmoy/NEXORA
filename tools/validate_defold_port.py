@@ -92,6 +92,9 @@ pause_input_block = lua[pause_input_guard:first_input_action]
 assert 'action_id==hash("pause") and action.pressed' in pause_input_block
 assert 'action_id==hash("touch") and action.pressed and action.y>260 and action.x>500' in pause_input_block
 assert "refresh_ui(self)" in pause_input_block and "return" in pause_input_block
+assert 'action_id==hash("touch") and action.pressed and action.y>260 and action.x>=514' in pause_input_block, "Touch pause hitbox must not overlap the watch button"
+assert 'elseif action.y>260 and action.x>=455 and action.x<514 then' in lua and 'elseif action.y>260 and action.x>=514 then toggle_pause(self)' in lua, "Watch and pause touch zones must be disjoint"
+assert 'self.watch_button=new_box(490,333,48,30' in lua, "Watch button visual bounds must match its touch zone"
 pause_block = lua[pause_guard:transition_update]
 assert "refresh_ui(self)" in pause_block and "return" in pause_block, "Paused update must refresh UI and stop gameplay clocks"
 assert 'commute_active=self.commute_active' in lua and 'safe_save_boolean(data.commute_active,false)' in lua
