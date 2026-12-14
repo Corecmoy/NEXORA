@@ -104,7 +104,25 @@ def frame_svg(name: str, kind: str, action: str, frame: int, body: str,
     elif action == "attack":
         rotation, shift_x, bob = 13.0 + swing * 2, 5, 1
     elif action == "jumpscare":
-        rotation, shift_x, bob = 8.0 + swing * 2, round(progress * 7), 0
+        # Distinct attack silhouettes preserve each mascot's identity in the scare.
+        scare_phase = math.sin(progress * math.tau * 2.0)
+        if name == "bublik":
+            rotation, shift_x = 12.0 + scare_phase * 5.0, round(progress * 13.0)
+            bob = round(abs(math.sin(progress * math.pi * 3.0)) * 3.0)
+        elif name == "miss_murr":
+            rotation, shift_x = -14.0 + scare_phase * 3.0, round(progress * 8.0)
+            bob = round(math.sin(progress * math.pi) * 2.0)
+        elif name == "madam_saldo":
+            rotation, shift_x = 4.0 + math.sin(progress * math.tau * 3.0) * 9.0, round(progress * 5.0)
+            bob = round(abs(scare_phase) * 4.0)
+        elif name == "ping":
+            rotation, shift_x = -8.0 + math.sin(progress * math.tau * 4.0) * 12.0, round(progress * 16.0)
+            bob = round(abs(math.sin(progress * math.tau * 4.0)) * 2.0)
+        elif name == "hopper":
+            rotation, shift_x = 18.0 + math.sin(progress * math.tau) * 4.0, round(progress * 4.0)
+            bob = round(progress * 5.0)
+        else:
+            rotation, shift_x, bob = 8.0 + swing * 2.0, round(progress * 7.0), 0
     elif action == "locker_search":
         rotation, shift_x, bob = 10.0 + swing, -3, 5
     elif action == "damaged":
