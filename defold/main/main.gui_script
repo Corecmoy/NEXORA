@@ -2610,6 +2610,11 @@ local function choose_map_room(self,room)
     end
     refresh_ui(self)
 end
+local function journal_window_start(notes,selected)
+    local count=#(notes or {})
+    local max_first=math.max(1,count-4)
+    return math.max(1,math.min(max_first,(selected or count)-2))
+end
 local function inventory_page_text(self)
     local notes=self.notes or {}
     if self.inventory_page==1 then
@@ -2630,10 +2635,10 @@ local function inventory_page_text(self)
         local out={"ЛИЧНЫЙ БЛОКНОТ · НАЙДЕНО: "..#notes}
         if #notes==0 then out[#out+1]="\n\nПОКА НЕТ ЗАПИСЕЙ. ИЩИТЕ ДОКУМЕНТЫ И УЛИКИ."
         else
-            local first=math.max(1,#notes-4)
-            local selected=math.max(first,math.min(#notes,self.selected_note_index or #notes))
+            local selected=math.max(1,math.min(#notes,self.selected_note_index or #notes))
+            local first=journal_window_start(notes,selected)
             self.selected_note_index=selected
-            for i=first,#notes do
+            for i=first,math.min(#notes,first+4) do
                 local marker=i==selected and "▶ " or "• "
                 out[#out+1]="\n"..marker..tostring(notes[i].title or "ЗАПИСЬ")
             end
@@ -3754,7 +3759,7 @@ function on_input(self,action_id,action)
                     local page=math.floor((action.x-64)/96)+1
                     self.inventory_page=math.max(1,math.min(5,page)); refresh_ui(self)
                 elseif self.inventory_page==5 and action.y>=95 and action.y<=205 and #(self.notes or {})>0 then
-                    local first=math.max(1,#self.notes-4)
+                    local first=journal_window_start(self.notes,self.selected_note_index)
                     local row=math.max(0,math.min(4,math.floor((205-action.y)/22)))
                     self.selected_note_index=math.max(first,math.min(#self.notes,first+row)); save_game(self); refresh_ui(self)
                 elseif action.y<70 then self.inventory=false; refresh_ui(self) end
