@@ -3442,7 +3442,9 @@ function update(self,dt)
             set_visible(self.player,true)
             play_audio("sfx","metal_body_shift",0.7); play_audio("sfx","springlock_snap",0.75)
             say(self,"ПРУЖИННЫЙ МЕХАНИЗМ СОРВАЛСЯ. ВЫ НЕ УСПЕЛИ ПОКИНУТЬ КОСТЮМ.",4)
-            save_game(self)
+            -- Keep the last valid checkpoint: the save format does not persist
+            -- the death/jumpscare state, so saving here would reload Ivan alive
+            -- after consuming the Springlock checkpoint.
         end
     end
     if self.day_mode then
