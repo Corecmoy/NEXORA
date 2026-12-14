@@ -1660,7 +1660,8 @@ local function select_gallery_character(self,index)
         {"МИСС МУРР — МАСКОТ-КОШКА","Двигается тихо, прислушивается и слегка подёргивает ушами. Появляется в мастерской и служебных помещениях.","miss_murr","turn"},
         {"МАДАМ САЛЬДО — МАСКОТ-ПОПУГАЙ","Перья подрагивают, голова поворачивается короткими рывками. Использует верхние и наружные маршруты.","madam_saldo","vocalize"},
         {"ПИНГ — МАСКОТ-ПИНГВИН","Дышит холодным паром и движется тяжеловато. Может вмешиваться в работу генератора.","ping","mechanical"},
-        {"ХОЗЯЙКА КАФЕ — СВИДЕТЕЛЬ","Независимый свидетель истории Хоппера. Помнит старых работников и то, как компания присвоила чужие записи.","cafe_owner","talk"}
+        {"ХОЗЯЙКА КАФЕ — СВИДЕТЕЛЬ","Независимый свидетель истории Хоппера. Помнит старых работников и то, как компания присвоила чужие записи.","cafe_owner","talk"},
+        {"ХОППЕР — МАСКОТ-МЕДВЕДЬ","Старый костюм H-01. Не спешит, долго наблюдает и почти не двигается под камерой. Его взгляд меняется раньше, чем он начинает преследование.","hopper","alert"}
     }
     self.gallery_selected=((index-1)%#data)+1
     local entry=data[self.gallery_selected]
@@ -2631,7 +2632,7 @@ function refresh_ui(self)
     local modal_visible=self.intro_active or self.story_active or self.boris_call_stage==2 or self.watch_open or self.inventory or self.map or self.paused or (self.dead and not jumpscare_view) or self.ended or self.gallery_open or self.settings_open or self.credits_open
     set_visible(self.modal,modal_visible); set_visible(self.modal_title,modal_visible); set_visible(self.modal_body,modal_visible)
     if self.gallery_open then
-        set_text(self.modal_title,"АРХИВ ПЕРСОНАЖЕЙ · "..tostring(self.gallery_selected).."/9")
+        set_text(self.modal_title,"АРХИВ ПЕРСОНАЖЕЙ · "..tostring(self.gallery_selected).."/10")
         set_text(self.modal_body,(self.gallery_name or "").."\n\n"..(self.gallery_description or "").."\n\n◀ / ▶ — ВЫБОР · E — НАЗАД")
     elseif self.settings_open then
         set_text(self.modal_title,"НАСТРОЙКИ И УПРАВЛЕНИЕ")
@@ -3062,7 +3063,7 @@ function update(self,dt)
                     gui.set_texture(self.gallery_preview,"characters")
                     gui.play_flipbook(self.gallery_preview,self.gallery_character_id.."_idle")
                 else
-                    local atlas=(self.gallery_selected>=5 and self.gallery_selected<=8) and "mascot_actions" or "human_actions"
+                    local atlas=(self.gallery_selected>=5 and self.gallery_selected<=9) and "mascot_actions" or "human_actions"
                     gui.set_texture(self.gallery_preview,atlas)
                     gui.play_flipbook(self.gallery_preview,self.gallery_character_id.."_"..self.gallery_signature_action)
                 end
