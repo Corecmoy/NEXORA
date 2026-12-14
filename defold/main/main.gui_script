@@ -248,13 +248,70 @@ local function path_next(start_room, goal_room)
     end
     return -1
 end
-local function nearest_door(room,x)
-    local best, target, distance = nil, nil, 13
-    for next_room,door_x in pairs(DOORS[room] or {}) do
-        local d = math.abs(x-door_x)
-        if d < distance then best,target,distance = door_x,next_room,d end
+local function room_exit_target(self)
+    local room=self.room
+    local x=self.player_x or 160
+    if room==0 then
+        if x>=66 and x<90 then return 19
+        elseif x>=90 and x<116 then return 1 end
+    elseif room==1 then
+        if x<55 then return 0
+        elseif x<95 then return 6
+        elseif x<125 then return 7
+        elseif x<190 then return 3
+        elseif x<205 then return 9
+        elseif x<265 then return 4
+        else return 2 end
+    elseif room==2 then
+        if x<38 then return 1 elseif x>250 then return 5 end
+    elseif room==3 then
+        if x<45 then return 1 elseif x>270 then return 11 end
+    elseif room==4 then
+        if x<45 then
+            if self.day_mode then return 16 end
+            return self.night>=5 and 21 or 1
+        end
+    elseif room==5 then
+        if x<40 then return 2 elseif x>260 then return 14 end
+    elseif room==6 then
+        if x<55 then return 1
+        elseif x<125 then return 7
+        elseif x>245 then return 8
+        else return 9 end
+    elseif room==7 then
+        if x<55 then return 6 elseif x>250 then return 10 else return 12 end
+    elseif room==8 then
+        if x<55 then return 6 elseif x>250 then return 9 else return 13 end
+    elseif room==9 then
+        if x<55 then return 6 elseif x<125 then return 10 elseif x>250 then return 11 end
+    elseif room==10 then
+        if x<55 then return 7
+        elseif x<125 then return 9
+        elseif x>250 then return 12
+        elseif x>=214 and x<=244 then return nil
+        else return 11 end
+    elseif room==11 then
+        if x<55 then return 3 elseif x<125 then return 9 elseif x<250 then return 10 else return 13 end
+    elseif room==12 then
+        if x<55 then return 7 elseif x<125 then return 10 elseif x<250 then return 13 else return 14 end
+    elseif room==13 then
+        if x<55 then return 8 elseif x<125 then return 11 elseif x<250 then return 12 else return 14 end
+    elseif room==14 then
+        if x<55 then return 5 elseif x<125 then return 12 elseif x<250 then return 13 else return 15 end
+    elseif room==15 then
+        if x<55 or x>250 then return 14 end
+    elseif room==16 then
+        if x<52 then return 4 elseif x<125 then return 17 elseif x<220 then return 18 end
+    elseif room==17 or room==18 then
+        if x<55 then return 16 end
+    elseif room==19 then
+        if x<55 then return 0 elseif x>250 then return 20 end
+    elseif room==20 then
+        if x<55 or (x>245 and (self.springlock_stage or 0)>=3) then return 19 end
+    elseif room==21 then
+        if x<55 or x>265 then return 4 end
     end
-    return best,target,distance
+    return nil
 end
 local function move_toward(current,target,amount)
     if current<target then return math.min(target,current+amount) end
@@ -315,7 +372,7 @@ local function play_world_prop_action(self)
         elseif x>205 then target="table"; held_item="notebook"; held_action="inspect"
         else target="paper_note"; held_item="notebook"; held_action="inspect" end
     elseif self.room==10 then
-        if x>235 or x<65 then target="locker"; action_name="open"; held_item="keyring"
+        if (x>=214 and x<=244) or x<65 then target="locker"; action_name="open"; held_item="keyring"
         elseif x>=195 then target="crate"; action_name="open"; held_item="keyring"
         else target="bench"; held_item="keyring" end
     elseif self.room==11 then
@@ -1981,6 +2038,8 @@ local function interact(self)
     play_player_action(self,"interact",0.48)
     play_audio("sfx","character_cloth_rustle",0.35)
     if self.day_mode then
+        local day_exit=room_exit_target(self)
+        if day_exit then set_room(self,day_exit); return end
         -- Keep the daytime clue physically separate from the exit doorway.
         -- Godot's original interaction checks the city/park exit first, so
         -- pressing interact at the threshold must never auto-complete the task.
@@ -2018,7 +2077,9 @@ local function interact(self)
             say(self,(day_dialogues[self.night] or "УЛИКА СОХРАНЕНА.").." ДОБАВЛЕНО В БЛОКНОТ: "..title..". ТЕПЕРЬ ДОМОЙ — СПАТЬ.",5)
             save_game(self); return
         end
-        if self.room==17 and not self.home_letter then
+        local exit_target=room_exit_target(self)
+    if exit_target then set_room(self,exit_target); return end
+    if self.room==17 and not self.home_letter then
             -- The original Godot game lets Ivan read this letter on his first
             -- visit home, even before completing the daytime investigation.
             self.home_letter=true
@@ -2115,7 +2176,7 @@ local function interact(self)
             return
         end
     end
-    if self.room==10 and self.player_x>235 and self.player_x<=250 and self.player_y>=110 and self.player_y<=143 then
+    if self.room==10 and self.player_x>=214 and self.player_x<=244 and self.player_y>=110 and self.player_y<=143 then
         self.hidden=true; self.mascot_search=0; set_visible(self.player,false)
         say(self,"ВЫ СПРЯТАЛИСЬ В ШКАФЧИК H-04. НЕ ШУМИТЕ.",3)
         save_game(self); return
@@ -2152,6 +2213,10 @@ local function interact(self)
     end
     if self.room>=6 and self.room<=15 then
         if advance_location_objective(self,self.room) then return end
+    end
+    if self.room==10 and self.player_x>=214 and self.player_x<=244 then
+        say(self,"ПОДОЙДИТЕ К ШКАФЧИКУ H-04 И НАЖМИТЕ E.",2)
+        return
     end
     if self.room==3 and self.night>=3 and not self.bathroom_body_found and self.player_x>112 and self.player_x<194 then
         self.bathroom_body_found=true; self.clues=self.clues+1; self.tasks_done=self.tasks_done+1
@@ -2253,8 +2318,6 @@ local function interact(self)
         say(self,"ПОД СЕМЕЙНОЙ ФОТОГРАФИЕЙ ЛЕЖАЛО ПИСЬМО. ДОБАВЛЕНО В ЗАПИСКИ.",3)
         save_game(self); return
     end
-    local door,target=nearest_door(self.room,self.player_x)
-    if target then set_room(self,target); return end
     say(self,"ЗДЕСЬ ПОКА НЕТ ДОСТУПНОГО ДЕЙСТВИЯ.",2)
 end
 
@@ -2813,7 +2876,7 @@ function refresh_ui(self)
             hint=self.canisters>0 and "E — ЗАПУСТИТЬ ГЕНЕРАТОР" or "E — НУЖНА КАНИСТРА ДЛЯ ГЕНЕРАТОРА"
         elseif self.room==0 and self.player_x<66 then hint=self.left_shutter and "E — ОТКРЫТЬ ЛЕВУЮ ДВЕРЬ" or "E — ЗАКРЫТЬ ЛЕВУЮ ДВЕРЬ"
         elseif self.room==0 and self.player_x>250 then hint=self.right_shutter and "E — ОТКРЫТЬ ПРАВУЮ ДВЕРЬ" or "E — ЗАКРЫТЬ ПРАВУЮ ДВЕРЬ"
-        elseif self.room==10 and self.player_x>235 and self.player_x<=250 and self.player_y>=110 and self.player_y<=143 then hint="E — СПРЯТАТЬСЯ В ШКАФЧИК H-04"
+        elseif self.room==10 and self.player_x>=214 and self.player_x<=244 and self.player_y>=110 and self.player_y<=143 then hint="E — СПРЯТАТЬСЯ В ШКАФЧИК H-04"
         elseif self.room==18 and self.player_x>=55 and not self.cafe_clue_heard then hint="E — ПОГОВОРИТЬ С ХОЗЯЙКОЙ КАФЕ"
         elseif self.room==19 and self.player_x>55 and self.player_x<250 and not self.spare_parts_taken then hint="E — ИЗУЧИТЬ СТЕЛЛАЖИ С ЗАПЧАСТЯМИ"
         elseif self.room==21 and self.player_x>=126 and self.player_x<=194 then hint=self.night<5 and "ЗАМОК ЗАЕДАЕТ · ВОЗВРАЩАЙТЕСЬ ПОЗЖЕ" or "E — ОСМОТРЕТЬ СТАРЫЙ МАГАЗИН"
