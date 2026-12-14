@@ -79,6 +79,8 @@ assert "self.running=false" in pause_source and "save_game(self)" in pause_sourc
 assert lua.index("local function save_game(self)") < pause_start, "Pause checkpoint must call an already-defined save helper"
 update_start = lua.index("function update(self,dt)")
 pause_guard = lua.index("if self.started and self.paused then", update_start)
+player_face_update = lua.index("update_player_face(self,dt)", update_start)
+assert pause_guard < player_face_update, "Pause must freeze the player face animation clock"
 transition_update = lua.index("if self.room_transition_pending then", update_start)
 assert pause_guard < transition_update, "Pause guard must run before room-transition timers"
 pause_block = lua[pause_guard:transition_update]
