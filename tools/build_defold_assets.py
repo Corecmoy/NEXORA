@@ -2,11 +2,13 @@
 """Generate compact Defold atlases from PERERABOTKA's original SVG art sources."""
 from __future__ import annotations
 import importlib.util
+import io
 import json
 import subprocess
 import sys
 from pathlib import Path
 import cairosvg
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "defold"
@@ -30,6 +32,15 @@ def run_generator(filename: str, *args: Path) -> None:
 def render(source: Path, destination: Path, width: int, height: int) -> None:
     destination.parent.mkdir(parents=True, exist_ok=True)
     cairosvg.svg2png(url=str(source), write_to=str(destination), output_width=width, output_height=height)
+
+
+def render_room_pixel_art(source: Path, destination: Path) -> None:
+    """Rasterize room plates on the authored 320x180 pixel grid, then scale cleanly."""
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    png = cairosvg.svg2png(url=str(source), output_width=320, output_height=180)
+    with Image.open(io.BytesIO(png)) as image:
+        pixel_art = image.convert("RGBA").resize((960, 540), Image.Resampling.NEAREST)
+        pixel_art.save(destination, format="PNG", optimize=True)
 
 def atlas_header() -> str:
     return "margin: 0\nextrude_borders: 2\ninner_padding: 2\n"
@@ -106,7 +117,7 @@ def main() -> None:
         dst = ASSETS / "rooms" / f"{name}.png"
         if not src.is_file():
             raise SystemExit(f"Missing generated room plate: {src}")
-        render(src, dst, 960, 540)
+        render_room_pixel_art(src, dst)
         room_images.append(f"/assets/rooms/{name}.png")
 
     char_animations: list[str] = []
