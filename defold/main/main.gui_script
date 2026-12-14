@@ -3170,13 +3170,13 @@ end
 
 function update(self,dt)
     dt=math.min(dt,0.05)
-    update_player_face(self,dt)
-    -- Pause must freeze every gameplay clock, including calls, dialogue,
-    -- door transitions and prop animations. Keep the pause UI responsive.
+    -- Pause must freeze gameplay clocks and character animation clocks.
+    -- Keep only the pause UI responsive until the player resumes.
     if self.started and self.paused then
         refresh_ui(self)
         return
     end
+    update_player_face(self,dt)
     if self.room_transition_pending then
         self.room_transition_timer=math.max(0,(self.room_transition_timer or 0)-dt)
         self.player_action_timer=math.max(0,(self.player_action_timer or 0)-dt)
