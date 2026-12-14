@@ -34,6 +34,38 @@ def render(source: Path, destination: Path, width: int, height: int) -> None:
     cairosvg.svg2png(url=str(source), write_to=str(destination), output_width=width, output_height=height)
 
 
+def quantize_sprite_png(png_bytes: bytes, destination: Path) -> None:
+    """Apply the BETA's compact pixel palette while preserving sprite transparency."""
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with Image.open(io.BytesIO(png_bytes)) as image:
+        rgba = image.convert("RGBA")
+        alpha = rgba.getchannel("A")
+        palette = rgba.convert("RGB").quantize(
+            colors=32,
+            method=Image.Quantize.MEDIANCUT,
+            dither=Image.Dither.NONE,
+        )
+        result = palette.convert("RGB").convert("RGBA")
+        result.putalpha(alpha)
+        result.save(destination, format="PNG", optimize=True)
+
+
+def render_sprite_svg(svg: str, destination: Path, width: int, height: int) -> None:
+    """Rasterize a sprite at its native frame size and keep the BETA palette crisp."""
+    png = cairosvg.svg2png(
+        bytestring=svg.encode("utf-8"),
+        output_width=width,
+        output_height=height,
+    )
+    quantize_sprite_png(png, destination)
+
+
+def render_sprite_file(source: Path, destination: Path, width: int, height: int) -> None:
+    """Rasterize a source sprite at native size, retaining its alpha channel."""
+    png = cairosvg.svg2png(url=str(source), output_width=width, output_height=height)
+    quantize_sprite_png(png, destination)
+
+
 def render_room_pixel_art(source: Path, destination: Path) -> None:
     """Rasterize room plates on the authored 320x180 pixel grid, then scale cleanly."""
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -175,7 +207,7 @@ def main() -> None:
                 svg = anim_module.frame_svg(name, kind, action, source_frame, body, x, y, w, h)
                 dst = ASSETS / "characters" / f"{name}_{action}_{frame_index:02}.png"
                 dst.parent.mkdir(parents=True, exist_ok=True)
-                cairosvg.svg2png(bytestring=svg.encode("utf-8"), write_to=str(dst), output_width=64, output_height=96)
+                render_sprite_svg(svg, dst, 64, 96)
                 frame_paths.append(f"/assets/characters/{name}_{action}_{frame_index:02}.png")
                 character_frame_count += 1
             fps = 6 if action == "idle" else 12
@@ -231,12 +263,7 @@ def main() -> None:
                 )
                 dst = ASSETS / f"player_{direction}" / f"ivan_{action}_{frame_index:02d}.png"
                 dst.parent.mkdir(parents=True, exist_ok=True)
-                cairosvg.svg2png(
-                    bytestring=view_svg.encode("utf-8"),
-                    write_to=str(dst),
-                    output_width=64,
-                    output_height=96,
-                )
+                render_sprite_svg(view_svg, dst, 64, 96)
                 frame_paths.append(f"/assets/player_{direction}/ivan_{action}_{frame_index:02d}.png")
                 directional_frame_count += 1
             fps = 6 if action == "idle" else 12
@@ -256,7 +283,7 @@ def main() -> None:
                 dst = ASSETS / "items" / f"{name}_{action}_{frame:02}.png"
                 if not src.is_file():
                     raise SystemExit(f"Missing item animation frame: {src}")
-                render(src, dst, 72, 96)
+                render_sprite_file(src, dst, 72, 96)
                 frame_path = f"/assets/items/{name}_{action}_{frame:02}.png"
                 item_images.append(frame_path)
                 frame_paths.append(frame_path)
@@ -271,7 +298,7 @@ def main() -> None:
         dst = ASSETS / "props" / f"{name}.png"
         if not src.is_file():
             raise SystemExit(f"Missing generated world prop frame: {src}")
-        render(src, dst, 128, 96)
+        render_sprite_file(src, dst, 128, 96)
         prop_images.append(f"/assets/props/{name}.png")
 
     # The opening sequence requests the "street_car" flipbook from the props
