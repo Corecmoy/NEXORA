@@ -106,7 +106,7 @@ def main() -> None:
         dst = ASSETS / "rooms" / f"{name}.png"
         if not src.is_file():
             raise SystemExit(f"Missing generated room plate: {src}")
-        render(src, dst, 640, 360)
+        render(src, dst, 960, 540)
         room_images.append(f"/assets/rooms/{name}.png")
 
     char_animations: list[str] = []
