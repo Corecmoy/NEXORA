@@ -1826,6 +1826,15 @@ local function interact(self)
             say(self,"ПОД СЕМЕЙНОЙ ФОТОГРАФИЕЙ ЛЕЖАЛО ПИСЬМО. ДОБАВЛЕНО В ЗАПИСКИ.",3)
             save_game(self); return
         end
+        if self.room==4 and not self.park_clue then
+            -- This clue is independent of the day's assigned task and is
+            -- collectible during daytime exactly as in the Godot source.
+            self.park_clue=true; self.clues=self.clues+1; self.tasks_done=self.tasks_done+1
+            add_note(self,"park_tracks","СЛЕДЫ У ЗАКРЫТОГО ВХОДА","Следы в песке идут от служебного входа к воротам парка. Обратных следов почти нет. На ржавой табличке написано: «ПАРК НЕ ЯВЛЯЕТСЯ ЧАСТЬЮ HOPPER INC.». Значит, компания не могла законно закрыть эту территорию.")
+            play_audio("sfx","pickup",0.6)
+            say(self,"ВЫ НАШЛИ СЛЕДЫ И СТАРУЮ ТАБЛИЧКУ. ЗАПИСЬ ДОБАВЛЕНА.",4)
+            save_game(self); return
+        end
         if self.room==18 and not self.cafe_clue_heard and (self.day_quest_done or self.day_target~=18) then
             self.cafe_clue_heard=true; self.clues=self.clues+1
             add_note(self,"cafe_owner","РАССКАЗ ХОЗЯЙКИ КАФЕ","Хозяйка узнала старую форму компании. «Аркадий Хоппер раньше держал семейную лавку игрушек. После гибели дочери он неделями не выходил из мастерской и записывал её голос. Потом появился медведь H-01. Борис спрашивал, почему в его механизме стоит устройство записи, а парк при этом числится отдельно от компании».")
