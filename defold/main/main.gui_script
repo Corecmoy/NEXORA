@@ -924,6 +924,8 @@ local function save_game(self)
         day_player_y=(self.day_mode or self.commute_active) and self.player_y or 143,
         -- Defold runtime continuity and additional gameplay systems.
         flashlight_on=self.flashlight_on, generator=self.generator, fuel=self.fuel, threat=self.threat,
+        -- Keep the player concealed when continuing from a paused locker checkpoint.
+        hidden=self.hidden,
         commute_scare_stage=self.commute_scare_stage, commute_pause_timer=self.commute_pause_timer,
         commute_scare_flash=self.commute_scare_flash, cleanup_checked=self.cleanup_checked,
         cleanup_due=self.cleanup_due, cleanup_done=self.cleanup_done, cleanup_total=self.cleanup_total,
@@ -987,6 +989,7 @@ local function load_game(self)
     self.park_clue=safe_save_boolean(data.park_clue_collected,data.park_clue or false)
     self.flashlight=safe_save_boolean(data.flashlight_owned,data.flashlight or false)
     self.flashlight_on=safe_save_boolean(data.flashlight_on,false) and self.flashlight and self.power>0
+    self.hidden=safe_save_boolean(data.hidden,false)
     self.tablet=safe_save_boolean(data.tablet_owned,data.tablet or false)
     self.generator=safe_save_boolean(data.generator,false)
     self.fuel=safe_save_number(data.fuel,0,0,150)
