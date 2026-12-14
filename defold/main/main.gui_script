@@ -1849,6 +1849,9 @@ local function restart_current_night(self)
         self.location_objectives={}; self.objective_stage={}; self.room_clues={}; self.notes={}
         self.home_letter=false; self.cafe_clue_heard=false
         self.spare_parts_taken=false; self.old_store_searched=false
+        -- A completed campaign must not inherit opened doors, drawers or its previous ending.
+        self.world_prop_open={}
+        self.ending_kind=""
         -- A completed campaign must start with a fresh office-cleanup schedule.
         schedule_office_cleanup(self)
         self.selected_note_index=1
