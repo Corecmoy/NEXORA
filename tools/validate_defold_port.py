@@ -99,6 +99,12 @@ assert 'cleanup_active=self.cleanup_active' in lua and 'cleanup_spots=self.clean
 cleanup_function=lua[lua.index('local function clean_office_spot'):lua.index('\nlocal function ',lua.index('local function clean_office_spot')+25)]
 assert cleanup_function.count('save_game(self)')==1 and cleanup_function.index('save_game(self)')>cleanup_function.index('say(self,"МУСОР УБРАН. ОСТАЛОСЬ МЕСТ: "..left..".",2)'), "Every office cleanup pickup must be checkpointed, including partial progress"
 assert 'meal_used_this_night=self.meal_used_this_night' in lua and 'medicine_used_this_night=self.medicine_used_this_night' in lua
+load_block=lua[lua.index('local function load_game'):lua.index('\nlocal function ',lua.index('local function load_game')+25)]
+assert 'self.meal_used_this_night=safe_save_boolean(data.meal_used_this_night,false)' in load_block
+assert 'self.medicine_used_this_night=safe_save_boolean(data.medicine_used_this_night,false)' in load_block
+assert 'local saved_pickups=safe_save_table(data.canister_pickups,{false,false})' in load_block and 'self.canister_pickups={safe_save_boolean(saved_pickups[1],false),safe_save_boolean(saved_pickups[2],false)}' in load_block, "Consumed supplies must restore their saved availability state"
+assert 'canister_pickups=self.canister_pickups' in lua and 'canister_pickups=self.canister_pickups' in lua[lua.index('local function save_game'):lua.index('local function load_game')]
+
 assert 'self.meal_used_this_night=false; self.medicine_used_this_night=false' in lua
 assert 'УСТАЛОСТЬ -42%' in lua and 'ПСИХИКА +38%' in lua
 assert 'function set_camera' in lua and 'camera_channel' in lua
