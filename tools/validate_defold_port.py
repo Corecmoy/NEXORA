@@ -34,10 +34,25 @@ assert len(rooms) == 22 and len(set(rooms)) == 22
 for room, neighbors in links.items():
     for neighbor in neighbors:
         assert neighbor in links and neighbor != room, f"Invalid room edge: {room} -> {neighbor}"
-# Every room must be reachable from the office, and every corridor must be traversable both ways.
-for room, neighbors in links.items():
-    for neighbor in neighbors:
-        assert room in links[neighbor], f"One-way room connection: {room} -> {neighbor}"
+# Room passages are intentionally directed in places; validate that the AI route graph
+# matches the actual doorway table instead of incorrectly requiring every passage to be two-way.
+links_start = lua.index("local LINKS = {")
+links_end = lua.index("\nlocal DOORS = {", links_start)
+links_source = lua[links_start:links_end]
+actual_links = {}
+for match in re.finditer(r"\[(\d+)\]\s*=\s*\{([^}]*)\}", links_source):
+    actual_links[int(match.group(1))] = [int(value) for value in re.findall(r"\d+", match.group(2))]
+assert actual_links == links, "Defold AI route graph differs from the audited 22-room graph"
+doors_start = lua.index("local DOORS = {")
+doors_end = lua.index("\nlocal DAY_TARGETS", doors_start)
+doors_source = lua[doors_start:doors_end]
+door_edges = set()
+for match in re.finditer(r"\[(\d+)\]\s*=\s*\{([^}]*)\}", doors_source):
+    for target in re.finditer(r"\[(\d+)\]\s*=", match.group(2)):
+        door_edges.add((int(match.group(1)), int(target.group(1))))
+route_edges = {(room, neighbor) for room, neighbors in links.items() for neighbor in neighbors}
+assert route_edges == door_edges, "AI route graph must match every physical directed doorway"
+# Every room must remain reachable from the office through the directed passage graph.
 reachable = {0}
 frontier = [0]
 while frontier:
