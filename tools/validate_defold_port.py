@@ -327,6 +327,8 @@ assert 'self.story_line_duration=math.max(3.6,math.min(9,2.8+#self.story_text/34
 assert 'local phase_lengths={9,13,8,22,9}' in lua
 assert 'local function reset_mascots_for_new_shift(self)' in lua
 assert 'ROOM_NAMES' in lua and 'LINKS' in lua
+assert 'if self.room==10 and self.player_x>235 and self.player_x<=250 and self.player_y>=110 and self.player_y<=143 then' in lua, "Locker hiding must only trigger inside the right-locker interaction zone"
+assert 'elseif x>235 or x<65 then target="locker"; action_name="open"; held_item="keyring"' in lua, "Room 10 hiding zone must match the locker prop selection"
 if len(sys.argv) > 1:
     manifest_path = Path(sys.argv[1])
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
