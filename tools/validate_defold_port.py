@@ -83,6 +83,14 @@ player_face_update = lua.index("update_player_face(self,dt)", update_start)
 assert pause_guard < player_face_update, "Pause must freeze the player face animation clock"
 transition_update = lua.index("if self.room_transition_pending then", update_start)
 assert pause_guard < transition_update, "Pause guard must run before room-transition timers"
+input_start = lua.index("function on_input(self,action_id,action)")
+pause_input_guard = lua.index("if self.started and self.paused then", input_start)
+first_input_action = lua.index('if action_id==hash("left") then', input_start)
+assert pause_input_guard < first_input_action, "Paused input must be blocked before gameplay actions"
+pause_input_block = lua[pause_input_guard:first_input_action]
+assert 'action_id==hash("pause") and action.pressed' in pause_input_block
+assert 'action_id==hash("touch") and action.pressed and action.y>260 and action.x>500' in pause_input_block
+assert "refresh_ui(self)" in pause_input_block and "return" in pause_input_block
 pause_block = lua[pause_guard:transition_update]
 assert "refresh_ui(self)" in pause_block and "return" in pause_block, "Paused update must refresh UI and stop gameplay clocks"
 assert 'commute_active=self.commute_active' in lua and 'safe_save_boolean(data.commute_active,false)' in lua
