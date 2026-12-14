@@ -363,18 +363,18 @@ if len(sys.argv) > 1:
     assert manifest["room_logical_size"] == [640, 360], "Room plates must render at the full 640x360 viewport resolution"
     assert manifest["character_count"] == 10
     assert manifest["character_pose_count"] == 1200
-    assert manifest["mascot_action_frame_count"] == 5940
-    assert manifest["human_action_frame_count"] == 6180
-    assert manifest["mascot_action_group_count"] == 195
-    assert manifest["human_action_group_count"] == 205
+    assert manifest["mascot_action_frame_count"] == 8040
+    assert manifest["human_action_frame_count"] == 8280
+    assert manifest["mascot_action_group_count"] == 245
+    assert manifest["human_action_group_count"] == 255
     assert manifest["item_icon_count"] == 12
     assert manifest["item_animation_frame_count"] == 2304
     assert manifest["item_animation_group_count"] == 96
     assert manifest["item_atlas_frame_count"] == 2304
-    assert manifest["character_source_frame_count"] == 60000
+    assert manifest["character_source_frame_count"] == 90000
     assert manifest["world_prop_source_frame_count"] == 35040
-    assert manifest["total_source_frame_count"] == 98544
-    assert manifest["world_prop_count"] == 91
+    assert manifest["total_source_frame_count"] == 128544
+    assert manifest["world_prop_count"] == 115
     assert manifest["story_chapter_count"] == 12
     for atlas in ["rooms.atlas","characters.atlas","mascot_actions.atlas","human_actions.atlas","items.atlas","props.atlas"]:
         assert (project/"assets"/atlas).is_file(), f"Missing atlas: {atlas}"
@@ -382,7 +382,7 @@ if len(sys.argv) > 1:
     assert (project/"assets"/"mascot_actions.atlas").read_text().count("animations {") == 195
     assert (project/"assets"/"human_actions.atlas").read_text().count("animations {") == 205
     assert (project/"assets"/"items.atlas").read_text().count("animations {") == 96
-    assert (project/"assets"/"props.atlas").read_text().count("images {") == 91
+    assert (project/"assets"/"props.atlas").read_text().count("images {") == 115
     assert (project/"data"/"props.lua").is_file()
     for name in rooms:
         assert (project/"assets"/"rooms"/f"{name}.png").is_file(), f"Missing room PNG: {name}"
