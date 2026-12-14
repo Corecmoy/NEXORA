@@ -2080,13 +2080,25 @@ local function update_mascots(self,dt)
                     local d=math.abs(enemy.x-self.player_x)
                     if d<closest_distance then closest_distance=d; self.visible_mascot=enemy end
                 end
-            elseif i==5 and self.camera and enemy.room==CAMERA_ROOMS[self.camera_channel or 1] then
-                -- Hopper freezes while his camera channel is being watched.
-                enemy.suspicion=math.max(0,enemy.suspicion-dt*0.2)
-                enemy.state="patrol"
-                enemy.goal_room=-1
-                self.camera_mascots[#self.camera_mascots+1]=enemy
+            elseif i==5 and (
+                (self.camera and self.power>0.5 and enemy.room==CAMERA_ROOMS[self.camera_channel or 1])
+                or (not self.camera and enemy.room==self.room and not self.hidden
+                    and math.abs(enemy.x-self.player_x)<126
+                    and (((enemy.x-self.player_x)>=0 and self.player_facing>0)
+                        or ((enemy.x-self.player_x)<=0 and self.player_facing<0)))
+            ) then
+                -- Hopper freezes when watched directly or through a powered CCTV feed.
+                -- Preserve his current state and route exactly as the source game does.
+                if not self.hopper_was_watched then say(self,"ХОППЕР ЗАМЕР. НЕ ОТВОДИТЕ ВЗГЛЯД.",2.8) end
+                self.hopper_was_watched=true
+                if self.camera then
+                    self.camera_mascots[#self.camera_mascots+1]=enemy
+                elseif enemy.room==self.room then
+                    local d=math.abs(enemy.x-self.player_x)
+                    if d<closest_distance then closest_distance=d; self.visible_mascot=enemy end
+                end
             else
+                if i==5 then self.hopper_was_watched=false end
                 local same_room=enemy.room==self.room
                 local dx=enemy.x-self.player_x
                 local dy=(enemy.y-self.player_y)*1.15
