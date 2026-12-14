@@ -939,7 +939,8 @@ local function save_game(self)
         run_habit=self.run_habit, flashlight_habit=self.flashlight_habit,
         night_clock=self.night_clock, mascots=self.mascots,
         springlock_active=self.springlock_active, springlock_timer=self.springlock_timer,
-        springlock_stage=self.springlock_stage, left_shutter=self.left_shutter, right_shutter=self.right_shutter,
+        springlock_stage=self.springlock_stage, springlock_safe_window=self.springlock_safe_window,
+        left_shutter=self.left_shutter, right_shutter=self.right_shutter,
         -- Preserve Boris's call across pause/continue, including the current line.
         boris_opening_sent=self.boris_opening_sent, boris_midcall_sent=self.boris_midcall_sent,
         boris_call_stage=self.boris_call_stage, boris_call_lines=self.boris_call_lines,
@@ -1068,6 +1069,7 @@ local function load_game(self)
     self.springlock_active=safe_save_boolean(data.springlock_active,false)
     self.springlock_timer=safe_save_number(data.springlock_timer,0,0,12)
     self.springlock_stage=math.floor(safe_save_number(data.springlock_stage,0,0,3))
+    self.springlock_safe_window=safe_save_boolean(data.springlock_safe_window,false)
     -- Restore phone-call progress. Older v4 saves simply start with no active call.
     self.boris_opening_sent=safe_save_boolean(data.boris_opening_sent,self.boris_opening_sent or false)
     self.boris_midcall_sent=safe_save_boolean(data.boris_midcall_sent,false)
