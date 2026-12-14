@@ -83,7 +83,7 @@ assert 'texture: "/assets/props.atlas"' in gui
 assert 'if self.day_mode or self.night==1 then return' in lua, "First night and daytime must keep mascots stationary"
 for expected in ['unlock=2','unlock=3','unlock=4','unlock=5','unlock=6']:
     assert expected in lua, f"Missing staged mascot unlock: {expected}"
-assert 'if self.room==10 and self.player_x>235 and self.player_x<=250 and self.player_y>=110 and self.player_y<=143 then' in lua, "Locker hiding must only trigger inside the right-locker interaction zone"
+assert 'if self.room==10 and self.player_x>=214 and self.player_x<=244 and self.player_y>=110 and self.player_y<=143 then' in lua, "Locker hiding must match the original H-04 interaction bounds"
 assert 'sys.save' in lua and 'sys.load' in lua
 pause_start = lua.index("local function toggle_pause(self)")
 pause_end = lua.index("local function trigger_jumpscare(self,enemy,message)", pause_start + 1)
@@ -343,7 +343,7 @@ assert 'local phase_lengths={9,13,8,22,9}' in lua
 assert 'local function reset_mascots_for_new_shift(self)' in lua
 assert 'ROOM_NAMES' in lua and 'LINKS' in lua
 assert 'if self.room==10 and self.player_x>235 and self.player_x<=250 and self.player_y>=110 and self.player_y<=143 then' in lua, "Locker hiding must only trigger inside the right-locker interaction zone"
-assert 'elseif x>235 or x<65 then target="locker"; action_name="open"; held_item="keyring"' in lua, "Room 10 hiding zone must match the locker prop selection"
+assert 'if (x>=214 and x<=244) or x<65 then target="locker"; action_name="open"; held_item="keyring"' in lua, "Room 10 hiding zone must match the locker prop selection"
 assert 'f\'{door}<g transform="{transform}"><g transform="{source_transform}">{body}</g>{articulation}{face}{cue}</g></g></svg>\'' in animation_generator, "Generated character SVG must close every transform group"
 assert 'walk_000.svg' in animation_generator and 'walk_075.svg' in animation_generator, "Walk aliases must use the generator's three-digit frame naming"
 assert 'action.y>=318 and action.y<=348 and action.x>=544 and action.x<=616 then toggle_pause(self)' in lua, "Pause touch hitbox must match its visible button"
@@ -355,7 +355,15 @@ assert 'if x<66 then target="shutter"; action_name=self.left_shutter and "open" 
 assert 'elseif x>250 then target="shutter"; action_name=self.right_shutter and "open" or "close"; held_item="keyring"' in lua, "Right office shutter must animate in the correct direction"
 assert 'elseif x>=66 and x<116 then target="door"; action_name="open"; held_item="keyring"' in lua, "Office exits must use the doorway interaction animation"
 assert 'elseif x>=202 and x<=246 then target="locker"; action_name="open"; held_item="keyring"' in lua, "Office equipment pickup must animate the locker, not the shutters"
-assert 'self.player_x>235 and self.player_x<=250 and self.player_y>=110 and self.player_y<=143 then hint="E — СПРЯТАТЬСЯ В ШКАФЧИК H-04"' in lua, "Locker hint must match the actual H-04 hide zone"
+assert 'self.player_x>=214 and self.player_x<=244 and self.player_y>=110 and self.player_y<=143 then hint="E — СПРЯТАТЬСЯ В ШКАФЧИК H-04"' in lua, "Locker hint must match the original H-04 hide zone"
+assert 'local function room_exit_target(self)' in lua and 'local day_exit=room_exit_target(self)' in lua and 'local exit_target=room_exit_target(self)' in lua, "All room exits must use the original room-specific interaction zones"
+assert 'if x<55 then return 0' in lua and 'elseif x<95 then return 6' in lua and 'elseif x<125 then return 7' in lua, "Corridor exits must preserve the original broad room ranges"
+assert 'if x<45 then return 1 elseif x>270 then return 11 end' in lua, "Restroom exits must preserve the original broad room ranges"
+assert 'if x<45 then' in lua and 'return self.night>=5 and 21 or 1' in lua, "Park exit must depend on daytime and the fifth-night unlock"
+assert 'elseif x>=214 and x<=244 then return nil' in lua, "The H-04 locker zone must take priority over the changing-room exit"
+assert 'nearest_door(' not in lua, "Player exits must not depend on a narrow nearest-door radius"
+assert 'if self.room==10 and self.player_x>=214 and self.player_x<=244 then' in lua and 'ПОДОЙДИТЕ К ШКАФЧИКУ H-04 И НАЖМИТЕ E.' in lua, "The locker prompt must remain when Ivan is outside the hide depth"
+
 
 
 if len(sys.argv) > 1:
