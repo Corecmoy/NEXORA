@@ -4,18 +4,25 @@ from pathlib import Path
 import sys
 import xml.etree.ElementTree as ET
 
-FRAMES = 150
-MASCOT_ACTIONS = ("idle", "walk", "run", "turn", "investigate", "attack", "jumpscare",
-                  "locker_search", "damaged", "death", "door_open", "door_close",
-                  "interact", "item_pickup", "hurt", "vocalize", "mechanical", "peek", "listen", "look_left", "look_right", "blink",
-                  "crouch", "reach", "push", "pull", "stumble", "recoil", "sniff", "crawl",
-                  "sit", "stand", "hide", "search", "alert", "patrol", "turn_back", "lean", "wave")
-HUMAN_ACTIONS = ("idle", "walk", "run", "turn", "investigate", "attack", "jumpscare",
-                 "locker_search", "damaged", "death", "door_open", "door_close",
-                 "interact", "item_pickup", "use_tool", "hurt", "talk", "boris_sacrifice", "arkady_springlock_failure",
-                 "peek", "listen", "look_left", "look_right", "blink", "crouch", "reach", "push",
-                 "pull", "stumble", "recoil", "crawl", "sit", "stand", "hide", "search",
-                 "alert", "turn_back", "lean", "wave", "use_switch", "insert_key")
+FRAMES = 180
+MASCOT_ACTIONS = ("idle", "walk", "run", "turn", "investigate", "attack",
+                  "jumpscare", "locker_search", "damaged", "death",
+                  "door_open", "door_close", "interact", "item_pickup",
+                  "hurt", "vocalize", "mechanical", "peek", "listen", "look_left",
+                  "look_right", "blink", "crouch", "reach", "push", "pull", "stumble",
+                  "recoil", "sniff", "crawl", "sit", "stand", "hide", "search",
+                  "alert", "patrol", "turn_back", "lean", "wave", "breathe", "head_turn",
+                  "glance", "flinch", "listen_close", "door_handle", "use_item",
+                  "sit_down", "stand_up", "type")
+HUMAN_ACTIONS = ("idle", "walk", "run", "turn", "investigate", "attack",
+                 "jumpscare", "locker_search", "damaged", "death",
+                 "door_open", "door_close", "interact", "item_pickup",
+                 "use_tool", "hurt", "talk", "boris_sacrifice", "arkady_springlock_failure",
+                 "peek", "listen", "look_left", "look_right", "blink", "crouch", "reach",
+                 "push", "pull", "stumble", "recoil", "crawl", "sit", "stand", "hide",
+                 "search", "alert", "turn_back", "lean", "wave", "use_switch", "insert_key",
+                 "breathe", "head_turn", "glance", "flinch", "listen_close", "door_handle",
+                 "use_item", "sit_down", "stand_up", "type")
 CHARACTERS = (("bublik","mascot"),("miss_murr","mascot"),("madam_saldo","mascot"),
               ("ping","mascot"),("hopper","mascot"),("ivan","player"),("asya","human"),("boris","human"),("cafe_owner","human"),("arkady","human"))
 
