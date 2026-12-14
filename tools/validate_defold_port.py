@@ -364,6 +364,32 @@ assert 'nearest_door(' not in lua, "Player exits must not depend on a narrow nea
 assert 'if self.room==10 and self.player_x>=214 and self.player_x<=244 then' in lua and 'ПОДОЙДИТЕ К ШКАФЧИКУ H-04 И НАЖМИТЕ E.' in lua, "The locker prompt must remain when Ivan is outside the hide depth"
 assert 'local target=room_exit_target(self)' in lua and 'elseif target then hint="E — ДВЕРЬ: "..ROOM_NAMES[target+1]' in lua, "Doorway hints must use the same broad exit zones as interactions"
 assert 'nearest_door(' not in lua, "No gameplay or hint path may use the old narrow nearest-door radius"
+exit_contracts = [
+    "if x>=66 and x<90 then return 19",
+    "elseif x>=90 and x<116 then return 1",
+    "elseif x<95 then return 6",
+    "elseif x<125 then return 7",
+    "elseif x<190 then return 3",
+    "elseif x<205 then return 9",
+    "elseif x<265 then return 4",
+    "if x<38 then return 1 elseif x>250 then return 5 end",
+    "if x<45 then return 1 elseif x>270 then return 11 end",
+    "return self.night>=5 and 21 or 1",
+    "if x<40 then return 2 elseif x>260 then return 14 end",
+    "if x<55 then return 1",
+    "elseif x>245 then return 8",
+    "elseif x>=214 and x<=244 then return nil",
+    "if x<55 then return 3 elseif x<125 then return 9 elseif x<250 then return 10 else return 13 end",
+    "if x<55 then return 4 elseif x<125 then return 17 elseif x<220 then return 18 end",
+    "elseif room==17 or room==18 then",
+    "if x<55 or (x>245 and (self.springlock_stage or 0)>=3) then return 19",
+    "if x<55 or x>265 then return 4"
+]
+for contract in exit_contracts:
+    assert contract in lua, f"Missing original room-exit rule: {contract}"
+assert 'local day_exit=room_exit_target(self)' in lua and 'local exit_target=room_exit_target(self)' in lua
+assert 'if self.day_quest_done then' in lua and 'ПОЗДНО. ПОРА ДОМОЙ, ПЕРЕОДЕТЬСЯ И ЛЕЧЬ СПАТЬ.' in lua, "Completed daytime route must direct Ivan home from the street"
+
 
 
 
