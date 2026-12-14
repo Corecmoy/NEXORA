@@ -148,6 +148,52 @@ local function new_mascot_eye_nodes()
     end
     return nodes
 end
+local function new_player_eye_nodes()
+    local nodes={}
+    for i=1,2 do
+        nodes[i]={
+            pupil=new_box(0,0,2.4,2.8,color(13,15,16,250)),
+            glint=new_box(0,0,1.1,1.1,color(255,244,220,170)),
+            lid=new_box(0,0,7,2.2,color(55,43,37,255))
+        }
+        set_visible(nodes[i].pupil,false)
+        set_visible(nodes[i].glint,false)
+        set_visible(nodes[i].lid,false)
+    end
+    return nodes
+end
+local function update_player_face(self,dt)
+    if not self.player_eye_nodes then return end
+    self.player_face_clock=(self.player_face_clock or 0)+dt
+    local visible=self.started and not self.hidden and not self.camera and not self.dead
+        and not self.intro_active and not self.story_active and not self.inventory and not self.map
+    local clock=self.player_face_clock
+    local blink_phase=clock%5.1
+    local blink=(blink_phase<0.12) or (blink_phase>4.96)
+    local fatigue=math.max(0,math.min(1,(self.fatigue or 0)/100))
+    local stress=math.max(0,math.min(1,(100-(self.psyche or 100))/100))
+    local look=(self.player_facing or 1)*(self.running and 1.0 or 0.35)
+    if self.player_action=="investigate" or self.player_action=="reach" then look=look*0.25 end
+    if self.player_action=="use_tool" then look=look*0.1 end
+    local center_x=(self.player_x or 160)*2
+    local center_y=112+(143-(self.player_y or 143))*2+22
+    local offsets={-7,7}
+    for i=1,2 do
+        local x=center_x+offsets[i]
+        local y=center_y-fatigue*1.6
+        gui.set_position(self.player_eye_nodes[i].pupil,vmath.vector3(x+look,y,0))
+        gui.set_position(self.player_eye_nodes[i].glint,vmath.vector3(x+look+0.6,y+0.8,0))
+        gui.set_position(self.player_eye_nodes[i].lid,vmath.vector3(x,y-fatigue*0.8,0))
+        if stress>0.72 then
+            gui.set_color(self.player_eye_nodes[i].pupil,color(42,19,17,255))
+        else
+            gui.set_color(self.player_eye_nodes[i].pupil,color(13,15,16,250))
+        end
+        set_visible(self.player_eye_nodes[i].pupil,visible and not blink)
+        set_visible(self.player_eye_nodes[i].glint,visible and not blink)
+        set_visible(self.player_eye_nodes[i].lid,visible and blink)
+    end
+end
 local function update_mascot_eyes(nodes,mascot,clock,look,threat)
     if not nodes or not mascot then return end
     local data=MASCOT_EYE_DATA[mascot.id]
@@ -2626,6 +2672,8 @@ function init(self)
     for _,node in ipairs({self.interaction_door_frame,self.interaction_door_leaf,self.interaction_door_inset,self.interaction_door_handle}) do set_visible(node,false) end
     self.player=new_box(320,112,64,96,color(255,255,255))
     gui.set_texture(self.player,"characters"); gui.play_flipbook(self.player,"ivan_idle")
+    self.player_eye_nodes=new_player_eye_nodes()
+    self.player_face_clock=0
     self.held_item=new_box(0,0,18,24,color(255,255,255))
     gui.set_texture(self.held_item,"items"); set_visible(self.held_item,false)
     self.held_item_name=nil
@@ -2822,6 +2870,7 @@ end
 
 function update(self,dt)
     dt=math.min(dt,0.05)
+    update_player_face(self,dt)
     if self.room_transition_pending then
         self.room_transition_timer=math.max(0,(self.room_transition_timer or 0)-dt)
         self.player_action_timer=math.max(0,(self.player_action_timer or 0)-dt)
