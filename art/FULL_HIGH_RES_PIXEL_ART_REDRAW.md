@@ -1,84 +1,58 @@
-# PERERABOTKA — Full High-Resolution Pixel-Art Redraw
+# PERERABOTKA — Complete BETA pixel-art conversion
+
+> This document supersedes the earlier high-resolution redraw direction. The current BETA target is chunky low-resolution 2D pixel art, not high-resolution illustration or PBR/3D rendering. See also [BETA_PIXEL_ART_DIRECTION.md](BETA_PIXEL_ART_DIRECTION.md).
 
 ## Intent
+Convert the complete existing game's visual presentation to a consistent, chunky pixel-art style inspired only by the technical readability of classic low-resolution horror minigames. Preserve PERERABOTKA's own atmosphere, colour identity, character designs, locations, story, interface, horror pacing and gameplay. Do not copy Five Nights at Freddy's characters, scenes, palette, composition, assets or narrative.
 
-Replace the temporary generic lighting overlay approach with a real, asset-by-asset redraw of the complete game's 2D art. This is not a global upscale filter. Every silhouette, material, pixel cluster, highlight, shadow, and readable detail must be deliberately authored for its target size.
+This is a visual conversion, not a remake. Do not remove, simplify away or rewrite any game content to reduce the art workload.
 
-The art direction remains dark, hand-crafted pixel horror. The quality benchmark is the layered, expressive 2D pixel presentation of **Five Nights at Freddy's: Into the Pit**: dense but readable environments, strong character silhouettes, material-specific sprite detail, and expressive frame-by-frame animation. This is a quality reference only; all characters, props, layouts, and assets remain original. No 3D conversion, blurry gradients, AI-noise textures, or copied assets.
+## Global BETA rendering standard
+- 2D only. Keep the 640×360 Defold viewport and all existing gameplay coordinates.
+- Room SVG authoring remains 320×180. Runtime backgrounds use an effective 160×90 pixel grid, 32 colours without dithering, and nearest-neighbour scaling to 960×540.
+- Character, item, prop and branding sprites keep their existing atlas frame dimensions. The pipeline reduces each raster to half-size, quantizes to a 32-colour palette without dithering, then scales it back using nearest-neighbour. Preserve alpha.
+- Texture minification and magnification remain nearest-neighbour.
+- Use bold silhouettes, compact clusters, simple readable shapes, strong value separation and restrained highlights.
+- Preserve PERERABOTKA's scene-specific lighting and colours. Simplify the geometry, not the atmosphere.
+- No blur, antialiasing, bilinear filtering, photorealism, 3D rendering, PBR maps in the Defold 2D runtime, generic purple/black FNaF imitation or noisy AI textures.
+- Do not change atlas IDs, filenames, animation names, hitboxes, pivots, interaction positions, timings, room links, story data or save fields.
 
-## Authoring resolution targets
+## Complete conversion scope
+1. All 22 rooms and cinematic/background plates.
+2. Ivan, all five mascots and all four other human characters; retain their established designs and signature features.
+3. All existing character actions, directional views, transitions, jumpscares and special story poses.
+4. Every inventory/evidence item and all existing item states.
+5. Every world prop, furniture item, door, locker, machine, camera, sign, poster, plant, tool and interactive object.
+6. All UI: title/menu, settings, dialogue, archive/gallery, inventory, evidence notebook, map, CCTV, watch display, prompts, mobile controls, loading and ending screens.
+7. All effects: light pools, shadows, flashlight, reflections, dust, smoke, sparks, rain, interference and interaction feedback.
+8. All typography and signage must remain readable at phone display size. Existing dynamic text and UI layout must not be rasterized into blurry full-screen images.
 
-These are minimum source-art targets, not a command to stretch the old 320x180 game canvas:
+## Animation requirements
+- Preserve every gameplay-referenced animation and state.
+- Keep the existing source animation libraries and frame metadata; runtime sampling can remain optimized for mobile.
+- Distinct actions must have meaningful pose changes. Do not fill an animation with identical repeated frames.
+- Preserve separate silhouettes for each mascot's jumpscare and signature movements.
+- Keep all animation timing and event hooks unchanged unless a separate gameplay change is explicitly requested.
 
-| Asset class | Minimum native source size |
-| --- | ---: |
-| Tiny UI glyphs and small inventory icons | 64x64 |
-| Handheld props, evidence, keys, tools | 96x96; 128x128 preferred |
-| Small/medium furniture and room props | 128x128 |
-| Large furniture, doors, lockers, machines | 256x256 |
-| Full-body character frame | 128x192; 192x256 preferred for complex mascots |
-| Character archive portrait | 512x512 |
-| Room / location background plate | 1280x720 |
-| Full-screen illustration, title art, ending art | 1024x1024 minimum; 1280x720 for widescreen scenes |
-| Texture maps for fabric, metal, plastic, wood | 512x512 minimum; 1024x1024 for hero assets |
+## Mobile constraints
+- Do not increase atlas frame dimensions or preload every source frame.
+- Keep room-local and action-local resource usage where already implemented.
+- Keep the current compact atlas strategy and nearest-neighbour sampling.
+- Do not trade away rooms, characters, quests, evidence, interactions, endings, saves or enemy behaviours to reduce memory.
+- Any future quality tiers must preserve the same content and use only alternate texture quality, not removed features.
 
-For wide/tall props, preserve their natural aspect ratio while meeting the corresponding minimum pixel dimension. Do not force every asset into a square.
+## Integration order
+1. Keep original SVG generators and source art reversible.
+2. Apply the shared pixel pipeline to room plates.
+3. Apply the shared pixel pipeline to every character action and directional sprite.
+4. Apply it to all inventory, evidence, prop, car-loop and branding resources.
+5. Retain the current square-node GUI layout and existing dynamic text. Keep GUI textures nearest-filtered and maintain the established muted PERERABOTKA palette.
+6. Regenerate atlases only after the entire migration/art pass is complete and the user authorizes build/validation.
 
-## Complete scope — no category is exempt
-
-1. Player: Ivan, all directional poses, hands, flashlight, wristwatch, reflections and archive portrait.
-2. Humans: Boris, Asya, café owner, Arkady and every supporting human; all directions and animation poses.
-3. Mascots: Bublik, Miss Murr, Madam Saldo, Ping, Hopper and all other character variants, suits, endoskeletons and damaged states.
-4. Animation: every existing frame, direction, action and transition. Preserve frame count, frame order, animation timing, event markers and gameplay references. Redraw the actual art in every frame; do not replace animation with a static portrait or a single repeated frame.
-5. Inventory and evidence: every item, notebook/evidence icon, pickup, inspect, use, damage and drop state.
-6. World props: furniture, lockers, doors, windows, shutters, lights, signs, posters, CCTV, machines, tools, toys, cables, pipes, trash, plants and all interactive objects.
-7. Locations: every room, corridor, office, workshop, park, café, street, home, tunnels, roof, archive, springlock room and every cinematic/background plate.
-8. UI: title/menu, buttons, settings, dialogue panels, archive, inventory pages, evidence notebook, quest prompts, map/CCTV screens, watch display, mobile controls, loading and ending screens.
-9. Effects: light pools, cast/contact shadows, flashlight beam, reflections, dust, smoke, sparks, rain, screen interference and other 2D effects.
-10. Typography and signage: redraw/replace low-resolution labels and signs so text stays crisp and legible on a phone.
-
-## Pixel-art quality requirements
-
-- Use deliberate pixel clusters and a consistent pixel grid. Preserve hard edges and nearest-neighbour sampling.
-- Use material-specific palettes and value separation: warm/cool light, occlusion, cast shadows, contact shadows, edge highlights, roughness cues and restrained specular pixels.
-- Each character must have a recognizable silhouette and consistent anatomy/costume proportions in front, side and rear views.
-- Details must follow the shape and lighting of the object; never lay the same generic diagonal highlight/shadow across every sprite.
-- Keep faces, eyes, costume seams, joints, hands, footwear and signature props readable at gameplay scale.
-- Room plates must have layered depth, coherent perspective, readable navigation, motivated light sources and shadows that agree with the scene.
-- Keep text and UI crisp; do not rasterize small text into a blurry high-resolution texture.
-- Do not claim a higher resolution merely because an SVG declares a larger width/height or because a small raster was upscaled. The underlying artwork must contain genuinely authored detail at the target resolution.
-
-## Runtime and Redmi 15C constraints
-
-- Keep the project 2D-only.
-- Do not switch the entire game renderer to 1K/4K. High-resolution source assets and the game's internal render resolution are separate decisions.
-- The active rendering target is a 640x360 viewport. Existing gameplay coordinates remain 320x180 and are drawn at 2x scale with nearest-neighbour filtering; this preserves the existing layout and interaction geometry. Room plates are authored at 1280x720 and the Defold asset pipeline renders them to 960x540 runtime textures for additional detail without forcing a 1K+ texture into every mobile draw.
-- Evaluate a 960x540 option only after frame-time and memory tests on Android.
-- Use texture atlases/streaming and room-local loading where appropriate. Avoid loading every animation and every room's large textures into memory simultaneously.
-- Keep a mobile quality tier that can use 512x288 or the existing low-cost path if thermal or memory tests show a problem.
-- Do not trade away animation count, room access, quest logic, evidence interactions, saves, or story content to make the art pass easier.
-
-## Validation / release gates
-
-- Inventory the complete asset set and record per-category counts before replacing anything.
-- Every source asset must meet its category's native resolution target; any exception must be documented and justified.
-- Generate and retain the complete 90,000-frame source library (180 frames for each of 49 mascot actions across five mascots and 51 human actions across five human/player characters). Runtime atlases sample 24 or 60 frames per action to avoid loading the entire archive into mobile memory at once.
-- Verify every mascot's front/side/rear silhouette and every existing action cycle.
-- Verify all 22 room plates and all interactive prop families are present.
-- Run Godot resource import, script validation, headless startup, Android export and APK artifact checks.
-- Compare representative frames and rooms at native display size, not only zoomed-in.
-- Treat CI success as import/export validation, not proof of a complete real-device playthrough. Android performance still needs device testing.
-
-## Workflow order
-
-1. Inventory source art, runtime references, animation metadata, scene/UI assets and current source dimensions.
-2. Establish character model sheets and material palettes before mass frame redraw.
-3. Redraw hero characters and validate silhouettes across directions and animation poses.
-4. Redraw inventory, evidence and reusable props.
-5. Add material-specific detailing to each character family and item family; verify that overlays remain aligned in every directional/action frame.
-6. Redraw every room/background and its lighting layers.
-7. Redraw UI, signage, typography and effects.
-8. Integrate with nearest-neighbour settings and mobile texture streaming.
-9. Run full regression, Godot import and Android performance/export gates.
-
-Do not mark the game "fully redrawn" until every category above has been audited and the release gates pass.
+## Completion criteria
+- All existing rooms, characters, items, props, effects and UI remain present.
+- The complete game reads as one consistent chunky pixel-art BETA at normal phone display size.
+- PERERABOTKA remains visually distinct; only the rendering technique borrows from retro minigame presentation.
+- Original sources remain available for rollback.
+- Do not call the art pass complete merely because the conversion pipeline exists. Generated outputs must actually be produced and integrated before completion is claimed.
+- Do not start APK builds, automated tests, profiling or runtime validation before the migration and full art conversion are complete and the user authorizes that stage.

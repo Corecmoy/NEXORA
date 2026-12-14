@@ -1,4 +1,6 @@
-# PERERABOTKA — Character Art Pass
+# PERERABOTKA — Legacy Character Art Pass
+
+> Historical Godot/PBR character-art documentation. Preserve its character identity and design notes, but the current Defold BETA renders characters as chunky 2D pixel sprites. The PBR maps are not the visual target for the Defold runtime. See [BETA_PIXEL_ART_DIRECTION.md](../BETA_PIXEL_ART_DIRECTION.md).
 
 This pass generates six seamless 256×256 PBR maps: fabric albedo/normal/roughness and worn-enamel albedo/normal/roughness. It adds stitched costume seams and fasteners, Ping's control dials, and Madam Saldo's feather-tip details with lightweight secondary motion.
 

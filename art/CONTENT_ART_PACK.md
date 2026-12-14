@@ -1,4 +1,6 @@
-# PERERABOTKA — content art pack
+# PERERABOTKA — legacy content art pack
+
+> Historical source-art notes for the original Godot branch. This pack is preserved as project history and is not the current Defold BETA visual target. The current target is chunky 2D pixel art; retain the content identities and room/story details, but do not carry PBR/3D rendering into the Defold 2D runtime. See [BETA_PIXEL_ART_DIRECTION.md](BETA_PIXEL_ART_DIRECTION.md).
 
 This branch contains original additions for the HOPPER facility and mascot cast. The content patches are wired into the Godot Android CI workflow on this branch.
 
