@@ -1746,6 +1746,49 @@ local function start_new_game(self)
     gui.play_flipbook(self.player,"ivan_idle")
     start_intro(self)
 end
+local function restart_current_night(self)
+    -- A death retries the current shift without erasing investigation progress.
+    -- Finishing the finale starts a fresh campaign, matching Godot's won branch.
+    if self.ended then
+        self.night=1
+        self.clues=0; self.tasks_done=0; self.canisters=0
+        self.canister_pickups={false,false}
+        self.evidence=false; self.bathroom_body_found=false; self.park_clue=false
+        self.location_objectives={}; self.objective_stage={}
+        self.flashlight=false; self.tablet=false; self.flashlight_on=false
+    end
+    self.started=true; self.dead=false; self.ended=false; self.paused=false
+    self.jumpscare_timer=0; self.last_death_id=nil; self.visible_mascot=nil
+    self.finale_active=false; self.finale_clock=0
+    self.night_clock=0; self.power=100; self.psyche=100; self.fatigue=0
+    self.meal_used_this_night=false; self.medicine_used_this_night=false
+    self.fuel=0; self.generator=false
+    self.left_shutter=false; self.right_shutter=false; self.threat=0
+    self.flashlight_on=false; self.camera=false; self.map=false; self.inventory=false
+    self.watch_open=false; self.hidden=false; self.in_locker=false; self.hide_progress=0
+    self.springlock_active=false; self.springlock_timer=0
+    self.springlock_stage=0; self.springlock_safe_window=false
+    self.springlock_death_armed=false; self.springlock_inside=false
+    self.day_mode=false; self.day_quest_done=false; self.day_intro_pending=false
+    self.commute_active=false; self.sleep_transition_timer=0
+    self.commute_scare_stage=0; self.commute_scare_flash=0; self.commute_pause_timer=0
+    self.boris_call_stage=0; self.boris_call_lines={}; self.boris_call_index=1
+    self.boris_line_clock=0; self.boris_ring_clock=0
+    self.room=0; self.player_x=160; self.player_y=143; self.player_facing=1
+    self.player_anim="idle"; self.player_action="idle"; self.player_action_timer=0
+    self.left=false; self.right=false; self.up=false; self.down=false; self.touch_dir=0; self.touch_depth=0
+    self.player_noise_timer=0; self.player_noise_strength=0; self.step_clock=0
+    self.mascots=create_mascot_states()
+    set_touch_controls(self,true)
+    gui.play_flipbook(self.bg,"office")
+    gui.set_texture(self.player,"characters"); gui.play_flipbook(self.player,"ivan_idle")
+    gui.set_position(self.player,vmath.vector3(320,112,0)); gui.set_scale(self.player,vmath.vector3(1,1,1))
+    set_visible(self.player,true); set_visible(self.enemy,false)
+    refresh_props(self); set_room_ambience(self)
+    save_game(self)
+    say(self,"СМЕНА "..tostring(self.night)..". ДЕРЖИТЕСЬ.",4)
+end
+
 local function hide_title_menu(self)
     set_visible(self.title_back,false); set_visible(self.title,false); set_visible(self.brand,false)
     set_visible(self.start_label,false); set_visible(self.continue_label,false)
@@ -1810,7 +1853,7 @@ local function interact(self)
     if self.watch_open then self.watch_open=false; return end
     if self.story_active then advance_story(self); return end
     if not self.started then activate_menu_selection(self); return end
-    if self.dead or self.ended then start_new_game(self); return end
+    if self.dead or self.ended then restart_current_night(self); return end
     if self.paused then self.paused=false; return end
     if self.inventory or self.map or self.camera then
         self.inventory=false; self.map=false; self.camera=false; return
