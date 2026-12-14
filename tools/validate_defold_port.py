@@ -77,6 +77,12 @@ assert "self.left=false; self.right=false; self.up=false; self.down=false" in pa
 assert "self.touch_dir=0; self.touch_depth=0; self.touch_id=nil" in pause_source
 assert "self.running=false" in pause_source and "save_game(self)" in pause_source
 assert lua.index("local function save_game(self)") < pause_start, "Pause checkpoint must call an already-defined save helper"
+update_start = lua.index("function update(self,dt)")
+pause_guard = lua.index("if self.started and self.paused then", update_start)
+transition_update = lua.index("if self.room_transition_pending then", update_start)
+assert pause_guard < transition_update, "Pause guard must run before room-transition timers"
+pause_block = lua[pause_guard:transition_update]
+assert "refresh_ui(self)" in pause_block and "return" in pause_block, "Paused update must refresh UI and stop gameplay clocks"
 assert 'commute_active=self.commute_active' in lua and 'safe_save_boolean(data.commute_active,false)' in lua
 assert 'cleanup_active=self.cleanup_active' in lua and 'cleanup_spots=self.cleanup_done' in lua
 assert 'meal_used_this_night=self.meal_used_this_night' in lua and 'medicine_used_this_night=self.medicine_used_this_night' in lua
