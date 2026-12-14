@@ -1818,7 +1818,9 @@ local function interact(self)
             say(self,(day_dialogues[self.night] or "УЛИКА СОХРАНЕНА.").." ДОБАВЛЕНО В БЛОКНОТ: "..title..". ТЕПЕРЬ ДОМОЙ — СПАТЬ.",5)
             save_game(self); return
         end
-        if self.room==17 and self.day_quest_done and not self.home_letter then
+        if self.room==17 and not self.home_letter then
+            -- The original Godot game lets Ivan read this letter on his first
+            -- visit home, even before completing the daytime investigation.
             self.home_letter=true; self.clues=self.clues+1
             add_note(self,"ivan_home_letter","ПИСЬМО ИЗ ДОМА","Иван, я нашла старую фотографию у папы. На обороте написано: «Медведь не должен был покидать склад». Не отдавай компании семейные документы. — Мама.")
             say(self,"ПОД СЕМЕЙНОЙ ФОТОГРАФИЕЙ ЛЕЖАЛО ПИСЬМО. ДОБАВЛЕНО В ЗАПИСКИ.",3)
