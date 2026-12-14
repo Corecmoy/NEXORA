@@ -1274,17 +1274,19 @@ local function set_room(self,next_room)
         and not self.room_transition_pending then
         if next_room==self.room then return end
         self.room_transition_pending=next_room
-        self.room_transition_timer=0.38
+        self.room_transition_timer=0.9
+        self.room_transition_duration=0.9
+        self.room_transition_start_x=self.player_x or 160
         self.room_transition_from=self.room
         self.room_transition_facing=(DOORS[self.room] and DOORS[self.room][next_room] or 160)<160 and -1 or 1
         self.player_facing=self.room_transition_facing
         self.player_action="door_open"
-        self.player_action_timer=0.38
+        self.player_action_timer=0.9
         self.player_anim="door_open"
         self.player_texture="human_actions"
         self.world_prop_target="door"
         self.world_prop_action="open"
-        self.world_prop_action_timer=0.38
+        self.world_prop_action_timer=0.9
         self.world_prop_anchor_x=math.max(40,math.min(600,(self.player_x or 160)*2+self.player_facing*58))
         self.world_prop_anchor_y=112+(143-(self.player_y or 143))*2
         gui.set_texture(self.player,"human_actions")
@@ -2833,9 +2835,20 @@ function update(self,dt)
             self._room_transition_commit=false
             self.room_transition_from=nil
             self.room_transition_facing=nil
+            self.room_transition_start_x=nil
+            self.room_transition_duration=nil
+            self.world_prop_target=nil
+            self.world_prop_action=nil
+            self.world_prop_action_timer=0
+            gui.set_scale(self.player,vmath.vector3(self.player_facing or 1,1,1))
+            update_door_interaction(self)
         else
-            local pulse=math.sin((0.38-self.room_transition_timer)/0.38*math.pi)
-            gui.set_scale(self.player,vmath.vector3(self.player_facing or 1,1-pulse*0.08,1))
+                local duration=self.room_transition_duration or 0.9
+            local progress=math.max(0,math.min(1,1-self.room_transition_timer/duration))
+            local pulse=math.sin(progress*math.pi)
+            self.player_x=(self.room_transition_start_x or self.player_x)+((self.player_facing or 1)*20*progress)
+            gui.set_position(self.player,vmath.vector3(self.player_x*2,112+(143-(self.player_y or 143))*2,0))
+            gui.set_scale(self.player,vmath.vector3(self.player_facing or 1,1-pulse*0.06,1))
             refresh_ui(self)
             return
         end
