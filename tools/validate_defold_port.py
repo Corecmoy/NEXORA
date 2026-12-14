@@ -96,6 +96,8 @@ pause_block = lua[pause_guard:transition_update]
 assert "refresh_ui(self)" in pause_block and "return" in pause_block, "Paused update must refresh UI and stop gameplay clocks"
 assert 'commute_active=self.commute_active' in lua and 'safe_save_boolean(data.commute_active,false)' in lua
 assert 'cleanup_active=self.cleanup_active' in lua and 'cleanup_spots=self.cleanup_done' in lua
+cleanup_function=lua[lua.index('local function clean_office_spot'):lua.index('\nlocal function ',lua.index('local function clean_office_spot')+25)]
+assert cleanup_function.count('save_game(self)')==1 and cleanup_function.index('save_game(self)')>cleanup_function.index('say(self,"МУСОР УБРАН. ОСТАЛОСЬ МЕСТ: "..left..".",2)'), "Every office cleanup pickup must be checkpointed, including partial progress"
 assert 'meal_used_this_night=self.meal_used_this_night' in lua and 'medicine_used_this_night=self.medicine_used_this_night' in lua
 assert 'self.meal_used_this_night=false; self.medicine_used_this_night=false' in lua
 assert 'УСТАЛОСТЬ -42%' in lua and 'ПСИХИКА +38%' in lua
