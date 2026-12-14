@@ -207,7 +207,7 @@ assert 'local preferred=self.player_x<160 and 2 or 4' in lua
 
 assert 'gui.set_rotation(self.interaction_door_leaf,vmath.quat_rotation_z(math.rad(angle*facing)))' in lua
 assert 'gui.set_pivot(self.interaction_door_leaf,gui.PIVOT_W)' in lua
-assert 'FRAMES = 150' in animation_generator
+assert 'FRAMES = 180' in animation_generator, "Authored character action generator must keep its 180-frame source cycle"
 assert '"peek"' in animation_generator and '"blink"' in animation_generator and '"use_switch"' in animation_generator
 assert '"door": {"idle": 96, "open": 96, "close": 96, "damaged": 96}' in world_generator
 assert 'micro_x = __import__("math").sin(phase * 3.0)' in world_generator
