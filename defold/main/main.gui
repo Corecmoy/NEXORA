@@ -39,3 +39,7 @@ textures {
   name: "branding"
   texture: "/assets/branding.atlas"
 }
+textures {
+  name: "effects"
+  texture: "/assets/effects.atlas"
+}
