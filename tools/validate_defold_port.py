@@ -420,8 +420,8 @@ if len(sys.argv) > 1:
     for atlas in ["rooms.atlas","characters.atlas","mascot_actions.atlas","human_actions.atlas","items.atlas","props.atlas"]:
         assert (project/"assets"/atlas).is_file(), f"Missing atlas: {atlas}"
     assert (project/"assets"/"characters.atlas").read_text().count("animations {") == 20
-    assert (project/"assets"/"mascot_actions.atlas").read_text().count("animations {") == 195
-    assert (project/"assets"/"human_actions.atlas").read_text().count("animations {") == 205
+    assert (project/"assets"/"mascot_actions.atlas").read_text().count("animations {") == 245
+    assert (project/"assets"/"human_actions.atlas").read_text().count("animations {") == 255
     assert (project/"assets"/"items.atlas").read_text().count("animations {") == 96
     assert (project/"assets"/"props.atlas").read_text().count("images {") == 115
     assert (project/"data"/"props.lua").is_file()
