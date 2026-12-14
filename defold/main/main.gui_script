@@ -598,7 +598,7 @@ local function update_door_interaction(self)
     local active=(action=="open" or action=="close") and ((self.world_prop_action_timer or 0)>0 or persistent_open)
         and (target=="door" or target=="locker" or target=="filing_cabinet" or target=="toolbox"
             or target=="crate" or target=="old_store_door"
-            or target=="first_aid_kit" or target=="car_sedan" or target=="delivery_truck")
+            or target=="first_aid_kit" or target=="car_sedan" or target=="delivery_truck" or target=="shutter")
     if not active then
         for _,node in ipairs({self.interaction_door_frame,self.interaction_door_leaf,self.interaction_door_inset,self.interaction_door_handle}) do
             if node then set_visible(node,false) end
