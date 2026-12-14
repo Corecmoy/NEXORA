@@ -927,7 +927,9 @@ local function save_game(self)
         commute_scare_stage=self.commute_scare_stage, commute_pause_timer=self.commute_pause_timer,
         commute_scare_flash=self.commute_scare_flash, cleanup_checked=self.cleanup_checked,
         cleanup_due=self.cleanup_due, cleanup_done=self.cleanup_done, cleanup_total=self.cleanup_total,
-        story_active=self.story_active, story_chapter=self.story_chapter, story_index=self.story_index,
+        story_active=self.story_active, story_chapter=self.story_chapter,
+        -- advance_story increments after displaying a line; persist the visible line, not the next one.
+        story_index=self.story_active and math.max(1,(self.story_index or 1)-1) or self.story_index,
         ending_kind=self.ending_kind, room_clues=self.room_clues, ended=self.ended,
         notes=self.notes, park_clue=self.park_clue, home_letter=self.home_letter,
         cafe_clue_heard=self.cafe_clue_heard, old_store_searched=self.old_store_searched,
