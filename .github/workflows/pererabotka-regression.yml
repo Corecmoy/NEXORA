@@ -29,6 +29,11 @@ on:
 permissions:
   contents: read
 
+# Keep only the newest regression run for this branch while large asset libraries are generated.
+concurrency:
+  group: pererabotka-regression-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   gameplay-contracts:
     runs-on: ubuntu-latest
