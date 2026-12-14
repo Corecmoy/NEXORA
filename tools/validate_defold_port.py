@@ -257,6 +257,10 @@ assert 'safe_save_boolean(data.evidence_collected,data.evidence or false)' in lu
 assert 'safe_save_boolean(data.park_clue_collected,data.park_clue or false)' in lua
 assert 'local saved_mascots=data.mascots' in lua and 'if valid then self.mascots=saved_mascots end' in lua
 assert 'for _,note in ipairs(saved_notes) do' in lua and '#self.notes>=200' in lua
+assert 'local ok,result = pcall(sys.save,"/pererabotka.save",data)' in lua
+assert 'if ok and result~=false then' in lua, "A false sys.save result must not be reported as a successful save"
+assert 'self.has_save=false' in lua and 'return false' in lua
+assert 'self.has_save=true' in lua and 'return true' in lua
 assert 'local function reset_mascots_for_new_shift(self)' in lua
 assert 'enemy.cooldown=12+(i-1)*3' in lua
 assert 'self.tasks_done=(self.tasks_done or 0)+1' in lua
