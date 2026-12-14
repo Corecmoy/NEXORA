@@ -2328,7 +2328,21 @@ local function interact(self)
         say(self,"ПОД СЕМЕЙНОЙ ФОТОГРАФИЕЙ ЛЕЖАЛО ПИСЬМО. ДОБАВЛЕНО В ЗАПИСКИ.",3)
         save_game(self); return
     end
-    say(self,"ЗДЕСЬ ПОКА НЕТ ДОСТУПНОГО ДЕЙСТВИЯ.",2)
+    if self.room==3 and self.evidence then
+        say(self,"НА ЗЕРКАЛЕ БОЛЬШЕ НИЧЕГО НЕТ.",2)
+    elseif self.room==4 and self.park_clue then
+        say(self,"СЛЕДЫ УЖЕ ЗАНЕСЕНЫ В ДОСЬЕ. ДАЛЬШЕ ИДТИ ОПАСНО.",2.5)
+    elseif self.room==9 then
+        say(self,"В СТОЛОВОЙ ОСТАЛИСЬ ХОЛОДНЫЕ ПОДНОСЫ.",2)
+    elseif self.room==15 then
+        say(self,"ВЕТЕР ГУЛЯЕТ МЕЖДУ АНТЕННАМИ. ЛЕСТНИЦА ВЕДЁТ В СЛУЖЕБНЫЙ ТУННЕЛЬ.",2)
+    elseif self.room==16 and not self.day_mode then
+        say(self,"ДО КОМПАНИИ ОСТАЛОСЬ НЕМНОГО. НЕ ОГЛЯДЫВАЙТЕСЬ.",2.5)
+    elseif self.room==17 and not self.day_mode then
+        say(self,"ТИХИЙ ДОМ. НА СТЕНЕ — ФОТО ИВАНА ДО УСТРОЙСТВА В HOPPER INC.",2.5)
+    else
+        say(self,"ЗДЕСЬ ПОКА НЕТ ДОСТУПНОГО ДЕЙСТВИЯ.",2)
+    end
 end
 
 local function toggle_pause(self)
