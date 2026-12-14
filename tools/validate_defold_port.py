@@ -236,7 +236,9 @@ assert len(re.findall(r'^        \[(?:[0-9]|1[0-9]|2[01])\]=', room_block, re.MU
 assert 'local mascot_facing=(self.player_x<self.visible_mascot.x) and -1 or 1' in lua and 'play_audio("sfx","door_hinge_creak",0.38)' in lua
 assert 'self.camera=false' in lua and 'self.flashlight_on=false' in lua
 assert 'id="madam_saldo", name="Мадам Сальдо", unlock=5, room=4' in lua
-assert 'id="ping", name="Пинг", unlock=4, room=3' in lua
+assert 'id="ping", name="Пинг", unlock=4, room=5' in lua
+assert 'self.mascots[4].room=3' in lua and 'self.mascots[4].last_room=3' in lua
+assert 'local route_starts={1,2,4,5,1}' in lua
 assert 'local MASCOT_VISION = {66,58,62,68,102}' in lua
 assert 'local MASCOT_HEARING = {122,88,138,108,116}' in lua
 assert 'local MASCOT_LOCKER_TIME = {5.2,3.7,4.6,6.8,3.0}' in lua
