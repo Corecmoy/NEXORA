@@ -197,12 +197,32 @@ def main() -> None:
         render(src, dst, 128, 96)
         prop_images.append(f"/assets/props/{name}.png")
 
+    # The opening sequence requests the "street_car" flipbook from the props
+    # texture. Keep its loop frames in that atlas instead of exposing only the
+    # static car_sedan thumbnail.
+    prop_animations: list[str] = []
+    car_loop_count = world_library_manifest["props"].get("car_sedan", {}).get("actions", {}).get("loop", 0)
+    if car_loop_count < 2:
+        raise SystemExit("Missing car_sedan loop frames for the opening sequence")
+    car_frames = []
+    for frame_index in range(24):
+        source_frame = round(frame_index * (car_loop_count - 1) / 23)
+        src = world_library_svg / "car_sedan" / f"loop_{source_frame:02d}.svg"
+        dst = ASSETS / "props" / f"car_sedan_loop_{frame_index:02d}.png"
+        if not src.is_file():
+            raise SystemExit(f"Missing car animation frame: {src}")
+        render(src, dst, 128, 96)
+        frame_path = f"/assets/props/car_sedan_loop_{frame_index:02d}.png"
+        prop_images.append(frame_path)
+        car_frames.append(frame_path)
+    prop_animations.append(animation("street_car", car_frames, 12, "PLAYBACK_LOOP_FORWARD"))
+
     write_atlas(ASSETS / "rooms.atlas", room_images)
     write_atlas(ASSETS / "characters.atlas", [], char_animations)
     write_atlas(ASSETS / "mascot_actions.atlas", [], mascot_action_animations)
     write_atlas(ASSETS / "human_actions.atlas", [], human_action_animations)
     write_atlas(ASSETS / "items.atlas", [], item_animations)
-    write_atlas(ASSETS / "props.atlas", prop_images)
+    write_atlas(ASSETS / "props.atlas", prop_images, prop_animations)
 
     story_json = OUT / "data" / "story.json"
     if not story_json.is_file():
