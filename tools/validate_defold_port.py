@@ -257,7 +257,11 @@ assert 'safe_save_boolean(data.evidence_collected,data.evidence or false)' in lu
 assert 'safe_save_boolean(data.park_clue_collected,data.park_clue or false)' in lua
 assert 'local saved_mascots=data.mascots' in lua and 'if valid then self.mascots=saved_mascots end' in lua
 assert 'for _,note in ipairs(saved_notes) do' in lua and '#self.notes>=200' in lua
-assert 'local ok,result = pcall(sys.save,"/pererabotka.save",data)' in lua
+assert 'local SAVE_FILE = sys.get_save_file("com.hopper.pererabotka","pererabotka.save")' in lua
+assert 'pcall(sys.save,SAVE_FILE,data)' in lua
+assert 'pcall(sys.load,SAVE_FILE)' in lua
+assert '"/pererabotka.save"' not in lua, "Save data must use the platform-specific writable save directory"
+assert 'local ok,result = pcall(sys.save,SAVE_FILE,data)' in lua
 assert 'if ok and result~=false then' in lua, "A false sys.save result must not be reported as a successful save"
 assert 'self.has_save=false' in lua and 'return false' in lua
 assert 'self.has_save=true' in lua and 'return true' in lua
