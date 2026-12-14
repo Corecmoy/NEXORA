@@ -1852,6 +1852,8 @@ local function restart_current_night(self)
         -- A completed campaign must not inherit opened doors, drawers or its previous ending.
         self.world_prop_open={}
         self.ending_kind=""
+        -- Player-behaviour learning belongs to one campaign, not the next one.
+        self.run_habit=0; self.flashlight_habit=0; self.hopper_was_watched=false
         -- A completed campaign must start with a fresh office-cleanup schedule.
         schedule_office_cleanup(self)
         self.selected_note_index=1
