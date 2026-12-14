@@ -61,21 +61,17 @@ def quantize_sprite_png(png_bytes: bytes, destination: Path) -> None:
 
 def render_sprite_svg(svg: str, destination: Path, width: int, height: int) -> None:
     """Rasterize at half resolution and upscale with nearest-neighbour for chunky pixels."""
-    render_width = max(1, width // SPRITE_PIXEL_DIVISOR)
-    render_height = max(1, height // SPRITE_PIXEL_DIVISOR)
     png = cairosvg.svg2png(
         bytestring=svg.encode("utf-8"),
-        output_width=render_width,
-        output_height=render_height,
+        output_width=width,
+        output_height=height,
     )
     quantize_sprite_png(png, destination)
 
 
 def render_sprite_file(source: Path, destination: Path, width: int, height: int) -> None:
     """Rasterize at half resolution, preserve transparency, and upscale sharply."""
-    render_width = max(1, width // SPRITE_PIXEL_DIVISOR)
-    render_height = max(1, height // SPRITE_PIXEL_DIVISOR)
-    png = cairosvg.svg2png(url=str(source), output_width=render_width, output_height=render_height)
+    png = cairosvg.svg2png(url=str(source), output_width=width, output_height=height)
     quantize_sprite_png(png, destination)
 
 
