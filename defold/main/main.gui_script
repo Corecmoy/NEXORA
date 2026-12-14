@@ -2122,6 +2122,7 @@ local function update_mascots(self,dt)
                     end
                     if i==2 and self.flashlight_on and distance<62 then
                         enemy.stun=math.max(1.0,2.2-(self.flashlight_habit or 0)*0.08)
+                        play_audio("sfx","flashlight_click",0.45)
                         enemy.suspicion=0
                         enemy.state="patrol"
                         enemy.goal_room=-1
