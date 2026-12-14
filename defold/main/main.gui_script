@@ -1268,6 +1268,26 @@ local function set_camera_channel(self,channel)
 end
 local function set_room(self,next_room)
     if next_room == nil or next_room < 0 or next_room > 21 then return end
+    -- Doorway traversal is a real timed action: keep the current room visible
+    -- while Ivan reaches for the handle, then commit the room change once.
+    if self._room_transition_commit~=true and self.started and not self.dead and not self.ended
+        and not self.room_transition_pending then
+        if next_room==self.room then return end
+        self.room_transition_pending=next_room
+        self.room_transition_timer=0.38
+        self.room_transition_from=self.room
+        self.room_transition_facing=(DOORS[self.room] and DOORS[self.room][next_room] or 160)<160 and -1 or 1
+        self.player_facing=self.room_transition_facing
+        self.player_action="door_open"
+        self.player_action_timer=0.38
+        self.player_anim="door_open"
+        self.player_texture="human_actions"
+        gui.set_texture(self.player,"human_actions")
+        gui.play_flipbook(self.player,"ivan_door_open")
+        play_audio("sfx","door_handle_turn",0.42)
+        play_audio("sfx","door_hinge_creak",0.36)
+        return
+    end
     if self.day_mode and next_room~=4 and next_room~=16 and next_room~=17 and next_room~=18 then
         say(self,"ДНЁМ ДОСТУПНЫ ТОЛЬКО ГОРОД, ДОМ, КАФЕ И ПАРК.",3)
         return
@@ -2794,6 +2814,24 @@ end
 
 function update(self,dt)
     dt=math.min(dt,0.05)
+    if self.room_transition_pending then
+        self.room_transition_timer=math.max(0,(self.room_transition_timer or 0)-dt)
+        self.player_action_timer=math.max(0,(self.player_action_timer or 0)-dt)
+        if self.room_transition_timer<=0 then
+            local destination=self.room_transition_pending
+            self.room_transition_pending=nil
+            self._room_transition_commit=true
+            set_room(self,destination)
+            self._room_transition_commit=false
+            self.room_transition_from=nil
+            self.room_transition_facing=nil
+        else
+            local pulse=math.sin((0.38-self.room_transition_timer)/0.38*math.pi)
+            gui.set_scale(self.player,vmath.vector3(self.player_facing or 1,1-pulse*0.08,1))
+            refresh_ui(self)
+            return
+        end
+    end
     self.player_action_timer=math.max(0,(self.player_action_timer or 0)-dt)
     self.world_active_item_timer=math.max(0,(self.world_active_item_timer or 0)-dt)
     self.world_prop_action_timer=math.max(0,(self.world_prop_action_timer or 0)-dt)
