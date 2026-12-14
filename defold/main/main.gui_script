@@ -3251,6 +3251,10 @@ function update(self,dt)
             texture="mascot_actions"; anim=self.visible_mascot.id.."_investigate"
         elseif self.visible_mascot.walking then
             texture="mascot_actions"; anim=self.visible_mascot.id.."_walk"
+        elseif (self.visible_mascot.suspicion or 0)>0.18 then
+            texture="mascot_actions"; anim=self.visible_mascot.id.."_listen_close"
+        elseif math.floor(((self.ai_clock or 0)+(self.visible_mascot.route_index or 1)*1.7)/3.6)%2==1 then
+            texture="mascot_actions"; anim=self.visible_mascot.id.."_glance"
         else
             texture="mascot_actions"; anim=self.visible_mascot.id.."_idle"
         end
@@ -3277,6 +3281,8 @@ function update(self,dt)
             if mascot.state=="chase" then animation=mascot.id.."_run"
             elseif mascot.state=="investigate" or mascot.state=="search" then animation=mascot.id.."_investigate"
             elseif mascot.walking then animation=mascot.id.."_walk"
+            elseif (mascot.suspicion or 0)>0.18 then animation=mascot.id.."_listen_close"
+            elseif math.floor(((self.ai_clock or 0)+i*1.7)/3.6)%2==1 then animation=mascot.id.."_glance"
             end
             if self.camera_mascot_textures[i]~=texture then
                 gui.set_texture(node,texture); self.camera_mascot_textures[i]=texture; self.camera_mascot_anims[i]=nil
