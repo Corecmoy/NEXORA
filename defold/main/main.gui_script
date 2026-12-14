@@ -2194,7 +2194,17 @@ local function interact(self)
 end
 
 local function toggle_pause(self)
-    if self.started and not self.dead and not self.ended then self.paused=not self.paused end
+    if not self.started or self.dead or self.ended then return end
+    self.paused=not self.paused
+    if self.paused then
+        -- Do not carry held movement/touch input through the pause screen.
+        self.left=false; self.right=false; self.up=false; self.down=false
+        self.touch_dir=0; self.touch_depth=0; self.touch_id=nil
+        self.running=false
+        -- A pause is an explicit checkpoint: preserve the exact room, position,
+        -- investigation progress and mascot state before the app is backgrounded.
+        save_game(self)
+    end
 end
 local function trigger_jumpscare(self,enemy,message)
     self.dead=true
