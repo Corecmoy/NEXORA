@@ -144,7 +144,7 @@ def main() -> None:
         target_animations = mascot_action_animations if kind == "mascot" else human_action_animations
         for action in actions:
             frame_paths = []
-            runtime_count = 60 if action in ("idle", "walk", "run", "turn", "look_left", "look_right", "blink") else 24
+            runtime_count = 60 if action in ("idle", "walk", "run", "turn", "look_left", "look_right", "blink", "breathe", "head_turn", "glance", "flinch", "listen_close") else 24
             for frame_index in range(runtime_count):
                 source_frame = round(frame_index * (anim_module.FRAMES - 1) / max(1, runtime_count - 1))
                 svg = anim_module.frame_svg(name, kind, action, source_frame, body, x, y, w, h)
@@ -156,7 +156,7 @@ def main() -> None:
                     mascot_action_frame_count += 1
                 else:
                     human_action_frame_count += 1
-            if action in ("idle", "locker_search", "vocalize", "mechanical", "talk"):
+            if action in ("idle", "breathe", "locker_search", "vocalize", "mechanical", "talk", "listen_close"):
                 fps, playback = 6, "PLAYBACK_LOOP_FORWARD"
             elif action in ("walk", "run"):
                 fps, playback = 12, "PLAYBACK_LOOP_FORWARD"

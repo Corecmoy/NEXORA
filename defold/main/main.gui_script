@@ -2671,7 +2671,7 @@ function init(self)
     gui.set_pivot(self.interaction_door_handle,gui.PIVOT_W)
     for _,node in ipairs({self.interaction_door_frame,self.interaction_door_leaf,self.interaction_door_inset,self.interaction_door_handle}) do set_visible(node,false) end
     self.player=new_box(320,112,64,96,color(255,255,255))
-    gui.set_texture(self.player,"characters"); gui.play_flipbook(self.player,"ivan_idle")
+    gui.set_texture(self.player,"human_actions"); gui.play_flipbook(self.player,"ivan_breathe")
     self.player_eye_nodes=new_player_eye_nodes()
     self.player_face_clock=0
     self.held_item=new_box(0,0,18,24,color(255,255,255))
@@ -3071,9 +3071,9 @@ function update(self,dt)
             end
         end
     else
-        if (self.player_action_timer or 0)<=0 and self.player_anim~="idle" then
-            gui.set_texture(self.player,"characters"); gui.play_flipbook(self.player,"ivan_idle")
-            self.player_anim="idle"; self.player_texture="characters"
+        if (self.player_action_timer or 0)<=0 and self.player_anim~="breathe" then
+            gui.set_texture(self.player,"human_actions"); gui.play_flipbook(self.player,"ivan_breathe")
+            self.player_anim="breathe"; self.player_texture="human_actions"
         end
     end
     gui.set_position(self.player,vmath.vector3(self.player_x*2,112+(143-self.player_y)*2,0))
