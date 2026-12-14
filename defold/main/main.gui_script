@@ -2035,9 +2035,12 @@ local function interact(self)
         save_game(self); return
     end
     if self.room==17 and not self.home_letter then
+        -- Match the source game's persistent family letter; this flag is also
+        -- used by the daytime return-home sequence, so never substitute a
+        -- different clue here or the intended letter would become unreachable.
         self.home_letter=true; self.clues=self.clues+1
-        add_note(self,"arkady_letter","ПИСЬМО АРКАДИЯ","«Ты должен был остаться в архиве». Письмо подписано Аркадием Хоппером.")
-        say(self,"ПИСЬМО АРКАДИЯ: «ТЫ ДОЛЖЕН БЫЛ ОСТАТЬСЯ В АРХИВЕ».",4)
+        add_note(self,"ivan_home_letter","ПИСЬМО ИЗ ДОМА","Иван, я нашла старую фотографию у папы. На обороте написано: «Медведь не должен был покидать склад». Не отдавай компании семейные документы. — Мама.")
+        say(self,"ПОД СЕМЕЙНОЙ ФОТОГРАФИЕЙ ЛЕЖАЛО ПИСЬМО. ДОБАВЛЕНО В ЗАПИСКИ.",3)
         save_game(self); return
     end
     local door,target=nearest_door(self.room,self.player_x)
