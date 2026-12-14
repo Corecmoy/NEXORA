@@ -529,6 +529,19 @@ local function update_prop_interaction(self)
         y=y+wave*3
         scale=1+wave*0.045
         angle=math.sin(progress*math.pi*2)*2.5
+        if target=="generator" then
+            angle=math.sin(progress*math.pi*8)*3.5
+            scale=1+wave*0.018
+        elseif target=="desk_lamp" then
+            angle=-14*wave
+        elseif target=="monitor" then
+            scale=1+wave*0.012
+        elseif target=="vending_machine" then
+            x=x+math.sin(progress*math.pi*10)*1.5
+            angle=math.sin(progress*math.pi*10)*1.8
+        elseif target=="mirror" then
+            angle=math.sin(progress*math.pi*6)*0.7
+        end
     elseif action=="loop" then
         y=y+math.sin(progress*math.pi*4)*2
         angle=math.sin(progress*math.pi*4)*3
