@@ -986,6 +986,10 @@ local function load_game(self)
     self.day_target=math.floor(safe_save_number(data.day_target,DAY_TARGETS[self.night] or -1,-1,21))
     if self.day_target<0 then self.day_target=DAY_TARGETS[self.night] or -1 end
     self.commute_active=safe_save_boolean(data.commute_active,false)
+    -- Restore the staged commute scare if the app was closed mid-sequence.
+    self.commute_scare_stage=math.floor(safe_save_number(data.commute_scare_stage,0,0,3))
+    self.commute_pause_timer=safe_save_number(data.commute_pause_timer,0,0,2)
+    self.commute_scare_flash=safe_save_number(data.commute_scare_flash,0,0,0.62)
     if self.day_mode or self.commute_active then
         local restored_room=math.floor(safe_save_number(data.day_room,16,0,21))
         self.room=(self.day_mode and (restored_room==4 or restored_room>=16 and restored_room<=18)) and restored_room or 16
