@@ -2602,12 +2602,12 @@ local function inventory_page_text(self)
         if #notes==0 then out[#out+1]="\n\nПОКА НЕТ ЗАПИСЕЙ. ИЩИТЕ ДОКУМЕНТЫ И УЛИКИ."
         else
             local first=math.max(1,#notes-4)
-            for i=first,#notes do
-                local marker=i==(self.selected_note_index or #notes) and "▶ " or "• "
-                out[#out+1]="\n"..marker..tostring(notes[i].title or "ЗАПИСЬ")
-            end
             local selected=math.max(first,math.min(#notes,self.selected_note_index or #notes))
             self.selected_note_index=selected
+            for i=first,#notes do
+                local marker=i==selected and "▶ " or "• "
+                out[#out+1]="\n"..marker..tostring(notes[i].title or "ЗАПИСЬ")
+            end
             local note=notes[selected]
             out[#out+1]="\n\n━━━━━━━━━━━━━━━━\n"..tostring(note.title or "ЗАПИСЬ").."\n\n"..tostring(note.body or "ТЕКСТ НЕ СОХРАНЁН")
         end
@@ -3678,11 +3678,11 @@ function on_input(self,action_id,action)
         elseif action.pressed and not self.started and self.gallery_open then select_gallery_character(self,self.gallery_selected+1)
         else self.right=action.pressed end
     elseif action_id==hash("up") then
-        if action.pressed and self.inventory and self.inventory_page==5 then self.selected_note_index=math.max(1,(self.selected_note_index or #self.notes)-1); refresh_ui(self)
+        if action.pressed and self.inventory and self.inventory_page==5 and #(self.notes or {})>0 then self.selected_note_index=math.max(1,(self.selected_note_index or #self.notes)-1); save_game(self); refresh_ui(self)
         elseif action.pressed and not self.started and not (self.gallery_open or self.settings_open or self.credits_open) then self.menu_selection=math.max(1,(self.menu_selection or 1)-1); refresh_ui(self)
         else self.up=action.pressed end
     elseif action_id==hash("down") then
-        if action.pressed and self.inventory and self.inventory_page==5 then self.selected_note_index=math.min(#(self.notes or {}),(self.selected_note_index or 0)+1); refresh_ui(self)
+        if action.pressed and self.inventory and self.inventory_page==5 and #(self.notes or {})>0 then self.selected_note_index=math.min(#self.notes,(self.selected_note_index or 0)+1); save_game(self); refresh_ui(self)
         elseif action.pressed and not self.started and not (self.gallery_open or self.settings_open or self.credits_open) then self.menu_selection=math.min(5,(self.menu_selection or 1)+1); refresh_ui(self)
         else self.down=action.pressed end
     elseif action_id==hash("interact") and action.pressed then
@@ -3727,7 +3727,7 @@ function on_input(self,action_id,action)
                 elseif self.inventory_page==5 and action.y>=95 and action.y<=205 and #(self.notes or {})>0 then
                     local first=math.max(1,#self.notes-4)
                     local row=math.max(0,math.min(4,math.floor((205-action.y)/22)))
-                    self.selected_note_index=math.max(first,math.min(#self.notes,first+row)); refresh_ui(self)
+                    self.selected_note_index=math.max(first,math.min(#self.notes,first+row)); save_game(self); refresh_ui(self)
                 elseif action.y<70 then self.inventory=false; refresh_ui(self) end
             elseif self.map then
                 local col=math.floor((action.x-20)/150)
