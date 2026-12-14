@@ -1659,6 +1659,7 @@ local function toggle_map(self)
     refresh_ui(self)
 end
 local function interact(self)
+    if self.room_transition_pending then return end
     if (self.sleep_transition_timer or 0)>0 then return end
     if self.intro_active then advance_intro(self); return end
     if not self.started and (self.gallery_open or self.settings_open or self.credits_open) then close_menu_overlay(self); return end
