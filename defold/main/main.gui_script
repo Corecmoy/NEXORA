@@ -1062,11 +1062,36 @@ local function load_game(self)
         local valid=true
         for i,enemy in ipairs(saved_mascots) do
             if type(enemy)~="table" then valid=false; break end
-            enemy.room=math.floor(safe_save_number(enemy.room,MASCOT_DEFS[i].room,0,21))
-            enemy.x=safe_save_number(enemy.x,MASCOT_DEFS[i].x,13,307)
-            enemy.y=safe_save_number(enemy.y,MASCOT_DEFS[i].y,105,143)
+            local def=MASCOT_DEFS[i]
+            enemy.id=def.id
+            enemy.name=def.name
+            enemy.speed=def.speed
+            enemy.room=math.floor(safe_save_number(enemy.room,def.room,0,21))
+            enemy.x=safe_save_number(enemy.x,def.x,13,307)
+            enemy.y=safe_save_number(enemy.y,def.y,105,143)
+            local allowed_states={patrol=true,chase=true,investigate=true,search=true,["return"]=true}
+            if not allowed_states[enemy.state] then enemy.state="patrol" end
+            enemy.route_index=math.floor(safe_save_number(enemy.route_index,1,1,#MASCOT_ROUTES[i]))
             enemy.suspicion=safe_save_number(enemy.suspicion,0,0,100)
+            enemy.last_room=math.floor(safe_save_number(enemy.last_room,-1,-1,21))
+            enemy.last_x=safe_save_number(enemy.last_x,160,13,307)
+            enemy.last_y=safe_save_number(enemy.last_y,130,105,143)
+            enemy.lost_sight=safe_save_number(enemy.lost_sight,0,0,60)
+            enemy.search_timer=safe_save_number(enemy.search_timer,0,0,60)
+            enemy.search_clock=safe_save_number(enemy.search_clock,0,0,60)
+            enemy.locker_search=safe_save_number(enemy.locker_search,0,0,30)
             enemy.stun=safe_save_number(enemy.stun,0,0,30)
+            enemy.transition=safe_save_number(enemy.transition,0,0,10)
+            enemy.cooldown=safe_save_number(enemy.cooldown,0,0,120)
+            enemy.next_room=math.floor(safe_save_number(enemy.next_room,-1,-1,21))
+            enemy.goal_room=math.floor(safe_save_number(enemy.goal_room,-1,-1,21))
+            enemy.attack=safe_save_number(enemy.attack,0,0,1)
+            enemy.search=safe_save_number(enemy.search,0,0,1)
+            enemy.seen=safe_save_boolean(enemy.seen,false)
+            enemy.heard=safe_save_boolean(enemy.heard,false)
+            enemy.walking=safe_save_boolean(enemy.walking,false)
+            local facing=safe_save_number(enemy.facing,1,-1,1)
+            enemy.facing=facing<0 and -1 or 1
         end
         if valid then self.mascots=saved_mascots end
     end
