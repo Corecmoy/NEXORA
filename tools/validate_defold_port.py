@@ -253,6 +253,7 @@ assert 'sleep_transition_timer=self.sleep_transition_timer' in lua and 'self.sle
 restart=lua[lua.index('local function restart_current_night'):lua.index('\nlocal function ',lua.index('local function restart_current_night')+25)]
 assert 'schedule_office_cleanup(self)' in restart and 'self.selected_note_index=1' in restart, "Restarting after the finale must reset the office event schedule and journal selection"
 assert 'self.cleanup_event_checked=false' not in restart, "Finale restart must reset cleanup_checked through the schedule helper"
+assert 'self.world_prop_open={}' in restart and 'self.ending_kind=""' in restart, "A new campaign after the finale must reset opened world props and ending state"
 assert 'local selected=math.max(first,math.min(#notes,self.selected_note_index or #notes))' in lua and 'local marker=i==selected and "▶ " or "• "' in lua, "Journal selection marker must match the displayed note"
 assert 'self.selected_note_index=math.max(1,(self.selected_note_index or #self.notes)-1); save_game(self); refresh_ui(self)' in lua
 assert 'self.selected_note_index=math.min(#self.notes,(self.selected_note_index or 0)+1); save_game(self); refresh_ui(self)' in lua
