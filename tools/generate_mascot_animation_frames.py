@@ -6,21 +6,25 @@ import re
 import sys
 import xml.etree.ElementTree as ET
 
-FRAMES = 150
+FRAMES = 180
 MASCOT_ACTIONS = ("idle", "walk", "run", "turn", "investigate", "attack",
                   "jumpscare", "locker_search", "damaged", "death",
                   "door_open", "door_close", "interact", "item_pickup",
                   "hurt", "vocalize", "mechanical", "peek", "listen", "look_left",
                   "look_right", "blink", "crouch", "reach", "push", "pull", "stumble",
                   "recoil", "sniff", "crawl", "sit", "stand", "hide", "search",
-                  "alert", "patrol", "turn_back", "lean", "wave")
+                  "alert", "patrol", "turn_back", "lean", "wave", "breathe", "head_turn",
+                  "glance", "flinch", "listen_close", "door_handle", "use_item",
+                  "sit_down", "stand_up", "type")
 HUMAN_ACTIONS = ("idle", "walk", "run", "turn", "investigate", "attack",
                  "jumpscare", "locker_search", "damaged", "death",
                  "door_open", "door_close", "interact", "item_pickup",
                  "use_tool", "hurt", "talk", "boris_sacrifice", "arkady_springlock_failure",
                  "peek", "listen", "look_left", "look_right", "blink", "crouch", "reach",
                  "push", "pull", "stumble", "recoil", "crawl", "sit", "stand", "hide",
-                 "search", "alert", "turn_back", "lean", "wave", "use_switch", "insert_key")
+                 "search", "alert", "turn_back", "lean", "wave", "use_switch", "insert_key",
+                 "breathe", "head_turn", "glance", "flinch", "listen_close", "door_handle",
+                 "use_item", "sit_down", "stand_up", "type")
 CHARACTERS = (
     ("bublik", "mascot", "bublik.svg"),
     ("miss_murr", "mascot", "miss_murr.svg"),
@@ -189,6 +193,27 @@ def frame_svg(name: str, kind: str, action: str, frame: int, body: str,
         rotation, shift_x, bob = -6.0 + swing, 4.0 * math.sin(progress * math.pi), 0
     elif action == "insert_key":
         rotation, shift_x, bob = 5.0 - progress * 5.0, 3.0 * (1.0-progress), 0
+    elif action == "breathe":
+        rotation, bob = math.sin(progress * math.tau * 2.0) * 0.8, round((1.0-math.cos(progress * math.tau * 2.0))*1.2)
+    elif action == "head_turn":
+        rotation, shift_x = -9.0 + 18.0 * (0.5-0.5*math.cos(progress*math.pi)), 0
+    elif action == "glance":
+        rotation, shift_x = math.sin(progress*math.tau)*1.2, math.sin(progress*math.tau*1.5)*1.5
+    elif action == "flinch":
+        recoil=math.exp(-progress*5.0)
+        rotation, shift_x, bob = 13.0*recoil*math.sin(progress*math.tau*2.2), -7.0*recoil, round(3.0*recoil)
+    elif action == "listen_close":
+        rotation, shift_x, bob = -8.0+math.sin(progress*math.tau)*1.5, -2.0, 1
+    elif action == "door_handle":
+        rotation, shift_x, bob = -4.0-math.sin(progress*math.pi)*7.0, 3.0*math.sin(progress*math.pi), 0
+    elif action == "use_item":
+        rotation, shift_x, bob = 4.0*math.sin(progress*math.pi), 4.0*math.sin(progress*math.pi), 1
+    elif action == "sit_down":
+        rotation, shift_x, bob = 8.0*progress, 0, round(progress*8.0)
+    elif action == "stand_up":
+        rotation, shift_x, bob = -8.0*(1.0-progress), 0, round(8.0*(1.0-progress))
+    elif action == "type":
+        rotation, shift_x, bob = math.sin(progress*math.tau*4.0)*0.7, 0, 0
     # Anatomical action overlays: shoulder-to-elbow-to-wrist arcs and lower-leg
     # counter-motion keep limbs readable while the authored base silhouette stays intact.
     arm_swing = math.sin(progress * math.tau * (2.0 if action in ("walk", "run", "patrol") else 1.0))
@@ -206,8 +231,8 @@ def frame_svg(name: str, kind: str, action: str, frame: int, body: str,
                       f'<circle cx="{left_wrist[0]:.1f}" cy="{left_wrist[1]:.1f}" r="3" fill="{accent}"/>'
                       f'<circle cx="{right_wrist[0]:.1f}" cy="{right_wrist[1]:.1f}" r="3" fill="{accent}"/>')
     elif action in ("reach", "push", "pull", "use_switch", "insert_key", "item_pickup", "interact",
-                    "door_open", "door_close", "use_tool", "boris_sacrifice", "arkady_springlock_failure",
-                    "locker_search", "hurt"):
+                    "door_open", "door_close", "door_handle", "use_tool", "use_item", "type",
+                    "boris_sacrifice", "arkady_springlock_failure", "locker_search", "hurt"):
         direction = -1 if action in ("pull", "item_pickup") else 1
         elbow_x = 77 + direction * (8 + 5 * reach)
         elbow_y = 97 - 5 * reach
