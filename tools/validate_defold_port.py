@@ -244,6 +244,9 @@ assert 'save_version=4' in lua and 'local function safe_save_number' in lua
 assert 'Unsupported save version' in lua and 'flashlight_owned=self.flashlight' in lua
 assert 'world_prop_open=self.world_prop_open' in lua and 'player_facing=self.player_facing' in lua
 assert 'hidden=self.hidden' in lua and 'self.hidden=safe_save_boolean(data.hidden,false)' in lua, "Locker concealment must survive save/load"
+interact=lua[lua.index('local function interact(self)'):lua.index('\nlocal function ',lua.index('local function interact(self)')+25)]
+assert 'self.hidden=false; set_visible(self.player,true); say(self,"ВЫ ВЫШЛИ ИЗ ШКАФЧИКА.",2)\n        save_game(self); return' in interact, "Leaving locker must immediately checkpoint concealment state"
+assert 'self.hidden=true; self.mascot_search=0; set_visible(self.player,false)\n        say(self,"ВЫ СПРЯТАЛИСЬ В ШКАФЧИК H-04. НЕ ШУМИТЕ.",3)\n        save_game(self); return' in interact, "Entering locker must immediately checkpoint concealment state"
 assert 'sleep_transition_timer=self.sleep_transition_timer' in lua and 'self.sleep_transition_timer=safe_save_number(data.sleep_transition_timer,0,0,2.2)' in lua, "Day-to-night transition must resume after save/load"
 restart=lua[lua.index('local function restart_current_night'):lua.index('\nlocal function ',lua.index('local function restart_current_night')+25)]
 assert 'schedule_office_cleanup(self)' in restart and 'self.selected_note_index=1' in restart, "Restarting after the finale must reset the office event schedule and journal selection"
