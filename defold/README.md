@@ -3,16 +3,15 @@
 This directory is the parallel Defold implementation. The Godot baseline remains intact in the backup branch and is not deleted or overwritten.
 
 ## BETA visual direction
-- Keep the existing PERERABOTKA atmosphere, story, character designs, locations, props, UI and gameplay unchanged. Only the rendering language changes.
-- Visual reference is the technical presentation of classic low-resolution horror minigames: clear block-shaped pixel clusters, compact palettes, hard silhouettes and economical frame animation. This is not a request to copy FNaF mood, composition, characters or environments.
-- Background SVGs remain editable on the 320×180 authoring canvas. Runtime backgrounds are consolidated onto a 160×90 effective pixel grid, quantized to 32 colours without dithering, then enlarged to 960×540 with nearest-neighbour (6×). This makes the pixels visibly larger while retaining the existing room compositions and mood.
-- Character, item, prop and logo sprites are rasterized at half of their existing frame dimensions, quantized to 32 colours without dithering, and enlarged back to their original atlas dimensions using nearest-neighbour. Transparency is retained. Atlas frame dimensions and runtime coordinates do not change.
-- Character and prop frame dimensions remain controlled by the existing generators and atlases. Do not alter gameplay coordinates, hitboxes, room graph, animation event timing or save data for this art pass.
+- Preserve the game's own atmosphere, story, character designs, locations, props, UI and gameplay; improve rendering fidelity without redesigning established content.
+- Keep the original SVG artwork editable. Render room plates directly at 960×540 and rasterize character/item/prop frames at their declared atlas sizes (character frames are 64×96; item frames 72×96; prop frames 128×96; branding 128×128).
+- Do not downsample artwork, quantize it to a reduced palette, apply nearest-neighbour pixelation, or discard alpha. Preserve the source colour range and transparency.
+- Keep atlas frame dimensions and runtime coordinates stable unless a separate, measured change is approved. Do not alter gameplay coordinates, hitboxes, room graph, animation event timing or save data during the graphics pass.
 
 ## Engine and render target
 - Defold **1.14.2**.
 - Native 2D GUI/sprite pipeline; no 3D renderer.
-- 640×360 viewport; room backgrounds retain editable 320×180 source compositions, are consolidated onto a 160×90 effective pixel grid with a 32-colour palette and no dithering, then enlarged to 960×540 using nearest-neighbour scaling. Characters, items, props and branding use half-resolution rasterization and nearest-neighbour upscaling while keeping their existing atlas dimensions. This gives the BETA a deliberately chunky retro-minigame pixel treatment while preserving the game’s own dark atmosphere, colour identity and room designs. No FNaF assets, characters, locations or story elements are copied.
+- 640×360 viewport; room backgrounds render from editable SVG compositions to 960×540. Character, item, prop and branding frames render at their declared atlas dimensions with source colour and transparency intact. No automatic palette reduction or pixelation pass is applied. No FNaF assets, characters, locations or story elements are copied.
 - Android arm64 test target.
 - Original SVG art generators remain editable source; the build deterministically converts them to PNG atlases.
 
