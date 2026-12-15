@@ -434,7 +434,8 @@ if len(sys.argv) > 1:
         assert (project/"assets"/"rooms"/f"{name}.png").is_file(), f"Missing room PNG: {name}"
         png=(project/"assets"/"rooms"/f"{name}.png").read_bytes()
         assert png[:8] == b"\x89PNG\r\n\x1a\n", f"Invalid PNG: {name}"
-        assert struct.unpack(">II",png[16:24]) == (640,360), f"Room plate is not 640x360: {name}"
+        # Room plates are rendered at native 960x540 resolution for the mobile runtime.
+        assert struct.unpack(">II",png[16:24]) == (960,540), f"Room plate is not 960x540: {name}"
     for name in ["ivan","bublik","miss_murr","madam_saldo","ping","hopper"]:
         assert (project/"assets"/"characters"/f"{name}_idle_00.png").is_file()
         assert (project/"assets"/"characters"/f"{name}_walk_59.png").is_file()
