@@ -425,7 +425,10 @@ if len(sys.argv) > 1:
     assert (project/"assets"/"mascot_actions.atlas").read_text().count("animations {") == 245
     assert (project/"assets"/"human_actions.atlas").read_text().count("animations {") == 255
     assert (project/"assets"/"items.atlas").read_text().count("animations {") == 96
-    assert (project/"assets"/"props.atlas").read_text().count("images {") == 115
+    props_atlas = (project/"assets"/"props.atlas").read_text()
+    # 115 static world props plus 24 frames for the animated opening-sequence car.
+    assert props_atlas.count("images {") == 139
+    assert "/assets/props/car_sedan_loop_00.png" in props_atlas and "/assets/props/car_sedan_loop_23.png" in props_atlas
     assert (project/"data"/"props.lua").is_file()
     for name in rooms:
         assert (project/"assets"/"rooms"/f"{name}.png").is_file(), f"Missing room PNG: {name}"
