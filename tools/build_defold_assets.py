@@ -5,6 +5,8 @@ import importlib.util
 import json
 import subprocess
 import sys
+import struct
+import shutil
 from pathlib import Path
 import cairosvg
 
@@ -160,12 +162,22 @@ def main() -> None:
     )
 
     room_images = []
+    imported_room_root = ASSETS / "graphics_pack" / "imported" / "backgrounds" / "export_960x540"
     for name in ROOM_NAMES:
         src = room_svg / f"{name}.svg"
         dst = ASSETS / "rooms" / f"{name}.png"
         if not src.is_file():
             raise SystemExit(f"Missing generated room plate: {src}")
-        render_room_pixel_art(src, dst)
+        imported_room = imported_room_root / f"{name}.png"
+        if imported_room.is_file():
+            header = imported_room.read_bytes()
+            if header[:8] != b"\\x89PNG\\r\\n\\x1a\\n" or struct.unpack(">II", header[16:24]) != (960, 540):
+                raise SystemExit(f"Imported room background must be an original 960x540 PNG: {imported_room}")
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(imported_room, dst)
+            print(f"Using supplied graphics-pack background: {name}")
+        else:
+            render_room_pixel_art(src, dst)
         room_images.append(f"/assets/rooms/{name}.png")
 
     char_animations: list[str] = []
