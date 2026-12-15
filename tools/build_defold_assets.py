@@ -171,7 +171,7 @@ def main() -> None:
         imported_room = imported_room_root / f"{name}.png"
         if imported_room.is_file():
             header = imported_room.read_bytes()
-            if header[:8] != b"\\x89PNG\\r\\n\\x1a\\n" or struct.unpack(">II", header[16:24]) != (960, 540):
+            if header[:8] != b"\x89PNG\r\n\x1a\n" or struct.unpack(">II", header[16:24]) != (960, 540):
                 raise SystemExit(f"Imported room background must be an original 960x540 PNG: {imported_room}")
             dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(imported_room, dst)
