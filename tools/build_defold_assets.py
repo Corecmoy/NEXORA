@@ -2,13 +2,11 @@
 """Generate compact Defold atlases from PERERABOTKA's original SVG art sources."""
 from __future__ import annotations
 import importlib.util
-import io
 import json
 import subprocess
 import sys
 from pathlib import Path
 import cairosvg
-from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "defold"
@@ -34,63 +32,43 @@ def render(source: Path, destination: Path, width: int, height: int) -> None:
     cairosvg.svg2png(url=str(source), write_to=str(destination), output_width=width, output_height=height)
 
 
-SPRITE_PIXEL_DIVISOR = 2
-ROOM_PIXEL_SIZE = (160, 90)
-BETA_PALETTE_SIZE = 32
-
-
-def quantize_sprite_png(png_bytes: bytes, destination: Path) -> None:
-    """Downsample sprites to chunky pixel clusters, quantize, then upscale sharply."""
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    with Image.open(io.BytesIO(png_bytes)) as image:
-        rgba = image.convert("RGBA")
-        alpha = rgba.getchannel("A")
-        pixel_size = (max(1, rgba.width // SPRITE_PIXEL_DIVISOR),
-                      max(1, rgba.height // SPRITE_PIXEL_DIVISOR))
-        rgb = rgba.convert("RGB").resize(pixel_size, Image.Resampling.BOX)
-        palette = rgb.quantize(
-            colors=BETA_PALETTE_SIZE,
-            method=Image.Quantize.MEDIANCUT,
-            dither=Image.Dither.NONE,
-        )
-        result = palette.convert("RGB").convert("RGBA")
-        result.putalpha(alpha.resize(pixel_size, Image.Resampling.NEAREST))
-        result = result.resize(rgba.size, Image.Resampling.NEAREST)
-        result.save(destination, format="PNG", optimize=True)
+# Keep SVG detail and the full source colour range. Sprites are rasterized at
+# their declared runtime frame sizes (all >= 64x64); room plates are rendered
+# directly at 960x540. No palette reduction, downsampling or pixelation pass.
+ROOM_RUNTIME_SIZE = (960, 540)
 
 
 def render_sprite_svg(svg: str, destination: Path, width: int, height: int) -> None:
-    """Rasterize at half resolution and upscale with nearest-neighbour for chunky pixels."""
-    png = cairosvg.svg2png(
+    """Rasterize an authored SVG directly at its atlas frame resolution."""
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    cairosvg.svg2png(
         bytestring=svg.encode("utf-8"),
+        write_to=str(destination),
         output_width=width,
         output_height=height,
     )
-    quantize_sprite_png(png, destination)
 
 
 def render_sprite_file(source: Path, destination: Path, width: int, height: int) -> None:
-    """Rasterize at half resolution, preserve transparency, and upscale sharply."""
-    png = cairosvg.svg2png(url=str(source), output_width=width, output_height=height)
-    quantize_sprite_png(png, destination)
+    """Rasterize an authored SVG at full requested resolution with alpha intact."""
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    cairosvg.svg2png(
+        url=str(source),
+        write_to=str(destination),
+        output_width=width,
+        output_height=height,
+    )
 
 
 def render_room_pixel_art(source: Path, destination: Path) -> None:
-    """Render a 160x90 pixel grid and enlarge it 6x to the 960x540 runtime plate."""
+    """Render the editable vector room composition directly to a 960x540 plate."""
     destination.parent.mkdir(parents=True, exist_ok=True)
-    width, height = ROOM_PIXEL_SIZE
-    png = cairosvg.svg2png(url=str(source), output_width=320, output_height=180)
-    with Image.open(io.BytesIO(png)) as image:
-        # The source composition remains editable at 320x180. The BETA output
-        # intentionally consolidates it onto a 160x90 grid for visibly larger pixels.
-        source = image.convert("RGB").resize((width, height), Image.Resampling.BOX)
-        palette = source.quantize(
-            colors=BETA_PALETTE_SIZE,
-            method=Image.Quantize.MEDIANCUT,
-            dither=Image.Dither.NONE,
-        )
-        pixel_art = palette.convert("RGB").resize((960, 540), Image.Resampling.NEAREST)
-        pixel_art.save(destination, format="PNG", optimize=True)
+    cairosvg.svg2png(
+        url=str(source),
+        write_to=str(destination),
+        output_width=ROOM_RUNTIME_SIZE[0],
+        output_height=ROOM_RUNTIME_SIZE[1],
+    )
 
 def atlas_header() -> str:
     return "margin: 0\nextrude_borders: 2\ninner_padding: 2\n"
@@ -361,12 +339,12 @@ def main() -> None:
         "story_chapter_count": len(story_data.get("chapters", [])),
         "room_logical_size": [640, 360],
         "character_frame_size": [64, 96],
-        "sprite_pixel_divisor": SPRITE_PIXEL_DIVISOR,
-        "sprite_palette_size": BETA_PALETTE_SIZE,
+        "sprite_pixel_divisor": 1,
+        "sprite_palette_size": None,
         "room_source_size": [320, 180],
-        "room_effective_pixel_size": list(ROOM_PIXEL_SIZE),
-        "room_runtime_size": [960, 540],
-        "room_palette_size": BETA_PALETTE_SIZE,
+        "room_effective_pixel_size": list(ROOM_RUNTIME_SIZE),
+        "room_runtime_size": list(ROOM_RUNTIME_SIZE),
+        "room_palette_size": None,
         "character_source_frame_count": (len(MASCOTS) * len(anim_module.MASCOT_ACTIONS) + (1 + len(HUMANS)) * len(anim_module.HUMAN_ACTIONS)) * anim_module.FRAMES,
         "mascot_source_frames_per_character": len(anim_module.MASCOT_ACTIONS) * anim_module.FRAMES,
         "human_source_frames_per_character": len(anim_module.HUMAN_ACTIONS) * anim_module.FRAMES,
@@ -386,7 +364,7 @@ def main() -> None:
         "branding_atlas": "assets/branding.atlas",
         "player_directional_frame_count": directional_frame_count,
         "branding_icon": "assets/branding/pererabotka_icon.png",
-        "notes": f"BETA art uses a 160x90 effective room pixel grid (from editable 320x180 source art), 32-colour no-dither palettes, and half-resolution sprite rasterization enlarged with nearest-neighbour. Original SVG generators remain the editable source of truth. All ten characters have {anim_module.FRAMES}-frame source animation sets ({len(anim_module.MASCOT_ACTIONS)} mascot actions and {len(anim_module.HUMAN_ACTIONS)} human actions; {len(MASCOTS) * len(anim_module.MASCOT_ACTIONS) * anim_module.FRAMES:,} mascot frames and {(1 + len(HUMANS)) * len(anim_module.HUMAN_ACTIONS) * anim_module.FRAMES:,} human/player frames). Runtime atlases use 60 frames for core movement and eye actions and 24 sampled frames for one-shot actions. The item atlas contains {item_animation_frame_count:,} interaction source frames. The world-prop source library contains {world_prop_source_frame_count:,} frames and is not preloaded into phone texture memory. Ivan also receives {directional_frame_count:,} runtime profile/rear frames across idle, walk and run, split into separate mobile atlases."
+        "notes": f"Art is rasterized directly from editable SVG sources without palette quantization, downsampling or automatic pixelation. Room plates render at 960x540; character, item and prop frames retain their declared atlas resolutions and transparency. All ten characters have {anim_module.FRAMES}-frame source animation sets ({len(anim_module.MASCOT_ACTIONS)} mascot actions and {len(anim_module.HUMAN_ACTIONS)} human actions; {len(MASCOTS) * len(anim_module.MASCOT_ACTIONS) * anim_module.FRAMES:,} mascot frames and {(1 + len(HUMANS)) * len(anim_module.HUMAN_ACTIONS) * anim_module.FRAMES:,} human/player frames). Runtime atlases use 60 frames for core movement and eye actions and 24 sampled frames for one-shot actions. The item atlas contains {item_animation_frame_count:,} interaction source frames. The world-prop source library contains {world_prop_source_frame_count:,} frames and is not preloaded into phone texture memory. Ivan also receives {directional_frame_count:,} runtime profile/rear frames across idle, walk and run, split into separate mobile atlases."
     }
     (OUT / "migration" / "asset_manifest.json").parent.mkdir(parents=True, exist_ok=True)
     (OUT / "migration" / "asset_manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
