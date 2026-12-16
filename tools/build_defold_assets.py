@@ -121,6 +121,52 @@ def import_directional_generator():
     spec.loader.exec_module(module)
     return module
 
+
+# Prefer the user's imported PERERABOTKA character animation pack for the
+# five in-game mascots and Ivan. Unlisted story characters stay on the
+# existing project art; unknown archive characters are never pulled in.
+IMPORTED_CHARACTER_ACTIONS = {
+    "investigate": "search",
+    "locker_search": "search",
+    "damaged": "flinch",
+    "death": "collapse",
+    "door_open": "door_handle",
+    "door_close": "door_handle",
+    "interact": "use_item",
+    "item_pickup": "pick_up",
+    "hurt": "flinch",
+    "vocalize": "talk",
+    "mechanical": "type",
+    "peek": "look_left",
+    "listen": "listen_close",
+    "blink": "blinking",
+    "reach": "point",
+    "pull": "push",
+    "stumble": "stagger",
+    "recoil": "flinch",
+    "crawl": "crouch_walk",
+    "sit": "sit_down",
+    "stand": "stand_up",
+    "hide": "crouch",
+    "alert": "point",
+    "patrol": "walk",
+    "turn_back": "turn",
+    "lean": "stagger",
+    "breathe": "breathing",
+}
+
+
+def imported_character_frames(name: str, action: str) -> list[str]:
+    source_action = IMPORTED_CHARACTER_ACTIONS.get(action, action)
+    folder = ROOT / "defold" / "assets" / "graphics_pack" / "imported" / "characters" / name / source_action
+    if not folder.is_dir():
+        return []
+    frames = sorted(folder.glob(f"{name}_{source_action}_*.png"))
+    return [
+        f"/assets/graphics_pack/imported/characters/{name}/{source_action}/{frame.name}"
+        for frame in frames
+    ]
+
 def main() -> None:
     room_svg = SVG / "rooms"
     mascot_svg = SVG / "mascots"
@@ -200,33 +246,41 @@ def main() -> None:
         _attrs, x, y, w, h, body = anim_module.root_data(base.read_text(encoding="utf-8"))
         actions = anim_module.MASCOT_ACTIONS if kind == "mascot" else anim_module.HUMAN_ACTIONS
         for action in ("idle", "walk"):
-            frame_paths = []
-            for frame_index in range(60):
-                source_frame = round(frame_index * (anim_module.FRAMES - 1) / 59)
-                svg = anim_module.frame_svg(name, kind, action, source_frame, body, x, y, w, h)
-                dst = ASSETS / "characters" / f"{name}_{action}_{frame_index:02}.png"
-                dst.parent.mkdir(parents=True, exist_ok=True)
-                render_sprite_svg(svg, dst, 64, 96)
-                frame_paths.append(f"/assets/characters/{name}_{action}_{frame_index:02}.png")
-                character_frame_count += 1
+            frame_paths = imported_character_frames(name, action)
+            if not frame_paths:
+                frame_paths = []
+                for frame_index in range(60):
+                    source_frame = round(frame_index * (anim_module.FRAMES - 1) / 59)
+                    svg = anim_module.frame_svg(name, kind, action, source_frame, body, x, y, w, h)
+                    dst = ASSETS / "characters" / f"{name}_{action}_{frame_index:02}.png"
+                    dst.parent.mkdir(parents=True, exist_ok=True)
+                    render_sprite_svg(svg, dst, 64, 96)
+                    frame_paths.append(f"/assets/characters/{name}_{action}_{frame_index:02}.png")
+                    character_frame_count += 1
+            else:
+                print(f"Using imported character animation: {name}/{action} ({len(frame_paths)} frames)")
             fps = 6 if action == "idle" else 12
             char_animations.append(animation(f"{name}_{action}", frame_paths, fps, "PLAYBACK_LOOP_FORWARD"))
 
         target_animations = mascot_action_animations if kind == "mascot" else human_action_animations
         for action in actions:
-            frame_paths = []
-            runtime_count = 60 if action in ("idle", "walk", "run", "turn", "look_left", "look_right", "blink", "breathe", "head_turn", "glance", "flinch", "listen_close") else 24
-            for frame_index in range(runtime_count):
-                source_frame = round(frame_index * (anim_module.FRAMES - 1) / max(1, runtime_count - 1))
-                svg = anim_module.frame_svg(name, kind, action, source_frame, body, x, y, w, h)
-                dst = ASSETS / ("mascot_actions" if kind == "mascot" else "human_actions") / f"{name}_{action}_{frame_index:02}.png"
-                dst.parent.mkdir(parents=True, exist_ok=True)
-                render_sprite_svg(svg, dst, 64, 96)
-                frame_paths.append(f"/assets/{'mascot_actions' if kind == 'mascot' else 'human_actions'}/{name}_{action}_{frame_index:02}.png")
-                if kind == "mascot":
-                    mascot_action_frame_count += 1
-                else:
-                    human_action_frame_count += 1
+            frame_paths = imported_character_frames(name, action)
+            if not frame_paths:
+                frame_paths = []
+                runtime_count = 60 if action in ("idle", "walk", "run", "turn", "look_left", "look_right", "blink", "breathe", "head_turn", "glance", "flinch", "listen_close") else 24
+                for frame_index in range(runtime_count):
+                    source_frame = round(frame_index * (anim_module.FRAMES - 1) / max(1, runtime_count - 1))
+                    svg = anim_module.frame_svg(name, kind, action, source_frame, body, x, y, w, h)
+                    dst = ASSETS / ("mascot_actions" if kind == "mascot" else "human_actions") / f"{name}_{action}_{frame_index:02}.png"
+                    dst.parent.mkdir(parents=True, exist_ok=True)
+                    render_sprite_svg(svg, dst, 64, 96)
+                    frame_paths.append(f"/assets/{'mascot_actions' if kind == 'mascot' else 'human_actions'}/{name}_{action}_{frame_index:02}.png")
+                    if kind == "mascot":
+                        mascot_action_frame_count += 1
+                    else:
+                        human_action_frame_count += 1
+            elif name in MASCOTS or name == "ivan":
+                print(f"Using imported character action: {name}/{action} ({len(frame_paths)} frames)")
             if action in ("idle", "breathe", "locker_search", "vocalize", "mechanical", "talk", "listen_close"):
                 fps, playback = 6, "PLAYBACK_LOOP_FORWARD"
             elif action in ("walk", "run"):
