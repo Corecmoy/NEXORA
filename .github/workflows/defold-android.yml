@@ -1,7 +1,17 @@
 name: PERERABOTKA — Defold Android migration build
 
 on:
-  # APK builds are deliberately manual. Source-port commits must never trigger packaging.
+  # Build the APK automatically only when the migration branch changes.
+  push:
+    branches:
+      - engine/defold-port-from-pixel-2d
+    paths:
+      - '.github/workflows/defold-android.yml'
+      - 'defold/**'
+      - 'tools/**'
+      - 'assets/**'
+      - 'game/**'
+  # Keep manual runs available too.
   workflow_dispatch:
 
 permissions:
