@@ -262,8 +262,6 @@ def main() -> None:
     PROPS = list(world_library_manifest["props"].keys())
     size_map = {"small": [56, 42], "medium": [84, 63], "large": [112, 84]}
     prop_sizes = {name: size_map[entry["size"]] for name, entry in world_library_manifest["props"].items()}
-    (OUT / "data" / "props.lua").write_text("return " + lua_literal(prop_sizes) + "\n", encoding="utf-8")
-
     icon_svg = SVG / "branding" / "pererabotka_icon.svg"
     icon_png = ASSETS / "branding" / "pererabotka_icon.png"
     icon_svg.parent.mkdir(parents=True, exist_ok=True)
@@ -528,8 +526,8 @@ def main() -> None:
         "item_icon_count": len(ITEMS),
         "item_animation_frame_count": item_animation_frame_count,
         "item_animation_group_count": len(item_animations),
-        "item_atlas_frame_count": len(item_images),
-        "world_prop_count": len(prop_images) + imported_object_count + 24,
+        "item_atlas_frame_count": item_atlas_frame_count,
+        "world_prop_count": len(prop_images) + imported_object_count,
         "story_chapter_count": len(story_data.get("chapters", [])),
         "room_logical_size": [640, 360],
         "character_frame_size": [64, 96],
