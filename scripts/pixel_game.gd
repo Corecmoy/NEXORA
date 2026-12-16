@@ -3385,10 +3385,10 @@ func _start_hopper_finale() -> void:
     if evidence_collected and bathroom_body_found and park_clue_collected and old_store_searched and home_letter_read and cafe_clue_heard and spare_parts_taken and location_objectives.count(false) == 0 and tasks_done >= task_total:
         ending_kind = "secret"
         story_lines.append_array([
-            {"speaker":"АСЯ","text":"Иван, посмотри на архивную запись. Ты не новый сотрудник. Ты — андроид, созданный Аркадием Хоппером в рамках секретного проекта."},
-            {"speaker":"ИВАН","text":"Значит, Аркадий создал меня... и всё это время скрывал правду?"},
-            {"speaker":"ТЕРМИНАЛ","text":"NPC UNIT 13F. СЦЕНАРИЙ ЗАВЕРШЁН. ПЕРЕЗАПУСТИТЬ?"},
-            {"speaker":"АСЯ","text":"Теперь ты знаешь правду. Не дай им запустить это снова."}
+            {"speaker":"АСЯ","text":"Иван, архив подтверждает: Аркадий подменял кадровые дела и скрывал испытания H-01."},
+            {"speaker":"ИВАН","text":"Значит, он переписывал документы, чтобы никто не узнал, что происходило в компании?"},
+            {"speaker":"ТЕРМИНАЛ","text":"АРХИВ ГОЛОСОВ H-01 СОХРАНЁН. ПРОТОКОЛ ЗАВЕРШЁН. ПЕРЕЗАПУСТИТЬ?"},
+            {"speaker":"АСЯ","text":"Теперь у нас есть доказательства. Не дай им уничтожить оставшиеся записи."}
         ])
     elif evidence_collected:
         ending_kind = "standard"
@@ -3905,8 +3905,8 @@ func _draw_newspaper_ending() -> void:
     match ending_kind:
         "secret":
             report_top = "АРХИВНЫЙ ПРОТОКОЛ ОБНАРУЖЕН:"
-            report_middle = "ПРОФИЛЬ ИВАНА НЕ НАЙДЕН"
-            report_lower = "ВНЕШНИЙ УЗЕЛ H-01 ОТВЕТИЛ."
+            report_middle = "ПОДМЕНА КАДРОВЫХ ДЕЛ"
+            report_lower = "ИСПЫТАНИЯ H-01 СКРЫВАЛИ ГОДАМИ."
             report_footer = "ИСТОЧНИК СИГНАЛА НЕИЗВЕСТЕН."
             report_final = "АРХИВ ЗАПЕЧАТАН. ДЕЛО ОСТАЁТСЯ ОТКРЫТЫМ."
         "standard":
