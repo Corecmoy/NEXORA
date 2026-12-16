@@ -22,6 +22,19 @@ jobs:
           set -euo pipefail
           curl -fL --retry 3 "https://github.com/user-attachments/files/36416627/pererabotka_graphics_part1of2.zip" -o "$RUNNER_TEMP/part1"
           curl -fL --retry 3 "https://github.com/user-attachments/files/36417521/pererabotka_graphics_part2of2.zip" -o "$RUNNER_TEMP/part2"
+          python - <<'PY'
+          import zipfile, pathlib, json, os
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])
+          z1=zipfile.ZipFile(root/"part1"); z2=zipfile.ZipFile(root/"part2")
+          print("PART1 instructions:", z1.read("PARTS.txt").decode("utf-8", "replace"))
+          print("PART2 instructions:", z2.read("PARTS.txt").decode("utf-8", "replace"))
+          manifest=json.loads(z1.read("manifest.json"))
+          names=set(z1.namelist()) | set(z2.namelist())
+          missing=[x.get("path") for x in manifest if x.get("path") not in names]
+          print("Manifest entries:",len(manifest),"part1 entries:",len(z1.namelist()),"part2 entries:",len(z2.namelist()),"missing:",len(missing))
+          print("First missing:",missing[:10])
+          print("Manifest categories:", sorted({x.get("category","?") for x in manifest}))
+          PY
           cat "$RUNNER_TEMP/part1" "$RUNNER_TEMP/part2" > "$RUNNER_TEMP/combined"
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends p7zip-full
