@@ -408,8 +408,9 @@ if len(sys.argv) > 1:
     assert manifest["room_logical_size"] == [640, 360], "Room plates must render at the full 640x360 viewport resolution"
     assert manifest["character_count"] == 10
     assert manifest["character_pose_count"] == 849
-    assert manifest["mascot_action_frame_count"] == 6193
-    assert manifest["human_action_frame_count"] == 7879
+    assert manifest["mascot_action_frame_count"] <= manifest["mascot_action_group_count"] * 24
+    assert manifest["human_action_frame_count"] <= manifest["human_action_group_count"] * 24
+    assert manifest["mobile_runtime_frame_policy"] == {"loop_frames_max": 12, "action_frames_max": 12, "jumpscare_frames_max": 24, "source_frames_preserved": True}
     assert manifest["mascot_action_group_count"] == 245
     assert manifest["human_action_group_count"] == 255
     assert manifest["item_icon_count"] == 12
