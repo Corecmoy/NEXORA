@@ -258,6 +258,7 @@ def main() -> None:
                     frame_paths.append(f"/assets/characters/{name}_{action}_{frame_index:02}.png")
                     character_frame_count += 1
             else:
+                character_frame_count += len(frame_paths)
                 print(f"Using imported character animation: {name}/{action} ({len(frame_paths)} frames)")
             fps = 6 if action == "idle" else 12
             char_animations.append(animation(f"{name}_{action}", frame_paths, fps, "PLAYBACK_LOOP_FORWARD"))
@@ -279,8 +280,13 @@ def main() -> None:
                         mascot_action_frame_count += 1
                     else:
                         human_action_frame_count += 1
-            elif name in MASCOTS or name == "ivan":
-                print(f"Using imported character action: {name}/{action} ({len(frame_paths)} frames)")
+            else:
+                if kind == "mascot":
+                    mascot_action_frame_count += len(frame_paths)
+                else:
+                    human_action_frame_count += len(frame_paths)
+                if name in MASCOTS or name == "ivan":
+                    print(f"Using imported character action: {name}/{action} ({len(frame_paths)} frames)")
             if action in ("idle", "breathe", "locker_search", "vocalize", "mechanical", "talk", "listen_close"):
                 fps, playback = 6, "PLAYBACK_LOOP_FORWARD"
             elif action in ("walk", "run"):
