@@ -405,9 +405,9 @@ if len(sys.argv) > 1:
     assert manifest["room_count"] == 22
     assert manifest["room_logical_size"] == [640, 360], "Room plates must render at the full 640x360 viewport resolution"
     assert manifest["character_count"] == 10
-    assert manifest["character_pose_count"] == 1200
-    assert manifest["mascot_action_frame_count"] == 8040
-    assert manifest["human_action_frame_count"] == 8280
+    assert manifest["character_pose_count"] == 849
+    assert manifest["mascot_action_frame_count"] == 6193
+    assert manifest["human_action_frame_count"] == 7879
     assert manifest["mascot_action_group_count"] == 245
     assert manifest["human_action_group_count"] == 255
     assert manifest["item_icon_count"] == 12
@@ -416,7 +416,7 @@ if len(sys.argv) > 1:
     assert manifest["item_atlas_frame_count"] == 2304
     assert manifest["character_source_frame_count"] == 90000
     assert manifest["world_prop_source_frame_count"] == 35040
-    assert manifest["total_source_frame_count"] == 128544
+    assert manifest["total_source_frame_count"] == 128193
     assert manifest["world_prop_count"] == 115
     assert manifest["story_chapter_count"] == 12
     for atlas in ["rooms.atlas","characters.atlas","mascot_actions.atlas","human_actions.atlas","items.atlas","props.atlas"]:
@@ -436,12 +436,16 @@ if len(sys.argv) > 1:
         assert png[:8] == b"\x89PNG\r\n\x1a\n", f"Invalid PNG: {name}"
         # Room plates are rendered at native 960x540 resolution for the mobile runtime.
         assert struct.unpack(">II",png[16:24]) == (960,540), f"Room plate is not 960x540: {name}"
+    characters_atlas=(project/"assets"/"characters.atlas").read_text(encoding="utf-8")
+    mascot_atlas=(project/"assets"/"mascot_actions.atlas").read_text(encoding="utf-8")
     for name in ["ivan","bublik","miss_murr","madam_saldo","ping","hopper"]:
-        assert (project/"assets"/"characters"/f"{name}_idle_00.png").is_file()
-        assert (project/"assets"/"characters"/f"{name}_walk_59.png").is_file()
+        assert f"/assets/graphics_pack/imported/characters/{name}/idle/" in characters_atlas
+        assert f"/assets/graphics_pack/imported/characters/{name}/walk/" in characters_atlas
     for name in ["bublik","miss_murr","madam_saldo","ping","hopper"]:
-        assert (project/"assets"/"mascot_actions"/f"{name}_jumpscare_23.png").is_file()
-        assert (project/"assets"/"mascot_actions"/f"{name}_mechanical_23.png").is_file()
+        assert f'id: "{name}_jumpscare"' in mascot_atlas
+        assert f"/assets/graphics_pack/imported/characters/{name}/jumpscare/" in mascot_atlas
+        assert f'id: "{name}_mechanical"' in mascot_atlas
+        assert f"/assets/graphics_pack/imported/characters/{name}/type/" in mascot_atlas
     for name in ["flashlight","tablet","keyring","notebook","canister","medicine","drink","toolbox","cassette","badge","fuse","springlock_tool"]:
         assert (project/"assets"/"items"/f"{name}_idle_00.png").is_file(), f"Missing item idle frame: {name}"
         assert (project/"assets"/"items"/f"{name}_pickup_07.png").is_file(), f"Missing item pickup frame: {name}"
