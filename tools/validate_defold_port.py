@@ -430,8 +430,9 @@ if len(sys.argv) > 1:
     assert (project/"assets"/"human_actions.atlas").read_text().count("animations {") == 255
     assert (project/"assets"/"items.atlas").read_text().count("animations {") == 96
     props_atlas = (project/"assets"/"props.atlas").read_text()
-    # 61 generated static props, 30 imported object animations and 24 car-loop frames.
-    assert props_atlas.count("images {") == 85
+    # Every generated prop, imported object animation frame, and car-loop frame
+    # contributes an images block to the atlas.
+    assert props_atlas.count("images {") == manifest["world_prop_count"] + 24
     assert props_atlas.count("animations {") == 31
     assert 'id: "locker"' in props_atlas and "/assets/graphics_pack/imported/objects/locker/locker_closed.png" in props_atlas
     assert 'id: "door"' in props_atlas and "/assets/graphics_pack/imported/objects/door/door_closed.png" in props_atlas
