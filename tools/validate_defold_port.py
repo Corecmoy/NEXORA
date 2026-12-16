@@ -450,6 +450,8 @@ if len(sys.argv) > 1:
         assert (project/"assets"/"items"/f"{name}_idle_00.png").is_file(), f"Missing item idle frame: {name}"
         assert (project/"assets"/"items"/f"{name}_pickup_07.png").is_file(), f"Missing item pickup frame: {name}"
         assert (project/"assets"/"items"/f"{name}_pickup_23.png").is_file(), f"Missing final item pickup frame: {name}"
-    for name in ["ivan","asya","boris","cafe_owner","arkady"]:
+    human_atlas=(project/"assets"/"human_actions.atlas").read_text(encoding="utf-8")
+    assert "/assets/graphics_pack/imported/characters/ivan/talk/" in human_atlas
+    for name in ["asya","boris","cafe_owner","arkady"]:
         assert (project/"assets"/"human_actions"/f"{name}_talk_23.png").is_file()
 print("Defold migration static checks passed: 22-room graph, staged mascot AI, restricted locker, saves, cinematic actions and generated art contracts.")
