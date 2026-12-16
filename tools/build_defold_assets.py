@@ -553,7 +553,8 @@ def main() -> None:
         "prop_atlas": "assets/props.atlas",
         "player_side_atlas": "assets/player_side.atlas",
         "player_back_atlas": "assets/player_back.atlas",
-        "branding_atlas": "assets/branding.atlas",\n        "effects_atlas": "assets/effects.atlas",
+        "branding_atlas": "assets/branding.atlas",
+        "effects_atlas": "assets/effects.atlas",
         "player_directional_frame_count": directional_frame_count,
         "branding_icon": "assets/branding/pererabotka_icon.png",
         "notes": f"The supplied graphics pack is imported without re-encoding: its 960x540 room plates, known character animation frames, matched inventory icons, matched world objects and 14 effect animations are referenced directly by Defold atlases. Unknown archive characters remain unused. Missing or unmatched game assets retain the existing editable SVG-generated fallback art. Imported PNG dimensions are preserved and object display bounds are adjusted without distorting aspect ratios. All ten characters have {anim_module.FRAMES}-frame source animation sets ({len(anim_module.MASCOT_ACTIONS)} mascot actions and {len(anim_module.HUMAN_ACTIONS)} human actions; {len(MASCOTS) * len(anim_module.MASCOT_ACTIONS) * anim_module.FRAMES:,} mascot frames and {(1 + len(HUMANS)) * len(anim_module.HUMAN_ACTIONS) * anim_module.FRAMES:,} human/player frames). Runtime atlases use 60 frames for core movement and eye actions and 24 sampled frames for one-shot actions. The item atlas contains {item_animation_frame_count:,} interaction source frames. The world-prop source library contains {world_prop_source_frame_count:,} frames and is not preloaded into phone texture memory. Ivan also receives {directional_frame_count:,} runtime profile/rear frames across idle, walk and run, split into separate mobile atlases."
