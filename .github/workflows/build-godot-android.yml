@@ -3,7 +3,7 @@ name: Build PERERABOTKA Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, content/full-game-art-pass, content/pererabotka-final]
+    branches: [main, content/full-game-art-pass, content/pererabotka-final, backup/pererabotka-godot-2026-12-13]
     paths:
       - '.github/workflows/build-godot-android.yml'
       - 'patches/**'
