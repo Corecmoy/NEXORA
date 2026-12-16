@@ -442,7 +442,7 @@ def main() -> None:
         imported_object = imported_object_root / imported_relative if imported_relative else None
         if imported_object and imported_object.is_file():
             header = imported_object.read_bytes()
-            if header[:8] != b"\\x89PNG\\r\\n\\x1a\\n":
+            if header[:8] != b"\x89PNG\r\n\x1a\n":
                 raise SystemExit(f"Imported object must be a PNG: {imported_object}")
             image_width, image_height = struct.unpack(">II", header[16:24])
             base_width, base_height = prop_sizes[name]
