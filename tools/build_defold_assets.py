@@ -328,8 +328,7 @@ def main() -> None:
         _attrs, x, y, w, h, body = anim_module.root_data(base.read_text(encoding="utf-8"))
         actions = anim_module.MASCOT_ACTIONS if kind == "mascot" else anim_module.HUMAN_ACTIONS
         for action in ("idle", "walk"):
-            frame_limit = MOBILE_JUMPSCARE_FRAMES if action == "jumpscare" else MOBILE_LOOP_FRAMES
-            frame_paths = imported_character_frames(name, action, frame_limit)
+            frame_paths = imported_character_frames(name, action)
             if not frame_paths:
                 frame_paths = []
                 for frame_index in range(60):
