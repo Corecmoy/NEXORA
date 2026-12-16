@@ -411,24 +411,34 @@ if len(sys.argv) > 1:
     assert manifest["mascot_action_group_count"] == 245
     assert manifest["human_action_group_count"] == 255
     assert manifest["item_icon_count"] == 12
-    assert manifest["item_animation_frame_count"] == 2304
+    assert manifest["item_animation_frame_count"] == 2097
     assert manifest["item_animation_group_count"] == 96
-    assert manifest["item_atlas_frame_count"] == 2304
+    assert manifest["item_atlas_frame_count"] == 2097
     assert manifest["character_source_frame_count"] == 90000
     assert manifest["world_prop_source_frame_count"] == 35040
-    assert manifest["total_source_frame_count"] == 128193
+    assert manifest["total_source_frame_count"] == 127986
     assert manifest["world_prop_count"] == 115
+    assert manifest["imported_inventory_icon_count"] == 9
+    assert manifest["imported_object_count"] == 30
+    assert manifest["imported_effect_animation_count"] == 14
+    assert manifest["imported_effect_frame_count"] == 102
     assert manifest["story_chapter_count"] == 12
-    for atlas in ["rooms.atlas","characters.atlas","mascot_actions.atlas","human_actions.atlas","items.atlas","props.atlas"]:
+    for atlas in ["rooms.atlas","characters.atlas","mascot_actions.atlas","human_actions.atlas","items.atlas","props.atlas","effects.atlas"]:
         assert (project/"assets"/atlas).is_file(), f"Missing atlas: {atlas}"
     assert (project/"assets"/"characters.atlas").read_text().count("animations {") == 20
     assert (project/"assets"/"mascot_actions.atlas").read_text().count("animations {") == 245
     assert (project/"assets"/"human_actions.atlas").read_text().count("animations {") == 255
     assert (project/"assets"/"items.atlas").read_text().count("animations {") == 96
     props_atlas = (project/"assets"/"props.atlas").read_text()
-    # 115 static world props plus 24 frames for the animated opening-sequence car.
-    assert props_atlas.count("images {") == 139
+    # 61 generated static props, 30 imported object animations and 24 car-loop frames.
+    assert props_atlas.count("images {") == 85
+    assert props_atlas.count("animations {") == 31
+    assert 'id: "locker"' in props_atlas and "/assets/graphics_pack/imported/objects/locker/locker_closed.png" in props_atlas
+    assert 'id: "door"' in props_atlas and "/assets/graphics_pack/imported/objects/door/door_closed.png" in props_atlas
     assert "/assets/props/car_sedan_loop_00.png" in props_atlas and "/assets/props/car_sedan_loop_23.png" in props_atlas
+    effects_atlas=(project/"assets"/"effects.atlas").read_text(encoding="utf-8")
+    assert effects_atlas.count("animations {") == 14
+    assert effects_atlas.count("images {") == 102
     assert (project/"data"/"props.lua").is_file()
     for name in rooms:
         assert (project/"assets"/"rooms"/f"{name}.png").is_file(), f"Missing room PNG: {name}"
@@ -446,8 +456,23 @@ if len(sys.argv) > 1:
         assert f"/assets/graphics_pack/imported/characters/{name}/jumpscare/" in mascot_atlas
         assert f'id: "{name}_mechanical"' in mascot_atlas
         assert f"/assets/graphics_pack/imported/characters/{name}/type/" in mascot_atlas
+    items_atlas=(project/"assets"/"items.atlas").read_text(encoding="utf-8")
+    imported_inventory_paths={
+        "flashlight": "flashlight/flashlight_off.png",
+        "keyring": "key/key_normal.png",
+        "notebook": "notebook/notebook_normal.png",
+        "canister": "oilcan/oilcan_normal.png",
+        "medicine": "medkit/medkit_normal.png",
+        "cassette": "tape/tape_normal.png",
+        "badge": "keycard/keycard_normal.png",
+        "fuse": "fuse/fuse_normal.png",
+        "springlock_tool": "screwdriver/screwdriver_normal.png",
+    }
     for name in ["flashlight","tablet","keyring","notebook","canister","medicine","drink","toolbox","cassette","badge","fuse","springlock_tool"]:
-        assert (project/"assets"/"items"/f"{name}_idle_00.png").is_file(), f"Missing item idle frame: {name}"
+        if name in imported_inventory_paths:
+            assert f"/assets/graphics_pack/imported/inventory/{imported_inventory_paths[name]}" in items_atlas
+        else:
+            assert (project/"assets"/"items"/f"{name}_idle_00.png").is_file(), f"Missing item idle frame: {name}"
         assert (project/"assets"/"items"/f"{name}_pickup_07.png").is_file(), f"Missing item pickup frame: {name}"
         assert (project/"assets"/"items"/f"{name}_pickup_23.png").is_file(), f"Missing final item pickup frame: {name}"
     human_atlas=(project/"assets"/"human_actions.atlas").read_text(encoding="utf-8")
