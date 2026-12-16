@@ -224,16 +224,32 @@ IMPORTED_OBJECT_FILES = {
 }
 
 
-def imported_character_frames(name: str, action: str) -> list[str]:
+# Mobile runtime budget: preserve source frames on disk, but include a bounded,
+# evenly sampled subset in GPU atlases to reduce startup texture memory.
+MOBILE_LOOP_FRAMES = 12
+MOBILE_ACTION_FRAMES = 12
+MOBILE_JUMPSCARE_FRAMES = 24
+
+def sample_runtime_frames(paths: list[str], limit: int) -> list[str]:
+    if len(paths) <= limit:
+        return paths
+    if limit <= 1:
+        return [paths[0]]
+    last = len(paths) - 1
+    indices = [round(i * last / (limit - 1)) for i in range(limit)]
+    return [paths[index] for index in indices]
+
+def imported_character_frames(name: str, action: str, limit: int | None = None) -> list[str]:
     source_action = IMPORTED_CHARACTER_ACTIONS.get(action, action)
     folder = ROOT / "defold" / "assets" / "graphics_pack" / "imported" / "characters" / name / source_action
     if not folder.is_dir():
         return []
     frames = sorted(folder.glob(f"{name}_{source_action}_*.png"))
-    return [
+    paths = [
         f"/assets/graphics_pack/imported/characters/{name}/{source_action}/{frame.name}"
         for frame in frames
     ]
+    return sample_runtime_frames(paths, limit) if limit else paths
 
 def main() -> None:
     room_svg = SVG / "rooms"
@@ -312,7 +328,8 @@ def main() -> None:
         _attrs, x, y, w, h, body = anim_module.root_data(base.read_text(encoding="utf-8"))
         actions = anim_module.MASCOT_ACTIONS if kind == "mascot" else anim_module.HUMAN_ACTIONS
         for action in ("idle", "walk"):
-            frame_paths = imported_character_frames(name, action)
+            frame_limit = MOBILE_JUMPSCARE_FRAMES if action == "jumpscare" else MOBILE_LOOP_FRAMES
+            frame_paths = imported_character_frames(name, action, frame_limit)
             if not frame_paths:
                 frame_paths = []
                 for frame_index in range(60):
@@ -331,10 +348,11 @@ def main() -> None:
 
         target_animations = mascot_action_animations if kind == "mascot" else human_action_animations
         for action in actions:
-            frame_paths = imported_character_frames(name, action)
+            frame_limit = MOBILE_JUMPSCARE_FRAMES if action == "jumpscare" else MOBILE_ACTION_FRAMES
+            frame_paths = imported_character_frames(name, action, frame_limit)
             if not frame_paths:
                 frame_paths = []
-                runtime_count = 60 if action in ("idle", "walk", "run", "turn", "look_left", "look_right", "blink", "breathe", "head_turn", "glance", "flinch", "listen_close") else 24
+                runtime_count = frame_limit
                 for frame_index in range(runtime_count):
                     source_frame = round(frame_index * (anim_module.FRAMES - 1) / max(1, runtime_count - 1))
                     svg = anim_module.frame_svg(name, kind, action, source_frame, body, x, y, w, h)
@@ -516,6 +534,7 @@ def main() -> None:
 
     manifest = {
         "engine": "Defold 1.14.2",
+        "mobile_runtime_frame_policy": {"loop_frames_max": MOBILE_LOOP_FRAMES, "action_frames_max": MOBILE_ACTION_FRAMES, "jumpscare_frames_max": MOBILE_JUMPSCARE_FRAMES, "source_frames_preserved": True},
         "room_count": len(room_images),
         "character_count": len(base_specs),
         "character_pose_count": character_frame_count,
