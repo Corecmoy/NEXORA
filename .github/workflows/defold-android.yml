@@ -36,21 +36,33 @@ jobs:
           sudo apt-get install -y --no-install-recommends lua5.1 libffi-dev libcairo2
       - name: Install SVG conversion dependency
         run: python -m pip install --upgrade pip cairosvg pillow
-      - name: Download and safely import graphics pack part 1
+      - name: Download, reassemble, and safely import graphics pack
         run: |
           set -euo pipefail
-          ARCHIVE="$RUNNER_TEMP/pererabotka_graphics_part1of2.zip"
-          URL="https://github.com/user-attachments/files/36416627/pererabotka_graphics_part1of2.zip"
-          curl -fL --retry 3 "$URL" -o "$ARCHIVE"
-          if unzip -tq "$ARCHIVE"; then
-            if python -c "import zipfile,sys; z=zipfile.ZipFile(sys.argv[1]); sys.exit(0 if 'manifest.json' in z.namelist() else 1)" "$ARCHIVE"; then
-              python -m py_compile tools/import_pererabotka_graphics.py
-              python tools/import_pererabotka_graphics.py "$ARCHIVE"
-            else
-              echo "Part 1 is a valid ZIP but has no standalone manifest.json; waiting for part 2. Existing game assets remain untouched."
-            fi
+          PART1="$RUNNER_TEMP/pererabotka_graphics_part1of2.zip"
+          PART2="$RUNNER_TEMP/pererabotka_graphics_part2of2.zip"
+          COMBINED="$RUNNER_TEMP/pererabotka_graphics_pack.zip"
+          curl -fL --retry 3 "https://github.com/user-attachments/files/36416627/pererabotka_graphics_part1of2.zip" -o "$PART1"
+          curl -fL --retry 3 "https://github.com/user-attachments/files/36417521/pererabotka_graphics_part2of2.zip" -o "$PART2"
+          cat "$PART1" "$PART2" > "$COMBINED"
+          python -m py_compile tools/import_pererabotka_graphics.py
+          if unzip -tq "$COMBINED"; then
+            echo "Both uploaded parts reassembled into one valid ZIP."
+            python tools/import_pererabotka_graphics.py "$COMBINED"
           else
-            echo "Part 1 is not a standalone ZIP archive; waiting for the complete parts. Existing game assets remain untouched."
+            echo "Concatenated archive is not a ZIP; checking whether the uploads are two independent ZIP archives."
+            for PART in "$PART1" "$PART2"; do
+              if ! unzip -tq "$PART"; then
+                echo "Neither a combined ZIP nor two standalone ZIPs were detected. Refusing to modify game assets."
+                exit 1
+              fi
+              if ! python -c "import zipfile,sys; z=zipfile.ZipFile(sys.argv[1]); sys.exit(0 if 'manifest.json' in z.namelist() else 1)" "$PART"; then
+                echo "A standalone part has no manifest.json. Refusing to import incomplete data."
+                exit 1
+              fi
+            done
+            python tools/import_pererabotka_graphics.py "$PART1"
+            python tools/import_pererabotka_graphics.py "$PART2"
           fi
       - name: Generate original 2D assets and Defold atlases
         run: |
