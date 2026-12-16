@@ -56,7 +56,10 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add defold/assets/graphics_pack/imported
+          git add -f defold/assets/graphics_pack/imported
+          png_count=$(git ls-files --cached 'defold/assets/graphics_pack/imported/**/*.png' | wc -l)
+          echo "Staged imported PNG files: $png_count"
+          test "$png_count" -eq 21891
           if git diff --cached --quiet; then
             echo "Graphics already imported; no new commit required."
           else
