@@ -1,0 +1,57 @@
+name: PERERABOTKA — diagnose split graphics archive
+
+on:
+  push:
+    branches:
+      - engine/defold-port-from-pixel-2d
+    paths:
+      - .github/workflows/graphics-pack-diagnose.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Download archive parts
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 "https://github.com/user-attachments/files/36416627/pererabotka_graphics_part1of2.zip" -o "$RUNNER_TEMP/part1"
+          curl -fL --retry 3 "https://github.com/user-attachments/files/36417521/pererabotka_graphics_part2of2.zip" -o "$RUNNER_TEMP/part2"
+          cat "$RUNNER_TEMP/part1" "$RUNNER_TEMP/part2" > "$RUNNER_TEMP/combined"
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends p7zip-full
+          for f in "$RUNNER_TEMP/part1" "$RUNNER_TEMP/part2" "$RUNNER_TEMP/combined"; do
+            echo "===== $f ====="
+            ls -lh "$f"
+            file "$f"
+            xxd -l 64 "$f"
+            echo "-- ZIP test --"
+            unzip -t "$f" 2>&1 | head -12 || true
+            echo "-- 7z list --"
+            7z l "$f" 2>&1 | head -24 || true
+          done
+          python - <<'PY'
+          import pathlib, hashlib, zipfile, os
+          root = pathlib.Path(os.environ["RUNNER_TEMP"])
+          for name in ("part1", "part2", "combined"):
+              p = root / name
+              with p.open("rb") as f:
+                  head = f.read(64)
+              print(name, "bytes=", p.stat().st_size, "sha256=", hashlib.sha256(p.read_bytes()).hexdigest())
+              print(name, "zipfile.is_zipfile=", zipfile.is_zipfile(p), "header=", head.hex())
+          PY
+      - name: Preserve downloaded parts for format inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: PERERABOTKA-graphics-archive-diagnostic
+          path: |
+            ${{ runner.temp }}/part1
+            ${{ runner.temp }}/part2
+            ${{ runner.temp }}/combined
+          if-no-files-found: error
+          retention-days: 7
