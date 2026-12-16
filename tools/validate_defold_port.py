@@ -11,6 +11,7 @@ root = Path(__file__).resolve().parents[1]
 project = root / "defold"
 lua = (project / "main/main.gui_script").read_text(encoding="utf-8")
 story_source = (project / "data/story.json").read_text(encoding="utf-8")
+godot_source = (root / "scripts/pixel_game.gd").read_text(encoding="utf-8")
 builder = (root / "tools/build_defold_assets.py").read_text(encoding="utf-8")
 audio_builder = (root / "patches/pererabotka_original_audio.py").read_text(encoding="utf-8")
 animation_generator = (root / "tools/generate_mascot_animation_frames.py").read_text(encoding="utf-8")
@@ -163,7 +164,8 @@ assert 'hopper_first_store' in lua and 'parts_inventory' in lua
 assert 'set_music' in lua and 'set_room_ambience' in lua and 'play_audio' in lua
 assert 'player_y' in lua and 'depth_move' in lua
 assert 'function update_mascots' in lua
-assert not re.search(r'андроид|android|NPC UNIT 13F|ЗАПИСЬ О СОЗДАНИИ ИВАНА', lua + story_source, re.IGNORECASE), 'Removed player-origin reveal must not return'
+assert not re.search(r'андроид|android|NPC UNIT 13F|ЗАПИСЬ О СОЗДАНИИ ИВАНА|ПРОФИЛЬ ИВАНА НЕ НАЙДЕН', lua + story_source + godot_source, re.IGNORECASE), 'Removed player-origin reveal must not return in either implementation'
+assert 'ИВАН' in lua and 'ИВАН' in godot_source, 'Ivan must remain a playable/story character'
 assert 'ПОДМЕНА ЛИЧНЫХ ДЕЛ' in lua and 'АРХИВ ГОЛОСОВ СОХРАНЁН' in lua
 assert 'ЗАПИСЬ О СОЗДАНИИ ИВАНА' not in lua and 'андроид' not in lua.lower()
 assert 'enemy.x=move_toward(enemy.x,enemy.last_x,chase_speed*dt)' in lua
