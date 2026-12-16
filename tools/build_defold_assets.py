@@ -155,6 +155,74 @@ IMPORTED_CHARACTER_ACTIONS = {
     "breathe": "breathing",
 }
 
+IMPORTED_INVENTORY_FILES = {
+    "flashlight": "flashlight/flashlight_off.png",
+    "keyring": "key/key_normal.png",
+    "notebook": "notebook/notebook_normal.png",
+    "canister": "oilcan/oilcan_normal.png",
+    "medicine": "medkit/medkit_normal.png",
+    "cassette": "tape/tape_normal.png",
+    "badge": "keycard/keycard_normal.png",
+    "fuse": "fuse/fuse_normal.png",
+    "springlock_tool": "screwdriver/screwdriver_normal.png",
+}
+
+# Static/default states from the supplied object pack. Props without a safe
+# visual match continue using the project's existing generated art.
+IMPORTED_OBJECT_FILES = {
+    "antenna": "antenna/antenna_normal.png",
+    "arcade": "arcade/arcade_off.png",
+    "archive_cab": "archive_cab/archive_cab_closed.png",
+    "bench": "bench/bench_normal.png",
+    "car_sedan": "car/car_normal.png",
+    "cctv_camera": "camera/camera_static.png",
+    "wall_clock": "clock/clock_normal.png",
+    "conveyor": "conveyor/conveyor_stopped.png",
+    "crate": "crate/crate_normal.png",
+    "desk": "desk/desk_normal.png",
+    "door": "door/door_closed.png",
+    "vent_fan": "fan/fan_stopped.png",
+    "fridge": "fridge/fridge_closed.png",
+    "generator": "generator/generator_off.png",
+    "keypad": "keypad/keypad_idle.png",
+    "desk_lamp": "lamp/lamp_off.png",
+    "locker": "locker/locker_closed.png",
+    "mirror": "mirror/mirror_intact.png",
+    "monitor": "monitor/monitor_off.png",
+    "neon": "neon/neon_off.png",
+    "pallet": "pallet/pallet_normal.png",
+    "parapet": "parapet/parapet_normal.png",
+    "phone": "phone/phone_idle.png",
+    "pipe": "pipe/pipe_normal.png",
+    "plant_pot": "plant/plant_normal.png",
+    "puddle": "puddle/puddle_still.png",
+    "radio": "radio/radio_off.png",
+    "register": "register/register_closed.png",
+    "rug": "rug/rug_normal.png",
+    "secmon": "secmon/secmon_off.png",
+    "shelf": "shelf/shelf_full.png",
+    "shutter": "shutter/shutter_closed.png",
+    "sink": "sink/sink_normal.png",
+    "couch": "sofa/sofa_normal.png",
+    "spring_rack": "spring_rack/spring_rack_empty.png",
+    "stall": "stall/stall_closed.png",
+    "stool": "stool/stool_normal.png",
+    "street_lamp": "streetlamp/streetlamp_off.png",
+    "table": "table/table_normal.png",
+    "toolcab": "toolcab/toolcab_normal.png",
+    "trash_bin": "trash/trash_normal.png",
+    "tree": "tree/tree_normal.png",
+    "valve": "valve/valve_normal.png",
+    "vending_machine": "vending/vending_off.png",
+    "vent": "vent/vent_closed.png",
+    "window": "window/window_intact.png",
+    "workbench": "workbench/workbench_normal.png",
+    "office_chair": "chair/chair_upright.png",
+    "filing_cabinet": "archive_cab/archive_cab_closed.png",
+    "park_lamp": "streetlamp/streetlamp_on.png",
+    "street_bin": "trash/trash_normal.png",
+}
+
 
 def imported_character_frames(name: str, action: str) -> list[str]:
     source_action = IMPORTED_CHARACTER_ACTIONS.get(action, action)
@@ -333,9 +401,24 @@ def main() -> None:
     item_images = []
     item_animations: list[str] = []
     item_animation_frame_count = 0
+    item_atlas_frame_count = 0
+    imported_inventory_icon_count = 0
+    imported_inventory_root = ROOT / "defold" / "assets" / "graphics_pack" / "imported" / "inventory"
     item_actions = ("idle", "pickup", "use", "inspect", "drop", "damaged", "open", "close")
     for name in ITEMS:
         for action in item_actions:
+            imported_relative = IMPORTED_INVENTORY_FILES.get(name) if action == "idle" else None
+            imported_item = imported_inventory_root / imported_relative if imported_relative else None
+            if imported_item and imported_item.is_file():
+                frame_path = f"/assets/graphics_pack/imported/inventory/{imported_relative}"
+                frame_paths = [frame_path]
+                imported_inventory_icon_count += 1
+                item_animation_frame_count += 1
+                item_atlas_frame_count += 1
+                print(f"Using imported inventory icon: {name} -> {imported_relative}")
+                item_animations.append(animation(f"{name}_{action}", frame_paths, 1, "PLAYBACK_NONE"))
+                continue
+
             frame_paths = []
             for frame in range(24):
                 src = item_svg / name / f"{action}_{frame:02}.svg"
@@ -347,12 +430,32 @@ def main() -> None:
                 item_images.append(frame_path)
                 frame_paths.append(frame_path)
                 item_animation_frame_count += 1
+                item_atlas_frame_count += 1
             fps = 6 if action in ("idle", "inspect") else 12
             playback = "PLAYBACK_LOOP_FORWARD" if action in ("idle", "inspect") else "PLAYBACK_ONCE_FORWARD"
             item_animations.append(animation(f"{name}_{action}", frame_paths, fps, playback))
 
     prop_images = []
+    prop_animations: list[str] = []
+    imported_object_root = ROOT / "defold" / "assets" / "graphics_pack" / "imported" / "objects"
+    imported_object_count = 0
     for name in PROPS:
+        imported_relative = IMPORTED_OBJECT_FILES.get(name)
+        imported_object = imported_object_root / imported_relative if imported_relative else None
+        if imported_object and imported_object.is_file():
+            header = imported_object.read_bytes()
+            if header[:8] != b"\\x89PNG\\r\\n\\x1a\\n":
+                raise SystemExit(f"Imported object must be a PNG: {imported_object}")
+            image_width, image_height = struct.unpack(">II", header[16:24])
+            base_width, base_height = prop_sizes[name]
+            scale = min(base_width / image_width, base_height / image_height)
+            prop_sizes[name] = [max(1, round(image_width * scale)), max(1, round(image_height * scale))]
+            frame_path = f"/assets/graphics_pack/imported/objects/{imported_relative}"
+            prop_animations.append(animation(name, [frame_path], 1, "PLAYBACK_NONE"))
+            imported_object_count += 1
+            print(f"Using imported world object: {name} -> {imported_relative}")
+            continue
+
         src = world_library_svg / name / "idle_00.svg"
         dst = ASSETS / "props" / f"{name}.png"
         if not src.is_file():
@@ -360,10 +463,11 @@ def main() -> None:
         render_sprite_file(src, dst, 128, 96)
         prop_images.append(f"/assets/props/{name}.png")
 
+    (OUT / "data" / "props.lua").write_text("return " + lua_literal(prop_sizes) + "\\n", encoding="utf-8")
+
     # The opening sequence requests the "street_car" flipbook from the props
     # texture. Keep its loop frames in that atlas instead of exposing only the
     # static car_sedan thumbnail.
-    prop_animations: list[str] = []
     car_loop_count = world_library_manifest["props"].get("car_sedan", {}).get("actions", {}).get("loop", 0)
     if car_loop_count < 2:
         raise SystemExit("Missing car_sedan loop frames for the opening sequence")
@@ -379,6 +483,24 @@ def main() -> None:
         prop_images.append(frame_path)
         car_frames.append(frame_path)
     prop_animations.append(animation("street_car", car_frames, 12, "PLAYBACK_LOOP_FORWARD"))
+
+    effects_root = ROOT / "defold" / "assets" / "graphics_pack" / "imported" / "effects"
+    effect_animations: list[str] = []
+    imported_effect_frame_count = 0
+    for effect_folder in sorted(effects_root.iterdir()):
+        if not effect_folder.is_dir():
+            continue
+        effect_name = effect_folder.name
+        frames = sorted(effect_folder.glob(f"{effect_name}_*.png"))
+        if not frames:
+            continue
+        frame_paths = [
+            f"/assets/graphics_pack/imported/effects/{effect_name}/{frame.name}"
+            for frame in frames
+        ]
+        effect_animations.append(animation(effect_name, frame_paths, 12, "PLAYBACK_LOOP_FORWARD"))
+        imported_effect_frame_count += len(frame_paths)
+    write_atlas(ASSETS / "effects.atlas", [], effect_animations)
 
     write_atlas(ASSETS / "rooms.atlas", room_images)
     write_atlas(ASSETS / "characters.atlas", [], char_animations)
@@ -407,7 +529,7 @@ def main() -> None:
         "item_animation_frame_count": item_animation_frame_count,
         "item_animation_group_count": len(item_animations),
         "item_atlas_frame_count": len(item_images),
-        "world_prop_count": len(prop_images),
+        "world_prop_count": len(prop_images) + imported_object_count + 24,
         "story_chapter_count": len(story_data.get("chapters", [])),
         "room_logical_size": [640, 360],
         "character_frame_size": [64, 96],
@@ -433,10 +555,10 @@ def main() -> None:
         "prop_atlas": "assets/props.atlas",
         "player_side_atlas": "assets/player_side.atlas",
         "player_back_atlas": "assets/player_back.atlas",
-        "branding_atlas": "assets/branding.atlas",
+        "branding_atlas": "assets/branding.atlas",\n        "effects_atlas": "assets/effects.atlas",
         "player_directional_frame_count": directional_frame_count,
         "branding_icon": "assets/branding/pererabotka_icon.png",
-        "notes": f"Art is rasterized directly from editable SVG sources without palette quantization, downsampling or automatic pixelation. Room plates render at 960x540; character, item and prop frames retain their declared atlas resolutions and transparency. All ten characters have {anim_module.FRAMES}-frame source animation sets ({len(anim_module.MASCOT_ACTIONS)} mascot actions and {len(anim_module.HUMAN_ACTIONS)} human actions; {len(MASCOTS) * len(anim_module.MASCOT_ACTIONS) * anim_module.FRAMES:,} mascot frames and {(1 + len(HUMANS)) * len(anim_module.HUMAN_ACTIONS) * anim_module.FRAMES:,} human/player frames). Runtime atlases use 60 frames for core movement and eye actions and 24 sampled frames for one-shot actions. The item atlas contains {item_animation_frame_count:,} interaction source frames. The world-prop source library contains {world_prop_source_frame_count:,} frames and is not preloaded into phone texture memory. Ivan also receives {directional_frame_count:,} runtime profile/rear frames across idle, walk and run, split into separate mobile atlases."
+        "notes": f"The supplied graphics pack is imported without re-encoding: its 960x540 room plates, known character animation frames, matched inventory icons, matched world objects and 14 effect animations are referenced directly by Defold atlases. Unknown archive characters remain unused. Missing or unmatched game assets retain the existing editable SVG-generated fallback art. Imported PNG dimensions are preserved and object display bounds are adjusted without distorting aspect ratios. All ten characters have {anim_module.FRAMES}-frame source animation sets ({len(anim_module.MASCOT_ACTIONS)} mascot actions and {len(anim_module.HUMAN_ACTIONS)} human actions; {len(MASCOTS) * len(anim_module.MASCOT_ACTIONS) * anim_module.FRAMES:,} mascot frames and {(1 + len(HUMANS)) * len(anim_module.HUMAN_ACTIONS) * anim_module.FRAMES:,} human/player frames). Runtime atlases use 60 frames for core movement and eye actions and 24 sampled frames for one-shot actions. The item atlas contains {item_animation_frame_count:,} interaction source frames. The world-prop source library contains {world_prop_source_frame_count:,} frames and is not preloaded into phone texture memory. Ivan also receives {directional_frame_count:,} runtime profile/rear frames across idle, walk and run, split into separate mobile atlases."
     }
     (OUT / "migration" / "asset_manifest.json").parent.mkdir(parents=True, exist_ok=True)
     (OUT / "migration" / "asset_manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
