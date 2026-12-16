@@ -36,15 +36,21 @@ jobs:
           sudo apt-get install -y --no-install-recommends lua5.1 libffi-dev libcairo2
       - name: Install SVG conversion dependency
         run: python -m pip install --upgrade pip cairosvg pillow
-      - name: Import supplied graphics pack when the archive is present
+      - name: Download and safely import graphics pack part 1
         run: |
           set -euo pipefail
-          ARCHIVE="defold/assets/graphics_pack/pererabotka_graphics_pack.zip"
-          if [ -f "$ARCHIVE" ]; then
-            python -m py_compile tools/import_pererabotka_graphics.py
-            python tools/import_pererabotka_graphics.py "$ARCHIVE"
+          ARCHIVE="$RUNNER_TEMP/pererabotka_graphics_part1of2.zip"
+          URL="https://github.com/user-attachments/files/36416627/pererabotka_graphics_part1of2.zip"
+          curl -fL --retry 3 "$URL" -o "$ARCHIVE"
+          if unzip -tq "$ARCHIVE"; then
+            if python -c "import zipfile,sys; z=zipfile.ZipFile(sys.argv[1]); sys.exit(0 if 'manifest.json' in z.namelist() else 1)" "$ARCHIVE"; then
+              python -m py_compile tools/import_pererabotka_graphics.py
+              python tools/import_pererabotka_graphics.py "$ARCHIVE"
+            else
+              echo "Part 1 is a valid ZIP but has no standalone manifest.json; waiting for part 2. Existing game assets remain untouched."
+            fi
           else
-            echo "Graphics pack archive not yet present; existing artwork fallback remains active."
+            echo "Part 1 is not a standalone ZIP archive; waiting for the complete parts. Existing game assets remain untouched."
           fi
       - name: Generate original 2D assets and Defold atlases
         run: |
