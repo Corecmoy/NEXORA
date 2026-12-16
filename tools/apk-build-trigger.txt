@@ -1,1 +1,2 @@
 This file intentionally triggers the Defold Android APK workflow on the migration branch.
+Story parity correction: Ivan remains the protagonist; android-origin reveal removed from both implementations and regression expectations updated.
