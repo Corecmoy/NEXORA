@@ -78,7 +78,7 @@ def main() -> None:
                 shutil.copyfileobj(source, output)
             imported += 1
         manifest_path = destination / "manifest.imported.json"
-        manifest_text = json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n"
+        manifest_text = json.dumps(manifest, ensure_ascii=False, indent=2) + "\n"
         if manifest_path.exists() and manifest_path.read_text(encoding="utf-8") != manifest_text:
             raise SystemExit(f"Refusing to overwrite different import manifest: {manifest_path}")
         manifest_path.write_text(manifest_text, encoding="utf-8")
