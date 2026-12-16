@@ -482,5 +482,5 @@ if len(sys.argv) > 1:
     human_atlas=(project/"assets"/"human_actions.atlas").read_text(encoding="utf-8")
     assert "/assets/graphics_pack/imported/characters/ivan/talk/" in human_atlas
     for name in ["asya","boris","cafe_owner","arkady"]:
-        assert (project/"assets"/"human_actions"/f"{name}_talk_23.png").is_file()
+        assert (project/"assets"/"human_actions"/f"{name}_talk_11.png").is_file(), f"Missing sampled talk frame: {name}"
 print("Defold migration static checks passed: 22-room graph, staged mascot AI, restricted locker, saves, cinematic actions and generated art contracts.")
