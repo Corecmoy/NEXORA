@@ -1,0 +1,59 @@
+name: Audit new NEXORA release assets
+
+on:
+  push:
+    branches:
+      - integration/release-assets-audit-2026-12-18
+    paths:
+      - .github/workflows/audit-release-assets.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-release-assets:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download published graphics archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p incoming extracted
+          curl -fL --retry 3 'https://github.com/Corecmoy/NEXORA/releases/download/%D0%91%D0%B5%D1%82%D1%82%D0%B04/NEXORA_ASSETS_PART_03_ENVIRONMENT.zip' -o incoming/NEXORA_ASSETS_PART_03_ENVIRONMENT.zip
+          curl -fL --retry 3 'https://github.com/Corecmoy/NEXORA/releases/download/%D0%91%D0%B5%D1%82%D1%82%D0%B04/NEXORA_ASSETS_PART_04_INTERACTIVE.zip' -o incoming/NEXORA_ASSETS_PART_04_INTERACTIVE.zip
+          curl -fL --retry 3 'https://github.com/Corecmoy/NEXORA/releases/download/%D0%A1%D0%B1%D0%BE%D1%80%D0%BA%D0%B0/NEXORA_COMBO.zip' -o incoming/NEXORA_COMBO.zip
+          for archive in incoming/*.zip; do
+            echo "===== $(basename "$archive") ====="
+            stat -c 'SIZE_BYTES=%s' "$archive"
+            sha256sum "$archive"
+            unzip -t "$archive"
+            unzip -Z1 "$archive" | tee "extracted/$(basename "$archive").contents.txt"
+            mkdir -p "extracted/$(basename "$archive" .zip)"
+            unzip -oq "$archive" -d "extracted/$(basename "$archive" .zip)"
+          done
+          {
+            echo "NEXORA release asset audit"
+            echo "Branch: ${GITHUB_REF_NAME}"
+            echo "Commit: ${GITHUB_SHA}"
+            echo
+            for archive in incoming/*.zip; do
+              echo "ARCHIVE: $(basename "$archive")"
+              stat -c 'SIZE_BYTES=%s' "$archive"
+              sha256sum "$archive"
+              echo "CONTENTS:"
+              unzip -Z1 "$archive"
+              echo
+            done
+            echo "EXTRACTED FILE SUMMARY:"
+            find extracted -type f -printf '%p | %s bytes\n' | sort
+          } > MANIFEST_RELEASE_ASSETS.txt
+      - name: Upload source archives and inspection manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexora-release-assets-audit
+          path: |
+            incoming/
+            extracted/
+            MANIFEST_RELEASE_ASSETS.txt
+          retention-days: 7
