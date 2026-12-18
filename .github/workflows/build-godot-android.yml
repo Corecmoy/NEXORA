@@ -547,6 +547,45 @@ jobs:
           godot --headless --verbose --path "$PROJECT_DIR" --export-debug "$PRESET" "$GITHUB_WORKSPACE/build/PERERABOTKA.apk"
           test -s "$GITHUB_WORKSPACE/build/PERERABOTKA.apk"
 
+      - name: Audit packaged Android content and report size
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="$GITHUB_WORKSPACE/build/PERERABOTKA.apk"
+          python3 - "$PROJECT_DIR" "$APK" <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          import sys
+          root, apk = Path(sys.argv[1]), Path(sys.argv[2])
+          source_exts = {".png", ".jpg", ".jpeg", ".webp", ".svg", ".wav", ".ogg", ".mp3", ".ttf", ".otf"}
+          source = [p for p in root.rglob("*") if p.is_file() and p.suffix.lower() in source_exts]
+          source_bytes = sum(p.stat().st_size for p in source)
+          print(f"SOURCE_ASSETS files={len(source)} bytes={source_bytes}")
+          print(f"APK bytes={apk.stat().st_size} MiB={apk.stat().st_size / 1048576:.2f}")
+          with ZipFile(apk) as z:
+              entries = z.infolist()
+              pcks = [x for x in entries if x.filename.lower().endswith(".pck")]
+              native = [x for x in entries if x.filename.startswith("lib/") and x.filename.endswith(".so")]
+              assets = [x for x in entries if x.filename.startswith("assets/")]
+              print(f"APK_ENTRIES total={len(entries)} assets={len(assets)} native_libraries={len(native)}")
+              print("PACK_FILES " + repr([(x.filename, x.file_size) for x in pcks]))
+              if not native:
+                  raise SystemExit("ERROR: APK contains no native Android libraries.")
+              if not pcks:
+                  print("WARNING: no standalone .pck found; checking for embedded Godot data in APK entries.")
+                  if not assets:
+                      raise SystemExit("ERROR: APK contains neither assets/ entries nor a standalone PCK.")
+              elif sum(x.file_size for x in pcks) == 0:
+                  raise SystemExit("ERROR: packaged PCK is empty.")
+          report = Path("build/android-content-audit.txt")
+          report.write_text(
+              f"source_asset_files={len(source)}\nsource_asset_bytes={source_bytes}\n"
+              f"apk_bytes={apk.stat().st_size}\napk_mib={apk.stat().st_size / 1048576:.2f}\n"
+              f"pck_files={len(pcks)}\npck_bytes={sum(x.file_size for x in pcks)}\n",
+              encoding="utf-8")
+          print(report.read_text())
+          PY
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
