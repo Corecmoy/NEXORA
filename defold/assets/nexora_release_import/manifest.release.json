@@ -1,0 +1,2894 @@
+{
+  "source_archive": "NEXORA_COMBO.zip",
+  "nested_archive_count": 15,
+  "nested_archives": [
+    ".trashed-1800157297-NEXORA_ASSETS_PART_14_LOCATIONS_09-12.zip",
+    ".trashed-1800157531-NEXORA_ASSETS_PART_03_ENVIRONMENT.zip",
+    ".trashed-1800157638-NEXORA_ASSETS_PART_04_INTERACTIVE.zip",
+    "NEXORA_ASSETS_PART_01_CHARACTERS.zip",
+    "NEXORA_ASSETS_PART_02_CHARACTERS.zip",
+    "NEXORA_ASSETS_PART_05_UI.zip",
+    "NEXORA_ASSETS_PART_06_EFFECTS.zip",
+    "NEXORA_ASSETS_PART_07_ANIMATIONS.zip",
+    "NEXORA_ASSETS_PART_08_ENVIRONMENT.zip",
+    "NEXORA_ASSETS_PART_09_INTERACTIVE.zip",
+    "NEXORA_ASSETS_PART_10_UI.zip",
+    "NEXORA_ASSETS_PART_11_EFFECTS.zip",
+    "NEXORA_ASSETS_PART_12_LOCATIONS_01-04.zip",
+    "NEXORA_ASSETS_PART_13_LOCATIONS_05-08.zip",
+    "NEXORA_ASSETS_PART_15_LOCATIONS_13-16.zip"
+  ],
+  "file_count": 475,
+  "png_count": 442,
+  "duplicate_identical_files_skipped": 0,
+  "category_counts": {
+    "ANIMATIONS": 3,
+    "CHARACTERS": 72,
+    "EFFECTS": 6,
+    "ENVIRONMENT": 32,
+    "INTERACTIVE": 29,
+    "LOCATIONS": 267,
+    "UI": 66
+  },
+  "missing_parts_01_15": [],
+  "documented_parts_16_21_not_present_in_combo": [
+    "16",
+    "17",
+    "18",
+    "19",
+    "20",
+    "21"
+  ],
+  "files": [
+    {
+      "path": "NEXORA_ASSETS/ANIMATIONS/door_open.png",
+      "size_bytes": 3548,
+      "sha256": "6b2b80f3652dd2391c9d09aa5e03d6922ad4cefa2a5f53b1c18b750b9c033c43",
+      "category": "ANIMATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/ANIMATIONS/locker_inside_view.png",
+      "size_bytes": 603,
+      "sha256": "d589b30a980c2455cc08f947a397d25dd5120ab6c8c939f9d8fefd099e6a8706",
+      "category": "ANIMATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/ANIMATIONS/locker_open.png",
+      "size_bytes": 2302,
+      "sha256": "a86cb46cae1b458a8667778a12769e2053d08e7c0c0997650c3b3e4881658bef",
+      "category": "ANIMATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/ARKADY/arkady_back.png",
+      "size_bytes": 1099,
+      "sha256": "d820e78d165795e97ac0e50631434f5da6e71644d4df3c5a325756d99fa09d00",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/ARKADY/arkady_blink.png",
+      "size_bytes": 1742,
+      "sha256": "78e4317408e18793ecbb2e2dc64fb3a111ddb06d0197eadbbdd8ed1ad7b53e7d",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/ARKADY/arkady_front.png",
+      "size_bytes": 1394,
+      "sha256": "a135329de2fbd771fa204701d0ee08bc81993cef01cfdbda71c1bfcfd368db70",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/ARKADY/arkady_headturn.png",
+      "size_bytes": 2257,
+      "sha256": "26e8524ec989035b9c4c78794468ba625b09a2fd950f7023bf473d333b413b32",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/ARKADY/arkady_horror.png",
+      "size_bytes": 2682,
+      "sha256": "f3afef7d4fdec03a5685efdbf135d2878702fa0071f2d83e3f543558eab3af07",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/ARKADY/arkady_idle_back.png",
+      "size_bytes": 2020,
+      "sha256": "8f923b79990d3c5943eff6039ddd8fa044c54fa5c8e981b1b83342edc931c1e0",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/ARKADY/arkady_idle_front.png",
+      "size_bytes": 2416,
+      "sha256": "2d4c9ce74dbf0dc28b26b2857f56bd1ad0c4b3be599b36d9c26e94e934aacac7",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/ARKADY/arkady_idle_side.png",
+      "size_bytes": 1860,
+      "sha256": "39c1a11f739772c59c07c0537dbc7d1ef3342a51bf9b0130736061a684e1b4ab",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/ARKADY/arkady_side.png",
+      "size_bytes": 1096,
+      "sha256": "dfb3a42e6d391881214340643b0b0a58d47fdaa23d3355529b7e90b3ae1ce629",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/ARKADY/arkady_walk_back.png",
+      "size_bytes": 2750,
+      "sha256": "5d026df0e09a7806418e9246b4d80262e7d98451e8b0d32cd6478c24870f5ac6",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/ARKADY/arkady_walk_front.png",
+      "size_bytes": 3146,
+      "sha256": "65f317f4a6b77c318005a7e145a38a6a93dba155bd2d83062f82e6f53a8d2243",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/ARKADY/arkady_walk_side.png",
+      "size_bytes": 2882,
+      "sha256": "2fa65d09a09c5a184d8fe7ebaca1bd9f99762222dd233e5ffaa1010f978aeba1",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/BORIS/boris_back.png",
+      "size_bytes": 1140,
+      "sha256": "20777beac9eed9248098516c1281187edd5eec336eaec4573e5ffd3c8d58810e",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/BORIS/boris_blink.png",
+      "size_bytes": 1782,
+      "sha256": "48d9a96a6d564a0e87875694eacdfd5e47f2bb4406212e374e5c2618c90f4ec3",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/BORIS/boris_dead.png",
+      "size_bytes": 1569,
+      "sha256": "7b31204cfd94cc4e105c7d17fdd61a0a3a8d4ab508f4a2cfa071865e73e84489",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/BORIS/boris_front.png",
+      "size_bytes": 1437,
+      "sha256": "a9051578321344fb75fa005365d2c1719533915b07f8a857339ad2afb0570846",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/BORIS/boris_headturn.png",
+      "size_bytes": 2321,
+      "sha256": "bcd5bcbba647253332bbf147e36cd0b19fe8985577d0134ef5ba8b01334f7559",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/BORIS/boris_idle_back.png",
+      "size_bytes": 1995,
+      "sha256": "2664e511bcddc66b0e4dac98138937311716b78d5c767ba72169d0bb07c3c921",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/BORIS/boris_idle_front.png",
+      "size_bytes": 2513,
+      "sha256": "cf07d6e602ed6ef8d6449778ea2cece72c8327c365281e67f896d0c82d7e80b9",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/BORIS/boris_idle_side.png",
+      "size_bytes": 1905,
+      "sha256": "3273e338b2bbdaa01b66abf283604d5c81f96b690ab0c0aaf25cc8c27c81302d",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/BORIS/boris_side.png",
+      "size_bytes": 1084,
+      "sha256": "e0b3d7cf9700ef5c96fad54f9cb2837bd2d3711829edbfe38244b97025a5bc3b",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/BORIS/boris_walk_back.png",
+      "size_bytes": 2743,
+      "sha256": "01a1d7508ee16b28b4caf0571f4fd001cf06cbc2f81c6e071e872ce8aa7f94ea",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/BORIS/boris_walk_front.png",
+      "size_bytes": 3251,
+      "sha256": "35ee4012829b12be78e4f8da76d6d4eab2bfebb716a69047566adf80e8d1329a",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/BORIS/boris_walk_side.png",
+      "size_bytes": 2878,
+      "sha256": "1a9a08eb46a16db9b81f3a8e3d55cf273172520ed190bc1ae51169af584a37fd",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/BUBLIK/bublik_back.png",
+      "size_bytes": 1223,
+      "sha256": "439c4c2aa5bdab16dfc2fe4058b251b589fc540d9bccd6696f3640a4fa32b6a4",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/BUBLIK/bublik_blink.png",
+      "size_bytes": 1978,
+      "sha256": "ba0672891d8031c08b94f5690dc2c591c6660afe72f817b73d04bd268865f61f",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/BUBLIK/bublik_front.png",
+      "size_bytes": 1561,
+      "sha256": "5d45134769fbe430f9374b81e9ca8e422f694ae5145ce90a7e8cebcfb33ae310",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/BUBLIK/bublik_headturn.png",
+      "size_bytes": 2551,
+      "sha256": "7998aea335be44ebbb6299ad397a6f88ab563de69b756a5eafd58e304e343fca",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/BUBLIK/bublik_horror.png",
+      "size_bytes": 2899,
+      "sha256": "b3b2c5998032d755353767ec05866432f2632067aee8dd93dfd37813c58bd2c6",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/BUBLIK/bublik_idle_back.png",
+      "size_bytes": 2100,
+      "sha256": "9a341a24c5e51f390b92e5cd56e98a988c8db1e2e04ecf6b9ed9b156290b1a36",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/BUBLIK/bublik_idle_front.png",
+      "size_bytes": 2687,
+      "sha256": "f1b71b09f40a390051e318b397e74f0df9166c63e5d3fcf7967d34637d306bba",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/BUBLIK/bublik_idle_side.png",
+      "size_bytes": 1930,
+      "sha256": "ccaf25d15a728777208ffe916ac2ec3eef8253d01b644943aa8b9c9665f92e9f",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/BUBLIK/bublik_side.png",
+      "size_bytes": 1149,
+      "sha256": "5d082970e70aa7b66ba2085f10d0fef1436e882a5c4972fdd4dc51e5f0ad6a78",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/BUBLIK/bublik_walk_back.png",
+      "size_bytes": 2826,
+      "sha256": "d40e57a716dabb617f3eb0db55e4e352c3e73411056a97db5c287433bb4cebbb",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/BUBLIK/bublik_walk_front.png",
+      "size_bytes": 3424,
+      "sha256": "18ce62ee8d1bcd4c4ba1bd5b071a733a2846f57c78ee3306cfa7c326016c359c",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/BUBLIK/bublik_walk_side.png",
+      "size_bytes": 2883,
+      "sha256": "9cb80932635e19ede5ed316567fccd62c1a204ab3fef94aeca48b363d8ba0d8f",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/HOPPER/hopper_back.png",
+      "size_bytes": 1393,
+      "sha256": "851baceec2b07a99c7f6b789cc4397d8a5f6151238b2a280483a94117f02b9a5",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/HOPPER/hopper_blink.png",
+      "size_bytes": 2147,
+      "sha256": "aeb2684d372a01e685e6629893c99482c6d6e8260b0ae7bbe5088b52a1a787a1",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/HOPPER/hopper_front.png",
+      "size_bytes": 1726,
+      "sha256": "39043f5f4a94254be629ba44269e4854a8f08fb8f11d8defbc4aab174e210300",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/HOPPER/hopper_headturn.png",
+      "size_bytes": 2739,
+      "sha256": "1c72cb1c9f4624defe461229d9c0f6eb4c551c38058c1f941da9fb51c8d4a083",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/HOPPER/hopper_horror.png",
+      "size_bytes": 3039,
+      "sha256": "d17401ee52dbcc09b0fd9fda2c8a7adc1416316b16f04be21dd5e3ae70507ef9",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/HOPPER/hopper_idle_back.png",
+      "size_bytes": 2453,
+      "sha256": "3ffbaa483e53cc4f340d77fedba28449e8f93af3e0773870ee2185af5c34dc0c",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/HOPPER/hopper_idle_front.png",
+      "size_bytes": 2878,
+      "sha256": "278fc4bb68c8398bb04c7461e69c46dc15b26710714f91d142acb5d6b44df346",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/HOPPER/hopper_idle_side.png",
+      "size_bytes": 2094,
+      "sha256": "5559f4bb60c1f01ec3f0a7c6bf6e1773423ddfd8d2142f470c24ac6c4c0bf40f",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/HOPPER/hopper_side.png",
+      "size_bytes": 1201,
+      "sha256": "3b7884f458da60d938ad164f1e45858423952ae27a1b70fc8df15cc8448fd0b9",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/HOPPER/hopper_walk_back.png",
+      "size_bytes": 3208,
+      "sha256": "0edf22ac125b31d25a4215b445ca79d04694364b23340e9f8c4f49b067ee0cad",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/HOPPER/hopper_walk_front.png",
+      "size_bytes": 3594,
+      "sha256": "5fe0314cd0d72ed59e0e60c6b650bb7e195fe8e343760f16d39130ec3c13c5cf",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/HOPPER/hopper_walk_side.png",
+      "size_bytes": 3074,
+      "sha256": "c078d52d1f5fa1f614b2a62e5679cd54a920881e6914be9f633f09ecc530539f",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/MADAM/madam_back.png",
+      "size_bytes": 1441,
+      "sha256": "e71dce36bafaccbfd101851282fde100a932c63d5d9711ecf6b9aec44e3b468f",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/MADAM/madam_blink.png",
+      "size_bytes": 2176,
+      "sha256": "4edf79332963eb7329ef6a77df7c2d6d3f67eebf48c61a8e6f2bfa8abd3934fd",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/MADAM/madam_front.png",
+      "size_bytes": 1672,
+      "sha256": "c6503e9b16628baf585cc862c598281123a4a05fdbae19f9866713bbc1536fc5",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/MADAM/madam_headturn.png",
+      "size_bytes": 2702,
+      "sha256": "0f36285f31cf8df224de5aa356b9a2928cc66f515a755ec99ec7cd6e480e79e7",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/MADAM/madam_horror.png",
+      "size_bytes": 3107,
+      "sha256": "4cdb9af3078fcaf3992a87c7f95572eeef94a26bb6827d7556dcd43c5411d7f1",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/MADAM/madam_idle_back.png",
+      "size_bytes": 2432,
+      "sha256": "3b5e2501e71b3497d7155f5804caf8b0eb207559b182a5c5e6027a7e61b8543a",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/MADAM/madam_idle_front.png",
+      "size_bytes": 2849,
+      "sha256": "b8ee6e8287046ac1cdee991d71b1bb3be7a5db8f8199f777258ba03e94a499b1",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/MADAM/madam_idle_side.png",
+      "size_bytes": 2419,
+      "sha256": "0fd3ae6a85b2770da0174ec90b74c54330646a372d46dbcfe80c2f70e389ca8b",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/MADAM/madam_side.png",
+      "size_bytes": 1418,
+      "sha256": "3ad7cd8f19f6b370165e39a3c18f8dab2de1a873c39c9d7265fb130b492c464c",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/MADAM/madam_walk_back.png",
+      "size_bytes": 3267,
+      "sha256": "59ef248ae2036b62a9494b9acdbd90135df574c0476636be47300287d4c6e8bb",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/MADAM/madam_walk_front.png",
+      "size_bytes": 3674,
+      "sha256": "53d771b3720ab5b54be96b3dc6920b03814d00aac8583f2001029452f613bede",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/MADAM/madam_walk_side.png",
+      "size_bytes": 3330,
+      "sha256": "3d9f41441466f0ad6c9719b165ef53f8b7b1bcc1604eb7e823047779d1087119",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/PING/ping_back.png",
+      "size_bytes": 1111,
+      "sha256": "b73584667da2559b4632ffe0cf5240a792bdc6aa54be47d2fca4b5dc0100b525",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/PING/ping_blink.png",
+      "size_bytes": 1867,
+      "sha256": "dc285255db125d3ea425cffd570d02f83d2c1ed4bdd2bc2ad6fbe98ae218013d",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/PING/ping_front.png",
+      "size_bytes": 1481,
+      "sha256": "59d0e6c593ce00d75442c8b6353e312881f2a90b8316ef2899b38a8a628f9425",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/PING/ping_headturn.png",
+      "size_bytes": 2359,
+      "sha256": "84f8d493cf49e5daaf02f73f965d66a5e1dff76c872bde2ea7cd049d254cedf9",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/PING/ping_horror.png",
+      "size_bytes": 2573,
+      "sha256": "425a7026b9deb6cebced2a81ce4a725b904550519cbe46c04e269b72f77503c7",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/PING/ping_idle_back.png",
+      "size_bytes": 1953,
+      "sha256": "3fe33b63f0e8edad1eb0d71d66f76f36226a737a5288f24b4114939214b23779",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/PING/ping_idle_front.png",
+      "size_bytes": 2465,
+      "sha256": "bcdb0da02f2a1ef43f7ba03e422a01187fd859578f6739c664ec4de5dd5c9454",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/PING/ping_idle_side.png",
+      "size_bytes": 2074,
+      "sha256": "e508eb0c3c782b796c2601d6fbfc3841215b253b74be89634e370f8540ee8062",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/PING/ping_side.png",
+      "size_bytes": 1266,
+      "sha256": "e7671386449d336c17242854bffdebeccd26236daac4c53ad913a514dd3a7aa7",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/PING/ping_walk_back.png",
+      "size_bytes": 2817,
+      "sha256": "e062e29c0298fd43349b6a28967f96874c64a476711f41df8b6fd527340e7fac",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/PING/ping_walk_front.png",
+      "size_bytes": 3228,
+      "sha256": "8726243edd55b36356020393839cc39a8a28319d234b98d626a9783653d38289",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/CHARACTERS/PING/ping_walk_side.png",
+      "size_bytes": 3180,
+      "sha256": "18c645dfe92ce33cb2163d0e014c6a4751f1d1fc008e02b99bd0902103c01dbb",
+      "category": "CHARACTERS"
+    },
+    {
+      "path": "NEXORA_ASSETS/EFFECTS/camera_glitch.png",
+      "size_bytes": 1492,
+      "sha256": "c06771440d4c7d3befa958cd7abe3ec4a79c10f2f2e158ea85437db0d9059a61",
+      "category": "EFFECTS"
+    },
+    {
+      "path": "NEXORA_ASSETS/EFFECTS/dust.png",
+      "size_bytes": 2181,
+      "sha256": "64334394a18bd61fcd0acc9e869adf13276b1d8aa1c02e14dacf50fe6a8a1091",
+      "category": "EFFECTS"
+    },
+    {
+      "path": "NEXORA_ASSETS/EFFECTS/flashlight_mask.png",
+      "size_bytes": 2084,
+      "sha256": "1cce6ec49db6e5f3fc84c3f82a453c4c81028f4ba326e89185475c9ef618e3a9",
+      "category": "EFFECTS"
+    },
+    {
+      "path": "NEXORA_ASSETS/EFFECTS/light_flicker.png",
+      "size_bytes": 1632,
+      "sha256": "36fdb0b1ec76b5e320e5b4a676cadc0f9c1a8aef9fb06ae83fb201d76daa67f0",
+      "category": "EFFECTS"
+    },
+    {
+      "path": "NEXORA_ASSETS/EFFECTS/low_sanity.png",
+      "size_bytes": 1703,
+      "sha256": "92b73d0ac7090cf730d957f9478234e7b41c8fa4fb899a6172fd9153a7072700",
+      "category": "EFFECTS"
+    },
+    {
+      "path": "NEXORA_ASSETS/EFFECTS/static_noise.png",
+      "size_bytes": 81655,
+      "sha256": "cf6cca0bbb96740dad5ec327bd8215d044df46efec283cd0b123202e3fd0ae29",
+      "category": "EFFECTS"
+    },
+    {
+      "path": "NEXORA_ASSETS/ENVIRONMENT/DECORATIONS/poster_torn.png",
+      "size_bytes": 722,
+      "sha256": "148ca401617b88db6d9d526f4938f41cac66427389d1700b62281597ec467acf",
+      "category": "ENVIRONMENT"
+    },
+    {
+      "path": "NEXORA_ASSETS/ENVIRONMENT/DECORATIONS/scratches.png",
+      "size_bytes": 173,
+      "sha256": "ef5884eb6f10b4c8a3c959d658e1d028ec69ae5286dbaeef4f74a013aa4c2351",
+      "category": "ENVIRONMENT"
+    },
+    {
+      "path": "NEXORA_ASSETS/ENVIRONMENT/DECORATIONS/stain_1.png",
+      "size_bytes": 613,
+      "sha256": "354e408c3e8169154e456f48e21de0bdc560b01e82d933f1819281ef6e258dfc",
+      "category": "ENVIRONMENT"
+    },
+    {
+      "path": "NEXORA_ASSETS/ENVIRONMENT/DECORATIONS/stain_2.png",
+      "size_bytes": 590,
+      "sha256": "e74949d5d3fb32758fe643215312f1cfe774132ff4fb4d248dafbb45c2ea4a6e",
+      "category": "ENVIRONMENT"
+    },
+    {
+      "path": "NEXORA_ASSETS/ENVIRONMENT/DECORATIONS/stain_3.png",
+      "size_bytes": 584,
+      "sha256": "5d379c95ba9710b116d6de33d4916329ab258398ae182a5337b31832fd73d514",
+      "category": "ENVIRONMENT"
+    },
+    {
+      "path": "NEXORA_ASSETS/ENVIRONMENT/DECORATIONS/trash_1.png",
+      "size_bytes": 661,
+      "sha256": "db4b804805e82957b3153615a24faf006b7f163c7f12737e2bec08a080057367",
+      "category": "ENVIRONMENT"
+    },
+    {
+      "path": "NEXORA_ASSETS/ENVIRONMENT/DECORATIONS/trash_2.png",
+      "size_bytes": 706,
+      "sha256": "94e618f6c313018bcc4152af810e8c157b7c50d2c94a1dd9721422fde09414f8",
+      "category": "ENVIRONMENT"
+    },
+    {
+      "path": "NEXORA_ASSETS/ENVIRONMENT/DECORATIONS/trash_3.png",
+      "size_bytes": 629,
+      "sha256": "91c63a5cf169a222bdb40e5884adbe202f715ba05340909943d78916e86e2a74",
+      "category": "ENVIRONMENT"
+    },
+    {
+      "path": "NEXORA_ASSETS/ENVIRONMENT/DECORATIONS/vent.png",
+      "size_bytes": 334,
+      "sha256": "8b7b227c2c1697906bbd4b493f3151088dacc6f1a72bcf511bb743dbf7bb8bf3",
+      "category": "ENVIRONMENT"
+    },
+    {
+      "path": "NEXORA_ASSETS/ENVIRONMENT/FURNITURE/cabinet.png",
+      "size_bytes": 676,
+      "sha256": "5ad3a6439f1dfe991b3d672e1b33a0e9e90f2005a9413935454f20001b1b11a4",
+      "category": "ENVIRONMENT"
+    },
+    {
+      "path": "NEXORA_ASSETS/ENVIRONMENT/FURNITURE/chair.png",
+      "size_bytes": 477,
+      "sha256": "f83ac0dd93cb32ebed5638f1fd69794d1743a2608225feb766dbe6ac48ce33ef",
+      "category": "ENVIRONMENT"
+    },
+    {
+      "path": "NEXORA_ASSETS/ENVIRONMENT/FURNITURE/desk.png",
+      "size_bytes": 651,
+      "sha256": "8bc1cd2daf88ed666a5bcfaa0f69df9c5c84a4943f54ec26efb1424eb4da9175",
+      "category": "ENVIRONMENT"
+    },
+    {
+      "path": "NEXORA_ASSETS/ENVIRONMENT/FURNITURE/shelf.png",
+      "size_bytes": 1018,
+      "sha256": "61478acc8f1c4264be2f19a271fc38cbd78b4b84e4c4bdc727858731a4ba1881",
+      "category": "ENVIRONMENT"
+    },
+    {
+      "path": "NEXORA_ASSETS/ENVIRONMENT/ROOMS/office.png",
+      "size_bytes": 9663,
+      "sha256": "72791731fc6fedbee97cb141cd90c74abe81cc8d5444c010824c81e9e1072654",
+      "category": "ENVIRONMENT"
+    },
+    {
+      "path": "NEXORA_ASSETS/ENVIRONMENT/ROOMS/toilet.png",
+      "size_bytes": 8235,
+      "sha256": "831e83c26545f6d65a9b9d466e78f1f095536844431075cdf8d8c90e6325e651",
+      "category": "ENVIRONMENT"
+    },
+    {
+      "path": "NEXORA_ASSETS/ENVIRONMENT/STRUCTURE/cables_hanging.png",
+      "size_bytes": 298,
+      "sha256": "bb09fed14e932bdc98567f272fd77ae80e37e19ce2c9e0aa88078e0d7c5db95f",
+      "category": "ENVIRONMENT"
+    },
+    {
+      "path": "NEXORA_ASSETS/ENVIRONMENT/STRUCTURE/sink_mirror.png",
+      "size_bytes": 599,
+      "sha256": "7c6ce6a12b98bd15d8dd1523a3766955a2e164f1cf8a74bccbca9d0a7adcea5c",
+      "category": "ENVIRONMENT"
+    },
+    {
+      "path": "NEXORA_ASSETS/ENVIRONMENT/STRUCTURE/stairs.png",
+      "size_bytes": 635,
+      "sha256": "f55361364a534c62efda9be95d56eb03dd74799423a0667bf2aa60517eaee812",
+      "category": "ENVIRONMENT"
+    },
+    {
+      "path": "NEXORA_ASSETS/ENVIRONMENT/STRUCTURE/toilet_stall.png",
+      "size_bytes": 847,
+      "sha256": "ed4db90273cbdf39ec94b2afffd0aa2cdc9408373193f4622e8b4159bfe53e1f",
+      "category": "ENVIRONMENT"
+    },
+    {
+      "path": "NEXORA_ASSETS/ENVIRONMENT/STRUCTURE/window.png",
+      "size_bytes": 679,
+      "sha256": "11e0b4c6d19708f5fe8008b7e7090da6bc1a1d0ec092f4e0d077a5855adb5f9b",
+      "category": "ENVIRONMENT"
+    },
+    {
+      "path": "NEXORA_ASSETS/ENVIRONMENT/STRUCTURE/window_broken.png",
+      "size_bytes": 926,
+      "sha256": "a654b96f37536af6d402f08458ca61eef45377328c18ae353cf66db771e815f1",
+      "category": "ENVIRONMENT"
+    },
+    {
+      "path": "NEXORA_ASSETS/ENVIRONMENT/TILES/ceiling_panel.png",
+      "size_bytes": 471,
+      "sha256": "9974624f27b58933e727000116072b9ad26373b0faf58c54e802b81fe9a1f0b0",
+      "category": "ENVIRONMENT"
+    },
+    {
+      "path": "NEXORA_ASSETS/ENVIRONMENT/TILES/floor_concrete.png",
+      "size_bytes": 513,
+      "sha256": "ab7a0bf2af2817efa916cf698dfb74ff48c6ac504fe9dab929ab06bbe64b72ac",
+      "category": "ENVIRONMENT"
+    },
+    {
+      "path": "NEXORA_ASSETS/ENVIRONMENT/TILES/floor_tile.png",
+      "size_bytes": 534,
+      "sha256": "2a866af7d81c7850c99641dda953e7fa8bff6183ee8b01e3c9e1f2454f3c112d",
+      "category": "ENVIRONMENT"
+    },
+    {
+      "path": "NEXORA_ASSETS/ENVIRONMENT/TILES/floor_wood.png",
+      "size_bytes": 490,
+      "sha256": "4f75dc60414c736e1dfcf944e14033e19f8aa657ff096ef40d368b40c80cf543",
+      "category": "ENVIRONMENT"
+    },
+    {
+      "path": "NEXORA_ASSETS/ENVIRONMENT/TILES/tiles_atlas.json",
+      "size_bytes": 425,
+      "sha256": "8ef8c5e0d10c1788c4dee7747f60f7979a1b76771feca3b7b3e6444146d09ae8",
+      "category": "ENVIRONMENT"
+    },
+    {
+      "path": "NEXORA_ASSETS/ENVIRONMENT/TILES/tiles_atlas.png",
+      "size_bytes": 3873,
+      "sha256": "aae2d156b995d7c62c003b8c7172be499c7f92b93988d68d80fff88bbc30c02e",
+      "category": "ENVIRONMENT"
+    },
+    {
+      "path": "NEXORA_ASSETS/ENVIRONMENT/TILES/wall_brick_grey.png",
+      "size_bytes": 512,
+      "sha256": "28702d2da499b4de35b9f5e301a3624ceed1b6c3f7b730eeaf2dc6bf5b5e543e",
+      "category": "ENVIRONMENT"
+    },
+    {
+      "path": "NEXORA_ASSETS/ENVIRONMENT/TILES/wall_brick_red.png",
+      "size_bytes": 511,
+      "sha256": "acae11f190d2d5e7c4e93f8b1f7c6b62984d258bf52fe77a58fbb1e78b6b2114",
+      "category": "ENVIRONMENT"
+    },
+    {
+      "path": "NEXORA_ASSETS/ENVIRONMENT/TILES/wall_paint_blue.png",
+      "size_bytes": 427,
+      "sha256": "0fca1862f0fc7268ced1061bac958915fd07bd3e7782aa1fe43eedc4f63fd341",
+      "category": "ENVIRONMENT"
+    },
+    {
+      "path": "NEXORA_ASSETS/ENVIRONMENT/TILES/wall_paint_green.png",
+      "size_bytes": 398,
+      "sha256": "621feb50ed0e1d9391c95c9f520f5cd414fdbbb0170a52ff9c792f54b973e0d2",
+      "category": "ENVIRONMENT"
+    },
+    {
+      "path": "NEXORA_ASSETS/ENVIRONMENT/TILES/wall_paint_ochre.png",
+      "size_bytes": 433,
+      "sha256": "d5e395cc3a5299af9abaf040dec7162906952fa4e7a9949fc470e6fc77cf9a6a",
+      "category": "ENVIRONMENT"
+    },
+    {
+      "path": "NEXORA_ASSETS/INTERACTIVE/ITEMS/fuse.png",
+      "size_bytes": 263,
+      "sha256": "3706718c731cbe116d8af22e2da67e7f95058397ea6f4e421316c4d790649675",
+      "category": "INTERACTIVE"
+    },
+    {
+      "path": "NEXORA_ASSETS/INTERACTIVE/ITEMS/keycard.png",
+      "size_bytes": 280,
+      "sha256": "336700474a15b87c667b620280d9fbacb6f10473cfe40eaaf4d2706e1a1e62ae",
+      "category": "INTERACTIVE"
+    },
+    {
+      "path": "NEXORA_ASSETS/INTERACTIVE/ITEMS/note.png",
+      "size_bytes": 348,
+      "sha256": "88f76a7e1d89acdac3d03c74c035cbfe30472940ef83dbfc09352362aedbf04d",
+      "category": "INTERACTIVE"
+    },
+    {
+      "path": "NEXORA_ASSETS/INTERACTIVE/ITEMS/photo.png",
+      "size_bytes": 476,
+      "sha256": "12dc4632602526a22d9ddd51550eada3d598874d4d0cd414adec326e57e063bf",
+      "category": "INTERACTIVE"
+    },
+    {
+      "path": "NEXORA_ASSETS/INTERACTIVE/ITEMS/screwdriver.png",
+      "size_bytes": 360,
+      "sha256": "3f6c03b5bc456113303af1262cc8a7b44f5366182f0c56b3e575c4319608f804",
+      "category": "INTERACTIVE"
+    },
+    {
+      "path": "NEXORA_ASSETS/INTERACTIVE/ITEMS/wrench.png",
+      "size_bytes": 375,
+      "sha256": "c69863b88cf4691fee06becbbf092a39cab8dc005a1fa92d55c211f2eab64e27",
+      "category": "INTERACTIVE"
+    },
+    {
+      "path": "NEXORA_ASSETS/INTERACTIVE/camera_off.png",
+      "size_bytes": 451,
+      "sha256": "5260e0da430d309757a5ae66ff38d245ad6803cf9978b7365ea1bb4b039c7694",
+      "category": "INTERACTIVE"
+    },
+    {
+      "path": "NEXORA_ASSETS/INTERACTIVE/camera_on.png",
+      "size_bytes": 447,
+      "sha256": "2407beda6c6eda575c7ddb4e87373e6064fd19d37fe75b2944ca6b9fd0750dd0",
+      "category": "INTERACTIVE"
+    },
+    {
+      "path": "NEXORA_ASSETS/INTERACTIVE/computer_broken.png",
+      "size_bytes": 693,
+      "sha256": "737dfa336ead50215ceb208223c342d79ba97710de8b7fa520503c6ae8b3b213",
+      "category": "INTERACTIVE"
+    },
+    {
+      "path": "NEXORA_ASSETS/INTERACTIVE/computer_off.png",
+      "size_bytes": 578,
+      "sha256": "2d6cdf42d82ec027ea5dc06197454bcf21cadfe98eb3c65bb384c772af789273",
+      "category": "INTERACTIVE"
+    },
+    {
+      "path": "NEXORA_ASSETS/INTERACTIVE/computer_on.png",
+      "size_bytes": 632,
+      "sha256": "ad8035abe87ca1aa0f1391e0a8c3c68c0a5c21fdae784a07ec8406b968ffedf4",
+      "category": "INTERACTIVE"
+    },
+    {
+      "path": "NEXORA_ASSETS/INTERACTIVE/door_closed.png",
+      "size_bytes": 1095,
+      "sha256": "4da9b325d77f96f79ce97e5fa0f73108da83fb85b4a87e9c792fc3af0caf74bf",
+      "category": "INTERACTIVE"
+    },
+    {
+      "path": "NEXORA_ASSETS/INTERACTIVE/door_damaged.png",
+      "size_bytes": 1168,
+      "sha256": "3675a3b7f3f757b29e96502cbfc9c8fa7aff339dd2849c2fc947eddbc8e27744",
+      "category": "INTERACTIVE"
+    },
+    {
+      "path": "NEXORA_ASSETS/INTERACTIVE/door_locked.png",
+      "size_bytes": 1095,
+      "sha256": "a25e0ef9559b8c0fe9c5709a4b950b0800ed0cac506d5d25d00ceba8eb991aac",
+      "category": "INTERACTIVE"
+    },
+    {
+      "path": "NEXORA_ASSETS/INTERACTIVE/door_open.png",
+      "size_bytes": 938,
+      "sha256": "de86737bac53b27af451cd25a3929de6be816de6ed9cb45b0a79924db141f377",
+      "category": "INTERACTIVE"
+    },
+    {
+      "path": "NEXORA_ASSETS/INTERACTIVE/evidence_folder.png",
+      "size_bytes": 345,
+      "sha256": "79dc92f8d06a69275d77aff316076eee8e13da5ad135d8624507277459663bd9",
+      "category": "INTERACTIVE"
+    },
+    {
+      "path": "NEXORA_ASSETS/INTERACTIVE/evidence_tape.png",
+      "size_bytes": 485,
+      "sha256": "7f9818b87a130999b74dc251e2772181daebf78c9974d80cd0a5815c7e60629d",
+      "category": "INTERACTIVE"
+    },
+    {
+      "path": "NEXORA_ASSETS/INTERACTIVE/flashlight_off.png",
+      "size_bytes": 281,
+      "sha256": "919d684def46d8ffbf0c773b644e1932a3835d5139aa32eccf69ad26adf5a8b9",
+      "category": "INTERACTIVE"
+    },
+    {
+      "path": "NEXORA_ASSETS/INTERACTIVE/flashlight_on.png",
+      "size_bytes": 301,
+      "sha256": "af7f3ab40294055c5810d16ddaf3eef0a1310d48d9963977dd6baaf4888dddf4",
+      "category": "INTERACTIVE"
+    },
+    {
+      "path": "NEXORA_ASSETS/INTERACTIVE/fusebox_closed.png",
+      "size_bytes": 417,
+      "sha256": "330962c5ed0ee6f805eb1ca89c71d20ae7e93e59ae7f1ee579e6ff6ba227b7ea",
+      "category": "INTERACTIVE"
+    },
+    {
+      "path": "NEXORA_ASSETS/INTERACTIVE/fusebox_open.png",
+      "size_bytes": 542,
+      "sha256": "6aa9634a74fd07b89bbaa4e2432ffca812e1f89d00bd5fa9d02870f80ee39fce",
+      "category": "INTERACTIVE"
+    },
+    {
+      "path": "NEXORA_ASSETS/INTERACTIVE/key.png",
+      "size_bytes": 328,
+      "sha256": "b63eab6f5b423304a94f1fd2d28af5fa42a71c8ac80d71ac11ae46596495ec51",
+      "category": "INTERACTIVE"
+    },
+    {
+      "path": "NEXORA_ASSETS/INTERACTIVE/lamp_off.png",
+      "size_bytes": 424,
+      "sha256": "3a509485562f3e668f61d3a4614f1f1ea12d99550f37f7511ced9192261ca490",
+      "category": "INTERACTIVE"
+    },
+    {
+      "path": "NEXORA_ASSETS/INTERACTIVE/lamp_on.png",
+      "size_bytes": 427,
+      "sha256": "07daf6c0c6b488d1ff2fdd7a31e74f55a810b18360b02719a8c1cb9954a329c5",
+      "category": "INTERACTIVE"
+    },
+    {
+      "path": "NEXORA_ASSETS/INTERACTIVE/locker_hide_closed.png",
+      "size_bytes": 730,
+      "sha256": "5725b4ca8ae2c4d334c7ecd6385a2d9b8d52f0ed75de927deb9c704eec68d901",
+      "category": "INTERACTIVE"
+    },
+    {
+      "path": "NEXORA_ASSETS/INTERACTIVE/locker_hide_damaged.png",
+      "size_bytes": 778,
+      "sha256": "245fd797f490d0b09683f597907287395718d45ba7e2b3d0b50da2e17bb29a46",
+      "category": "INTERACTIVE"
+    },
+    {
+      "path": "NEXORA_ASSETS/INTERACTIVE/locker_hide_open.png",
+      "size_bytes": 878,
+      "sha256": "6dba3d26e6fc3b654826a39f5cd2fb04b179f084bf18031cc43cb5b30ae28e58",
+      "category": "INTERACTIVE"
+    },
+    {
+      "path": "NEXORA_ASSETS/INTERACTIVE/padlock_closed.png",
+      "size_bytes": 334,
+      "sha256": "d9d1acdee04be8cccf01a10e940e8fd2a155dd72d25640a69fc3f6e8372bdd87",
+      "category": "INTERACTIVE"
+    },
+    {
+      "path": "NEXORA_ASSETS/INTERACTIVE/padlock_open.png",
+      "size_bytes": 358,
+      "sha256": "4991cb5986cdbc0e3f86b862e3366f9cf9a9376d970ac146ff2f448fdf783819",
+      "category": "INTERACTIVE"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_01_OFFICE/README.txt",
+      "size_bytes": 1706,
+      "sha256": "bf032bbf98be8ec4760b8de359bda6e90be8a5d7fe84fc6aad4688298ceec1d2",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_01_OFFICE/camera_view.png",
+      "size_bytes": 13043,
+      "sha256": "2a5983d05dc8b7429c892b414270d55c1b903a8cb534fd16a01009485b6c83d7",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_01_OFFICE/layer_0_background.png",
+      "size_bytes": 26635,
+      "sha256": "cfc77f6559a8eea3823e6f5a10573f2bf8a72cc15808b11f6474449a2b57edc6",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_01_OFFICE/layer_1_wall.png",
+      "size_bytes": 3510,
+      "sha256": "45a5f5b81f456f17efd8b61594131332ff7f6bd723fbf1b3f96a73facb86ff5b",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_01_OFFICE/layer_1b_shadows.png",
+      "size_bytes": 1288,
+      "sha256": "01c2ce788e138a601f8b36854ab956c155eba50e3060e2232f3acdf15181b057",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_01_OFFICE/layer_2_mid.png",
+      "size_bytes": 4571,
+      "sha256": "0c175c7c3bca75e5ad08dcf1a7dacdc6bc24769a8a08b148e5319b3e200a0708",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_01_OFFICE/layer_3_interactive_preview.png",
+      "size_bytes": 3209,
+      "sha256": "a719b81be8d38eb26f350ddc182714eba5b9b76a6b6271dd599d18e8b86a316b",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_01_OFFICE/layer_4_front.png",
+      "size_bytes": 1724,
+      "sha256": "210e3b25e3626ece15b57c60082a73330118c67340d5a46f7f1b545a747953f4",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_01_OFFICE/light_dim.png",
+      "size_bytes": 930,
+      "sha256": "e013215861a3cc716088d26807ee79aafb0defd9a587c479ab1145afcba748f6",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_01_OFFICE/light_flicker.png",
+      "size_bytes": 1453,
+      "sha256": "5bb03db33be60134d28523fe4985ccd407017d82879464a3b9e523c3cf6e5aa7",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_01_OFFICE/light_local.png",
+      "size_bytes": 1990,
+      "sha256": "a356e77bf52ef26ee012abea420e5783030c9df4898124ab439eec31553c5010",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_01_OFFICE/light_night.png",
+      "size_bytes": 1948,
+      "sha256": "c7fd62d0fea1b7c0f89a7e6c02370ef49c4ad5ef237fce0a31588bd528ed17ce",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_01_OFFICE/light_normal.png",
+      "size_bytes": 1647,
+      "sha256": "f6ea4df7cca3064853838fffd55e4458ffb9e86078b64796391221fdc6e88883",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_01_OFFICE/objects/computer.png",
+      "size_bytes": 508,
+      "sha256": "b3437f92e3bb1dfd13d388598bcc3c14ba39c94baffa160cd26e10b2b6719261",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_01_OFFICE/objects/desk_lamp.png",
+      "size_bytes": 392,
+      "sha256": "a193b66b4e43cdc89b73727d0d407162070355a9c2f0c4488de5cdb8fd3930ca",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_01_OFFICE/objects/door_corridor.png",
+      "size_bytes": 1013,
+      "sha256": "2dec416da47738e48b58e29168ba389bcac7e38e20f49801d654cab851e47d2e",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_01_OFFICE/objects/locker_tablet.png",
+      "size_bytes": 582,
+      "sha256": "b4381881634c42671b83ea6654658837c675707fb8f990164115ff3d40fc21db",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_01_OFFICE/placement.json",
+      "size_bytes": 180,
+      "sha256": "4a14b4a6bc11bece998082f2fc36503e0bb62876d4bdc1000e7f003946339f47",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_02_RECEPTION/README.txt",
+      "size_bytes": 1644,
+      "sha256": "478635523332e28916a64143bf75476ec6d1e0dcf99398ae6569a26eab99e66f",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_02_RECEPTION/camera_view.png",
+      "size_bytes": 12419,
+      "sha256": "61c699a72f87d14dc609715e41828a13d59207b5d4dfbb11446128a4e94d2390",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_02_RECEPTION/layer_0_background.png",
+      "size_bytes": 24360,
+      "sha256": "03a9275583400a5cc71eec7f304528f68b6798ad408b2c257a394f1646ebb23e",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_02_RECEPTION/layer_1_wall.png",
+      "size_bytes": 4338,
+      "sha256": "5c319dc211db7f8866f14efb276d86d704aa08f4ff42a6bfb290b20d15382e3d",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_02_RECEPTION/layer_1b_shadows.png",
+      "size_bytes": 1231,
+      "sha256": "b29a64c4d2202492a3e53740764b2a8a077530711b0443fb0556ea92707589c1",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_02_RECEPTION/layer_2_mid.png",
+      "size_bytes": 5092,
+      "sha256": "c737f515000e5ccef2eb80b99ac0ebae985cf22082e1c681d27a0279de879947",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_02_RECEPTION/layer_3_interactive_preview.png",
+      "size_bytes": 2363,
+      "sha256": "33b28855043c07a4e9d47c303fb3282d5edfc43ed47d30f4347495cf24008c93",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_02_RECEPTION/layer_4_front.png",
+      "size_bytes": 1769,
+      "sha256": "a4bd164608ea19ddb7283028b4554fc8360379b94dd47bcb197c0e6fedbfddf6",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_02_RECEPTION/light_dim.png",
+      "size_bytes": 930,
+      "sha256": "e013215861a3cc716088d26807ee79aafb0defd9a587c479ab1145afcba748f6",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_02_RECEPTION/light_flicker.png",
+      "size_bytes": 1783,
+      "sha256": "9f1d886c37585d27b97e85a50d1147321c613c2458c30da810cb4df4d155b235",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_02_RECEPTION/light_local.png",
+      "size_bytes": 1981,
+      "sha256": "3a1b40cfe5104504ace6fe5b82b7eccb2166ee71a7ab1a4ef004485a1793c769",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_02_RECEPTION/light_night.png",
+      "size_bytes": 1970,
+      "sha256": "837a0c4f49eaf4d8c8347348cdee3756edf09bcc5b0826500c002ccff09b60f2",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_02_RECEPTION/light_normal.png",
+      "size_bytes": 1643,
+      "sha256": "9a7d16095e7bafba4a83cfbb3416561b7b79a14ccaff5bc3ea09a14ee651cdc8",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_02_RECEPTION/objects/entrance_door_l.png",
+      "size_bytes": 1095,
+      "sha256": "ddb4aabef0b091c05c0be9f94dd1cb01a2f01bc65efefa99eb3fb2d92c40481a",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_02_RECEPTION/objects/entrance_door_r.png",
+      "size_bytes": 1095,
+      "sha256": "ddb4aabef0b091c05c0be9f94dd1cb01a2f01bc65efefa99eb3fb2d92c40481a",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_02_RECEPTION/objects/phone.png",
+      "size_bytes": 227,
+      "sha256": "5c1ae835b0bb5c5ec7279eb742294fd4a527ceebefc71b25f6d876609b0f76e7",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_02_RECEPTION/placement.json",
+      "size_bytes": 137,
+      "sha256": "ed4df4c95912979b908b78ae79ff1ff18ea952dbadda44d25b170eb57ae5d2f2",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_03_MAIN_CORRIDOR/README.txt",
+      "size_bytes": 1559,
+      "sha256": "155bdeb2b18eb3a560e910f10a43fcd636b1964bd4e31b2fddfe31f3b7d06321",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_03_MAIN_CORRIDOR/camera_view.png",
+      "size_bytes": 10926,
+      "sha256": "0c268d92e755c7b7e7fe8b49d058f7d1522c5676825eb14df8ffad5b88b15d2a",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_03_MAIN_CORRIDOR/layer_0_background.png",
+      "size_bytes": 21613,
+      "sha256": "6554077f83b515d7d1e1044c37142df72c8b272b99d8ae91dda9a61829787c8f",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_03_MAIN_CORRIDOR/layer_1_wall.png",
+      "size_bytes": 2279,
+      "sha256": "a2b37aa1b57db97904d4d6c3d7d25467df5a2ddc1de1d96d4c509225538e2f50",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_03_MAIN_CORRIDOR/layer_1b_shadows.png",
+      "size_bytes": 828,
+      "sha256": "bd8de6fa6e805e7b55723f4b3df3e68070d02dbe606f33a7d3fa248d65b31659",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_03_MAIN_CORRIDOR/layer_2_mid.png",
+      "size_bytes": 1784,
+      "sha256": "5ddd1d440d4e77bea6246cb56dfa13ffbec7bd7606e69ffe7aa6d5a3d93a838f",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_03_MAIN_CORRIDOR/layer_3_interactive_preview.png",
+      "size_bytes": 582,
+      "sha256": "f275b7145072433586f6210bc029d2f7a910cbc3e085dd4facd4c548608bfa89",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_03_MAIN_CORRIDOR/layer_4_front.png",
+      "size_bytes": 894,
+      "sha256": "f1f7a122ae760d62671bbe21dd17fe4fe9b81e6f5217169192f66fdf4a46d6dd",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_03_MAIN_CORRIDOR/light_dim.png",
+      "size_bytes": 930,
+      "sha256": "e013215861a3cc716088d26807ee79aafb0defd9a587c479ab1145afcba748f6",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_03_MAIN_CORRIDOR/light_flicker.png",
+      "size_bytes": 1274,
+      "sha256": "03ab8e9482eb2f76a6c4a8cde83a89f239ecffb4f82ed19a605448757b4dfc4d",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_03_MAIN_CORRIDOR/light_local.png",
+      "size_bytes": 1505,
+      "sha256": "c458fb81a4b2626eca74286cf67f49ff4b1c1f243cc6b06e583debcd1375304d",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_03_MAIN_CORRIDOR/light_night.png",
+      "size_bytes": 1450,
+      "sha256": "fe43f9f8779dc85850d445697cd130b73aea8de7df54341cbcd9a229687182cc",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_03_MAIN_CORRIDOR/light_normal.png",
+      "size_bytes": 1287,
+      "sha256": "e255e12c7d02a844292629f6dc2589dc064458e56fe5c280a823645c500abd1b",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_03_MAIN_CORRIDOR/placement.json",
+      "size_bytes": 66,
+      "sha256": "0e71c8a0fa3fa65cf4d31f189305e261dadbdcbe288ee8f3858bab443f5124af",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_04_ADMINISTRATION/README.txt",
+      "size_bytes": 1657,
+      "sha256": "0927e4fc1c2e2ff0c5f6d0521970e025568b02c1d2aca6b898b7e4746350d660",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_04_ADMINISTRATION/camera_view.png",
+      "size_bytes": 14958,
+      "sha256": "c2c9ed476ce1fa4f8799a2679f0442e07821835e04aaa6e722e15c95479dfc5f",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_04_ADMINISTRATION/layer_0_background.png",
+      "size_bytes": 30901,
+      "sha256": "fda926cfcf33698b3b00e957d167e8c797650af15675db01798e1a4c7f3f1c35",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_04_ADMINISTRATION/layer_1_wall.png",
+      "size_bytes": 4152,
+      "sha256": "40c4e869fac4edd18960990706bb26481a7e0cf6883fbb2d70d8e29fe6a7d405",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_04_ADMINISTRATION/layer_1b_shadows.png",
+      "size_bytes": 1633,
+      "sha256": "8adcb5a3de26aecfae8b68c8fd270322dfed25e9e0199b0a04ab0fba397df082",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_04_ADMINISTRATION/layer_2_mid.png",
+      "size_bytes": 5495,
+      "sha256": "245979b9971c3501d061ecd12f21adebc7b4744dbaaf210d91ce5af7c6892e41",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_04_ADMINISTRATION/layer_3_interactive_preview.png",
+      "size_bytes": 1246,
+      "sha256": "90541269e27b7f11b84282eb27294b99c93adaa6c8eaf61fe89563803f6ec3ab",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_04_ADMINISTRATION/layer_4_front.png",
+      "size_bytes": 2069,
+      "sha256": "f7b8348a3444eb3605d3d46b6097488c57acd53a1585808141664edcdc6c063d",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_04_ADMINISTRATION/light_dim.png",
+      "size_bytes": 930,
+      "sha256": "e013215861a3cc716088d26807ee79aafb0defd9a587c479ab1145afcba748f6",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_04_ADMINISTRATION/light_flicker.png",
+      "size_bytes": 1845,
+      "sha256": "1105e262c9a7566e638da4d85098bd4a9a2f95e156e3d76a07ca6ee78a7f6203",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_04_ADMINISTRATION/light_local.png",
+      "size_bytes": 2229,
+      "sha256": "ea6caa20405c876d581f3bce74fb711a61ae97b9416b6b5f9ce9b73b0af2aa8b",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_04_ADMINISTRATION/light_night.png",
+      "size_bytes": 2113,
+      "sha256": "29804ee92ee989c33c4dcdc629b5bc86e5bc46c9d402f1154314e19f35406bad",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_04_ADMINISTRATION/light_normal.png",
+      "size_bytes": 1751,
+      "sha256": "6c52737a029c6a9102df1037fbaa6a460eb222947ce243ef0b5def6f5206d78f",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_04_ADMINISTRATION/objects/drawer_open.png",
+      "size_bytes": 255,
+      "sha256": "719f5eeb2e7f59e7b7e8ec89cd5f078b3d87f5f5500d9c8edb5a538ef72f6d7f",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_04_ADMINISTRATION/objects/phone.png",
+      "size_bytes": 227,
+      "sha256": "5c1ae835b0bb5c5ec7279eb742294fd4a527ceebefc71b25f6d876609b0f76e7",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_04_ADMINISTRATION/objects/printer.png",
+      "size_bytes": 342,
+      "sha256": "ef5991a3bdfee6375864f1fb5ff46631f2bf6627495d7d99ee0a6a5675ac71c4",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_04_ADMINISTRATION/placement.json",
+      "size_bytes": 127,
+      "sha256": "ee418735cbcf1579e688aa8bf50ba731c1a8937156d2f8fd6001ad2f1838a36b",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_05_STAFF_ROOM/README.txt",
+      "size_bytes": 1647,
+      "sha256": "b942ab6c5a5555196dbfc8f184ce4c70f63785d3e738e9ccd5fec27fc5c60fad",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_05_STAFF_ROOM/camera_view.png",
+      "size_bytes": 13953,
+      "sha256": "a7fe1d74f191b7d04997c687f5c9202ace6510744525438d0d44fbaed9bd3929",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_05_STAFF_ROOM/layer_0_background.png",
+      "size_bytes": 28488,
+      "sha256": "203a9b2d0ff5547144cb4eadbe8082bdc9ebf81bcc8da8bb67e9e0fa5b7f108a",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_05_STAFF_ROOM/layer_1_wall.png",
+      "size_bytes": 2830,
+      "sha256": "b880a6e1c0efe7b51485e968b0746ca9a57891fd5ada02667902c3486dc54855",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_05_STAFF_ROOM/layer_1b_shadows.png",
+      "size_bytes": 1486,
+      "sha256": "bf217f65af894b01cb1f2db7e7834dbf4b3e27ad824964466593f097fe95bbed",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_05_STAFF_ROOM/layer_2_mid.png",
+      "size_bytes": 4848,
+      "sha256": "5f0d4bdcd6fe84945db0a0c68cf42232977103c360791c43f39d9cb5989faf86",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_05_STAFF_ROOM/layer_3_interactive_preview.png",
+      "size_bytes": 3174,
+      "sha256": "a36c59203b51497aecfdbfde0822bcce55f236748ce71e749db57f62e903dd10",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_05_STAFF_ROOM/layer_4_front.png",
+      "size_bytes": 1520,
+      "sha256": "3bc7e46b2396370f91bb158b26b3d23f0884aa5683424db53d708dbd41960a43",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_05_STAFF_ROOM/light_dim.png",
+      "size_bytes": 930,
+      "sha256": "e013215861a3cc716088d26807ee79aafb0defd9a587c479ab1145afcba748f6",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_05_STAFF_ROOM/light_flicker.png",
+      "size_bytes": 1596,
+      "sha256": "eb787da0d571039d50888c02c40d7c8d430f0cfe95476b9863779303dc428adf",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_05_STAFF_ROOM/light_local.png",
+      "size_bytes": 2216,
+      "sha256": "0a539e13b1d67c0cebbb90c762afa601520f32f764231f178df07168262c8551",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_05_STAFF_ROOM/light_night.png",
+      "size_bytes": 1931,
+      "sha256": "10a0c5b867daf4322562541235d725c467277843b6b764d14a5aec4abd548a06",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_05_STAFF_ROOM/light_normal.png",
+      "size_bytes": 1706,
+      "sha256": "2994ffbd99567aca51c77ad59a495d9a27295d5f4e9512bc115532c885ba584b",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_05_STAFF_ROOM/objects/fridge.png",
+      "size_bytes": 740,
+      "sha256": "c3c4b8064db93ce89475d8fb3d7256f8d20384906352c0018b8eb9c384f6484b",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_05_STAFF_ROOM/objects/kettle.png",
+      "size_bytes": 381,
+      "sha256": "1ad7a667a0b7f1229c896bed12a5edaa89be27fb45673442d32b095afebefaaa",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_05_STAFF_ROOM/objects/vending_machine.png",
+      "size_bytes": 1254,
+      "sha256": "d79cae8b713b327e6718e151d3c9a194664f878f3dba77f62e31eb3c0bea8b35",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_05_STAFF_ROOM/placement.json",
+      "size_bytes": 129,
+      "sha256": "b941de22d0c63d32c0899c627479596c7f47e4b5d649536f338fbeb9c01f45d6",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_06_CAFETERIA/README.txt",
+      "size_bytes": 1496,
+      "sha256": "6767621e4680b724b4ba5d81f68d63a11cef75b20d20e87f00712b125b15fa65",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_06_CAFETERIA/camera_view.png",
+      "size_bytes": 12486,
+      "sha256": "2d34b884d8d1821e8b55e9fefba0dc94cd31f307482af91f8625cdd28e0fcbc1",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_06_CAFETERIA/layer_0_background.png",
+      "size_bytes": 26641,
+      "sha256": "c3d71b45ed8369d49ee514ce3c7fe8378404fd5547587c4bfc47a4816fef847f",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_06_CAFETERIA/layer_1_wall.png",
+      "size_bytes": 3333,
+      "sha256": "3aba0a5d0c9a8380c24eb8a7cc2374949ca977da9b9ce538e145b4ad80f7e27a",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_06_CAFETERIA/layer_1b_shadows.png",
+      "size_bytes": 1464,
+      "sha256": "2f1d8e4c25bc0f94b76f444f9256b756d84c02d8560e2e965ae3cbf46dfbfa0f",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_06_CAFETERIA/layer_2_mid.png",
+      "size_bytes": 5023,
+      "sha256": "cda233030afa87d279cbd7d42c1520bf3a05a96ee6dc1b3315571af09a7ac4b3",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_06_CAFETERIA/layer_3_interactive_preview.png",
+      "size_bytes": 1035,
+      "sha256": "cdfccee308299620236ae67d207dce6471be121f0e0a384df0eba5dbee32e883",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_06_CAFETERIA/layer_4_front.png",
+      "size_bytes": 582,
+      "sha256": "f275b7145072433586f6210bc029d2f7a910cbc3e085dd4facd4c548608bfa89",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_06_CAFETERIA/light_dim.png",
+      "size_bytes": 930,
+      "sha256": "e013215861a3cc716088d26807ee79aafb0defd9a587c479ab1145afcba748f6",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_06_CAFETERIA/light_flicker.png",
+      "size_bytes": 1704,
+      "sha256": "e3703383a9af661354607e307f6afab1533d43a6893576d4be35b67ec4f4d85d",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_06_CAFETERIA/light_local.png",
+      "size_bytes": 1980,
+      "sha256": "58c4f7a4415be40dd86433d90d07b0a971a8bdf3f5e109e9cac4d3642b15bde2",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_06_CAFETERIA/light_night.png",
+      "size_bytes": 1991,
+      "sha256": "31865f19995ce550b8ff53a76a8d0ff0ffb7a8d99d37655a50a618edb7437611",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_06_CAFETERIA/light_normal.png",
+      "size_bytes": 1690,
+      "sha256": "28e6dc6030d52bc99f94ffce548dc9d8f70900555fe5d71e88a27edd8556d506",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_06_CAFETERIA/objects/drink_dispenser.png",
+      "size_bytes": 423,
+      "sha256": "f75e531f755e139df19b5ec4bd7b9fee3566c57028d41d6ff42bf99b79fad899",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_06_CAFETERIA/placement.json",
+      "size_bytes": 51,
+      "sha256": "4a4098fd24bb2be433097c3b2e90f1653816dbe10fa67f4fe30914c610881163",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_07_KITCHEN/README.txt",
+      "size_bytes": 1770,
+      "sha256": "413ff27cb44a924f1b9bed57cac8cc13b81c9e0b58de7140e6c6639afe327113",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_07_KITCHEN/camera_view.png",
+      "size_bytes": 12532,
+      "sha256": "39716cf3ef9b5a5304658c2326026fe0ec3209c64db32979d3984c48814a5bcb",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_07_KITCHEN/layer_0_background.png",
+      "size_bytes": 32519,
+      "sha256": "206552281b5b48e817a1a5ece2c6adae9e9551b7a13546ff5b85b4682ddc89b9",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_07_KITCHEN/layer_1_wall.png",
+      "size_bytes": 3875,
+      "sha256": "e850e9f82c442df97363b4c19bc67f774c42acf21b760748352bd3cc2f817fdc",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_07_KITCHEN/layer_1b_shadows.png",
+      "size_bytes": 1401,
+      "sha256": "fdec5d77fd8119be096e12e86f2c41a6dcbe5f69edf5d1b963d15b0622eeac15",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_07_KITCHEN/layer_2_mid.png",
+      "size_bytes": 4234,
+      "sha256": "986c6458b262a378c7eb355dcbfdc92bcf1d50d9068a54daab7c479f88b19d99",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_07_KITCHEN/layer_3_interactive_preview.png",
+      "size_bytes": 2406,
+      "sha256": "edc887b33f1f9490c37e475529e2f9d69e62d2e94168500b132ca7ec19610cfe",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_07_KITCHEN/layer_4_front.png",
+      "size_bytes": 931,
+      "sha256": "5b52af980b71b070caf9cf8f52075c2f6708e0d987e6c87e0d807128ca9aeea1",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_07_KITCHEN/light_dim.png",
+      "size_bytes": 930,
+      "sha256": "e013215861a3cc716088d26807ee79aafb0defd9a587c479ab1145afcba748f6",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_07_KITCHEN/light_flicker.png",
+      "size_bytes": 1872,
+      "sha256": "6f52efed0bdfef47345d13214914568ed7c59cdf23341f8b437f54efa3122073",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_07_KITCHEN/light_local.png",
+      "size_bytes": 2087,
+      "sha256": "29db8e6093f55ede68dbf9d48d41a89f052fbcf6844d0ffdc40d80afb79b0e29",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_07_KITCHEN/light_night.png",
+      "size_bytes": 2048,
+      "sha256": "127743335f1b800a4c24f2a73ad7f2de8b62c1afa2bc71c41b34931a72f0223c",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_07_KITCHEN/light_normal.png",
+      "size_bytes": 1677,
+      "sha256": "471854d36ec4eabf4dc869cff2814bb0cd3acfb0f2cf5fca31d67438cff390bc",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_07_KITCHEN/objects/fridge.png",
+      "size_bytes": 740,
+      "sha256": "c3c4b8064db93ce89475d8fb3d7256f8d20384906352c0018b8eb9c384f6484b",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_07_KITCHEN/objects/fridge_open.png",
+      "size_bytes": 1308,
+      "sha256": "e893c92474c328177e6e5a3e3da5b45adb289cf71e37d13bf0c540dd19a12799",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_07_KITCHEN/objects/oven.png",
+      "size_bytes": 538,
+      "sha256": "5d7a6ff2916012a37fada965b05a8a04ff1e4bd6ded7471a08137543592d41d5",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_07_KITCHEN/objects/sink.png",
+      "size_bytes": 583,
+      "sha256": "701e8d856772abada64f95a236c977dd44a256a4f42c277dcaec93ff3811a251",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_07_KITCHEN/placement.json",
+      "size_bytes": 161,
+      "sha256": "a16fbc3c067a8b5ca7c4fb7f6cb19a5a35081a95f09dc16e91d6139e697177ab",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_08_STORAGE/README.txt",
+      "size_bytes": 1554,
+      "sha256": "789d7e5e00230bed64a1409e39fc83606b38f13e8fa0505b89e93bbe980bf141",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_08_STORAGE/camera_view.png",
+      "size_bytes": 14794,
+      "sha256": "b23be1f6499116ff81df0b541e49bbfa3c98bb7a3943181fc3cbcd27d95c398d",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_08_STORAGE/layer_0_background.png",
+      "size_bytes": 31543,
+      "sha256": "8493567d2dfceb9381472ea91f26dd07beae58b2cd72983f7a8aea448ab870d6",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_08_STORAGE/layer_1_wall.png",
+      "size_bytes": 4729,
+      "sha256": "b589cf844cae32476209d33e457e0f19f487c1d7ca224751b9610c5ad4f9367e",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_08_STORAGE/layer_1b_shadows.png",
+      "size_bytes": 1425,
+      "sha256": "16b459fd02254d296f10ca261f00280515796d7442354d4c33e1370b41b3b149",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_08_STORAGE/layer_2_mid.png",
+      "size_bytes": 8547,
+      "sha256": "c14c8cc0458cbe568629e6f780e5ea6ffb8207bf0f7d0871d96b178f5e73c579",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_08_STORAGE/layer_3_interactive_preview.png",
+      "size_bytes": 1693,
+      "sha256": "37843fbe426df171d4805f9cedca66dab61f0c24f0adee596c2e8cf1463568d2",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_08_STORAGE/layer_4_front.png",
+      "size_bytes": 1174,
+      "sha256": "af0cc7c440319e96bd1866196f98a8f3f71dfb54188887c6098ee02bd5934a5d",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_08_STORAGE/light_dim.png",
+      "size_bytes": 930,
+      "sha256": "e013215861a3cc716088d26807ee79aafb0defd9a587c479ab1145afcba748f6",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_08_STORAGE/light_flicker.png",
+      "size_bytes": 1410,
+      "sha256": "9509bf762565c47f38f73d981a2254cb731fadb0d1ffdcb131789bd050ef5868",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_08_STORAGE/light_local.png",
+      "size_bytes": 1485,
+      "sha256": "2a1a219c01ce382c9e8adb21c567eb1f240d96f453b50e07ab65d59ff1c74fc2",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_08_STORAGE/light_night.png",
+      "size_bytes": 1370,
+      "sha256": "d4a01c599a1e92c5644f4e6e5067efb58f1de64363db0843cefdd25cb76c5304",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_08_STORAGE/light_normal.png",
+      "size_bytes": 1304,
+      "sha256": "12eb9b3dce6e7ee324bf63a66766524be7571c9ff89052ed4f3b6fe4d94b6cea",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_08_STORAGE/objects/cart.png",
+      "size_bytes": 771,
+      "sha256": "ff0dd19f12c84d9212433658a2976f93c7ff1c1fa7162b89419b6c8beaf4856b",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_08_STORAGE/objects/crate_closed.png",
+      "size_bytes": 421,
+      "sha256": "7863e09bf0d4b45e983bcd2e913a2d3ca28e29a5f021c98341471ad8ddf5c1b7",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_08_STORAGE/placement.json",
+      "size_bytes": 86,
+      "sha256": "a8911e2c763cacde59d7b34c86a8cd2b40742ec0bdf4b746776dbd8bafe91dbe",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_09_WORKSHOP/README.txt",
+      "size_bytes": 1636,
+      "sha256": "337e9bb3fd74393576f06530147bbbffbc8e6b2f2930838f7bd7c11289f0d56a",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_09_WORKSHOP/camera_view.png",
+      "size_bytes": 13755,
+      "sha256": "89cbf178c3649aa7d0c46e4a41eeadccd810deda8b08cd0e324ea4bc390c6a2c",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_09_WORKSHOP/layer_0_background.png",
+      "size_bytes": 31639,
+      "sha256": "4117813629a7c9c040cb442e6b74854d59fa94ddb745b5fb2a706c4c496ac720",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_09_WORKSHOP/layer_1_wall.png",
+      "size_bytes": 6082,
+      "sha256": "d3d8da9545b6ba205caa2113deb56db4fb19ed21fa9f9b95a7d1a08ca3c94a0a",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_09_WORKSHOP/layer_1b_shadows.png",
+      "size_bytes": 1036,
+      "sha256": "98e886eae300b53e559712e8595e237c02de31db0df4fa7791322bf460e15ddf",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_09_WORKSHOP/layer_2_mid.png",
+      "size_bytes": 5070,
+      "sha256": "3eec499e6940d6aa6c5a325366d65f61dd06689ed93b42c04304a552fe7733cb",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_09_WORKSHOP/layer_3_interactive_preview.png",
+      "size_bytes": 1900,
+      "sha256": "6cc8bdeae2c18fffff28c7399826e7216733dc2a0e4aa83bb80a4cad06fe4ffa",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_09_WORKSHOP/layer_4_front.png",
+      "size_bytes": 981,
+      "sha256": "140a0c15e5093f600113a3166abb1537adc9b742e51fa08170cf854773907ebe",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_09_WORKSHOP/light_dim.png",
+      "size_bytes": 930,
+      "sha256": "e013215861a3cc716088d26807ee79aafb0defd9a587c479ab1145afcba748f6",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_09_WORKSHOP/light_flicker.png",
+      "size_bytes": 1378,
+      "sha256": "e66e22bffbb7f516b9b879056ce9b7a9d19d7281aac7f1ab35e6b40d775a8c3c",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_09_WORKSHOP/light_local.png",
+      "size_bytes": 1986,
+      "sha256": "d41b0faf062749deede2ad8475b7798ee06d13c9aa75f8951687cee063fc5df3",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_09_WORKSHOP/light_night.png",
+      "size_bytes": 1724,
+      "sha256": "e45abfc639f58b85fe3769bfe08bbb80122096f3150062a06dcfb9075fcfcda9",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_09_WORKSHOP/light_normal.png",
+      "size_bytes": 1501,
+      "sha256": "81b74caaf757f7cbec2337eb0cdcce685c3f20e6ccc29c1e59375b13af89c818",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_09_WORKSHOP/objects/mechanism.png",
+      "size_bytes": 744,
+      "sha256": "8a92dde38a1509c0df9c74d367851cfef70fbc5372c2cae22bb263f150c7e808",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_09_WORKSHOP/objects/toolbox.png",
+      "size_bytes": 337,
+      "sha256": "aac95985f02c183742a901ec9ba1028950ec0d1e4f0933c549f480c086ae4f7e",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_09_WORKSHOP/objects/work_lamp.png",
+      "size_bytes": 392,
+      "sha256": "a193b66b4e43cdc89b73727d0d407162070355a9c2f0c4488de5cdb8fd3930ca",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_09_WORKSHOP/placement.json",
+      "size_bytes": 129,
+      "sha256": "d4e9b00ae8dd9d03036a972cf64f0a492f162a07c6c45339494c92427f8bb900",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_10_MASCOT_BACKSTAGE/README.txt",
+      "size_bytes": 1586,
+      "sha256": "344e5ac8b550f592d82a1bfd7cca4750cb839d6a95f9f588d42b701daa385bd3",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_10_MASCOT_BACKSTAGE/camera_view.png",
+      "size_bytes": 17155,
+      "sha256": "3df16d61a3aed4a346031c5d1d947bcac49de6fda6737ad863b0ee4beae5d156",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_10_MASCOT_BACKSTAGE/layer_0_background.png",
+      "size_bytes": 26784,
+      "sha256": "719ef764e5c667b88b44c0a816d067f7992c19e7183a1443188eca7e683f0f46",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_10_MASCOT_BACKSTAGE/layer_1_wall.png",
+      "size_bytes": 6470,
+      "sha256": "e839a5951baf7a7809a044de0514ad497b5709ddb37c08c66ddc0a710e633438",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_10_MASCOT_BACKSTAGE/layer_1b_shadows.png",
+      "size_bytes": 1443,
+      "sha256": "1135a710703edd0288a668312ff9101a5564ab94af8ddcea66d0abf1711fc1aa",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_10_MASCOT_BACKSTAGE/layer_2_mid.png",
+      "size_bytes": 9689,
+      "sha256": "ffbce73dae39b13d49f3b199f72e0f1fabedf0fa363ddd93e7d7e2c3331dec94",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_10_MASCOT_BACKSTAGE/layer_3_interactive_preview.png",
+      "size_bytes": 2261,
+      "sha256": "d0493dcd20fb99ac6354d7ceeef8c96a0a5ec6fdd5f5313680be8f4c0b67c2f9",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_10_MASCOT_BACKSTAGE/layer_4_front.png",
+      "size_bytes": 1984,
+      "sha256": "a40d2afcdea19c4ed21fd4bbc929f57509b872442d68bc0275b37794ae1253c2",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_10_MASCOT_BACKSTAGE/light_dim.png",
+      "size_bytes": 930,
+      "sha256": "e013215861a3cc716088d26807ee79aafb0defd9a587c479ab1145afcba748f6",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_10_MASCOT_BACKSTAGE/light_flicker.png",
+      "size_bytes": 1760,
+      "sha256": "e48683158c74af806946033ab90387b6098bd00c1ccbb4b208df2f24bf4d1e29",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_10_MASCOT_BACKSTAGE/light_local.png",
+      "size_bytes": 2137,
+      "sha256": "785a20e5cd30d8d696a8d496f88969c429eb186031fa0564bb8aaa742034910b",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_10_MASCOT_BACKSTAGE/light_night.png",
+      "size_bytes": 1888,
+      "sha256": "7038cad9a4669bd6204970dd784ea2d483c48847f17996fe06d5347922284a50",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_10_MASCOT_BACKSTAGE/light_normal.png",
+      "size_bytes": 1691,
+      "sha256": "475af9a46a2c57bd8c434ac4cf98bf7ca2ee957eba9730a6abe15f4d9c71520f",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_10_MASCOT_BACKSTAGE/objects/parts_box.png",
+      "size_bytes": 394,
+      "sha256": "c41a76a9de1e293da63c52320207d9ecfa20bd1ce70a94de2143fb2abac1dd80",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_10_MASCOT_BACKSTAGE/objects/service_door.png",
+      "size_bytes": 1019,
+      "sha256": "bb0fa869fe7df0a815e291caf78bfde14ed03c7acc3b4d634c36d96fcf3c6150",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_10_MASCOT_BACKSTAGE/placement.json",
+      "size_bytes": 90,
+      "sha256": "00d987d22a399a0ac1aa6b953497447c2630807611daaeaef07efe1f6fe8ccca",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_11_STAGE/README.txt",
+      "size_bytes": 1758,
+      "sha256": "a0ee30ac94e51c4fe0df8489bcf46fdf84278b2abf90cff05e496478fab7e985",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_11_STAGE/camera_view.png",
+      "size_bytes": 9392,
+      "sha256": "a1e7db7b5fbf5245c3b37577f18776e38a75ce72c4f0d75dd11cdd68f662a63b",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_11_STAGE/layer_0_background.png",
+      "size_bytes": 28450,
+      "sha256": "64c4ee10a71a1776b2c6bad80ba1bd4d85ee8bc3801b02dcffebd3c6531d281c",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_11_STAGE/layer_1_wall.png",
+      "size_bytes": 3624,
+      "sha256": "a33571a86ed1739aee52a6166ee5ec900a8574e94f8196e9ea693ad5d4ea830f",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_11_STAGE/layer_1b_shadows.png",
+      "size_bytes": 1125,
+      "sha256": "23ebd7a63a0ea6b59ff8b50cb653827f44fba552477c4195a1d3c80ecfe379b6",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_11_STAGE/layer_2_mid.png",
+      "size_bytes": 5069,
+      "sha256": "a95081ee0a7e7002bcffbf527645b08cccc42f65dde2c43978499e1019b9e1e1",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_11_STAGE/layer_3_interactive_preview.png",
+      "size_bytes": 1015,
+      "sha256": "306649965540f3d98a988d95ed5e3302b953c3e7c64482d7f3a809e5c5bd793d",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_11_STAGE/layer_4_front.png",
+      "size_bytes": 2629,
+      "sha256": "cf1459e0ae7fe1e2772183fcc4756baa87c2bfeec8bcf784b4f39e24519d3261",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_11_STAGE/light_dim.png",
+      "size_bytes": 930,
+      "sha256": "e013215861a3cc716088d26807ee79aafb0defd9a587c479ab1145afcba748f6",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_11_STAGE/light_flicker.png",
+      "size_bytes": 1959,
+      "sha256": "52063aadcceaa720bd91cd890b522a985bfd2cc512824d65427d336a6de6c2da",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_11_STAGE/light_local.png",
+      "size_bytes": 2189,
+      "sha256": "80ced4cfd517e5e92e334292acb387807a7302b13a35fc218211fd27bc77e796",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_11_STAGE/light_night.png",
+      "size_bytes": 1876,
+      "sha256": "f48194445ad0dbabfb00f18ec73cd017e2cd2df5bcfc722c515f83f4a0fd1b24",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_11_STAGE/light_normal.png",
+      "size_bytes": 1657,
+      "sha256": "342b4e041547c13d5eb462f35cc36a7132d7db01b8cbc2f887c5a36e9caed529",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_11_STAGE/objects/spot_c.png",
+      "size_bytes": 322,
+      "sha256": "2bae22504ad240fd2dfa5b19e318844c4b18a429ad4ef9935d0354032dfc6cec",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_11_STAGE/objects/spot_l.png",
+      "size_bytes": 322,
+      "sha256": "2bae22504ad240fd2dfa5b19e318844c4b18a429ad4ef9935d0354032dfc6cec",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_11_STAGE/objects/spot_r.png",
+      "size_bytes": 322,
+      "sha256": "2bae22504ad240fd2dfa5b19e318844c4b18a429ad4ef9935d0354032dfc6cec",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_11_STAGE/placement.json",
+      "size_bytes": 118,
+      "sha256": "71b04c45f3e55c7da9f44a3f77da412706b878c4450090247109021c42dd0c7e",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_12_EVENT_HALL/README.txt",
+      "size_bytes": 1510,
+      "sha256": "9fc5e7760d49fb97b08ab12b74202ef7c06fa6aae172ca4c25fb81df3b2507c8",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_12_EVENT_HALL/camera_view.png",
+      "size_bytes": 14946,
+      "sha256": "a3b066962dc32ace75b426813bf85b9f449d3d0969f31aa5d8e436031fd8068c",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_12_EVENT_HALL/layer_0_background.png",
+      "size_bytes": 28234,
+      "sha256": "1e3cb170c7591b9c5c79c0a2e97e410a17ca9746572a38ce902127cc5676357b",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_12_EVENT_HALL/layer_1_wall.png",
+      "size_bytes": 3972,
+      "sha256": "41e04bae0e8e3e1d0fd0441842cf8e2c3cd4de6df73dd1f83309cb1291886f29",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_12_EVENT_HALL/layer_1b_shadows.png",
+      "size_bytes": 1495,
+      "sha256": "9f4facaa06c0a8d0d65006332405818bf3c55bba198da04dd46ccaaa09b2c82d",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_12_EVENT_HALL/layer_2_mid.png",
+      "size_bytes": 4684,
+      "sha256": "6361d65dd3692b83d12e9d76ed998cc29ff7698ccbdf2f3befb914ae11c7fc28",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_12_EVENT_HALL/layer_3_interactive_preview.png",
+      "size_bytes": 888,
+      "sha256": "e80330e1a79093ffbc24629944dec7a491b84ca1b8292e4d796219973eaf8665",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_12_EVENT_HALL/layer_4_front.png",
+      "size_bytes": 582,
+      "sha256": "f275b7145072433586f6210bc029d2f7a910cbc3e085dd4facd4c548608bfa89",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_12_EVENT_HALL/light_dim.png",
+      "size_bytes": 930,
+      "sha256": "e013215861a3cc716088d26807ee79aafb0defd9a587c479ab1145afcba748f6",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_12_EVENT_HALL/light_flicker.png",
+      "size_bytes": 1589,
+      "sha256": "f912f646e731ed935060c5993d0892aa0555d00024d018df9e158b533969449a",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_12_EVENT_HALL/light_local.png",
+      "size_bytes": 1737,
+      "sha256": "6988038d21fbdc88a1168395eaeee6c679aede710148b37c1b8bb576760fb718",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_12_EVENT_HALL/light_night.png",
+      "size_bytes": 1522,
+      "sha256": "fb6c9e9412e5f1397236104f29a86e0ba099b8e058b69e03561eaeac5b72f101",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_12_EVENT_HALL/light_normal.png",
+      "size_bytes": 1420,
+      "sha256": "7c2690bbae30234ed927091c68db82f2a09d31808af1db941f677803f0b67e03",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_12_EVENT_HALL/objects/gift_box.png",
+      "size_bytes": 333,
+      "sha256": "0d48e183760388821e04b5b8eb1b50f05d3696a4680060cebd7766f617656624",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_12_EVENT_HALL/placement.json",
+      "size_bytes": 44,
+      "sha256": "cdeacb4f302eb23a3c506e03358a08fb7e49b1b29181d95b86d9b821eef454e8",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_13_SECURITY/README.txt",
+      "size_bytes": 1627,
+      "sha256": "db6fe8c9fa878aa00ba02900e141c55fceca9f7553da1fd7efd299205f351ab2",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_13_SECURITY/camera_view.png",
+      "size_bytes": 12643,
+      "sha256": "c9c8133e4e65236c8a3ac705571816d7021ec65ea83c865bed597a126fe30518",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_13_SECURITY/layer_0_background.png",
+      "size_bytes": 28655,
+      "sha256": "4b147854bdb68f49d85a1d34ce1a2bf2c7ac3942e31f63d2ad7b115f1c2e322e",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_13_SECURITY/layer_1_wall.png",
+      "size_bytes": 5359,
+      "sha256": "ffe24647eab87cd03e0e5423cec519de15e214a97f7800c78f89493f13863fc0",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_13_SECURITY/layer_1b_shadows.png",
+      "size_bytes": 1411,
+      "sha256": "b892b2c17985025c04ad362045d8c56323cb83bff7107b107c69b4e5c2a58f30",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_13_SECURITY/layer_2_mid.png",
+      "size_bytes": 4108,
+      "sha256": "dd713719a1064423aa1b6ba0b911d97b2790f52374e9cea3960f195c9e352283",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_13_SECURITY/layer_3_interactive_preview.png",
+      "size_bytes": 2236,
+      "sha256": "6f743b7fe7e859483785b855375ca53feccba3ee6d5072e6c6a882cdc26b6717",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_13_SECURITY/layer_4_front.png",
+      "size_bytes": 937,
+      "sha256": "befcc6bee3ff31b887ea213e04e8e9700731dc90ac179f0f6f08e15b7055a5bf",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_13_SECURITY/light_dim.png",
+      "size_bytes": 930,
+      "sha256": "e013215861a3cc716088d26807ee79aafb0defd9a587c479ab1145afcba748f6",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_13_SECURITY/light_flicker.png",
+      "size_bytes": 1155,
+      "sha256": "5687a13070c238b98362f65f8c6b99afc12f003c9461520ab59dd7fbab5edaa6",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_13_SECURITY/light_local.png",
+      "size_bytes": 1870,
+      "sha256": "d8f1cc94f4d21567e853fa198e478babafa3925d9d4e819db12a88dbc86c7171",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_13_SECURITY/light_night.png",
+      "size_bytes": 1742,
+      "sha256": "e4e11bee3f3030db031d4c941a560c150110a493c8e6e310e0775b2d5da7a61d",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_13_SECURITY/light_normal.png",
+      "size_bytes": 1416,
+      "sha256": "6004a16043b1160a16ea10510115f9ee4062afd5a8717d1f11fd024a7371da6a",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_13_SECURITY/objects/control_panel.png",
+      "size_bytes": 368,
+      "sha256": "35dbc5c6a385a7bfb01875a576a86ce4e7e277d517bb91c5f71e4221fc1dfbad",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_13_SECURITY/objects/door.png",
+      "size_bytes": 1009,
+      "sha256": "fd8884f4cf1e9535214eb8fa79953146e86aaa37b89d812343795216353ea812",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_13_SECURITY/placement.json",
+      "size_bytes": 86,
+      "sha256": "c0bf955f065e52113c1492941bb4ddfb2cdbc1959c4b0f95b1e60fddf03f8db1",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_14_ARCHIVE/README.txt",
+      "size_bytes": 1635,
+      "sha256": "3bb05284a61562f93851f0253ba93d76647f09b343226415414799a40ed42639",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_14_ARCHIVE/camera_view.png",
+      "size_bytes": 14704,
+      "sha256": "c19556a2402eff6c89aeae2c58b5b2e6b54f10a84c92e23b34fcc756e2641fe2",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_14_ARCHIVE/layer_0_background.png",
+      "size_bytes": 30045,
+      "sha256": "80d3616678050dcb0d10a57000a6ab81344fb2198bfddbf01e5838e985becc72",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_14_ARCHIVE/layer_1_wall.png",
+      "size_bytes": 6000,
+      "sha256": "bcd48dd5b0d00e5ae47c02925ac8bf22e37ba1c3044a22e82073986f0e5b9333",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_14_ARCHIVE/layer_1b_shadows.png",
+      "size_bytes": 1667,
+      "sha256": "073e9aaab18c715e1c0091158cd32cfe12d5abdec69df69f84201b2c6d120953",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_14_ARCHIVE/layer_2_mid.png",
+      "size_bytes": 11209,
+      "sha256": "e675b675900152b205855016350b088c4adb39b712be361ceed39bde5cf70345",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_14_ARCHIVE/layer_3_interactive_preview.png",
+      "size_bytes": 1544,
+      "sha256": "ce332c2efa192c645cce81f0cb34b5e82e757e08bd309eb1872921ab8d4e0bc6",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_14_ARCHIVE/layer_4_front.png",
+      "size_bytes": 967,
+      "sha256": "3f8c279c2f8a3f49b72a1de4ea0e4b2cc1d62e6675e2079b6a4ad2df8317029d",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_14_ARCHIVE/light_dim.png",
+      "size_bytes": 930,
+      "sha256": "e013215861a3cc716088d26807ee79aafb0defd9a587c479ab1145afcba748f6",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_14_ARCHIVE/light_flicker.png",
+      "size_bytes": 1428,
+      "sha256": "1205252061aeb3df7b81c803ab5adb7109fcc304a774d5ead69f824f17023c19",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_14_ARCHIVE/light_local.png",
+      "size_bytes": 2113,
+      "sha256": "c002ebdba8b0aaf65e2f71bd69af146c182793ac147e8194c2986a5cd6ef0f73",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_14_ARCHIVE/light_night.png",
+      "size_bytes": 1811,
+      "sha256": "3e62da72e658ff23da5d15d30ea055bc990e857cc943a37fa2bd1c33e212da84",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_14_ARCHIVE/light_normal.png",
+      "size_bytes": 1643,
+      "sha256": "73f0350f0520fabbe8f3e72115c7b8c65a11cb6d6338fc1984c5fd16d4ec117e",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_14_ARCHIVE/objects/desk_lamp.png",
+      "size_bytes": 392,
+      "sha256": "a193b66b4e43cdc89b73727d0d407162070355a9c2f0c4488de5cdb8fd3930ca",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_14_ARCHIVE/objects/folder_blank.png",
+      "size_bytes": 269,
+      "sha256": "f06509217bc4b816622db5f67aa11e58b9650b038b8510e68bf3c11477a98601",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_14_ARCHIVE/objects/old_computer.png",
+      "size_bytes": 504,
+      "sha256": "2a9797225d800793943c85e28ad0715c92b6bcf5308fb6ba24375122aa65ac26",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_14_ARCHIVE/placement.json",
+      "size_bytes": 137,
+      "sha256": "c20d41cf230f090766112989b70cd364b4b5b738545e07f0ed461176eff6db86",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_15_RESTROOMS/README.txt",
+      "size_bytes": 2061,
+      "sha256": "5f4ac5e49d067b5e3941dc12a21eda870faa077f19807ddab54bb4798670349d",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_15_RESTROOMS/camera_view.png",
+      "size_bytes": 12730,
+      "sha256": "f2ba6b4173bbddf7d86ae2197ff63e8735c5aca561c60e3810beca806034be89",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_15_RESTROOMS/layer_0_background.png",
+      "size_bytes": 32522,
+      "sha256": "03f7be7065874b2ed1f828c14ebe1a1d10f89bac0e4347372f1afda2a78c6d41",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_15_RESTROOMS/layer_1_wall.png",
+      "size_bytes": 2365,
+      "sha256": "596ad860bacc504f07bb91da5baf3ba6be106ac5a80b64dd41f0c7136485bbf2",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_15_RESTROOMS/layer_1b_shadows.png",
+      "size_bytes": 1036,
+      "sha256": "8cb58281cdc2ab564cce427f482734f2c3bea9ed8e42c34609bd24cd51d9c541",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_15_RESTROOMS/layer_2_mid.png",
+      "size_bytes": 1723,
+      "sha256": "d93157f5b8ca4b4cd7ec5ddb513b6adab6b5bccc223336e05f5da10f54d1cb47",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_15_RESTROOMS/layer_3_interactive_preview.png",
+      "size_bytes": 4394,
+      "sha256": "15e60e3167a8a5682d5e8fdca219d924a9ea163feccfe07cc0df478b1767769f",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_15_RESTROOMS/layer_4_front.png",
+      "size_bytes": 582,
+      "sha256": "f275b7145072433586f6210bc029d2f7a910cbc3e085dd4facd4c548608bfa89",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_15_RESTROOMS/light_dim.png",
+      "size_bytes": 930,
+      "sha256": "e013215861a3cc716088d26807ee79aafb0defd9a587c479ab1145afcba748f6",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_15_RESTROOMS/light_flicker.png",
+      "size_bytes": 1670,
+      "sha256": "c2c8b5f8b62e8cf480dd1bd3f3270b333dab8d01ec332afa301075e598c8cca1",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_15_RESTROOMS/light_local.png",
+      "size_bytes": 1967,
+      "sha256": "9156e061bfa7ebddeb1f291e13278ec71aa66c78b49ceac703bbfbad76c308f6",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_15_RESTROOMS/light_night.png",
+      "size_bytes": 1795,
+      "sha256": "925ae9026bc76d2af7a05885ac44519ebf9f30b4ecbe2ea6977190bc6dc83fc1",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_15_RESTROOMS/light_normal.png",
+      "size_bytes": 1519,
+      "sha256": "fd65d496ee506be134e67b63ca08eced693d2c9c396c901c0c7ef9f70758599d",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_15_RESTROOMS/light_story.png",
+      "size_bytes": 2143,
+      "sha256": "669491b5c855d6471ac23a09587a25ca7e2c16afb7d0a393dbbcfeee299ee4b6",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_15_RESTROOMS/objects/sink_1.png",
+      "size_bytes": 768,
+      "sha256": "afff07e35102db3702039e9bdedfd7d54e39f68570b16a6a57372a585e0c2bee",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_15_RESTROOMS/objects/sink_2.png",
+      "size_bytes": 768,
+      "sha256": "afff07e35102db3702039e9bdedfd7d54e39f68570b16a6a57372a585e0c2bee",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_15_RESTROOMS/objects/stall_1.png",
+      "size_bytes": 981,
+      "sha256": "5085735528b5c7aa002bd7d501369606ef823c2ff751e53cc8ff41c27162d41b",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_15_RESTROOMS/objects/stall_2_open.png",
+      "size_bytes": 1690,
+      "sha256": "d3c081e246ee55fbf24cde76c34aaae481f593851b995cda766ecc82ba8b6ba8",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_15_RESTROOMS/objects/stall_3.png",
+      "size_bytes": 981,
+      "sha256": "5085735528b5c7aa002bd7d501369606ef823c2ff751e53cc8ff41c27162d41b",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_15_RESTROOMS/placement.json",
+      "size_bytes": 205,
+      "sha256": "225724940166e0d7aab10ad32e9ab0dee78f935a5c1d04807715c43bf9da72d8",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_15_RESTROOMS/story_boris.png",
+      "size_bytes": 2348,
+      "sha256": "5c762d3df88f46a112220375e45a3f09d53cf64c99a1641b131b9712e0021b4c",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_16_PARK/README.txt",
+      "size_bytes": 1576,
+      "sha256": "c67f6ffd8edf593888e787b5adfdeeb633c6c38a3650ca08379b8f4e4d38b52e",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_16_PARK/camera_view.png",
+      "size_bytes": 13523,
+      "sha256": "8dd0472cea61334fbc1a4f0d32f6ffcba5dd457ff71fb306d0bdebbb1b1f7560",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_16_PARK/layer_0_background.png",
+      "size_bytes": 15065,
+      "sha256": "1396b67544d74c7bb32d37aed3c40331315ba2637b47d542ccad2fda80022d24",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_16_PARK/layer_1_wall.png",
+      "size_bytes": 1431,
+      "sha256": "b651e5ff8c1553cbccaf8e9784a978972cc8e0c54bf069345a5b7810b8254acf",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_16_PARK/layer_1b_shadows.png",
+      "size_bytes": 1582,
+      "sha256": "3ae215213ba9f27a1054fe94859e11fcd409d360d1ab2f4e949973970cf69506",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_16_PARK/layer_2_mid.png",
+      "size_bytes": 9333,
+      "sha256": "5d2f5943b9e3a185cd363f5838a2cf2dd49c6c7ddd38b88b6824d5dd65ddce37",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_16_PARK/layer_3_interactive_preview.png",
+      "size_bytes": 1559,
+      "sha256": "55a9ab3039509e5c735729ea0a50f95bc3094d53cb7ab4ed81102b0e37101f6c",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_16_PARK/layer_4_front.png",
+      "size_bytes": 1215,
+      "sha256": "66e8e35aa02455204dcb4b92e00c61a41de47ad0158ccf9bee771f50234c988e",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_16_PARK/light_dim.png",
+      "size_bytes": 930,
+      "sha256": "e013215861a3cc716088d26807ee79aafb0defd9a587c479ab1145afcba748f6",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_16_PARK/light_flicker.png",
+      "size_bytes": 1761,
+      "sha256": "f729fcb8986b151e1c09ac931b67c70abcdb366a93e005b2fbd1e0dfd4ae852c",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_16_PARK/light_local.png",
+      "size_bytes": 2289,
+      "sha256": "ad069a343e880babd8e6df4bd965dd499bf211e115addb708e3096b768789beb",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_16_PARK/light_night.png",
+      "size_bytes": 1912,
+      "sha256": "e69a4f967447a1092a1f08c473c8ef6cc4233da67b9907e376183da3090e3808",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_16_PARK/light_normal.png",
+      "size_bytes": 1662,
+      "sha256": "ab9713c5665ce073c4ada8c1adb774c1940b4a34444904cdab8232680009b72a",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_16_PARK/objects/lamppost_l.png",
+      "size_bytes": 534,
+      "sha256": "e774e3376402802ced0008be6efabc74f52aed4bdd6c772e4e1f5c365005cffb",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_16_PARK/objects/lamppost_r.png",
+      "size_bytes": 534,
+      "sha256": "e774e3376402802ced0008be6efabc74f52aed4bdd6c772e4e1f5c365005cffb",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/LOCATIONS/LOCATION_16_PARK/placement.json",
+      "size_bytes": 88,
+      "sha256": "b74ba6d9efeb855022234b81ea68a89cea2507d47b9053335abd51366d110b6a",
+      "category": "LOCATIONS"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/BUTTONS/btn_continue_disabled.png",
+      "size_bytes": 640,
+      "sha256": "5fc71c4adbce81df702e02c454273520f864cc9871c76b8eb9fd1c9c1ebf6632",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/BUTTONS/btn_continue_normal.png",
+      "size_bytes": 640,
+      "sha256": "2ebaab4d731aa1120f92cef7f5921c7f939173682b483c61b1d2e438a3f98f12",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/BUTTONS/btn_continue_pressed.png",
+      "size_bytes": 655,
+      "sha256": "66c171dd84ff94284620cd803238c99baa5232ec0d59baf6999a7a6f0f61449c",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/BUTTONS/btn_continue_selected.png",
+      "size_bytes": 638,
+      "sha256": "01a8704bd173e547ed5984db62f002564c021b6cdf174844fc729e37ad392802",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/BUTTONS/btn_exit_disabled.png",
+      "size_bytes": 547,
+      "sha256": "20a9a6b0edda1d34efb16c627694dce4136ff4205fb63bb59a80efd4fc712443",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/BUTTONS/btn_exit_normal.png",
+      "size_bytes": 532,
+      "sha256": "e7c28bae519291fe99b7928edd4f80f3ad87b428075d4fe3ce5aafbc39049d01",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/BUTTONS/btn_exit_pressed.png",
+      "size_bytes": 548,
+      "sha256": "5fe63de0650aa15e1c7f7962d265d5cbf44cd66edb93356a5c58c802b2014397",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/BUTTONS/btn_exit_selected.png",
+      "size_bytes": 526,
+      "sha256": "243a1daffdd6d5b7ae6b036c9bc593e40df67b9b05cbf537109f4a78dff1be9c",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/BUTTONS/btn_gallery_disabled.png",
+      "size_bytes": 518,
+      "sha256": "344874b092d04639058e220e203ef409f64487ce6b186e6c4104f8303504217c",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/BUTTONS/btn_gallery_normal.png",
+      "size_bytes": 515,
+      "sha256": "a419d6d7406b86a2da64de33b7813805753c70406526957f6b758bae5aab35f4",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/BUTTONS/btn_gallery_pressed.png",
+      "size_bytes": 520,
+      "sha256": "be2d490eeb2e94e2b5c8f6526a62b696185c7d80d42c48fdb5d68b49a7e1c665",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/BUTTONS/btn_gallery_selected.png",
+      "size_bytes": 500,
+      "sha256": "496539d70ae85086048839b822edbe518912804e17afd7468424bc21a62a5673",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/BUTTONS/btn_load_disabled.png",
+      "size_bytes": 612,
+      "sha256": "7e51acde23c98da02bcb1eb03c43ea5998435067a77ebb6023a7b3219bff856b",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/BUTTONS/btn_load_normal.png",
+      "size_bytes": 607,
+      "sha256": "e4f99b926812f1b34a20f82ecf6d33e4c0abaaef42248ca7b5a4e0d081bef6c4",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/BUTTONS/btn_load_pressed.png",
+      "size_bytes": 621,
+      "sha256": "49617ce0003172455350a94196f1ef09350663abcd5a07683f04c5c0fc4b0894",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/BUTTONS/btn_load_selected.png",
+      "size_bytes": 591,
+      "sha256": "6f6b698884c5c15f326b5ea97fc5a8a18769c0162068e370c576f15c2fcf7039",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/BUTTONS/btn_new_disabled.png",
+      "size_bytes": 581,
+      "sha256": "eac14f21074bca01ee6b72040cff055bcf0653133f7f31ce45454d2bbfd2e0c7",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/BUTTONS/btn_new_normal.png",
+      "size_bytes": 583,
+      "sha256": "96c11ac93fac70c765e6f7194ec6c93242dd6012fb22ac72a7c7c6bc23ab2ddc",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/BUTTONS/btn_new_pressed.png",
+      "size_bytes": 604,
+      "sha256": "b776328564016351488f5391995a7599b21f1fae2b85c5914f274a1cc2189c6b",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/BUTTONS/btn_new_selected.png",
+      "size_bytes": 577,
+      "sha256": "9fd6fdb7cec3c4f4ea19d0875d39fbb14a6ea2ad83793876fcfd673e1fa22cb6",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/BUTTONS/btn_settings_disabled.png",
+      "size_bytes": 618,
+      "sha256": "3fa7a279e93294123532813252e50ef1e0653a737b24e196562fe1b9b51ec8a4",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/BUTTONS/btn_settings_normal.png",
+      "size_bytes": 617,
+      "sha256": "ff3159f2150965aa22281ad7cdc1d690bfa80be719ea7c3d9f8ef22808405ff4",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/BUTTONS/btn_settings_pressed.png",
+      "size_bytes": 627,
+      "sha256": "0dc1f004ecfec5cd488282b8f806b7c546315ba565cd62062b9f8dc8554cb2b7",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/BUTTONS/btn_settings_selected.png",
+      "size_bytes": 610,
+      "sha256": "da6f049ce0e4b2b3cdfc52735b0a0f608cb2048125a2a3bfea9eacccd477ed5a",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/CAMERAS/camera_frame.png",
+      "size_bytes": 640,
+      "sha256": "37a286df85f2ba5732e6ea2c1fcf2fb0b0e0171053cfe400f2daee42e5691d02",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/CAMERAS/status_lost.png",
+      "size_bytes": 547,
+      "sha256": "22921275431b30168677a8abc6d2e9a9f1ce252cf21a9825b445ec52d76eb020",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/CAMERAS/status_online.png",
+      "size_bytes": 496,
+      "sha256": "1c1d930b7ba6a2261341c12d73e93ec07f2030bf32e69f5d76bb7581e15a88ab",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/EXTRA/icon_camera.png",
+      "size_bytes": 272,
+      "sha256": "1c43ea493e9c9115bca47c08354442e0ab4b1a465b8499f8c6ef9fe970ae37ca",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/EXTRA/icon_hint.png",
+      "size_bytes": 321,
+      "sha256": "e72bb09b9c2488bf5de05b107a6230415102b5ceb465d0238fefb9f41597df6b",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/EXTRA/icon_interact.png",
+      "size_bytes": 296,
+      "sha256": "c88b0207bfbfae5f7aa99702628c2e90c68f5eed3bf59a1fe7c62ae69a4bb9e2",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/EXTRA/icon_map.png",
+      "size_bytes": 306,
+      "sha256": "f2ba1416a809afe499e1ad8d384d213390e897b71844444e626ba2b730911d55",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/EXTRA/icon_next.png",
+      "size_bytes": 295,
+      "sha256": "6377aaefbebe5940bd428ab373ce0472adcb3f9983eef726642cf5872a17cf94",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/EXTRA/icon_pause.png",
+      "size_bytes": 244,
+      "sha256": "a0509f0bf8e527f412acb3c2c281cc9dfccafb74e1e5787139918f9a845adee5",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/EXTRA/icon_prev.png",
+      "size_bytes": 285,
+      "sha256": "d33fbec13466605a06154dd28807c4eab32a93280090b1bdbdeeb632000c72c0",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/EXTRA/icon_task.png",
+      "size_bytes": 248,
+      "sha256": "7a7de55ec06f4ccb803afdf106eeee40be412385ceb90b03169a70ef6d11ba45",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/EXTRA/icon_task_done.png",
+      "size_bytes": 308,
+      "sha256": "1fd762b2aa9962aa86befedde668de84eecc29ad74443b5738fdfe68db5e9b66",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/EXTRA/notify_evidence.png",
+      "size_bytes": 680,
+      "sha256": "31b13e7401114165759bee289a4b53dddfd64e8cb1947873d1d30b5e04cdc5c8",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/EXTRA/notify_saved.png",
+      "size_bytes": 660,
+      "sha256": "635334fc4d73377fb4376e27ccb539e8ab4f81b02ec9977b58909901bf243921",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/EXTRA/notify_task.png",
+      "size_bytes": 637,
+      "sha256": "4cd7f5596d069d70442bb27e828fb73398b416426b72da02b71756babfea0954",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/EXTRA/slider_knob.png",
+      "size_bytes": 168,
+      "sha256": "be444908e43e774798dfe7918cd455f98de84decf7f977edca632489e045adad",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/EXTRA/slider_track.png",
+      "size_bytes": 191,
+      "sha256": "a04e14e39220d0de0ec5d9283f59f1b250a80e3be1d134ff4f6f0774160b162f",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/EXTRA/toggle_off.png",
+      "size_bytes": 240,
+      "sha256": "3a20a50af4f1ae94ceb39e9488bf9e15590eb2baac4db9504b075b85e310feea",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/EXTRA/toggle_on.png",
+      "size_bytes": 238,
+      "sha256": "055b306d8fd13dd58d7ff6dd1978982198aa232c370c2572d789b5209ce0824e",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/ICONS/bar_fatigue.png",
+      "size_bytes": 511,
+      "sha256": "484f90640dcfab3f5cb0927a1a3ee84fb858aecdc02b89995238235f82c37cfc",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/ICONS/bar_flashlight.png",
+      "size_bytes": 512,
+      "sha256": "6b81b9241540206d46f716ded9a581d43b1e1dd95bf72c9bd937b1ed4e789a0c",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/ICONS/bar_sanity.png",
+      "size_bytes": 511,
+      "sha256": "88ed770cbfa990e7c07eb54f0072d2f8a3b0ee0133f4add11928485df4c62756",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/ICONS/watch_00.png",
+      "size_bytes": 1462,
+      "sha256": "2a4af3bc4d0dc65eec04345a982d4ae199c7f93e92a34ac72a1aa3883fe7cbda",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/ICONS/watch_01.png",
+      "size_bytes": 1464,
+      "sha256": "55c8fc2f92af55ffc5e26ee165d75d7b7605fb1592480539006610ca804abb6e",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/ICONS/watch_02.png",
+      "size_bytes": 1483,
+      "sha256": "0e0f11cdf42226b632cec8d83d0c1e9a35a1bd3deb18646db18462fdc8e707df",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/ICONS/watch_03.png",
+      "size_bytes": 1496,
+      "sha256": "2f08511d24677c36596cd2e8aa8bee08b0d7f670c2894c0c9a2af0c51a283827",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/ICONS/watch_04.png",
+      "size_bytes": 1486,
+      "sha256": "d4404e359d7c0504f36fa9a042a99b9852f4724025a89d8926110758a64e9ed5",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/ICONS/watch_05.png",
+      "size_bytes": 1493,
+      "sha256": "b920ad4b2be91b5d38f7ed610cd931e97f69bb8e80fdee20a851cbb41eb63f44",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/ICONS/watch_06.png",
+      "size_bytes": 1477,
+      "sha256": "4acebf00d2a50d059023bfeb29fc44cf07e48c08142d263f550794355241de60",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/MENU/badge_betta.png",
+      "size_bytes": 437,
+      "sha256": "149ca37b68834e4c46d735b4670e3537381831aa77f847f5be77ef531090987b",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/MENU/logo.png",
+      "size_bytes": 1542,
+      "sha256": "810d5ccbe09b63c6b90c15fda092ff6d18ba50bbcba26b038fc777be84e4cb8d",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/MENU/menu_background.png",
+      "size_bytes": 35044,
+      "sha256": "2ad62a6d3c6e5bff2fbcbf2c47dda5bdb53e34c34995631f41457e190266485a",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/TABLET/map_room_danger.png",
+      "size_bytes": 255,
+      "sha256": "ce9930085b1c5e246a44d8fb3d0a33e1007b900d362352783fceb9230f079f5d",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/TABLET/map_room_empty.png",
+      "size_bytes": 255,
+      "sha256": "88cbf083017958684de18351666ea17cace9218724cb2a357974b3f1c2e5e956",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/TABLET/map_room_task.png",
+      "size_bytes": 254,
+      "sha256": "a60b001425affdf6c4d4cf3a7d0e83ba8b0d22d215982623af6a69ff05b4c43b",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/TABLET/map_room_visited.png",
+      "size_bytes": 263,
+      "sha256": "83a9541bd21dd329b1e42a56722788a71c67eb5fb289922a62586ed5ba7f3aa5",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/TABLET/marker_player.png",
+      "size_bytes": 254,
+      "sha256": "07ed22fa5d0ce6b6fdbe9a983aa35c7b688a584e9b0076170c002d8d64190170",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/TABLET/tablet_closed.png",
+      "size_bytes": 319,
+      "sha256": "e53a64d727eae09f29adb1432523c834f84311ffa420c9427eae6847e802dbc6",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/TABLET/tablet_open.png",
+      "size_bytes": 977,
+      "sha256": "ba73c1f21067233f6126d0822b023e9435ff62e8a8f0a24be95dd26017613452",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/dialog_box.png",
+      "size_bytes": 406,
+      "sha256": "3541e5c315a408ec480579dab69566fddaa62a0e891b363ef8c8178c09f8c587",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/inventory_slot.png",
+      "size_bytes": 236,
+      "sha256": "d9f51302855378a349a6002779d5184f4f6040cdab9605b97425c41781128de1",
+      "category": "UI"
+    },
+    {
+      "path": "NEXORA_ASSETS/UI/window_panel.png",
+      "size_bytes": 529,
+      "sha256": "153b72d977c848f4f45a97e738dc372fb25818381a65665ada50a3c1a6c6a5c4",
+      "category": "UI"
+    }
+  ]
+}

@@ -1,0 +1,184 @@
+NEXORA — партия 1. Стандарты и каталог
+Персонажи: кадр 64x64, pivot (32,60). Тайл 32x32. Фон 480x270. Масштаб только целый, фильтр Nearest, без mipmap.
+Свет сверху слева, 4 тона на материал, контур #0d0a10.
+Базовые цвета:
+hopper: body #6f6878, belly #9a8f93, limb #625b6b, foot #514a59, head #77707f
+bublik: body #b9783d, belly #e8cf9c, limb #a96b36, foot #7d4a2a, head #c8864a
+madam: body #2f8c73, belly #9c3457, limb #24705f, foot #c79a3b, head #379b7c
+ping: body #2b3654, belly #d9dbe0, limb #222b45, foot #d08a2e, head #2f3b5c
+arkady: body #59634a, belly #7b7f62, limb #4c553f, foot #34382c, head #59634a
+boris: body #56718f, belly #cfcabd, limb #4a627d, foot #2c2425, head #c8956f
+
+Интеграция в движке не проверялась.
+НЕ СДЕЛАНО: спрайты главного героя (внешность не описана); раскладки 16 локаций (нет списка); лестницы, окна, кабели, инструменты, квестовые предметы;
+специальные действия персонажей; сцены прибытия, встречи, экскурсии, смерти, springlock; анимации открытия дверей/шкафов;
+ползунки настроек, уведомления, подсказки, маркеры заданий, изображения комнат для камер.
+ДОПУЩЕНИЯ: облик костюма Аркадия (вид маскота не указан); цвета всех персонажей.
+
+Файл | Размер | Кадры | Назначение | Особенности
+CHARACTERS/HOPPER/hopper_front.png | 64x64 | 1 | Статичный спрайт, вид front | pivot (32,60); side смотрит вправо, влево — зеркалить
+CHARACTERS/HOPPER/hopper_walk_front.png | 384x64 | 6 | Ходьба | кадр 64x64, 10 fps, цикл
+CHARACTERS/HOPPER/hopper_idle_front.png | 256x64 | 4 | Idle/дыхание | кадр 64x64, 4 fps, цикл
+CHARACTERS/HOPPER/hopper_back.png | 64x64 | 1 | Статичный спрайт, вид back | pivot (32,60); side смотрит вправо, влево — зеркалить
+CHARACTERS/HOPPER/hopper_walk_back.png | 384x64 | 6 | Ходьба | кадр 64x64, 10 fps, цикл
+CHARACTERS/HOPPER/hopper_idle_back.png | 256x64 | 4 | Idle/дыхание | кадр 64x64, 4 fps, цикл
+CHARACTERS/HOPPER/hopper_side.png | 64x64 | 1 | Статичный спрайт, вид side | pivot (32,60); side смотрит вправо, влево — зеркалить
+CHARACTERS/HOPPER/hopper_walk_side.png | 384x64 | 6 | Ходьба | кадр 64x64, 10 fps, цикл
+CHARACTERS/HOPPER/hopper_idle_side.png | 256x64 | 4 | Idle/дыхание | кадр 64x64, 4 fps, цикл
+CHARACTERS/HOPPER/hopper_blink.png | 192x64 | 3 | Моргание | 12 fps, раз в 3–6 с
+CHARACTERS/HOPPER/hopper_headturn.png | 320x64 | 5 | Поворот головы | 8 fps, пинг-понг
+CHARACTERS/HOPPER/hopper_horror.png | 256x64 | 4 | Хоррор-состояние | 8 fps
+CHARACTERS/BUBLIK/bublik_front.png | 64x64 | 1 | Статичный спрайт, вид front | pivot (32,60); side смотрит вправо, влево — зеркалить
+CHARACTERS/BUBLIK/bublik_walk_front.png | 384x64 | 6 | Ходьба | кадр 64x64, 10 fps, цикл
+CHARACTERS/BUBLIK/bublik_idle_front.png | 256x64 | 4 | Idle/дыхание | кадр 64x64, 4 fps, цикл
+CHARACTERS/BUBLIK/bublik_back.png | 64x64 | 1 | Статичный спрайт, вид back | pivot (32,60); side смотрит вправо, влево — зеркалить
+CHARACTERS/BUBLIK/bublik_walk_back.png | 384x64 | 6 | Ходьба | кадр 64x64, 10 fps, цикл
+CHARACTERS/BUBLIK/bublik_idle_back.png | 256x64 | 4 | Idle/дыхание | кадр 64x64, 4 fps, цикл
+CHARACTERS/BUBLIK/bublik_side.png | 64x64 | 1 | Статичный спрайт, вид side | pivot (32,60); side смотрит вправо, влево — зеркалить
+CHARACTERS/BUBLIK/bublik_walk_side.png | 384x64 | 6 | Ходьба | кадр 64x64, 10 fps, цикл
+CHARACTERS/BUBLIK/bublik_idle_side.png | 256x64 | 4 | Idle/дыхание | кадр 64x64, 4 fps, цикл
+CHARACTERS/BUBLIK/bublik_blink.png | 192x64 | 3 | Моргание | 12 fps, раз в 3–6 с
+CHARACTERS/BUBLIK/bublik_headturn.png | 320x64 | 5 | Поворот головы | 8 fps, пинг-понг
+CHARACTERS/BUBLIK/bublik_horror.png | 256x64 | 4 | Хоррор-состояние | 8 fps
+CHARACTERS/MADAM/madam_front.png | 64x64 | 1 | Статичный спрайт, вид front | pivot (32,60); side смотрит вправо, влево — зеркалить
+CHARACTERS/MADAM/madam_walk_front.png | 384x64 | 6 | Ходьба | кадр 64x64, 10 fps, цикл
+CHARACTERS/MADAM/madam_idle_front.png | 256x64 | 4 | Idle/дыхание | кадр 64x64, 4 fps, цикл
+CHARACTERS/MADAM/madam_back.png | 64x64 | 1 | Статичный спрайт, вид back | pivot (32,60); side смотрит вправо, влево — зеркалить
+CHARACTERS/MADAM/madam_walk_back.png | 384x64 | 6 | Ходьба | кадр 64x64, 10 fps, цикл
+CHARACTERS/MADAM/madam_idle_back.png | 256x64 | 4 | Idle/дыхание | кадр 64x64, 4 fps, цикл
+CHARACTERS/MADAM/madam_side.png | 64x64 | 1 | Статичный спрайт, вид side | pivot (32,60); side смотрит вправо, влево — зеркалить
+CHARACTERS/MADAM/madam_walk_side.png | 384x64 | 6 | Ходьба | кадр 64x64, 10 fps, цикл
+CHARACTERS/MADAM/madam_idle_side.png | 256x64 | 4 | Idle/дыхание | кадр 64x64, 4 fps, цикл
+CHARACTERS/MADAM/madam_blink.png | 192x64 | 3 | Моргание | 12 fps, раз в 3–6 с
+CHARACTERS/MADAM/madam_headturn.png | 320x64 | 5 | Поворот головы | 8 fps, пинг-понг
+CHARACTERS/MADAM/madam_horror.png | 256x64 | 4 | Хоррор-состояние | 8 fps
+CHARACTERS/PING/ping_front.png | 64x64 | 1 | Статичный спрайт, вид front | pivot (32,60); side смотрит вправо, влево — зеркалить
+CHARACTERS/PING/ping_walk_front.png | 384x64 | 6 | Ходьба | кадр 64x64, 10 fps, цикл
+CHARACTERS/PING/ping_idle_front.png | 256x64 | 4 | Idle/дыхание | кадр 64x64, 4 fps, цикл
+CHARACTERS/PING/ping_back.png | 64x64 | 1 | Статичный спрайт, вид back | pivot (32,60); side смотрит вправо, влево — зеркалить
+CHARACTERS/PING/ping_walk_back.png | 384x64 | 6 | Ходьба | кадр 64x64, 10 fps, цикл
+CHARACTERS/PING/ping_idle_back.png | 256x64 | 4 | Idle/дыхание | кадр 64x64, 4 fps, цикл
+CHARACTERS/PING/ping_side.png | 64x64 | 1 | Статичный спрайт, вид side | pivot (32,60); side смотрит вправо, влево — зеркалить
+CHARACTERS/PING/ping_walk_side.png | 384x64 | 6 | Ходьба | кадр 64x64, 10 fps, цикл
+CHARACTERS/PING/ping_idle_side.png | 256x64 | 4 | Idle/дыхание | кадр 64x64, 4 fps, цикл
+CHARACTERS/PING/ping_blink.png | 192x64 | 3 | Моргание | 12 fps, раз в 3–6 с
+CHARACTERS/PING/ping_headturn.png | 320x64 | 5 | Поворот головы | 8 fps, пинг-понг
+CHARACTERS/PING/ping_horror.png | 256x64 | 4 | Хоррор-состояние | 8 fps
+CHARACTERS/ARKADY/arkady_front.png | 64x64 | 1 | Статичный спрайт, вид front | pivot (32,60); side смотрит вправо, влево — зеркалить
+CHARACTERS/ARKADY/arkady_walk_front.png | 384x64 | 6 | Ходьба | кадр 64x64, 10 fps, цикл
+CHARACTERS/ARKADY/arkady_idle_front.png | 256x64 | 4 | Idle/дыхание | кадр 64x64, 4 fps, цикл
+CHARACTERS/ARKADY/arkady_back.png | 64x64 | 1 | Статичный спрайт, вид back | pivot (32,60); side смотрит вправо, влево — зеркалить
+CHARACTERS/ARKADY/arkady_walk_back.png | 384x64 | 6 | Ходьба | кадр 64x64, 10 fps, цикл
+CHARACTERS/ARKADY/arkady_idle_back.png | 256x64 | 4 | Idle/дыхание | кадр 64x64, 4 fps, цикл
+CHARACTERS/ARKADY/arkady_side.png | 64x64 | 1 | Статичный спрайт, вид side | pivot (32,60); side смотрит вправо, влево — зеркалить
+CHARACTERS/ARKADY/arkady_walk_side.png | 384x64 | 6 | Ходьба | кадр 64x64, 10 fps, цикл
+CHARACTERS/ARKADY/arkady_idle_side.png | 256x64 | 4 | Idle/дыхание | кадр 64x64, 4 fps, цикл
+CHARACTERS/ARKADY/arkady_blink.png | 192x64 | 3 | Моргание | 12 fps, раз в 3–6 с
+CHARACTERS/ARKADY/arkady_headturn.png | 320x64 | 5 | Поворот головы | 8 fps, пинг-понг
+CHARACTERS/ARKADY/arkady_horror.png | 256x64 | 4 | Хоррор-состояние | 8 fps
+CHARACTERS/BORIS/boris_front.png | 64x64 | 1 | Статичный спрайт, вид front | pivot (32,60); side смотрит вправо, влево — зеркалить
+CHARACTERS/BORIS/boris_walk_front.png | 384x64 | 6 | Ходьба | кадр 64x64, 10 fps, цикл
+CHARACTERS/BORIS/boris_idle_front.png | 256x64 | 4 | Idle/дыхание | кадр 64x64, 4 fps, цикл
+CHARACTERS/BORIS/boris_back.png | 64x64 | 1 | Статичный спрайт, вид back | pivot (32,60); side смотрит вправо, влево — зеркалить
+CHARACTERS/BORIS/boris_walk_back.png | 384x64 | 6 | Ходьба | кадр 64x64, 10 fps, цикл
+CHARACTERS/BORIS/boris_idle_back.png | 256x64 | 4 | Idle/дыхание | кадр 64x64, 4 fps, цикл
+CHARACTERS/BORIS/boris_side.png | 64x64 | 1 | Статичный спрайт, вид side | pivot (32,60); side смотрит вправо, влево — зеркалить
+CHARACTERS/BORIS/boris_walk_side.png | 384x64 | 6 | Ходьба | кадр 64x64, 10 fps, цикл
+CHARACTERS/BORIS/boris_idle_side.png | 256x64 | 4 | Idle/дыхание | кадр 64x64, 4 fps, цикл
+CHARACTERS/BORIS/boris_blink.png | 192x64 | 3 | Моргание | 12 fps, раз в 3–6 с
+CHARACTERS/BORIS/boris_headturn.png | 320x64 | 5 | Поворот головы | 8 fps, пинг-понг
+CHARACTERS/BORIS/boris_dead.png | 64x64 | 1 | Сюжет: тело Бориса (ночь 3, туалет), без крови | лежачий спрайт, класть на пол
+ENVIRONMENT/TILES/wall_brick_red.png | 32x32 | 1 | Тайл окружения | 
+ENVIRONMENT/TILES/wall_brick_grey.png | 32x32 | 1 | Тайл окружения | 
+ENVIRONMENT/TILES/wall_paint_green.png | 32x32 | 1 | Тайл окружения | 
+ENVIRONMENT/TILES/wall_paint_blue.png | 32x32 | 1 | Тайл окружения | 
+ENVIRONMENT/TILES/wall_paint_ochre.png | 32x32 | 1 | Тайл окружения | 
+ENVIRONMENT/TILES/floor_wood.png | 32x32 | 1 | Тайл окружения | 
+ENVIRONMENT/TILES/floor_tile.png | 32x32 | 1 | Тайл окружения | 
+ENVIRONMENT/TILES/floor_concrete.png | 32x32 | 1 | Тайл окружения | 
+ENVIRONMENT/TILES/ceiling_panel.png | 32x32 | 1 | Тайл окружения | 
+ENVIRONMENT/TILES/tiles_atlas.png | 160x64 | 1 | Атлас тайлов (дубликат отдельных тайлов — подключать что-то одно) | 
+ENVIRONMENT/FURNITURE/desk.png | 64x48 | 1 | Стол | 
+ENVIRONMENT/FURNITURE/chair.png | 32x48 | 1 | Стул | 
+ENVIRONMENT/FURNITURE/shelf.png | 48x64 | 1 | Полка (не укрытие) | 
+ENVIRONMENT/FURNITURE/cabinet.png | 40x64 | 1 | Картотечный шкаф (не укрытие) | 
+INTERACTIVE/locker_hide_closed.png | 48x64 | 1 | Шкафчик-УКРЫТИЕ | жёлтая ручка и решётка отличают укрытие
+INTERACTIVE/locker_hide_open.png | 48x64 | 1 | Шкафчик-УКРЫТИЕ | жёлтая ручка и решётка отличают укрытие
+INTERACTIVE/locker_hide_damaged.png | 48x64 | 1 | Шкафчик-УКРЫТИЕ | жёлтая ручка и решётка отличают укрытие
+INTERACTIVE/door_closed.png | 48x96 | 1 | Дверь | 
+INTERACTIVE/door_open.png | 48x96 | 1 | Дверь | 
+INTERACTIVE/door_locked.png | 48x96 | 1 | Дверь | 
+INTERACTIVE/door_damaged.png | 48x96 | 1 | Дверь | 
+INTERACTIVE/computer_off.png | 48x40 | 1 | Компьютер/терминал | 
+INTERACTIVE/computer_on.png | 48x40 | 1 | Компьютер/терминал | 
+INTERACTIVE/computer_broken.png | 48x40 | 1 | Компьютер/терминал | 
+INTERACTIVE/camera_off.png | 32x24 | 1 | Камера наблюдения | 
+INTERACTIVE/camera_on.png | 32x24 | 1 | Камера наблюдения | 
+INTERACTIVE/lamp_off.png | 32x24 | 1 | Светильник | 
+INTERACTIVE/lamp_on.png | 32x24 | 1 | Светильник | 
+INTERACTIVE/fusebox_closed.png | 32x40 | 1 | Электрощиток | 
+INTERACTIVE/fusebox_open.png | 32x40 | 1 | Электрощиток | 
+INTERACTIVE/key.png | 24x24 | 1 | Ключ | 
+INTERACTIVE/padlock_closed.png | 24x24 | 1 | Замок | 
+INTERACTIVE/padlock_open.png | 24x24 | 1 | Замок открыт | 
+INTERACTIVE/flashlight_off.png | 32x16 | 1 | Фонарик выкл. | 
+INTERACTIVE/flashlight_on.png | 32x16 | 1 | Фонарик вкл. | 
+INTERACTIVE/evidence_folder.png | 32x32 | 1 | Доказательство: папка | 
+INTERACTIVE/evidence_tape.png | 32x32 | 1 | Доказательство: кассета | 
+ENVIRONMENT/DECORATIONS/poster_torn.png | 32x48 | 1 | Постер | 
+ENVIRONMENT/DECORATIONS/vent.png | 32x24 | 1 | Вентиляция | 
+ENVIRONMENT/DECORATIONS/stain_1.png | 48x32 | 1 | Декаль-пятно (полупрозрачная) | 
+ENVIRONMENT/DECORATIONS/stain_2.png | 48x32 | 1 | Декаль-пятно (полупрозрачная) | 
+ENVIRONMENT/DECORATIONS/stain_3.png | 48x32 | 1 | Декаль-пятно (полупрозрачная) | 
+UI/BUTTONS/btn_new_normal.png | 128x24 | 1 | Кнопка главного меню | состояние: normal
+UI/BUTTONS/btn_new_selected.png | 128x24 | 1 | Кнопка главного меню | состояние: selected
+UI/BUTTONS/btn_new_pressed.png | 128x24 | 1 | Кнопка главного меню | состояние: pressed
+UI/BUTTONS/btn_new_disabled.png | 128x24 | 1 | Кнопка главного меню | состояние: disabled
+UI/BUTTONS/btn_continue_normal.png | 128x24 | 1 | Кнопка главного меню | состояние: normal
+UI/BUTTONS/btn_continue_selected.png | 128x24 | 1 | Кнопка главного меню | состояние: selected
+UI/BUTTONS/btn_continue_pressed.png | 128x24 | 1 | Кнопка главного меню | состояние: pressed
+UI/BUTTONS/btn_continue_disabled.png | 128x24 | 1 | Кнопка главного меню | состояние: disabled
+UI/BUTTONS/btn_load_normal.png | 128x24 | 1 | Кнопка главного меню | состояние: normal
+UI/BUTTONS/btn_load_selected.png | 128x24 | 1 | Кнопка главного меню | состояние: selected
+UI/BUTTONS/btn_load_pressed.png | 128x24 | 1 | Кнопка главного меню | состояние: pressed
+UI/BUTTONS/btn_load_disabled.png | 128x24 | 1 | Кнопка главного меню | состояние: disabled
+UI/BUTTONS/btn_settings_normal.png | 128x24 | 1 | Кнопка главного меню | состояние: normal
+UI/BUTTONS/btn_settings_selected.png | 128x24 | 1 | Кнопка главного меню | состояние: selected
+UI/BUTTONS/btn_settings_pressed.png | 128x24 | 1 | Кнопка главного меню | состояние: pressed
+UI/BUTTONS/btn_settings_disabled.png | 128x24 | 1 | Кнопка главного меню | состояние: disabled
+UI/BUTTONS/btn_gallery_normal.png | 128x24 | 1 | Кнопка главного меню | состояние: normal
+UI/BUTTONS/btn_gallery_selected.png | 128x24 | 1 | Кнопка главного меню | состояние: selected
+UI/BUTTONS/btn_gallery_pressed.png | 128x24 | 1 | Кнопка главного меню | состояние: pressed
+UI/BUTTONS/btn_gallery_disabled.png | 128x24 | 1 | Кнопка главного меню | состояние: disabled
+UI/BUTTONS/btn_exit_normal.png | 128x24 | 1 | Кнопка главного меню | состояние: normal
+UI/BUTTONS/btn_exit_selected.png | 128x24 | 1 | Кнопка главного меню | состояние: selected
+UI/BUTTONS/btn_exit_pressed.png | 128x24 | 1 | Кнопка главного меню | состояние: pressed
+UI/BUTTONS/btn_exit_disabled.png | 128x24 | 1 | Кнопка главного меню | состояние: disabled
+UI/MENU/logo.png | 240x72 | 1 | Логотип с названием | 
+UI/MENU/badge_betta.png | 56x18 | 1 | Обязательная надпись в меню | 
+UI/MENU/menu_background.png | 480x270 | 1 | Фон главного меню | база 480x270, масштаб x4 = 1920x1080
+UI/ICONS/bar_sanity.png | 80x70 | 5 | Шкала: уровни 0–4 сверху вниз | кадр 80x14
+UI/ICONS/bar_fatigue.png | 80x70 | 5 | Шкала: уровни 0–4 сверху вниз | кадр 80x14
+UI/ICONS/bar_flashlight.png | 80x70 | 5 | Шкала: уровни 0–4 сверху вниз | кадр 80x14
+UI/ICONS/watch_00.png | 64x96 | 1 | Наручные часы, 00:00 | 
+UI/ICONS/watch_01.png | 64x96 | 1 | Наручные часы, 01:00 | 
+UI/ICONS/watch_02.png | 64x96 | 1 | Наручные часы, 02:00 | 
+UI/ICONS/watch_03.png | 64x96 | 1 | Наручные часы, 03:00 | 
+UI/ICONS/watch_04.png | 64x96 | 1 | Наручные часы, 04:00 | 
+UI/ICONS/watch_05.png | 64x96 | 1 | Наручные часы, 05:00 | 
+UI/ICONS/watch_06.png | 64x96 | 1 | Наручные часы, 06:00 | 
+UI/TABLET/tablet_open.png | 320x200 | 1 | Планшет: корпус и экран | область экрана x18 y16 284x168
+UI/TABLET/tablet_closed.png | 96x64 | 1 | Планшет закрыт | 
+UI/TABLET/marker_player.png | 12x16 | 1 | Маркер игрока на карте | 
+UI/TABLET/map_room_empty.png | 48x32 | 1 | Блок комнаты для сборки карты: empty | 
+UI/TABLET/map_room_visited.png | 48x32 | 1 | Блок комнаты для сборки карты: visited | 
+UI/TABLET/map_room_task.png | 48x32 | 1 | Блок комнаты для сборки карты: task | 
+UI/TABLET/map_room_danger.png | 48x32 | 1 | Блок комнаты для сборки карты: danger | 
+UI/CAMERAS/camera_frame.png | 320x180 | 1 | Оверлей камеры; название комнаты выводить движком | 
+UI/CAMERAS/status_online.png | 112x18 | 1 | Индикатор подключения | 
+UI/CAMERAS/status_lost.png | 112x18 | 1 | Индикатор подключения | 
+UI/dialog_box.png | 320x64 | 1 | Окно диалога (9-slice, отступ 6 px) | 
+UI/window_panel.png | 160x160 | 1 | Пауза/настройки/инвентарь (9-slice 6 px) | 
+UI/inventory_slot.png | 32x32 | 1 | Ячейка инвентаря | 
+EFFECTS/static_noise.png | 1280x180 | 4 | Помехи камер | кадр 320x180, 15 fps
+EFFECTS/flashlight_mask.png | 480x270 | 1 | Маска темноты с лучом фонарика | центр следует за лучом; держать запас по краям
