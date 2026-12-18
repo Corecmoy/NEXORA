@@ -1,0 +1,43 @@
+Файл | Размер | Кадры | Назначение | Особенности
+ANIMATIONS/door_open.png | 240x96 | 5 | Открытие двери | кадр 48x96, 12 fps, реверс = закрытие
+ANIMATIONS/locker_open.png | 192x64 | 4 | Открытие шкафчика-укрытия | кадр 48x64, 10 fps
+ANIMATIONS/locker_inside_view.png | 320x180 | 1 | Вид изнутри укрытия через решётку | оверлей поверх комнаты
+ENVIRONMENT/STRUCTURE/stairs.png | 64x64 | 1 | Лестница (вид сбоку) | 
+ENVIRONMENT/STRUCTURE/window.png | 48x48 | 1 | Окно | 
+ENVIRONMENT/STRUCTURE/window_broken.png | 48x48 | 1 | Окно | 
+ENVIRONMENT/STRUCTURE/cables_hanging.png | 64x32 | 1 | Провисающие кабели | 
+ENVIRONMENT/DECORATIONS/trash_1.png | 48x24 | 1 | Мусор | 
+ENVIRONMENT/DECORATIONS/trash_2.png | 48x24 | 1 | Мусор | 
+ENVIRONMENT/DECORATIONS/trash_3.png | 48x24 | 1 | Мусор | 
+ENVIRONMENT/DECORATIONS/scratches.png | 32x32 | 1 | Царапины (декаль) | 
+INTERACTIVE/ITEMS/wrench.png | 32x32 | 1 | Инструмент: ключ гаечный | 
+INTERACTIVE/ITEMS/screwdriver.png | 32x32 | 1 | Инструмент: отвёртка | 
+INTERACTIVE/ITEMS/fuse.png | 16x24 | 1 | Предмет задания: предохранитель | 
+INTERACTIVE/ITEMS/note.png | 24x32 | 1 | Доказательство: записка | 
+INTERACTIVE/ITEMS/photo.png | 32x32 | 1 | Доказательство: фотография | 
+INTERACTIVE/ITEMS/keycard.png | 32x24 | 1 | Ключ-карта | 
+UI/EXTRA/icon_task.png | 24x24 | 1 | Маркер задания | 
+UI/EXTRA/icon_task_done.png | 24x24 | 1 | Задание выполнено | 
+UI/EXTRA/icon_hint.png | 24x24 | 1 | Подсказка | 
+UI/EXTRA/icon_interact.png | 24x24 | 1 | Взаимодействие | 
+UI/EXTRA/icon_camera.png | 24x24 | 1 | Камеры | 
+UI/EXTRA/icon_map.png | 24x24 | 1 | Карта | 
+UI/EXTRA/icon_prev.png | 24x24 | 1 | Предыдущая камера | 
+UI/EXTRA/icon_next.png | 24x24 | 1 | Следующая камера | 
+UI/EXTRA/icon_pause.png | 24x24 | 1 | Пауза | 
+UI/EXTRA/slider_track.png | 128x10 | 1 | Ползунок настроек: дорожка | 
+UI/EXTRA/slider_knob.png | 10x18 | 1 | Ползунок настроек: ручка | 
+UI/EXTRA/toggle_off.png | 36x18 | 1 | Переключатель | 
+UI/EXTRA/toggle_on.png | 36x18 | 1 | Переключатель | 
+UI/EXTRA/notify_task.png | 160x24 | 1 | Уведомление | 
+UI/EXTRA/notify_evidence.png | 160x24 | 1 | Уведомление | 
+UI/EXTRA/notify_saved.png | 160x24 | 1 | Уведомление | 
+EFFECTS/camera_glitch.png | 1280x180 | 4 | Сбой камеры | кадр 320x180, 12 fps
+EFFECTS/dust.png | 1920x180 | 6 | Пыль в воздухе | кадр 320x180, 6 fps
+EFFECTS/light_flicker.png | 1600x180 | 5 | Мерцание света | кадр 320x180, 10 fps, нечасто
+EFFECTS/low_sanity.png | 320x180 | 1 | Виньетка низкого рассудка | пульсировать прозрачностью
+ENVIRONMENT/ROOMS/office.png | 320x180 | 1 | Комната: офис (шкафчик с планшетом и фонариком) | черновая раскладка; 320x180
+ENVIRONMENT/STRUCTURE/toilet_stall.png | 48x96 | 1 | Туалетная кабинка | 
+ENVIRONMENT/STRUCTURE/sink_mirror.png | 40x48 | 1 | Раковина с зеркалом | 
+ENVIRONMENT/ROOMS/toilet.png | 320x180 | 1 | Комната: туалет | тело Бориса накладывать отдельно на ночь 3
+Интеграция не проверялась.

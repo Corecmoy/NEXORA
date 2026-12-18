@@ -1,0 +1,77 @@
+name: Import NEXORA graphics release
+
+on:
+  push:
+    branches:
+      - integration/nexora-release-assets-2026-12-18
+    paths:
+      - .github/workflows/import-nexora-release-assets.yml
+      - tools/import_nexora_release.py
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: integration/nexora-release-assets-2026-12-18
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Download published NEXORA combo release
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 'https://github.com/Corecmoy/NEXORA/releases/download/%D0%A1%D0%B1%D0%BE%D1%80%D0%BA%D0%B0/NEXORA_COMBO.zip' -o "$RUNNER_TEMP/NEXORA_COMBO.zip"
+          ls -lh "$RUNNER_TEMP/NEXORA_COMBO.zip"
+          sha256sum "$RUNNER_TEMP/NEXORA_COMBO.zip"
+      - name: Import and validate every nested part
+        run: |
+          python -m py_compile tools/import_nexora_release.py
+          python tools/import_nexora_release.py "$RUNNER_TEMP/NEXORA_COMBO.zip" --destination defold/assets/nexora_release_import
+      - name: Verify source PNG integrity and dimensions
+        run: |
+          python - <<'PY'
+          import json, pathlib, struct, hashlib
+          root=pathlib.Path("defold/assets/nexora_release_import")
+          data=json.loads((root/"manifest.release.json").read_text(encoding="utf-8"))
+          for item in data["files"]:
+              path=root/item["path"]
+              raw=path.read_bytes()
+              if hashlib.sha256(raw).hexdigest()!=item["sha256"]:
+                  raise SystemExit(f"SHA256 mismatch: {path}")
+              if path.suffix.lower()==".png":
+                  if raw[:8]!=bytes([137,80,78,71,13,10,26,10]):
+                      raise SystemExit(f"Invalid PNG: {path}")
+                  w,h=struct.unpack(">II",raw[16:24])
+                  if w<1 or h<1:
+                      raise SystemExit(f"Invalid PNG dimensions: {path}")
+          print(f"Verified {data['file_count']} files and {data['png_count']} PNG images.")
+          print("Categories:",data["category_counts"])
+          print("Missing documentation parts:",data["documented_parts_16_21_not_present_in_combo"])
+          PY
+      - name: Commit imported source assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+users.noreply.github.com"
+          git add -f defold/assets/nexora_release_import
+          if git diff --cached --quiet; then
+            echo "Release assets already imported."
+          else
+            git commit -m "Import NEXORA graphics release bundle"
+            git push origin HEAD:integration/nexora-release-assets-2026-12-18
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NEXORA-release-import-report
+          path: |
+            defold/assets/nexora_release_import/manifest.release.json
+            defold/assets/nexora_release_import/IMPORT_REPORT_RU.md
+          retention-days: 30
