@@ -61,8 +61,8 @@ jobs:
               '',
               'Оригинальные релизные файлы сохранены без перекодирования. Исходная 2D-структура и SVG-анимации не удалялись.',
           ]
-          (root / 'RELEASE_ASSET_INTEGRATION_RU.md').write_text('\\n'.join(report) + '\\n', encoding='utf-8')
-          print('\\n'.join(report))
+          (root / 'RELEASE_ASSET_INTEGRATION_RU.md').write_text('\n'.join(report) + '\n', encoding='utf-8')
+          print('\n'.join(report))
           PY
           echo "PROJECT_DIR=/tmp/nexora-project" >> "$GITHUB_ENV"
 
@@ -183,9 +183,9 @@ jobs:
           section = "[memory]"
           setting = "limits/message_queue/max_size_mb=1024"
           if section not in s:
-              s += "\\n[memory]\\n" + setting + "\\n"
+              s += "\n[memory]\n" + setting + "\n"
           elif setting not in s:
-              s = s.replace(section, section + "\\n" + setting, 1)
+              s = s.replace(section, section + "\n" + setting, 1)
           p.write_text(s, encoding="utf-8")
           print("Godot message queue limit set to 1024 MB; source SVG files retained.")
           PY
