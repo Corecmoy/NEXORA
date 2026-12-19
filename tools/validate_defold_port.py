@@ -425,8 +425,9 @@ if len(sys.argv) > 1:
     assert manifest["imported_object_count"] == 30
     assert manifest["imported_effect_animation_count"] == 14
     assert manifest["imported_effect_frame_count"] == 102
+    assert manifest["release_ui_asset_count"] == 66
     assert manifest["story_chapter_count"] == 12
-    for atlas in ["rooms.atlas","characters.atlas","mascot_actions.atlas","human_actions.atlas","items.atlas","props.atlas","effects.atlas"]:
+    for atlas in ["rooms.atlas","characters.atlas","mascot_actions.atlas","human_actions.atlas","items.atlas","props.atlas","effects.atlas","release_ui.atlas"]:
         assert (project/"assets"/atlas).is_file(), f"Missing atlas: {atlas}"
     assert (project/"assets"/"characters.atlas").read_text().count("animations {") == 20
     assert (project/"assets"/"mascot_actions.atlas").read_text().count("animations {") == 245
@@ -440,6 +441,10 @@ if len(sys.argv) > 1:
     assert 'id: "locker"' in props_atlas and "/assets/graphics_pack/imported/objects/locker/locker_closed.png" in props_atlas
     assert 'id: "door"' in props_atlas and "/assets/graphics_pack/imported/objects/door/door_closed.png" in props_atlas
     assert "/assets/props/car_sedan_loop_00.png" in props_atlas and "/assets/props/car_sedan_loop_23.png" in props_atlas
+    release_ui_atlas=(project/"assets"/"release_ui.atlas").read_text(encoding="utf-8")
+    assert release_ui_atlas.count("animations {") == 66
+    for animation_id in ["menu_menu_background","menu_logo","menu_badge_betta","buttons_btn_new_normal","buttons_btn_continue_selected","extra_icon_camera","tablet_tablet_open"]:
+        assert f'id: "{animation_id}"' in release_ui_atlas, f"Missing NEXORA release UI animation: {animation_id}"
     effects_atlas=(project/"assets"/"effects.atlas").read_text(encoding="utf-8")
     assert effects_atlas.count("animations {") == 14
     assert effects_atlas.count("images {") == 102
