@@ -3,7 +3,7 @@ name: Build PERERABOTKA Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, content/full-game-art-pass, content/pererabotka-final]
+    branches: [main, content/full-game-art-pass, content/pererabotka-final, engine/godot-android-2d]
     paths:
       - '.github/workflows/build-godot-android.yml'
       - 'patches/**'
@@ -320,6 +320,12 @@ jobs:
         run: |
           set -euo pipefail
           python3 patches/pererabotka_mascot_ai.py "$PROJECT_DIR"
+
+      - name: Configure Godot Compatibility renderer for 2D Android
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 patches/pererabotka_android_2d_renderer.py "$PROJECT_DIR"
 
       - name: Apply mobile graphics performance scaling
         shell: bash
