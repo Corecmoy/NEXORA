@@ -16,8 +16,6 @@ permissions:
 jobs:
   export-web:
     runs-on: ubuntu-latest
-    container:
-      image: barichello/godot-ci:4.4.1
     steps:
       - name: Checkout HTML5 branch and release assets
         uses: actions/checkout@v4
@@ -33,8 +31,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          apt-get update
-          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3 wget unzip zip ca-certificates
+          python3 --version
           test -f /tmp/nexora-project/project.godot
           test -f /tmp/nexora-project/scripts/pixel_game.gd
           mkdir -p /tmp/nexora-project/art/release_import
@@ -98,6 +95,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          wget -q https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip -O /tmp/godot.zip
+          mkdir -p /tmp/godot-bin
+          unzip -q /tmp/godot.zip -d /tmp/godot-bin
+          GODOT_BIN="$(find /tmp/godot-bin -maxdepth 1 -type f -name "Godot_v4.4.1-stable_linux.x86_64" -print -quit)"
+          chmod +x "$GODOT_BIN"
+          echo "GODOT_BIN=$GODOT_BIN" >> "$GITHUB_ENV"
           mkdir -p "$HOME/.local/share/godot/export_templates/4.4.1.stable"
           wget -q https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz -O /tmp/godot-templates.tpz
           unzip -q /tmp/godot-templates.tpz -d /tmp/godot-templates
@@ -160,7 +163,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          godot --headless --path /tmp/nexora-project --editor --quit > /tmp/godot-import.log 2>&1 || {
+          "$GODOT_BIN" --headless --path /tmp/nexora-project --editor --quit > /tmp/godot-import.log 2>&1 || {
             tail -n 250 /tmp/godot-import.log
             exit 1
           }
@@ -173,7 +176,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/nexora-project/build/web
-          godot --headless --path /tmp/nexora-project --export-release "Web" /tmp/nexora-project/build/web/index.html > /tmp/godot-web-export.log 2>&1 || {
+          "$GODOT_BIN" --headless --path /tmp/nexora-project --export-release "Web" /tmp/nexora-project/build/web/index.html > /tmp/godot-web-export.log 2>&1 || {
             tail -n 250 /tmp/godot-web-export.log
             exit 1
           }
