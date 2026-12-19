@@ -201,50 +201,6 @@ jobs:
           fi
           echo "Godot resource import and script validation completed."
 
-      - name: Optimize SVG raster sizes for the 2D mobile viewport without changing source art
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 - <<'PY'
-          from pathlib import Path
-          import os, re
-          root = Path(os.environ["PROJECT_DIR"])
-          changed = {"character": 0, "props_items": 0}
-          for sidecar in root.rglob("*.svg.import"):
-              source = sidecar.relative_to(root).as_posix()[:-7]
-              if source.startswith(("art/mascot_sprites/", "art/human_sprites/", "art/player_sprites/")):
-                  scale = "0.25"
-                  group = "character"
-              elif source.startswith(("art/world_props/", "art/item_sprites/")):
-                  scale = "0.5"
-                  group = "props_items"
-              else:
-                  continue
-              data = sidecar.read_text(encoding="utf-8")
-              updated, count = re.subn(r"(?m)^svg/scale\\s*=\\s*[^\\r\\n]+$", "svg/scale=" + scale, data)
-              if count == 0:
-                  if "[params]" not in data:
-                      raise SystemExit(f"Missing [params] in {sidecar}")
-                  updated = data.replace("[params]", "[params]\\nsvg/scale=" + scale, 1)
-              if updated != data:
-                  sidecar.write_text(updated, encoding="utf-8")
-              changed[group] += 1
-          total = sum(changed.values())
-          print(f"SVG import scale configured for {total} source files: {changed}")
-          if changed["character"] < 70000:
-              raise SystemExit("Expected at least 70,000 character SVG import settings; refusing partial optimization.")
-          PY
-          if ! godot --headless --path "$PROJECT_DIR" --editor --quit > /tmp/godot-svg-rescale.log 2>&1; then
-            echo "SVG reimport failed. Last 250 log lines:"
-            tail -n 250 /tmp/godot-svg-rescale.log
-            exit 1
-          fi
-          if grep -E "SCRIPT ERROR:|Failed to load script|Parse Error:" /tmp/godot-svg-rescale.log; then
-            echo "Godot reported script parsing or resource errors after SVG reimport."
-            exit 1
-          fi
-          echo "SVG source files remain unchanged; only imported raster dimensions were optimized for mobile display."
-
       - name: Configure unsigned APK export for manual signing
         shell: bash
         run: |
