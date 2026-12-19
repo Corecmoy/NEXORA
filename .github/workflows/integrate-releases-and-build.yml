@@ -225,7 +225,7 @@ jobs:
               lines.insert(end, "package/signed=true")
           p.write_text("\n".join(lines) + "\n", encoding="utf-8")
           if "package/signed=true" not in p.read_text(encoding="utf-8"):
-              raise SystemExit("Could not verify unsigned APK setting.")
+              raise SystemExit("Could not verify signed APK setting.")
           print("Godot Android preset set to signed; generated debug keystore will sign the APK.")
           PY
           mkdir -p "$PROJECT_DIR/build"
@@ -234,7 +234,7 @@ jobs:
             tail -n 250 /tmp/godot-export.log
             exit 1
           }
-          APK="$PROJECT_DIR/build/PERERABOTKA-NEXORA-UNSIGNED.apk"
+          APK="$PROJECT_DIR/build/PERERABOTKA-NEXORA.apk"
           test -s "$APK"
           echo "Signed APK size:"
           stat -c '%s bytes' "$APK"
@@ -256,7 +256,7 @@ jobs:
         with:
           name: PERERABOTKA-NEXORA-integrated-android
           path: |
-            /tmp/nexora-project/build/PERERABOTKA-NEXORA-UNSIGNED.apk
+            /tmp/nexora-project/build/PERERABOTKA-NEXORA.apk
             /tmp/nexora-project/RELEASE_ASSET_INTEGRATION_RU.md
           if-no-files-found: error
           retention-days: 14
