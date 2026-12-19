@@ -163,15 +163,42 @@ jobs:
           echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
 
-      - name: Import resources and validate GDScript
+      - name: Configure Godot import memory and validate GDScript
         shell: bash
+        timeout-minutes: 90
         run: |
           set -euo pipefail
-          godot --headless --path "$PROJECT_DIR" --editor --quit 2>&1 | tee /tmp/godot-import.log
-          if grep -E "SCRIPT ERROR:|Failed to load script|Parse Error:" /tmp/godot-import.log; then
-            echo "Godot reported script parsing or resource errors."
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("$PROJECT_DIR/project.godot")
+          if not p.is_file():
+              raise SystemExit(f"Missing Godot project file: {p}")
+          lines = p.read_text(encoding="utf-8").splitlines()
+          section = "[memory]"
+          key = "limits/message_queue/max_size_mb"
+          start = next((i for i, line in enumerate(lines) if line.strip() == section), None)
+          if start is None:
+              lines.extend(["", section, f"{key}=512"])
+          else:
+              end = next((i for i in range(start + 1, len(lines)) if lines[i].lstrip().startswith("[")), len(lines))
+              found = next((i for i in range(start + 1, end) if lines[i].split("=", 1)[0].strip() == key), None)
+              if found is None:
+                  lines.insert(end, f"{key}=512")
+              else:
+                  lines[found] = f"{key}=512"
+          p.write_text("\\n".join(lines) + "\\n", encoding="utf-8")
+          print("Godot message queue limit set to 512 MB; source assets are unchanged.")
+          PY
+          if ! godot --headless --path "$PROJECT_DIR" --editor --quit > /tmp/godot-import.log 2>&1; then
+            tail -n 250 /tmp/godot-import.log
             exit 1
           fi
+          if grep -E "SCRIPT ERROR:|Failed to load script|Parse Error:" /tmp/godot-import.log; then
+            echo "Godot reported script parsing or resource errors."
+            tail -n 250 /tmp/godot-import.log
+            exit 1
+          fi
+          echo "Godot resource import and script validation completed."
 
       - name: Export Android APK
         shell: bash
