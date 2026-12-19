@@ -25,33 +25,28 @@ jobs:
       - name: Download the latest patched Godot source artifact
         uses: actions/download-artifact@v4
         with:
-          name: nexora-godot-source
-          path: /tmp/nexora-source
+          name: pererabotka-extracted-source
+          path: /tmp/nexora-project
           github-token: ${{ secrets.GITHUB_TOKEN }}
           repository: ${{ github.repository }}
-          run-id: 50431577349
+          run-id: 49096879518
 
-      - name: Restore project and merge all imported release art
+      - name: Restore original 2D project and merge all imported release art
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p /tmp/nexora-project
-          SOURCE_ZIP="$(find /tmp/nexora-source -maxdepth 1 -name '*.zip' -print -quit)"
-          test -n "$SOURCE_ZIP"
-          unzip -q "$SOURCE_ZIP" -d /tmp/nexora-source/unpacked
-          SOURCE_TAR="$(find /tmp/nexora-source/unpacked -name 'patched-godot-source.tar.gz' -print -quit)"
-          test -n "$SOURCE_TAR"
-          tar -xzf "$SOURCE_TAR" -C /tmp/nexora-project
+          test -f /tmp/nexora-project/project.godot
+          test -f /tmp/nexora-project/scripts/pixel_game.gd
           cp -a art/release_import/NEXORA_ASSETS /tmp/nexora-project/art/release_import/
           python3 - <<'PY'
           from pathlib import Path
-          import json
           root = Path('/tmp/nexora-project')
           assets = root / 'art/release_import/NEXORA_ASSETS'
           files = [p for p in assets.rglob('*') if p.is_file()]
           groups = {}
           for p in files:
-              groups[p.relative_to(assets).parts[0]] = groups.get(p.relative_to(assets).parts[0], 0) + 1
+              key = p.relative_to(assets).parts[0]
+              groups[key] = groups.get(key, 0) + 1
           report = [
               '# Интеграция релизных ресурсов NEXORA',
               '',
@@ -61,94 +56,72 @@ jobs:
               '## Категории',
               *[f'- {k}: {v}' for k, v in sorted(groups.items())],
               '',
-              'Оригинальные файлы сохранены без перекодирования. Неизвестные ресурсы не удалялись.',
+              'Оригинальные релизные файлы сохранены без перекодирования. Исходная 2D-структура и SVG-анимации не удалялись.',
           ]
-          (root / 'RELEASE_ASSET_INTEGRATION_RU.md').write_text('\n'.join(report) + '\n', encoding='utf-8')
-          print('\n'.join(report))
+          (root / 'RELEASE_ASSET_INTEGRATION_RU.md').write_text('\\n'.join(report) + '\\n', encoding='utf-8')
+          print('\\n'.join(report))
           PY
           echo "PROJECT_DIR=/tmp/nexora-project" >> "$GITHUB_ENV"
 
-      - name: Connect release character portraits to the in-game gallery
+      - name: Connect imported character PNGs as preferred sprite fallbacks
         shell: bash
         run: |
           set -euo pipefail
           python3 - <<'PY'
           from pathlib import Path
-          p = Path('/tmp/nexora-project/scripts/game.gd')
+          p = Path('/tmp/nexora-project/scripts/pixel_game.gd')
           s = p.read_text(encoding='utf-8')
-          if 'func _build_character_gallery()' not in s:
-              s = s.replace('var settings_panel: Control\n', 'var settings_panel: Control\nvar gallery_panel: Control\n', 1)
-              old = '''\tvar settings := _button(panel, "НАСТРОЙКИ", Vector2(32, 396), Vector2(450, 52))
-          \tsettings.pressed.connect(func(): settings_panel.visible = true)
-          \tvar quit := _button(panel, "ВЫХОД", Vector2(32, 462), Vector2(450, 48))
-          \tquit.pressed.connect(func(): get_tree().quit())
-          \t_label(panel, "WASD — ДВИЖЕНИЕ  •  МЫШЬ / СЕНСОР — ОБЗОР", Vector2(32, 555), Vector2(465, 28), 12, Color("78817d"))
+          old = '''func _load_sprite_texture(base_path: String) -> Texture2D:
+              # Prefer the authored SVG frame library; legacy atlas PNGs must never override it.
+              for extension in [".svg", ".png"]:
+                  var texture_path: String = base_path + str(extension)
+                  if ResourceLoader.exists(texture_path):
+                      var resource = load(texture_path)
+                      if resource is Texture2D:
+                          return resource
+              return null
           '''
-              new = '''\tvar gallery := _button(panel, "ГАЛЕРЕЯ ПЕРСОНАЖЕЙ", Vector2(32, 396), Vector2(450, 52))
-          \tgallery.pressed.connect(func(): gallery_panel.visible = true)
-          \tvar settings := _button(panel, "НАСТРОЙКИ", Vector2(32, 462), Vector2(450, 48))
-          \tsettings.pressed.connect(func(): settings_panel.visible = true)
-          \tvar quit := _button(panel, "ВЫХОД", Vector2(32, 522), Vector2(450, 44))
-          \tquit.pressed.connect(func(): get_tree().quit())
-          \t_label(panel, "БЕТА • WASD / СЕНСОРНОЕ УПРАВЛЕНИЕ", Vector2(32, 580), Vector2(465, 24), 11, Color("78817d"))
+          new = '''func _load_sprite_texture(base_path: String) -> Texture2D:
+              # Prefer matching release character PNGs for static poses/directions;
+              # keep the original authored SVG animation library as the fallback.
+              var file_name := base_path.get_file()
+              var character := ""
+              var release_character := ""
+              for candidate in ["bublik", "miss_murr", "madam_saldo", "ping", "hopper"]:
+                  if file_name.begins_with(candidate):
+                      character = candidate
+                      break
+              var release_names := {"bublik":"BUBLIK", "hopper":"HOPPER", "madam_saldo":"MADAM"}
+              if release_names.has(character):
+                  release_character = str(release_names[character])
+                  var pose := "front"
+                  if file_name.ends_with("_back"):
+                      pose = "back"
+                  elif file_name.ends_with("_side"):
+                      pose = "side"
+                  elif "_walk_" in file_name:
+                      pose = "walk"
+                  elif "_idle" in file_name:
+                      pose = "idle"
+                  var release_file := character + "_" + pose + ".png"
+                  var release_path := "res://art/release_import/NEXORA_ASSETS/CHARACTERS/%s/%s" % [release_character, release_file]
+                  if ResourceLoader.exists(release_path):
+                      var release_texture = load(release_path)
+                      if release_texture is Texture2D:
+                          return release_texture
+              for extension in [".svg", ".png"]:
+                  var texture_path: String = base_path + str(extension)
+                  if ResourceLoader.exists(texture_path):
+                      var resource = load(texture_path)
+                      if resource is Texture2D:
+                          return resource
+              return null
           '''
-              if old not in s:
-                  raise SystemExit('Menu insertion anchor changed; refusing unsafe patch.')
-              s = s.replace(old, new, 1)
-              old2 = '''\tsettings_panel.visible = false
-          \t_load_game_settings()
-          '''
-              new2 = '''\tsettings_panel.visible = false
-          \t_build_character_gallery()
-          \t_load_game_settings()
-
-          func _build_character_gallery() -> void:
-          \tgallery_panel = Panel.new()
-          \tgallery_panel.position = Vector2(590, 52)
-          \tgallery_panel.size = Vector2(650, 610)
-          \tgallery_panel.add_theme_stylebox_override("panel", _button_style(Color(0.018, 0.026, 0.03, 0.98)))
-          \tmenu_layer.add_child(gallery_panel)
-          \t_label(gallery_panel, "АРХИВ ПЕРСОНАЖЕЙ", Vector2(24, 18), Vector2(580, 42), 26, Color("ded7c3"))
-          \t_label(gallery_panel, "МАТЕРИАЛЫ ИЗ РЕЛИЗОВ NEXORA", Vector2(26, 58), Vector2(570, 24), 12, Color("9f8b70"))
-          \tvar entries := [
-          \t\t["ХОППЕР", "HOPPER", "hopper_front.png", "Главный преследователь"],
-          \t\t["БУБЛИК", "BUBLIK", "bublik_front.png", "Маскот-талисман"],
-          \t\t["МАДАМ", "MADAM", "madam_front.png", "Попугай"],
-          \t\t["ПИНГ", "PING", "ping_front.png", "Пингвин"],
-          \t\t["БОРИС", "BORIS", "boris_front.png", "Экскурсовод"],
-          \t\t["АРКАДИЙ", "ARKADY", "arkady_front.png", "Аркадий"]
-          \t]
-          \tfor i in range(entries.size()):
-          \t\tvar entry: Array = entries[i]
-          \t\tvar col := i % 3
-          \t\tvar row := int(i / 3)
-          \t\tvar card := Panel.new()
-          \t\tcard.position = Vector2(22 + col * 204, 100 + row * 224)
-          \t\tcard.size = Vector2(188, 208)
-          \t\tcard.add_theme_stylebox_override("panel", _button_style(Color(0.055, 0.067, 0.068, 0.96)))
-          \t\tgallery_panel.add_child(card)
-          \t\tvar portrait := TextureRect.new()
-          \t\tportrait.position = Vector2(14, 10)
-          \t\tportrait.size = Vector2(160, 142)
-          \t\tportrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-          \t\tportrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-          \t\tvar texture_path := "res://art/release_import/NEXORA_ASSETS/CHARACTERS/%s/%s" % [str(entry[1]), str(entry[2])]
-          \t\tif ResourceLoader.exists(texture_path):
-          \t\t\tportrait.texture = load(texture_path) as Texture2D
-          \t\tcard.add_child(portrait)
-          \t\t_label(card, str(entry[0]), Vector2(10, 154), Vector2(168, 24), 15, Color("d6c6a8"))
-          \t\t_label(card, str(entry[3]), Vector2(10, 178), Vector2(168, 20), 10, Color("89918b"))
-          \tvar close := _button(gallery_panel, "ЗАКРЫТЬ", Vector2(420, 552), Vector2(190, 38))
-          \tclose.pressed.connect(func(): gallery_panel.visible = false)
-          \tgallery_panel.visible = false
-          '''
-              if old2 not in s:
-                  raise SystemExit('Settings insertion anchor changed; refusing unsafe patch.')
-              s = s.replace(old2, new2, 1)
-              p.write_text(s, encoding='utf-8')
-          else:
-              print('Gallery patch already present; skipping.')
-          print('Character gallery patch applied.')
+          if old not in s:
+              raise SystemExit('Sprite loader anchor changed; refusing unsafe patch.')
+          s = s.replace(old, new, 1)
+          p.write_text(s, encoding='utf-8')
+          print('Release PNG fallback connected; original SVG animation library remains intact.')
           PY
 
       - name: Install Android SDK and Godot export templates
