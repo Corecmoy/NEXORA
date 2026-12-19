@@ -43,3 +43,8 @@ textures {
   name: "effects"
   texture: "/assets/effects.atlas"
 }
+
+textures {
+  name: "release_ui"
+  texture: "/assets/release_ui.atlas"
+}
