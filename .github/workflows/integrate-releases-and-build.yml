@@ -251,7 +251,7 @@ jobs:
                   raise SystemExit(f"Input APK has a corrupt ZIP entry: {bad}")
               with zipfile.ZipFile(dst, "w", allowZip64=True) as zout:
                   for info in zin.infolist():
-                      with zin.open(info, "r") as source, zout.open(info, "w", force_zip64=True) as target:
+                      with zin.open(info, "r") as source, zout.open(info, "w") as target:
                           while True:
                               chunk = source.read(8 * 1024 * 1024)
                               if not chunk:
