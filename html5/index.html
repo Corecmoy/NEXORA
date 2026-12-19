@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#090d12">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>Переработка — HTML5</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main id="app">
+    <section id="menu" class="screen menu-screen">
+      <div class="brand">ПЕРЕРАБОТКА <span>HTML5 · ПАРАЛЛЕЛЬНАЯ ВЕРСИЯ</span></div>
+      <div class="menu-panel">
+        <p class="eyebrow">НОЧНАЯ СМЕНА / 01</p>
+        <h1>Добро пожаловать<br>на объект.</h1>
+        <p class="muted">Смена начинается после инструктажа.</p>
+        <button id="new-game" class="primary">НОВАЯ ИГРА</button>
+        <button id="continue-game" class="secondary">ПРОДОЛЖИТЬ</button>
+        <button id="open-gallery" class="secondary">ПЕРСОНАЖИ</button>
+        <p class="menu-note">Автономная сборка · Сохранения на устройстве</p>
+      </div>
+    </section>
+    <section id="game" class="screen game-screen hidden">
+      <header class="hud">
+        <div><small>ЛОКАЦИЯ</small><strong id="location-name">ОФИС ОХРАНЫ</strong></div>
+        <div class="clock"><small>ВРЕМЯ</small><strong id="clock">00:00</strong></div>
+        <div><small>НОЧЬ</small><strong>01 / 05</strong></div>
+      </header>
+      <div class="scene-wrap">
+        <canvas id="scene" width="960" height="540" aria-label="Игровая сцена"></canvas>
+        <div id="scene-caption" class="scene-caption">Тихо. Слишком тихо.</div>
+      </div>
+      <section class="status">
+        <div><label>ПСИХОЗ</label><div class="meter"><i id="psychosis-fill"></i></div></div>
+        <div><label>УСТАЛОСТЬ</label><div class="meter"><i id="fatigue-fill"></i></div></div>
+        <div class="objective"><label>ЗАДАНИЕ</label><strong id="objective">Проверь журнал смены.</strong></div>
+      </section>
+      <nav class="actions">
+        <button data-action="tablet">ПЛАНШЕТ</button>
+        <button data-action="flashlight">ФОНАРЬ</button>
+        <button data-action="interact">ОСМОТРЕТЬ</button>
+        <button data-action="rest">ПЕРЕДЫШКА</button>
+      </nav>
+      <div id="overlay" class="overlay hidden">
+        <div class="overlay-card">
+          <button id="close-overlay" class="close">✕</button>
+          <div id="overlay-content"></div>
+        </div>
+      </div>
+    </section>
+    <section id="gallery" class="screen menu-screen hidden">
+      <div class="menu-panel gallery-panel">
+        <p class="eyebrow">АРХИВ ОБЪЕКТА</p><h2>Персонажи</h2>
+        <div class="character-list">
+          <div><b>Борис</b><span>Проводник. Знакомит новичка с объектом.</span></div>
+          <div><b>Аркадий</b><span>Сотрудник технического отдела.</span></div>
+          <div><b>Хоппер</b><span>Человек в костюме кролика.</span></div>
+          <div><b>Бублик · Мадам · Пинг</b><span>Персонажи развлекательной зоны.</span></div>
+          <div><b>Иван</b><span>Сотрудник объекта.</span></div>
+        </div>
+        <button id="back-menu" class="secondary">НАЗАД</button>
+      </div>
+    </section>
+  </main>
+  <script src="game.js"></script>
+</body>
+</html>
