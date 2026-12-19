@@ -239,35 +239,28 @@ jobs:
           test -s "$RAW_APK"
           echo "Raw unsigned APK size:"
           stat -c '%s bytes' "$RAW_APK"
-          echo "Rewriting ZIP central directory to remove the non-standard trailing gap..."
+          echo "Checking the original Godot APK before alignment..."
           python3 - <<'PY'
           from pathlib import Path
           import os, zipfile
           src = Path(os.environ["PROJECT_DIR"]) / "build/PERERABOTKA-RAW.apk"
-          dst = Path(os.environ["PROJECT_DIR"]) / "build/PERERABOTKA-NORMALIZED.apk"
-          with zipfile.ZipFile(src, "r", allowZip64=True) as zin:
-              bad = zin.testzip()
+          with zipfile.ZipFile(src, "r", allowZip64=True) as apk:
+              bad = apk.testzip()
               if bad:
-                  raise SystemExit(f"Input APK has a corrupt ZIP entry: {bad}")
-              with zipfile.ZipFile(dst, "w", allowZip64=True) as zout:
-                  for info in zin.infolist():
-                      with zin.open(info, "r") as source, zout.open(info, "w") as target:
-                          while True:
-                              chunk = source.read(8 * 1024 * 1024)
-                              if not chunk:
-                                  break
-                              target.write(chunk)
-          with zipfile.ZipFile(dst, "r", allowZip64=True) as check:
-              bad = check.testzip()
-              if bad:
-                  raise SystemExit(f"Normalized APK has a corrupt ZIP entry: {bad}")
-          print(f"Normalized APK: {dst.stat().st_size} bytes")
+                  raise SystemExit(f"Godot APK has a corrupt ZIP entry: {bad}")
+              names = apk.namelist()
+              if not any(name.startswith("assets/") for name in names):
+                  raise SystemExit("Godot APK has no packaged assets; refusing to publish.")
+              print(f"Verified {len(names)} APK entries; {src.stat().st_size} bytes.")
           PY
           ZIPALIGN="$ANDROID_HOME/build-tools/35.0.0/zipalign"
           APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
           test -x "$ZIPALIGN"
           test -x "$APKSIGNER"
-          "$ZIPALIGN" -f -p 4 "$PROJECT_DIR/build/PERERABOTKA-NORMALIZED.apk" "$PROJECT_DIR/build/PERERABOTKA-ALIGNED.apk"
+          # Do not rewrite a multi-gigabyte APK with Python zipfile: it can
+          # promote large entries to ZIP64, which Android zipalign cannot read.
+          "$ZIPALIGN" -f -p 4 "$RAW_APK" "$PROJECT_DIR/build/PERERABOTKA-ALIGNED.apk"
+          "$ZIPALIGN" -c -p 4 "$PROJECT_DIR/build/PERERABOTKA-ALIGNED.apk"
           "$APKSIGNER" sign --verbose --ks "$HOME/.android/debug.keystore" --ks-pass pass:android --key-pass pass:android --ks-key-alias androiddebugkey --out "$APK" "$PROJECT_DIR/build/PERERABOTKA-ALIGNED.apk"
           echo "Final signed APK size:"
           stat -c '%s bytes' "$APK"
