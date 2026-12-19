@@ -1,0 +1,204 @@
+name: Export original NEXORA Godot 2D game to HTML5
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - html5/parallel-prototype-2026-12-19
+    paths:
+      - '.github/workflows/build-godot-web.yml'
+      - 'art/release_import/NEXORA_ASSETS/**'
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  export-web:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.4.1
+    steps:
+      - name: Checkout HTML5 branch and release assets
+        uses: actions/checkout@v4
+      - name: Download original full 2D Godot project
+        uses: actions/download-artifact@v4
+        with:
+          name: pererabotka-extracted-source
+          repository: Corecmoy/NEXORA
+          run-id: 49096879518
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: /tmp/nexora-project
+      - name: Restore imported release assets and patch sprite fallback
+        shell: bash
+        run: |
+          set -euo pipefail
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3 wget unzip zip ca-certificates
+          test -f /tmp/nexora-project/project.godot
+          test -f /tmp/nexora-project/scripts/pixel_game.gd
+          mkdir -p /tmp/nexora-project/art/release_import
+          cp -a art/release_import/NEXORA_ASSETS /tmp/nexora-project/art/release_import/
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('/tmp/nexora-project/scripts/pixel_game.gd')
+          s=p.read_text(encoding='utf-8')
+          old='''func _load_sprite_texture(base_path: String) -> Texture2D:
+              # Prefer the authored SVG frame library; legacy atlas PNGs must never override it.
+              for extension in [".svg", ".png"]:
+                  var texture_path: String = base_path + str(extension)
+                  if ResourceLoader.exists(texture_path):
+                      var resource = load(texture_path)
+                      if resource is Texture2D:
+                          return resource
+              return null
+          '''
+          new='''func _load_sprite_texture(base_path: String) -> Texture2D:
+              # Prefer matching release character PNGs for static poses/directions;
+              # keep the original authored SVG animation library as the fallback.
+              var file_name := base_path.get_file()
+              var character := ""
+              for candidate in ["bublik", "miss_murr", "madam_saldo", "ping", "hopper"]:
+                  if file_name.begins_with(candidate):
+                      character = candidate
+                      break
+              var release_names := {"bublik":"BUBLIK", "hopper":"HOPPER", "madam_saldo":"MADAM", "ping":"PING"}
+              if release_names.has(character):
+                  var release_character := str(release_names[character])
+                  var direction := "front"
+                  if file_name.ends_with("_back"):
+                      direction = "back"
+                  elif file_name.ends_with("_side"):
+                      direction = "side"
+                  var pose := ""
+                  if "_walk_" in file_name:
+                      pose = "walk"
+                  elif "_idle" in file_name:
+                      pose = "idle"
+                  var release_file := character + "_" + (pose + "_" if not pose.is_empty() else "") + direction + ".png"
+                  var release_path := "res://art/release_import/NEXORA_ASSETS/CHARACTERS/%s/%s" % [release_character, release_file]
+                  if ResourceLoader.exists(release_path):
+                      var release_texture = load(release_path)
+                      if release_texture is Texture2D:
+                          return release_texture
+              for extension in [".svg", ".png"]:
+                  var texture_path: String = base_path + str(extension)
+                  if ResourceLoader.exists(texture_path):
+                      var resource = load(texture_path)
+                      if resource is Texture2D:
+                          return resource
+              return null
+          '''
+          if old not in s:
+              raise SystemExit('Sprite loader anchor changed; refusing unsafe patch.')
+          p.write_text(s.replace(old,new,1),encoding='utf-8')
+          print('Imported release character PNG fallback; original SVG animations retained.')
+          PY
+      - name: Install Godot 4.4.1 Web export templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.4.1.stable"
+          wget -q https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz -O /tmp/godot-templates.tpz
+          unzip -q /tmp/godot-templates.tpz -d /tmp/godot-templates
+          cp -a /tmp/godot-templates/templates/. "$HOME/.local/share/godot/export_templates/4.4.1.stable/"
+      - name: Configure Web export preset
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('/tmp/nexora-project/export_presets.cfg')
+          s=p.read_text(encoding='utf-8')
+          if '[preset.1]' in s:
+              raise SystemExit('Unexpected existing preset.1; refusing to overwrite it.')
+          s += '''
+          [preset.1]
+          name="Web"
+          platform="Web"
+          runnable=true
+          advanced_options=false
+          dedicated_server=false
+          custom_features=""
+          export_filter="all_resources"
+          include_filter=""
+          exclude_filter=""
+          export_path="build/web/index.html"
+          patches=PackedStringArray()
+          encryption_include_filters=""
+          encryption_exclude_filters=""
+          encrypt_pck=false
+          encrypt_directory=false
+          script_export_mode=2
+
+          [preset.1.options]
+          custom_template/debug=""
+          custom_template/release=""
+          variant/extensions_support=false
+          variant/thread_support=false
+          vram_texture_compression/for_desktop=false
+          vram_texture_compression/for_mobile=false
+          html/export_icon=true
+          html/custom_html_shell=""
+          html/head_include="<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"><meta name="theme-color" content="#080d10">"
+          html/canvas_resize_policy=2
+          html/focus_canvas_on_start=true
+          html/experimental_virtual_keyboard=false
+          progressive_web_app/enabled=false
+          progressive_web_app/ensure_cross_origin_isolation_headers=false
+          progressive_web_app/offline_page=""
+          progressive_web_app/display=1
+          progressive_web_app/orientation=0
+          progressive_web_app/icon_144x144=""
+          progressive_web_app/icon_180x180=""
+          progressive_web_app/icon_512x512=""
+          progressive_web_app/background_color=Color(0, 0, 0, 1)
+          '''
+          p.write_text(s,encoding='utf-8')
+          print('Added Web preset with threads disabled for simple Android WebView hosting.')
+          PY
+      - name: Import original resources and validate GDScript
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --path /tmp/nexora-project --editor --quit > /tmp/godot-import.log 2>&1 || {
+            tail -n 250 /tmp/godot-import.log
+            exit 1
+          }
+          if grep -E "SCRIPT ERROR:|Failed to load script|Parse Error:" /tmp/godot-import.log; then
+            exit 1
+          fi
+          echo "Godot 2D source import and script validation passed."
+      - name: Export full game to HTML5 WebAssembly
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/nexora-project/build/web
+          godot --headless --path /tmp/nexora-project --export-release "Web" /tmp/nexora-project/build/web/index.html > /tmp/godot-web-export.log 2>&1 || {
+            tail -n 250 /tmp/godot-web-export.log
+            exit 1
+          }
+          test -s /tmp/nexora-project/build/web/index.html
+          find /tmp/nexora-project/build/web -maxdepth 1 -type f -printf '%f %s bytes\n' | sort
+          grep -q 'wasm' /tmp/nexora-project/build/web/index.html
+          cat > /tmp/nexora-project/build/web/ANDROID_WEBVIEW_README_RU.txt <<'EOF'
+          ПЕРЕРАБОТКА — GODOT HTML5 EXPORT
+
+          Это веб-экспорт исходной полной 2D-игры Godot 4.4.1.
+          Для запуска нужны ВСЕ файлы из этой папки: index.html, JavaScript loader, WebAssembly и PCK.
+          Не отделяйте и не удаляйте index.wasm / index.pck / .js файлы.
+
+          Для APK используйте Android WebView-обёртку, которая копирует всю папку в assets и отдаёт её через локальный HTTP(S)-сервер приложения.
+          Не запускайте index.html через прямой file:// URL: WebAssembly/PCK загрузка может блокироваться политикой origin/CORS.
+          Разрешите WebGL2 и JavaScript в WebView. Хранение IndexedDB/WebView data не очищайте между обновлениями приложения.
+          Godot Web export использует исходные GDScript, сцены, сюжет, сохранения и ресурсы проекта; это не отдельный JavaScript-переписанный прототип.
+          EOF
+          cd /tmp/nexora-project/build/web
+          zip -qr /tmp/PERERABOTKA-GODOT-WEB-HTML5.zip .
+          ls -lh /tmp/PERERABOTKA-GODOT-WEB-HTML5.zip
+      - name: Upload full Godot HTML5 game package
+        uses: actions/upload-artifact@v4
+        with:
+          name: PERERABOTKA-GODOT-WEB-HTML5
+          path: /tmp/PERERABOTKA-GODOT-WEB-HTML5.zip
+          if-no-files-found: error
+          retention-days: 30
