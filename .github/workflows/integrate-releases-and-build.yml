@@ -66,6 +66,14 @@ jobs:
           PY
           echo "PROJECT_DIR=/tmp/nexora-project" >> "$GITHUB_ENV"
 
+      - name: Restore Godot imported-resource cache
+        uses: actions/cache@v4
+        with:
+          path: /tmp/nexora-project/.godot/imported
+          key: godot-4.4.1-${{ runner.os }}-${{ hashFiles('art/release_import/**') }}-source-49096879518
+          restore-keys: |
+            godot-4.4.1-${{ runner.os }}-
+ 
       - name: Connect imported character PNGs as preferred sprite fallbacks
         shell: bash
         run: |
@@ -167,19 +175,43 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          godot --headless --path "$PROJECT_DIR" --editor --quit 2>&1 | tee /tmp/godot-import.log
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("$PROJECT_DIR/project.godot")
+          s = p.read_text(encoding="utf-8")
+          section = "[memory]"
+          setting = "limits/message_queue/max_size_mb=1024"
+          if section not in s:
+              s += "\\n[memory]\\n" + setting + "\\n"
+          elif setting not in s:
+              s = s.replace(section, section + "\\n" + setting, 1)
+          p.write_text(s, encoding="utf-8")
+          print("Godot message queue limit set to 1024 MB; source SVG files retained.")
+          PY
+          mkdir -p "$PROJECT_DIR/.godot/imported"
+          if ! godot --headless --path "$PROJECT_DIR" --editor --quit > /tmp/godot-import.log 2>&1; then
+            echo "Godot resource import failed. Last 250 log lines:"
+            tail -n 250 /tmp/godot-import.log
+            exit 1
+          fi
           if grep -E "SCRIPT ERROR:|Failed to load script|Parse Error:" /tmp/godot-import.log; then
             echo "Godot reported script parsing or resource errors."
             exit 1
           fi
+          echo "Godot resource import and script validation completed."
 
       - name: Export Android APK
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p "$PROJECT_DIR/build"
-          godot --headless --verbose --path "$PROJECT_DIR" --export-debug "Android" "$PROJECT_DIR/build/PERERABOTKA-NEXORA.apk"
+          godot --headless --path "$PROJECT_DIR" --export-debug "Android" "$PROJECT_DIR/build/PERERABOTKA-NEXORA.apk" > /tmp/godot-export.log 2>&1 || {
+            echo "Godot Android export failed. Last 250 log lines:"
+            tail -n 250 /tmp/godot-export.log
+            exit 1
+          }
           test -s "$PROJECT_DIR/build/PERERABOTKA-NEXORA.apk"
+          ls -lh "$PROJECT_DIR/build/PERERABOTKA-NEXORA.apk"
 
       - name: Upload APK and integrated source
         uses: actions/upload-artifact@v4
