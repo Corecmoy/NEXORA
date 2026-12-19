@@ -9,6 +9,7 @@ import struct
 import shutil
 from pathlib import Path
 import cairosvg
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "defold"
@@ -38,6 +39,53 @@ def render(source: Path, destination: Path, width: int, height: int) -> None:
 # their declared runtime frame sizes (all >= 64x64); room plates are rendered
 # directly at 960x540. No palette reduction, downsampling or pixelation pass.
 ROOM_RUNTIME_SIZE = (960, 540)
+
+# The validated NEXORA release contains 480x270 layered room art. Only exact
+# semantic matches are mapped; unassigned rooms keep their existing art.
+RELEASE_ROOM_MAP = {
+    "office": "LOCATION_01_OFFICE",
+    "reception": "LOCATION_02_RECEPTION",
+    "corridor": "LOCATION_03_MAIN_CORRIDOR",
+    "locker_room": "LOCATION_05_STAFF_ROOM",
+    "cafeteria": "LOCATION_06_CAFETERIA",
+    "storage": "LOCATION_08_STORAGE",
+    "workshop": "LOCATION_09_WORKSHOP",
+    "security_room": "LOCATION_13_SECURITY",
+    "archive": "LOCATION_14_ARCHIVE",
+    "restroom": "LOCATION_15_RESTROOMS",
+    "public_park": "LOCATION_16_PARK",
+}
+
+
+def compose_release_room(name: str, destination: Path) -> bool:
+    """Compose the supplied rear/mid layers at 2x; keep foreground as a separate source asset."""
+    location = RELEASE_ROOM_MAP.get(name)
+    if not location:
+        return False
+    source = (
+        ROOT / "defold" / "assets" / "nexora_release_import" /
+        "NEXORA_ASSETS" / "LOCATIONS" / location
+    )
+    layer_names = (
+        "layer_0_background.png",
+        "layer_1_wall.png",
+        "layer_1b_shadows.png",
+        "layer_2_mid.png",
+    )
+    if not all((source / layer).is_file() for layer in layer_names):
+        return False
+    canvas = Image.new("RGBA", (960, 540), (0, 0, 0, 0))
+    for layer in layer_names:
+        with Image.open(source / layer) as opened:
+            if opened.size != (480, 270):
+                raise SystemExit(f"Unexpected NEXORA room layer size: {source / layer}: {opened.size}")
+            image = opened.convert("RGBA").resize((960, 540), Image.Resampling.NEAREST)
+            canvas.alpha_composite(image)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    canvas.save(destination, format="PNG", optimize=True)
+    print(f"Using layered NEXORA release room: {name} <- {location}")
+    return True
+
 
 
 def render_sprite_svg(svg: str, destination: Path, width: int, height: int) -> None:
@@ -297,7 +345,9 @@ def main() -> None:
         if not src.is_file():
             raise SystemExit(f"Missing generated room plate: {src}")
         imported_room = imported_room_root / f"{name}.png"
-        if imported_room.is_file():
+        if compose_release_room(name, dst):
+            pass
+        elif imported_room.is_file():
             header = imported_room.read_bytes()
             if header[:8] != b"\x89PNG\r\n\x1a\n" or struct.unpack(">II", header[16:24]) != (960, 540):
                 raise SystemExit(f"Imported room background must be an original 960x540 PNG: {imported_room}")
