@@ -1,0 +1,40 @@
+name: Build NEXORA HTML5 parallel prototype
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - html5/parallel-prototype-2026-12-19
+    paths:
+      - 'html5/**'
+      - '.github/workflows/build-html5-parallel.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  validate-and-package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout HTML5 branch
+        uses: actions/checkout@v4
+      - name: Validate JavaScript syntax
+        run: node --check html5/game.js
+      - name: Validate required offline files
+        run: |
+          test -s html5/index.html
+          test -s html5/styles.css
+          test -s html5/game.js
+          test -s html5/manifest.webmanifest
+          ! grep -R -E 'https?://' html5/index.html html5/styles.css html5/game.js
+      - name: Package offline HTML5 project
+        run: |
+          cd html5
+          zip -r ../PERERABOTKA-HTML5-OFFLINE.zip .
+      - name: Upload HTML5 project
+        uses: actions/upload-artifact@v4
+        with:
+          name: PERERABOTKA-HTML5-OFFLINE
+          path: PERERABOTKA-HTML5-OFFLINE.zip
+          if-no-files-found: error
+          retention-days: 30
