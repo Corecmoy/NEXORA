@@ -567,6 +567,23 @@ def main() -> None:
         imported_effect_frame_count += len(frame_paths)
     write_atlas(ASSETS / "effects.atlas", [], effect_animations)
 
+    # Include every UI asset from the published NEXORA release in a dedicated,
+    # lazily referenced Defold atlas. The original source PNGs remain untouched.
+    release_ui_root = ASSETS / "nexora_release_import" / "NEXORA_ASSETS" / "UI"
+    release_ui_animations: list[str] = []
+    release_ui_asset_count = 0
+    if release_ui_root.is_dir():
+        for source in sorted(release_ui_root.rglob("*.png")):
+            relative = source.relative_to(release_ui_root)
+            frame_path = "/assets/nexora_release_import/NEXORA_ASSETS/UI/" + relative.as_posix()
+            animation_id = "_".join(part.lower() for part in relative.with_suffix("").parts)
+            release_ui_animations.append(animation(animation_id, [frame_path], 1, "PLAYBACK_NONE"))
+            release_ui_asset_count += 1
+    if not release_ui_animations:
+        raise SystemExit(f"Missing NEXORA release UI PNGs: {release_ui_root}")
+    write_atlas(ASSETS / "release_ui.atlas", [], release_ui_animations)
+    print(f"Included {release_ui_asset_count} NEXORA release UI images in release_ui.atlas")
+
     write_atlas(ASSETS / "rooms.atlas", room_images)
     write_atlas(ASSETS / "characters.atlas", [], char_animations)
     write_atlas(ASSETS / "mascot_actions.atlas", [], mascot_action_animations)
@@ -627,6 +644,8 @@ def main() -> None:
         "player_back_atlas": "assets/player_back.atlas",
         "branding_atlas": "assets/branding.atlas",
         "effects_atlas": "assets/effects.atlas",
+        "release_ui_asset_count": release_ui_asset_count,
+        "release_ui_atlas": "assets/release_ui.atlas",
         "player_directional_frame_count": directional_frame_count,
         "branding_icon": "assets/branding/pererabotka_icon.png",
         "notes": f"The supplied graphics pack is imported without re-encoding: its 960x540 room plates, known character animation frames, matched inventory icons, matched world objects and 14 effect animations are referenced directly by Defold atlases. Unknown archive characters remain unused. Missing or unmatched game assets retain the existing editable SVG-generated fallback art. Imported PNG dimensions are preserved and object display bounds are adjusted without distorting aspect ratios. All ten characters have {anim_module.FRAMES}-frame source animation sets ({len(anim_module.MASCOT_ACTIONS)} mascot actions and {len(anim_module.HUMAN_ACTIONS)} human actions; {len(MASCOTS) * len(anim_module.MASCOT_ACTIONS) * anim_module.FRAMES:,} mascot frames and {(1 + len(HUMANS)) * len(anim_module.HUMAN_ACTIONS) * anim_module.FRAMES:,} human/player frames). Runtime atlases use 60 frames for core movement and eye actions and 24 sampled frames for one-shot actions. The item atlas contains {item_animation_frame_count:,} interaction source frames. The world-prop source library contains {world_prop_source_frame_count:,} frames and is not preloaded into phone texture memory. Ivan also receives {directional_frame_count:,} runtime profile/rear frames across idle, walk and run, split into separate mobile atlases."
