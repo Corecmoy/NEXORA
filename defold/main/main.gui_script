@@ -2932,18 +2932,35 @@ function refresh_ui(self)
     end
     set_text(self.hint,hint)
     local menu_overlay_open=self.gallery_open or self.settings_open or self.credits_open
-    set_visible(self.title_back,not self.started and not menu_overlay_open)
-    set_visible(self.title,not self.started and not menu_overlay_open)
-    set_visible(self.brand,not self.started and not menu_overlay_open)
-    set_visible(self.logo,not self.started and not menu_overlay_open)
-    set_visible(self.start_label,not self.started and not menu_overlay_open)
-    set_visible(self.continue_label,not self.started and not menu_overlay_open)
-    set_visible(self.gallery_label,not self.started and not menu_overlay_open)
-    set_visible(self.settings_label,not self.started and not menu_overlay_open)
-    set_visible(self.credits_label,not self.started and not menu_overlay_open)
-    set_visible(self.beta_label,not self.started and not menu_overlay_open)
+    local title_visible=not self.started and not menu_overlay_open
+    set_visible(self.title_back,title_visible)
+    set_visible(self.title,false)
+    set_visible(self.brand,title_visible)
+    set_visible(self.logo,title_visible)
+    set_visible(self.start_label,false)
+    set_visible(self.continue_label,false)
+    set_visible(self.gallery_label,false)
+    set_visible(self.settings_label,false)
+    set_visible(self.credits_label,title_visible)
+    set_visible(self.beta_label,false)
+    set_visible(self.beta_badge,title_visible)
+    for i,entry in ipairs(self.release_menu_buttons or {}) do
+        set_visible(entry.node,title_visible)
+    end
     if not self.started and not menu_overlay_open then
         local selected=self.menu_selection or 1
+        for i,entry in ipairs(self.release_menu_buttons or {}) do
+            local wanted=entry.normal
+            if i==2 and not self.has_save then
+                wanted=entry.disabled
+            elseif selected==i then
+                wanted=entry.selected
+            end
+            if entry.current~=wanted then
+                gui.play_flipbook(entry.node,wanted)
+                entry.current=wanted
+            end
+        end
         gui.set_color(self.start_label,selected==1 and color(255,224,171,255) or color(238,220,184,255))
         gui.set_color(self.continue_label,selected==2 and color(255,224,171,255) or color(161,170,155,255))
         gui.set_color(self.gallery_label,selected==3 and color(255,224,171,255) or color(185,192,174,255))
@@ -3331,9 +3348,10 @@ function init(self)
     self.gallery_preview=new_box(500,205,64,96,color(255,255,255)); gui.set_texture(self.gallery_preview,"characters"); set_visible(self.gallery_preview,false)
     set_visible(self.modal,false); set_visible(self.modal_title,false); set_visible(self.modal_body,false)
     self.gallery_open=false; self.settings_open=false; self.credits_open=false; self.gallery_selected=1; self.menu_selection=1; self.inventory_page=1; self.selected_note_index=1
-    self.title_back=new_box(320,180,640,360,color(3,8,9,220))
-    self.logo=new_box(320,306,48,48,color(255,255,255)); gui.set_texture(self.logo,"branding"); gui.play_flipbook(self.logo,"pererabotka_icon")
-    self.title=new_text(320,255,"П Е Р Е Р А Б О Т К А",1.55,color(231,207,166))
+    self.title_back=new_box(320,180,640,360,color(255,255,255,255))
+    gui.set_texture(self.title_back,"release_ui"); gui.play_flipbook(self.title_back,"menu_menu_background")
+    self.logo=new_box(320,306,160,60,color(255,255,255)); gui.set_texture(self.logo,"release_ui"); gui.play_flipbook(self.logo,"menu_logo")
+    self.title=new_text(320,255,"",1.55,color(231,207,166))
     self.brand=new_text(320,222,"HOPPER INC.  /  NIGHT OPERATIONS",0.82,color(166,180,161))
     self.start_label=new_text(320,135,"НАЧАТЬ НОВУЮ СМЕНУ",0.95,color(238,220,184))
     self.continue_label=new_text(320,100,self.has_save and "ПРОДОЛЖИТЬ" or "СОХРАНЕНИЕ НЕ НАЙДЕНО",0.82,color(161,170,155))
@@ -3341,6 +3359,21 @@ function init(self)
     self.settings_label=new_text(320,40,"НАСТРОЙКИ",0.76,color(185,192,174))
     self.credits_label=new_text(320,15,"АВТОРЫ",0.72,color(144,157,145))
     self.beta_label=new_text(580,15,"БЕТТА",0.72,color(214,174,112))
+    self.beta_badge=new_box(580,15,64,24,color(255,255,255,255))
+    gui.set_texture(self.beta_badge,"release_ui"); gui.play_flipbook(self.beta_badge,"menu_badge_betta")
+    self.release_menu_buttons={}
+    local release_button_specs={
+        {normal="buttons_btn_new_normal",selected="buttons_btn_new_selected",disabled="buttons_btn_new_disabled",y=140},
+        {normal="buttons_btn_continue_normal",selected="buttons_btn_continue_selected",disabled="buttons_btn_continue_disabled",y=98},
+        {normal="buttons_btn_gallery_normal",selected="buttons_btn_gallery_selected",disabled="buttons_btn_gallery_disabled",y=63},
+        {normal="buttons_btn_settings_normal",selected="buttons_btn_settings_selected",disabled="buttons_btn_settings_disabled",y=31}
+    }
+    for i,spec in ipairs(release_button_specs) do
+        local node=new_box(320,spec.y,160,30,color(255,255,255,255))
+        gui.set_texture(node,"release_ui")
+        gui.play_flipbook(node,spec.normal)
+        self.release_menu_buttons[i]={node=node,normal=spec.normal,selected=spec.selected,disabled=spec.disabled,current=spec.normal}
+    end
     set_visible(self.bg,true); set_visible(self.player,false)
     set_visible(self.title_back,true)
     refresh_ui(self)
