@@ -160,6 +160,32 @@ jobs:
           p.write_text(s,encoding='utf-8')
           print('Added Web preset with threads disabled for simple Android WebView hosting.')
           PY
+      - name: Raise Godot message queue limit for large asset imports
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path('/tmp/nexora-project/project.godot')
+          s = p.read_text(encoding='utf-8')
+          section = re.search(r'(?ms)^\[memory\]\s*$(.*?)(?=^\[|\Z)', s)
+          setting = 'limits/message_queue/max_size_mb=512'
+          if section:
+              body = section.group(1)
+              if re.search(r'(?m)^limits/message_queue/max_size_mb\s*=', body):
+                  body = re.sub(r'(?m)^limits/message_queue/max_size_mb\s*=.*$', setting, body)
+              else:
+                  body = body.rstrip() + '\n' + setting + '\n'
+              s = s[:section.start(1)] + body + s[section.end(1):]
+          else:
+              s = s.rstrip() + '\n\n[memory]\n' + setting + '\n'
+          p.write_text(s, encoding='utf-8')
+          if 'limits/message_queue/max_size_mb=512' not in p.read_text(encoding='utf-8'):
+              raise SystemExit('Failed to set the Godot message queue limit.')
+          print('Set memory/limits/message_queue/max_size_mb to 512 MB.')
+          PY
+          grep -n -A2 '^\[memory\]' /tmp/nexora-project/project.godot
       - name: Import original resources and validate GDScript
         shell: bash
         run: |
