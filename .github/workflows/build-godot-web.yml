@@ -1,4 +1,5 @@
 name: Export original NEXORA Godot 2D game to HTML5
+# Native Godot WebAssembly export; keep all project scenes, scripts, imported assets and PCK together.
 
 on:
   workflow_dispatch:
