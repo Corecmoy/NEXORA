@@ -170,7 +170,7 @@ jobs:
           set -euo pipefail
           python3 - <<'PY'
           from pathlib import Path
-          p = Path("$PROJECT_DIR/project.godot")
+          p = Path("/tmp/nexora-project/project.godot")
           if not p.is_file():
               raise SystemExit(f"Missing Godot project file: {p}")
           lines = p.read_text(encoding="utf-8").splitlines()
@@ -186,7 +186,7 @@ jobs:
                   lines.insert(end, f"{key}=512")
               else:
                   lines[found] = f"{key}=512"
-          p.write_text("\\n".join(lines) + "\\n", encoding="utf-8")
+          p.write_text("\n".join(lines) + "\n", encoding="utf-8")
           print("Godot message queue limit set to 512 MB; source assets are unchanged.")
           PY
           if ! godot --headless --path "$PROJECT_DIR" --editor --quit > /tmp/godot-import.log 2>&1; then
