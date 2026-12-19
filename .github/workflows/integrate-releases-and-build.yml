@@ -35,8 +35,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3
           test -f /tmp/nexora-project/project.godot
           test -f /tmp/nexora-project/scripts/pixel_game.gd
+          mkdir -p /tmp/nexora-project/art/release_import
           cp -a art/release_import/NEXORA_ASSETS /tmp/nexora-project/art/release_import/
           python3 - <<'PY'
           from pathlib import Path
@@ -91,19 +94,20 @@ jobs:
                   if file_name.begins_with(candidate):
                       character = candidate
                       break
-              var release_names := {"bublik":"BUBLIK", "hopper":"HOPPER", "madam_saldo":"MADAM"}
+              var release_names := {"bublik":"BUBLIK", "hopper":"HOPPER", "madam_saldo":"MADAM", "ping":"PING"}
               if release_names.has(character):
                   release_character = str(release_names[character])
-                  var pose := "front"
+                  var direction := "front"
                   if file_name.ends_with("_back"):
-                      pose = "back"
+                      direction = "back"
                   elif file_name.ends_with("_side"):
-                      pose = "side"
-                  elif "_walk_" in file_name:
+                      direction = "side"
+                  var pose := ""
+                  if "_walk_" in file_name:
                       pose = "walk"
                   elif "_idle" in file_name:
                       pose = "idle"
-                  var release_file := character + "_" + pose + ".png"
+                  var release_file := character + "_" + (pose + "_" if not pose.is_empty() else "") + direction + ".png"
                   var release_path := "res://art/release_import/NEXORA_ASSETS/CHARACTERS/%s/%s" % [release_character, release_file]
                   if ResourceLoader.exists(release_path):
                       var release_texture = load(release_path)
