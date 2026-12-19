@@ -1,0 +1,215 @@
+name: Integrate NEXORA release art into Android game
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - integration/godot-193mb-release-assets-2026-12-19
+    paths:
+      - 'art/release_import/**'
+      - '.github/workflows/integrate-releases-and-build.yml'
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  integrate-and-build:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.4.1
+    steps:
+      - name: Checkout integration branch
+        uses: actions/checkout@v4
+
+      - name: Download the latest patched Godot source artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: nexora-godot-source
+          path: /tmp/nexora-source
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: 50431577349
+
+      - name: Restore project and merge all imported release art
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/nexora-project
+          SOURCE_ZIP="$(find /tmp/nexora-source -maxdepth 1 -name '*.zip' -print -quit)"
+          test -n "$SOURCE_ZIP"
+          unzip -q "$SOURCE_ZIP" -d /tmp/nexora-source/unpacked
+          SOURCE_TAR="$(find /tmp/nexora-source/unpacked -name 'patched-godot-source.tar.gz' -print -quit)"
+          test -n "$SOURCE_TAR"
+          tar -xzf "$SOURCE_TAR" -C /tmp/nexora-project
+          cp -a art/release_import/NEXORA_ASSETS /tmp/nexora-project/art/release_import/
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          root = Path('/tmp/nexora-project')
+          assets = root / 'art/release_import/NEXORA_ASSETS'
+          files = [p for p in assets.rglob('*') if p.is_file()]
+          groups = {}
+          for p in files:
+              groups[p.relative_to(assets).parts[0]] = groups.get(p.relative_to(assets).parts[0], 0) + 1
+          report = [
+              '# Интеграция релизных ресурсов NEXORA',
+              '',
+              f'Импортировано файлов: {len(files)}',
+              f'Общий размер: {sum(p.stat().st_size for p in files):,} байт',
+              '',
+              '## Категории',
+              *[f'- {k}: {v}' for k, v in sorted(groups.items())],
+              '',
+              'Оригинальные файлы сохранены без перекодирования. Неизвестные ресурсы не удалялись.',
+          ]
+          (root / 'RELEASE_ASSET_INTEGRATION_RU.md').write_text('\n'.join(report) + '\n', encoding='utf-8')
+          print('\n'.join(report))
+          PY
+          echo "PROJECT_DIR=/tmp/nexora-project" >> "$GITHUB_ENV"
+
+      - name: Connect release character portraits to the in-game gallery
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('/tmp/nexora-project/scripts/game.gd')
+          s = p.read_text(encoding='utf-8')
+          if 'func _build_character_gallery()' not in s:
+              s = s.replace('var settings_panel: Control\n', 'var settings_panel: Control\nvar gallery_panel: Control\n', 1)
+              old = '''\tvar settings := _button(panel, "НАСТРОЙКИ", Vector2(32, 396), Vector2(450, 52))
+          \tsettings.pressed.connect(func(): settings_panel.visible = true)
+          \tvar quit := _button(panel, "ВЫХОД", Vector2(32, 462), Vector2(450, 48))
+          \tquit.pressed.connect(func(): get_tree().quit())
+          \t_label(panel, "WASD — ДВИЖЕНИЕ  •  МЫШЬ / СЕНСОР — ОБЗОР", Vector2(32, 555), Vector2(465, 28), 12, Color("78817d"))
+          '''
+              new = '''\tvar gallery := _button(panel, "ГАЛЕРЕЯ ПЕРСОНАЖЕЙ", Vector2(32, 396), Vector2(450, 52))
+          \tgallery.pressed.connect(func(): gallery_panel.visible = true)
+          \tvar settings := _button(panel, "НАСТРОЙКИ", Vector2(32, 462), Vector2(450, 48))
+          \tsettings.pressed.connect(func(): settings_panel.visible = true)
+          \tvar quit := _button(panel, "ВЫХОД", Vector2(32, 522), Vector2(450, 44))
+          \tquit.pressed.connect(func(): get_tree().quit())
+          \t_label(panel, "БЕТА • WASD / СЕНСОРНОЕ УПРАВЛЕНИЕ", Vector2(32, 580), Vector2(465, 24), 11, Color("78817d"))
+          '''
+              if old not in s:
+                  raise SystemExit('Menu insertion anchor changed; refusing unsafe patch.')
+              s = s.replace(old, new, 1)
+              old2 = '''\tsettings_panel.visible = false
+          \t_load_game_settings()
+          '''
+              new2 = '''\tsettings_panel.visible = false
+          \t_build_character_gallery()
+          \t_load_game_settings()
+
+          func _build_character_gallery() -> void:
+          \tgallery_panel = Panel.new()
+          \tgallery_panel.position = Vector2(590, 52)
+          \tgallery_panel.size = Vector2(650, 610)
+          \tgallery_panel.add_theme_stylebox_override("panel", _button_style(Color(0.018, 0.026, 0.03, 0.98)))
+          \tmenu_layer.add_child(gallery_panel)
+          \t_label(gallery_panel, "АРХИВ ПЕРСОНАЖЕЙ", Vector2(24, 18), Vector2(580, 42), 26, Color("ded7c3"))
+          \t_label(gallery_panel, "МАТЕРИАЛЫ ИЗ РЕЛИЗОВ NEXORA", Vector2(26, 58), Vector2(570, 24), 12, Color("9f8b70"))
+          \tvar entries := [
+          \t\t["ХОППЕР", "HOPPER", "hopper_front.png", "Главный преследователь"],
+          \t\t["БУБЛИК", "BUBLIK", "bublik_front.png", "Маскот-талисман"],
+          \t\t["МАДАМ", "MADAM", "madam_front.png", "Попугай"],
+          \t\t["ПИНГ", "PING", "ping_front.png", "Пингвин"],
+          \t\t["БОРИС", "BORIS", "boris_front.png", "Экскурсовод"],
+          \t\t["АРКАДИЙ", "ARKADY", "arkady_front.png", "Аркадий"]
+          \t]
+          \tfor i in range(entries.size()):
+          \t\tvar entry: Array = entries[i]
+          \t\tvar col := i % 3
+          \t\tvar row := int(i / 3)
+          \t\tvar card := Panel.new()
+          \t\tcard.position = Vector2(22 + col * 204, 100 + row * 224)
+          \t\tcard.size = Vector2(188, 208)
+          \t\tcard.add_theme_stylebox_override("panel", _button_style(Color(0.055, 0.067, 0.068, 0.96)))
+          \t\tgallery_panel.add_child(card)
+          \t\tvar portrait := TextureRect.new()
+          \t\tportrait.position = Vector2(14, 10)
+          \t\tportrait.size = Vector2(160, 142)
+          \t\tportrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+          \t\tportrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+          \t\tvar texture_path := "res://art/release_import/NEXORA_ASSETS/CHARACTERS/%s/%s" % [str(entry[1]), str(entry[2])]
+          \t\tif ResourceLoader.exists(texture_path):
+          \t\t\tportrait.texture = load(texture_path) as Texture2D
+          \t\tcard.add_child(portrait)
+          \t\t_label(card, str(entry[0]), Vector2(10, 154), Vector2(168, 24), 15, Color("d6c6a8"))
+          \t\t_label(card, str(entry[3]), Vector2(10, 178), Vector2(168, 20), 10, Color("89918b"))
+          \tvar close := _button(gallery_panel, "ЗАКРЫТЬ", Vector2(420, 552), Vector2(190, 38))
+          \tclose.pressed.connect(func(): gallery_panel.visible = false)
+          \tgallery_panel.visible = false
+          '''
+              if old2 not in s:
+                  raise SystemExit('Settings insertion anchor changed; refusing unsafe patch.')
+              s = s.replace(old2, new2, 1)
+              p.write_text(s, encoding='utf-8')
+          else:
+              print('Gallery patch already present; skipping.')
+          print('Character gallery patch applied.')
+          PY
+
+      - name: Install Android SDK and Godot export templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends openjdk-17-jdk python3 wget unzip ca-certificates
+          export JAVA_HOME="$(dirname "$(dirname "$(readlink -f "$(command -v javac)")")")"
+          export ANDROID_HOME="$HOME/android-sdk"
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          mkdir -p "$ANDROID_HOME/cmdline-tools"
+          wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O /tmp/android-tools.zip
+          mkdir -p /tmp/android-tools
+          unzip -q /tmp/android-tools.zip -d /tmp/android-tools
+          mkdir -p "$ANDROID_HOME/cmdline-tools/latest"
+          cp -a /tmp/android-tools/cmdline-tools/. "$ANDROID_HOME/cmdline-tools/latest/"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" --licenses >/dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-35" "build-tools;35.0.0" "cmdline-tools;latest"
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.4.1.stable" "$HOME/.config/godot" "$HOME/.android"
+          wget -q https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz -O /tmp/godot-templates.tpz
+          unzip -q /tmp/godot-templates.tpz -d /tmp/godot-templates
+          cp -a /tmp/godot-templates/templates/. "$HOME/.local/share/godot/export_templates/4.4.1.stable/"
+          keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
+          cat > "$HOME/.config/godot/editor_settings-4.4.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/debug_keystore = "$HOME/.android/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_password = "android"
+          EOF
+          echo "JAVA_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+
+      - name: Import resources and validate GDScript
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --path "$PROJECT_DIR" --editor --quit 2>&1 | tee /tmp/godot-import.log
+          if grep -E "SCRIPT ERROR:|Failed to load script|Parse Error:" /tmp/godot-import.log; then
+            echo "Godot reported script parsing or resource errors."
+            exit 1
+          fi
+
+      - name: Export Android APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$PROJECT_DIR/build"
+          godot --headless --verbose --path "$PROJECT_DIR" --export-debug "Android" "$PROJECT_DIR/build/PERERABOTKA-NEXORA.apk"
+          test -s "$PROJECT_DIR/build/PERERABOTKA-NEXORA.apk"
+
+      - name: Upload APK and integrated source
+        uses: actions/upload-artifact@v4
+        with:
+          name: PERERABOTKA-NEXORA-integrated-android
+          path: |
+            /tmp/nexora-project/build/PERERABOTKA-NEXORA.apk
+            /tmp/nexora-project/RELEASE_ASSET_INTEGRATION_RU.md
+          if-no-files-found: error
+          retention-days: 14
