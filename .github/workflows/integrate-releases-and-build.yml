@@ -251,24 +251,53 @@ jobs:
           set -euo pipefail
           python3 - <<'PY'
           from pathlib import Path
-          import os, re
+          import os
           p = Path(os.environ["PROJECT_DIR"]) / "export_presets.cfg"
-          s = p.read_text(encoding="utf-8")
-          if '[preset.0.options]' not in s:
-              raise SystemExit("Android export preset options section not found; refusing to alter another preset.")
-          section_start = s.index('[preset.0.options]')
-          next_section = s.find('\n[', section_start + 1)
-          if next_section < 0:
-              next_section = len(s)
-          head, section, tail = s[:section_start], s[section_start:next_section], s[next_section:]
-          if re.search(r'(?m)^package/signed=', section):
-              section = re.sub(r'(?m)^package/signed=.*
+          lines = p.read_text(encoding="utf-8").splitlines()
+          try:
+              start = lines.index("[preset.0.options]")
+          except ValueError:
+              raise SystemExit("Android export preset options section not found.")
+          end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith("[")), len(lines))
+          found = False
+          for i in range(start + 1, end):
+              if lines[i].startswith("package/signed="):
+                  lines[i] = "package/signed=false"
+                  found = True
+                  break
+          if not found:
+              lines.insert(end, "package/signed=false")
+          p.write_text("\n".join(lines) + "\n", encoding="utf-8")
+          check = p.read_text(encoding="utf-8")
+          if "package/signed=false" not in check:
+              raise SystemExit("Could not verify unsigned APK setting.")
+          print("Godot Android preset set to unsigned; signing will be done manually.")
+          PY
+          mkdir -p "$PROJECT_DIR/build"
+          godot --headless --path "$PROJECT_DIR" --export-debug "Android" "$PROJECT_DIR/build/PERERABOTKA-NEXORA-UNSIGNED.apk" > /tmp/godot-export.log 2>&1 || {
+            echo "Godot Android export failed. Last 250 log lines:"
+            tail -n 250 /tmp/godot-export.log
+            exit 1
+          }
+          APK="$PROJECT_DIR/build/PERERABOTKA-NEXORA-UNSIGNED.apk"
+          test -s "$APK"
+          echo "Unsigned APK size:"
+          stat -c '%s bytes' "$APK"
+          ls -lh "$APK"
+          echo "Checking APK ZIP structure before upload..."
+          unzip -tq "$APK" > /tmp/apk-zip-check.log || {
+            cat /tmp/apk-zip-check.log
+            echo "APK ZIP integrity check failed; refusing to publish a broken artifact."
+            exit 1
+          }
+          echo "APK ZIP integrity check passed. The APK is intentionally unsigned."
+
       - name: Upload APK and integrated source
         uses: actions/upload-artifact@v4
         with:
           name: PERERABOTKA-NEXORA-integrated-android
           path: |
-            /tmp/nexora-project/build/PERERABOTKA-NEXORA.apk
+            /tmp/nexora-project/build/PERERABOTKA-NEXORA-UNSIGNED.apk
             /tmp/nexora-project/RELEASE_ASSET_INTEGRATION_RU.md
           if-no-files-found: error
           retention-days: 14
