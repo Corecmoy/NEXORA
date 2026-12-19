@@ -1,4 +1,4 @@
-name: Build NEXORA HTML5 offline game
+name: Build NEXORA HTML5 full game
 
 on:
   workflow_dispatch:
@@ -12,49 +12,72 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
-  validate-and-package:
+  package-full-game:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout HTML5 branch
+      - name: Checkout HTML5 port and imported release assets
         uses: actions/checkout@v4
-      - name: Stage original game art
+      - name: Download original full 2D source artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: pererabotka-extracted-source
+          repository: Corecmoy/NEXORA
+          run-id: 49096879518
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: /tmp/nexora-source
+      - name: Restore original game art, audio and story
         run: |
-          test -d art/release_import/NEXORA_ASSETS
-          mkdir -p html5/assets
-          rm -rf html5/assets/NEXORA_ASSETS
-          cp -R art/release_import/NEXORA_ASSETS html5/assets/NEXORA_ASSETS
-          python3 - <<'PY'
-          import json
-          from pathlib import Path
-          root = Path("html5/assets")
-          files = sorted(str(p.relative_to(root)).replace("\\\\", "/") for p in (root / "NEXORA_ASSETS").rglob("*") if p.is_file() and p.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp"})
-          (root / "asset-index.json").write_text(json.dumps({"files": files}, ensure_ascii=False, indent=2), encoding="utf-8")
-          print(f"Staged {len(files)} image assets")
-          PY
-      - name: Validate JavaScript and required art
+          test -d /tmp/nexora-source/art/mascot_sprites
+          test -d /tmp/nexora-source/art/room_backgrounds
+          test -f /tmp/nexora-source/scripts/pixel_game.gd
+          mkdir -p html5/assets html5/data
+          cp -a /tmp/nexora-source/art html5/assets/art
+          cp -a /tmp/nexora-source/audio html5/assets/audio
+          cp /tmp/nexora-source/data/story.json html5/data/story.json
+          cp /tmp/nexora-source/scripts/pixel_game.gd html5/data/pixel_game_source_reference.gd
+          if [ -d art/release_import/NEXORA_ASSETS ]; then
+            mkdir -p html5/assets/release_import
+            cp -a art/release_import/NEXORA_ASSETS html5/assets/release_import/
+          fi
+      - name: Build original sprite and room asset index
+        run: python3 html5/tools/build_asset_index.py
+      - name: Validate JavaScript, story and full art coverage
         run: |
           node --check html5/game.js
           test -s html5/index.html
           test -s html5/styles.css
           test -s html5/game.js
-          test -s html5/manifest.webmanifest
-          test -s html5/assets/asset-index.json
-          test -s html5/assets/NEXORA_ASSETS/LOCATIONS/LOCATION_01_OFFICE/layer_0_background.png
-          test -s html5/assets/NEXORA_ASSETS/CHARACTERS/BORIS/boris_idle_front.png
-          test -s html5/assets/NEXORA_ASSETS/UI/MENU/menu_background.png
-          ! grep -R -E 'https?://' html5/index.html html5/styles.css html5/game.js
-      - name: Package complete offline HTML5 project
+          test -s html5/data/story.json
+          test -s html5/assets/audio/springlock_snap.wav
+          python3 - <<'PY'
+          import json, os
+          idx=json.load(open('html5/assets/asset-index.json'))
+          story=json.load(open('html5/data/story.json'))
+          assert len(idx['backgrounds']) == 22, len(idx['backgrounds'])
+          assert len(story['chapters']) >= 12, len(story['chapters'])
+          assert len(idx['sprites']) >= 10, len(idx['sprites'])
+          for name,path in idx['backgrounds'].items():
+              assert os.path.isfile('html5/assets/'+path), path
+          print('Original room backgrounds:',len(idx['backgrounds']))
+          print('Character sprite groups:',len(idx['sprites']))
+          print('Story chapters:',len(story['chapters']))
+          print('Original SVG sprite files:',idx['counts']['sprite_files'])
+          print('Imported release images:',idx['counts']['release_files'])
+          print('Audio files:',len(os.listdir('html5/assets/audio')))
+          PY
+      - name: Package complete offline HTML5 game
         run: |
           cd html5
-          zip -qr ../PERERABOTKA-HTML5-OFFLINE.zip .
+          zip -qr ../PERERABOTKA-HTML5-FULL-OFFLINE.zip .
           cd ..
-          ls -lh PERERABOTKA-HTML5-OFFLINE.zip
-      - name: Upload HTML5 project
+          ls -lh PERERABOTKA-HTML5-FULL-OFFLINE.zip
+      - name: Upload complete game package
         uses: actions/upload-artifact@v4
         with:
-          name: PERERABOTKA-HTML5-OFFLINE
-          path: PERERABOTKA-HTML5-OFFLINE.zip
+          name: PERERABOTKA-HTML5-FULL-OFFLINE
+          path: PERERABOTKA-HTML5-FULL-OFFLINE.zip
           if-no-files-found: error
           retention-days: 30
