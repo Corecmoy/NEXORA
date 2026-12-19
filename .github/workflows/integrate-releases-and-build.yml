@@ -177,7 +177,8 @@ jobs:
           set -euo pipefail
           python3 - <<'PY'
           from pathlib import Path
-          p = Path("$PROJECT_DIR/project.godot")
+          import os
+          p = Path(os.environ["PROJECT_DIR"]) / "project.godot"
           s = p.read_text(encoding="utf-8")
           section = "[memory]"
           setting = "limits/message_queue/max_size_mb=1024"
