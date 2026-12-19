@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - integration/godot-193mb-release-assets-2026-12-19
+      - fix/godot-svg-import-memory-2026-12-19
     paths:
       - 'art/release_import/**'
       - '.github/workflows/integrate-releases-and-build.yml'
