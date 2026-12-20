@@ -13,7 +13,7 @@ checks = {
     "front-facing player sprite": "player_front_textures[frame_index]" in source,
     "depth-dependent sprite scale": "var depth_scale := lerpf(0.82, 1.0" in source,
     "mascots face player at close range": "if closing_distance and mascot_front_textures.size() > index" in source,
-    "mascot side views are loaded from their authored SVG paths": 'mascot_side_textures.append(_load_sprite_texture(base_path + "_side"))' in source,
+    "mascot side views use the release PNG pose loader": 'mascot_side_textures.append(_load_sprite_texture(base_path + "_side"))' in source and "_load_full_release_pose_texture(base_path)" in source,
     "mascots have independent depth coordinates": "var enemy_y: Array[float]" in source,
     "mascot pursuit follows the last known player depth, not live global tracking": "enemy_y[index] = move_toward(enemy_y[index], enemy_last_known_y[index]" in source and "enemy_last_known_y[index]" in source,
     "mascot collision checks both axes": "Vector2(enemy_x[i] - player_x, (enemy_y[i] - player_y) * 1.15).length()" in source,
