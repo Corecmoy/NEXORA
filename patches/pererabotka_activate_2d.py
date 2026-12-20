@@ -50,7 +50,7 @@ if "window/size/viewport_width" not in config:
     else:
         config += "\n[display]\n" + settings
 # Remove the retired 3D prototype from the exported project. The active 2D
-# game is self-contained: it reads only the authored SVG art, WAV audio and story JSON.
+# game keeps the authored SVG/WAV/story core and the optional release PNG overrides with SVG fallbacks.
 config = re.sub(r"(?ms)^\[autoload\]\s*\n.*?(?=^\[|\Z)", "", config)
 config = re.sub(r"(?ms)^\[editor_plugins\]\s*\n.*?(?=^\[|\Z)", "", config)
 config = re.sub(r"(?m)^rendering/environment/default_environment=.*\n?", "", config)
@@ -84,6 +84,7 @@ keep_only(project / "scripts", {"pixel_game.gd"})
 keep_only(project / "art", {
     "mascot_sprites", "player_sprites", "human_sprites",
     "room_backgrounds", "item_sprites", "world_props",
+    "release_import", "release_import_full",
 })
 for legacy_asset in project.rglob("*"):
     if legacy_asset.is_file() and legacy_asset.suffix.lower() in {".glb", ".blend"}:
@@ -107,4 +108,4 @@ missing = [item for item in required if not (project / item).is_file()]
 if missing:
     raise SystemExit("2D game resources are missing: " + ", ".join(missing))
 print("Activated native 2D PERERABOTKA scene as Android main scene.")
-print("Verified original character art, all-game soundtrack, player/mascot footsteps and room ambience.")
+print("Verified original SVG fallback, release PNG overrides, soundtrack, footsteps and room ambience.")
