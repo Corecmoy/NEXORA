@@ -13,9 +13,10 @@ on:
       - 'scripts/**'
       - 'data/**'
       - 'assets/**'
+      - 'art/release_import/**'
       - 'pererabotka_godot_godot_project.zip'
   push:
-    branches: [main, content/full-game-art-pass, content/pererabotka-final, rework/real-art-world-overhaul]
+    branches: [main, content/full-game-art-pass, content/pererabotka-final, rework/real-art-world-overhaul, integration/2d-latest-art-v2-2026-12-20]
     paths:
       - '.github/workflows/build-godot-android.yml'
       - 'patches/**'
@@ -23,6 +24,7 @@ on:
       - 'scripts/**'
       - 'data/**'
       - 'assets/**'
+      - 'art/release_import/**'
       - 'pererabotka_godot_godot_project.zip'
 
 permissions:
@@ -106,6 +108,15 @@ jobs:
           test -f "$PROJECT_DIR/export_presets.cfg" || { echo "ERROR: export_presets.cfg missing"; exit 1; }
           echo "Project files:"
           find "$PROJECT_DIR" -maxdepth 3 -type f | head -250
+
+      - name: Copy and validate latest release art without replacing unmatched rooms
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$PROJECT_DIR/art/release_import"
+          cp -a art/release_import/NEXORA_ASSETS "$PROJECT_DIR/art/release_import/"
+          python3 tools/validate_release_art_integration.py "$PROJECT_DIR"
+          echo "Release art copied. 11 exact room mappings are active; unmatched original rooms remain intact."
 
       - name: Generate and validate original pixel APK icon
         shell: bash

@@ -1,0 +1,56 @@
+{
+ "wall_brick_red": [
+  0,
+  0,
+  32,
+  32
+ ],
+ "wall_brick_grey": [
+  32,
+  0,
+  32,
+  32
+ ],
+ "wall_paint_green": [
+  64,
+  0,
+  32,
+  32
+ ],
+ "wall_paint_blue": [
+  96,
+  0,
+  32,
+  32
+ ],
+ "wall_paint_ochre": [
+  128,
+  0,
+  32,
+  32
+ ],
+ "floor_wood": [
+  0,
+  32,
+  32,
+  32
+ ],
+ "floor_tile": [
+  32,
+  32,
+  32,
+  32
+ ],
+ "floor_concrete": [
+  64,
+  32,
+  32,
+  32
+ ],
+ "ceiling_panel": [
+  96,
+  32,
+  32,
+  32
+ ]
+}
