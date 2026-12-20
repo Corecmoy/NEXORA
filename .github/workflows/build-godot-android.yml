@@ -137,16 +137,18 @@ jobs:
           import os
           import shutil
 
-          archive = Path("/tmp/pererabotka-graphics-diagnostic/combined")
-          if not archive.is_file() or archive.stat().st_size == 0:
-              raise SystemExit(f"Downloaded graphics archive is missing: {archive}")
+          archive_dir = Path("/tmp/pererabotka-graphics-diagnostic")
           source = Path("/tmp/pererabotka-graphics-full")
           shutil.rmtree(source, ignore_errors=True)
           source.mkdir(parents=True, exist_ok=True)
-          with ZipFile(archive) as package:
-              members = package.namelist()
-              print(f"Graphics archive contains {len(members)} entries.")
-              package.extractall(source)
+          for part_name in ["part1", "part2"]:
+              archive = archive_dir / part_name
+              if not archive.is_file() or archive.stat().st_size == 0:
+                  raise SystemExit(f"Downloaded graphics archive part is missing: {archive}")
+              with ZipFile(archive) as package:
+                  members = package.namelist()
+                  print(f"{part_name} contains {len(members)} entries.")
+                  package.extractall(source)
           print("Extracted top-level folders:", sorted(path.name for path in source.iterdir()))
           destination = Path(os.environ["PROJECT_DIR"]).resolve() / "art/release_import_full"
           destination.mkdir(parents=True, exist_ok=True)
