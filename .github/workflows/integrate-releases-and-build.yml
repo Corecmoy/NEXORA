@@ -257,9 +257,9 @@ jobs:
                   raise SystemExit("Godot APK has no packaged assets; refusing to publish.")
               if any(item.file_size > 0xFFFFFFFF for item in entries):
                   raise SystemExit("APK contains an entry larger than the ZIP32 4 GiB limit.")
+              # Keep the source archive open for the entire copy operation.
               # ZIP64 is required when the APK contains more than 65,535 entries.
-          # Keep ZIP64 support enabled; apksigner handles the resulting archive.
-          with zipfile.ZipFile(dst, "w", allowZip64=True) as zout:
+              with zipfile.ZipFile(dst, "w", allowZip64=True) as zout:
                   for item in entries:
                       with zin.open(item, "r") as source, zout.open(item, "w") as target:
                           while True:
