@@ -31,6 +31,7 @@ const ROOM_HINTS := [
     "ПЕРВЫЙ МАГАЗИН ХОППЕРА. ЗДЕСЬ ВСЁ НАЧАЛОСЬ — И КТО-ТО ПОСТАРАЛСЯ, ЧТОБЫ ЭТО ЗАБЫЛИ."
 ]
 const MASCOTS := ["Бублик", "Мисс Мурр", "Мадам Сальдо", "Пинг", "Хоппер"]
+const MASCOT_ART_KEYS := ["bublik", "miss_murr", "madam_saldo", "ping", "hopper"]
 const MASCOT_COLORS := [Color("#b77c43"), Color("#b7b1a2"), Color("#398f83"), Color("#9baeb7"), Color("#5b453d")]
 
 var room := 0
@@ -340,6 +341,14 @@ func _load_sprite_texture(base_path: String) -> Texture2D:
             if resource is Texture2D:
                 return resource
     return null
+
+func _uses_full_release_mascot(index: int) -> bool:
+    if index < 0 or index >= MASCOT_ART_KEYS.size():
+        return false
+    return _full_release_frame_count(str(MASCOT_ART_KEYS[index]), "idle") > 0
+
+func _uses_full_release_player() -> bool:
+    return _full_release_frame_count("ivan", "idle") > 0
 
 func _full_release_character_name(base_path: String) -> String:
     var file_name: String = base_path.get_file()
@@ -1736,9 +1745,12 @@ func _draw_character_gallery_art() -> void:
             if hopper_texture is Texture2D:
                 hopper_view = hopper_texture
         draw_set_transform(Vector2(x, y + servo), sin(t * 0.31) * 0.004, Vector2.ONE)
-        draw_texture_rect(hopper_view, Rect2(-34, -108, 68, 108), false)
+        var hopper_gallery_rect := Rect2(-34, -108, 68, 108)
+        if _uses_full_release_mascot(4):
+            hopper_gallery_rect = Rect2(-56, -128, 112, 128)
+        draw_texture_rect(hopper_view, hopper_gallery_rect, false)
         draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-        if gallery_angle == 0:
+        if gallery_angle == 0 and not _uses_full_release_mascot(4):
             _draw_mascot_animation_overlay(4, x, y + servo)
     elif gallery_selected >= 4 and gallery_selected <= 7 and idx < mascot_sprite_textures.size() and mascot_sprite_textures[idx] is Texture2D:
         var bob: float = sin(t * [1.4, 1.0, 1.2, 0.8, 0.9][idx]) * [1.2, 0.55, 0.8, 0.4, 0.25][idx]
@@ -1762,9 +1774,12 @@ func _draw_character_gallery_art() -> void:
             if mascot_gallery_texture is Texture2D:
                 mascot_view = mascot_gallery_texture
         draw_set_transform(Vector2(x + sway, y + bob - gait), sin(t * 0.8 + float(idx)) * 0.018, Vector2(1.0 + gait * 0.004, 1.0 - gait * 0.004))
-        draw_texture_rect(mascot_view, Rect2(-31, -100, 62, 100), false)
+        var mascot_gallery_rect := Rect2(-31, -100, 62, 100)
+        if _uses_full_release_mascot(idx):
+            mascot_gallery_rect = Rect2(-56, -128, 112, 128)
+        draw_texture_rect(mascot_view, mascot_gallery_rect, false)
         draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-        if gallery_angle == 0:
+        if gallery_angle == 0 and not _uses_full_release_mascot(idx):
             _draw_mascot_animation_overlay(idx, x + sway, y + bob - gait)
     elif gallery_selected == 0 and player_sprite_textures.size() > 0 and player_sprite_textures[0] is Texture2D:
         var bob := sin(t * 1.6) * 0.45
@@ -1781,7 +1796,10 @@ func _draw_character_gallery_art() -> void:
             if player_gallery_texture is Texture2D:
                 player_view = player_gallery_texture
         draw_set_transform(Vector2(x, y + bob), sin(t * 1.1) * 0.008, Vector2.ONE)
-        draw_texture_rect(player_view, Rect2(-26, -76, 52, 76), false)
+        var player_gallery_rect := Rect2(-26, -76, 52, 76)
+        if _uses_full_release_player():
+            player_gallery_rect = Rect2(-56, -128, 112, 128)
+        draw_texture_rect(player_view, player_gallery_rect, false)
         draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
         if gallery_angle == 0:
             var blink := pow(maxf(0.0, sin(t * 0.65 + 1.2)), 18.0)
@@ -5357,7 +5375,11 @@ func _draw_player() -> void:
         draw_rect(Rect2(player_x - 12.0 * depth_scale, player_y, 24.0 * depth_scale, 3), Color("#05090a", 0.55))
         # Horizontal motion uses the side view; depth motion selects front or rear view.
         draw_set_transform(Vector2(player_x, player_y - 24.0 * depth_scale + bob), 0.0, Vector2(float(facing) if depth_facing == 0 else 1.0, depth_scale))
-        draw_texture_rect(sprite, Rect2(-16, -24, 32, 48), false)
+        var player_draw_rect := Rect2(-16, -24, 32, 48)
+        if _uses_full_release_player():
+            # Match the old SVG player's visible 24x45px silhouette using the new 112x128 canvas.
+            player_draw_rect = Rect2(-31, -46, 62, 70)
+        draw_texture_rect(sprite, player_draw_rect, false)
         draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
         if flashlight:
             var hand_x := player_x + facing * 10.0
@@ -5458,6 +5480,10 @@ func _draw_mascot(index: int, x: float, y: float) -> void:
             sprite_rotation += stride * lerpf(0.008, [0.032, 0.018, 0.024, 0.026, 0.008][index], approach_strength)
         var sprite_width := 58.0 if index != 4 else 64.0
         var sprite_height := 100.0 if index != 4 else 108.0
+        # The archived release frames are authored on a 112x128 canvas. Draw them at native
+        # canvas size so their visible alpha bounds match the previous 96x144/128x192 sprites.
+        var render_width := 112.0 if _uses_full_release_mascot(index) else sprite_width
+        var render_height := 128.0 if _uses_full_release_mascot(index) else sprite_height
         var depth_scale: float = lerpf(0.82, 1.0, inverse_lerp(105.0, 143.0, y))
         var depth_delta: float = y - player_y
         if index == 4 and hopper_was_watched:
@@ -5548,11 +5574,11 @@ func _draw_mascot(index: int, x: float, y: float) -> void:
                     animated_texture = mascot_frame_texture
                 if animated_texture is Texture2D:
                     directional_texture = animated_texture
-        draw_texture_rect(directional_texture, Rect2(-sprite_width * 0.5, -sprite_height, sprite_width, sprite_height), false)
+        draw_texture_rect(directional_texture, Rect2(-render_width * 0.5, -render_height, render_width, render_height), false)
         draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-        # Face overlays are only drawn on the frontal sprite; side/rear views
-        # have their own authored silhouette and must not receive misplaced eyes.
-        if depth_delta < -3.0 or (absf(depth_delta) <= 3.0 and closing_distance):
+        # The release animation frames already contain authored facial motion and eye states.
+        # Keep the old procedural face overlay only for legacy fallback sprites.
+        if not _uses_full_release_mascot(index) and (depth_delta < -3.0 or (absf(depth_delta) <= 3.0 and closing_distance)):
             _draw_mascot_animation_overlay(index, x + sprite_sway, y + sprite_bob)
         if closing_distance:
             # Contact shadows and tiny floor ticks make the approach legible at native scale.
