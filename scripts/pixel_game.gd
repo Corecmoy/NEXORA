@@ -522,7 +522,13 @@ func _load_animation_texture(base_path: String) -> Texture2D:
         return animation_texture_cache[base_path] as Texture2D
     var texture := _load_full_release_animation_texture(base_path)
     if not texture is Texture2D:
-        texture = _load_sprite_texture(base_path)
+        # Keep legacy per-frame SVG animations for Boris, Arkady and other characters
+        # before falling back to their new static PNG poses.
+        var legacy_frame_path: String = base_path + ".svg"
+        if ResourceLoader.exists(legacy_frame_path):
+            texture = load(legacy_frame_path) as Texture2D
+        else:
+            texture = _load_sprite_texture(base_path)
     if texture is Texture2D:
         animation_texture_cache[base_path] = texture
         animation_texture_cache_order.append(base_path)
