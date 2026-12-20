@@ -1,6 +1,6 @@
 extends Node2D
 ## PERERABOTKA — native 2D pixel-horror mode.
-## All gameplay is drawn at the 320x180 logical resolution and enlarged with nearest filtering.
+## 320x180 gameplay coordinates are rendered on a 640x360 viewport for finer pixel detail.
 
 const W := 320
 const H := 180
@@ -167,6 +167,8 @@ var animation_texture_cache: Dictionary = {}
 var animation_texture_cache_order: Array[String] = []
 const ANIMATION_TEXTURE_CACHE_LIMIT := 192
 var room_background_textures: Array = []
+var release_room_layer_textures: Array[Dictionary] = []
+var release_menu_background: Texture2D
 var item_animation_textures: Dictionary = {}
 var world_prop_textures: Dictionary = {}
 var world_prop_action_target := ""
@@ -256,7 +258,8 @@ var touch_controls: Array[Button] = []
 var touch_interact_button: Button
 
 func _ready() -> void:
-    get_window().content_scale_size = Vector2i(W, H)
+    scale = Vector2(2.0, 2.0)
+    get_window().content_scale_size = Vector2i(W * 2, H * 2)
     get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
     get_viewport().canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
     _build_ui()
@@ -318,7 +321,10 @@ func _load_mascot_sprites() -> void:
         mascot_animation_textures.append(action_library)
 
 func _load_sprite_texture(base_path: String) -> Texture2D:
-    # Prefer the authored SVG frame library; legacy atlas PNGs must never override it.
+    # Prefer exact latest release poses where they exist; retain the full SVG action library as fallback.
+    var release_texture := _load_release_character_texture(base_path)
+    if release_texture is Texture2D:
+        return release_texture
     for extension in [".svg", ".png"]:
         var texture_path: String = base_path + str(extension)
         if ResourceLoader.exists(texture_path):
@@ -326,6 +332,65 @@ func _load_sprite_texture(base_path: String) -> Texture2D:
             if resource is Texture2D:
                 return resource
     return null
+
+func _load_release_character_texture(base_path: String) -> Texture2D:
+    var file_name: String = base_path.get_file()
+    var character_name := ""
+    var character_folder := ""
+    if base_path.contains("/mascot_sprites/"):
+        character_folder = "mascot_sprites"
+        if file_name.begins_with("bublik"):
+            character_name = "bublik"
+        elif file_name.begins_with("madam_saldo"):
+            character_name = "madam"
+        elif file_name.begins_with("ping"):
+            character_name = "ping"
+        elif file_name.begins_with("hopper"):
+            character_name = "hopper"
+    elif base_path.contains("/human_sprites/"):
+        character_folder = "human_sprites"
+        if file_name.begins_with("boris"):
+            character_name = "boris"
+        elif file_name.begins_with("arkady"):
+            character_name = "arkady"
+    if character_name.is_empty():
+        return null
+
+    var direction := "front"
+    if file_name.ends_with("_side"):
+        direction = "side"
+    elif file_name.ends_with("_back"):
+        direction = "back"
+    var action := "idle"
+    var frame_index := 0
+    if file_name.contains("_walk_a"):
+        action = "walk"
+        frame_index = 0
+    elif file_name.contains("_walk_b"):
+        action = "walk"
+        frame_index = 3
+
+    var release_path := "res://art/release_import/NEXORA_ASSETS/CHARACTERS/%s/%s_%s.png" % [character_name.to_upper(), character_name, direction]
+    if action == "walk":
+        release_path = "res://art/release_import/NEXORA_ASSETS/CHARACTERS/%s/%s_walk_%s.png" % [character_name.to_upper(), character_name, direction]
+    if not ResourceLoader.exists(release_path):
+        return null
+    var source_texture = load(release_path)
+    if not source_texture is Texture2D:
+        return null
+    if action != "walk":
+        return source_texture
+
+    # Release walk sheets contain six equal frames; expose two authored frames
+    # through the existing walk_a / walk_b slots without changing game timing.
+    var frame_count := 6
+    var frame_width := int(source_texture.get_width() / frame_count)
+    if frame_width <= 0 or frame_width * frame_count != source_texture.get_width():
+        return null
+    var atlas := AtlasTexture.new()
+    atlas.atlas = source_texture
+    atlas.region = Rect2(frame_index * frame_width, 0, frame_width, source_texture.get_height())
+    return atlas
 
 func _load_animation_texture(base_path: String) -> Texture2D:
     if base_path.is_empty():
@@ -369,10 +434,10 @@ func _load_human_sprites() -> void:
         var side_path: String = "res://art/human_sprites/" + sprite_name + "_side.svg"
         var back_path: String = "res://art/human_sprites/" + sprite_name + "_back.svg"
         var front_path: String = "res://art/human_sprites/" + sprite_name + "_front.svg"
-        human_sprite_textures.append(load(sprite_path) if ResourceLoader.exists(sprite_path) else null)
-        human_side_textures.append(load(side_path) if ResourceLoader.exists(side_path) else null)
-        human_back_textures.append(load(back_path) if ResourceLoader.exists(back_path) else null)
-        human_front_textures.append(load(front_path) if ResourceLoader.exists(front_path) else null)
+        human_sprite_textures.append(_load_sprite_texture(sprite_path.replace(".svg", "")))
+        human_side_textures.append(_load_sprite_texture(side_path.replace(".svg", "")))
+        human_back_textures.append(_load_sprite_texture(back_path.replace(".svg", "")))
+        human_front_textures.append(_load_sprite_texture(front_path.replace(".svg", "")))
     human_animation_textures.append(_load_character_animation_library("res://art/human_sprites/asya"))
     human_animation_textures.append(_load_character_animation_library("res://art/human_sprites/boris"))
     human_animation_textures.append(_load_character_animation_library("res://art/human_sprites/cafe_owner"))
@@ -395,19 +460,65 @@ func _load_character_animation_library(base_path: String) -> Dictionary:
 
 func _load_room_backgrounds() -> void:
     room_background_textures.clear()
+    release_room_layer_textures.clear()
     var names := ["office", "corridor", "workshop", "restroom", "public_park", "generator_shed", "reception", "archive", "security_room", "cafeteria", "locker_room", "infirmary", "loading_bay", "storage", "service_tunnel", "roof"]
     names.append_array(["city_street", "ivan_home", "mayak_cafe", "parts_storage", "springlock_room", "old_hopper_store"])
-    for room_name in names:
+    # Only rooms with an exact or defensible semantic match are replaced.
+    # The other eleven original location plates remain untouched.
+    var release_room_names := {
+        0: "LOCATION_01_OFFICE",
+        1: "LOCATION_03_MAIN_CORRIDOR",
+        2: "LOCATION_09_WORKSHOP",
+        3: "LOCATION_15_RESTROOMS",
+        4: "LOCATION_16_PARK",
+        6: "LOCATION_02_RECEPTION",
+        7: "LOCATION_14_ARCHIVE",
+        8: "LOCATION_13_SECURITY",
+        9: "LOCATION_06_CAFETERIA",
+        10: "LOCATION_05_STAFF_ROOM",
+        13: "LOCATION_08_STORAGE"
+    }
+    for room_index in range(names.size()):
+        var room_name: String = names[room_index]
         var texture_path: String = "res://art/room_backgrounds/" + room_name + ".svg"
         room_background_textures.append(load(texture_path) if ResourceLoader.exists(texture_path) else null)
+        var room_layers: Dictionary = {}
+        if release_room_names.has(room_index):
+            var release_room_path := "res://art/release_import/NEXORA_ASSETS/LOCATIONS/" + str(release_room_names[room_index])
+            for layer_name in ["layer_0_background", "layer_1_wall", "layer_1b_shadows", "layer_2_mid", "layer_4_front"]:
+                var layer_path := release_room_path + "/" + layer_name + ".png"
+                if ResourceLoader.exists(layer_path):
+                    var layer_texture = load(layer_path)
+                    if layer_texture is Texture2D:
+                        room_layers[layer_name] = layer_texture
+        release_room_layer_textures.append(room_layers)
+    var menu_path := "res://art/release_import/NEXORA_ASSETS/UI/MENU/menu_background.png"
+    if ResourceLoader.exists(menu_path):
+        release_menu_background = load(menu_path) as Texture2D
 
 func _draw_room_plate(room_id: int) -> void:
+    if room_id >= 0 and room_id < release_room_layer_textures.size():
+        var release_layers: Dictionary = release_room_layer_textures[room_id]
+        for layer_name in ["layer_0_background", "layer_1_wall", "layer_1b_shadows", "layer_2_mid"]:
+            var layer_texture = release_layers.get(layer_name)
+            if layer_texture is Texture2D:
+                draw_texture_rect(layer_texture, Rect2(0, 0, W, H), false)
+        if release_layers.get("layer_0_background") is Texture2D:
+            return
     if room_id >= 0 and room_id < room_background_textures.size():
         var plate = room_background_textures[room_id]
         if plate is Texture2D:
             draw_texture_rect(plate, Rect2(0, 0, W, H), false)
             return
     draw_rect(Rect2(0, 0, W, H), Color("#252b2c"))
+
+func _draw_release_room_front() -> void:
+    if room < 0 or room >= release_room_layer_textures.size():
+        return
+    var release_layers: Dictionary = release_room_layer_textures[room]
+    var front_texture = release_layers.get("layer_4_front")
+    if front_texture is Texture2D:
+        draw_texture_rect(front_texture, Rect2(0, 0, W, H), false)
     draw_rect(Rect2(0, 128, W, 52), Color("#393a35"))
     for x in range(0, W, 32):
         draw_line(Vector2(x, 28), Vector2(x, 128), Color("#1c2326"), 1)
@@ -972,6 +1083,7 @@ func _player_footstep_file() -> String:
 
 func _build_ui() -> void:
     ui = CanvasLayer.new()
+    ui.transform = Transform2D(Vector2(2.0, 0.0), Vector2(0.0, 2.0), Vector2.ZERO)
     add_child(ui)
     var panel := Panel.new()
     panel.position = Vector2(4, 4)
@@ -1837,17 +1949,20 @@ func _camera_room_for_channel(channel: int) -> int:
     return feeds[clampi(channel - 1, 0, feeds.size() - 1)]
 
 func _unhandled_input(event: InputEvent) -> void:
+    var pointer_position := Vector2.ZERO
+    if event is InputEventScreenTouch or event is InputEventMouseButton:
+        pointer_position = event.position * 0.5
     var direct_interact: bool = event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_E, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]
     if intro_active or story_active or finale_active or newspaper_ending_active or boris_call_stage == 2:
         # Cinematic scenes and recorded dialogue play to completion; all input is ignored.
         get_viewport().set_input_as_handled()
         return
     if inventory_open and event is InputEventScreenTouch and event.pressed:
-        _handle_inventory_pointer(event.position)
+        _handle_inventory_pointer(pointer_position)
         get_viewport().set_input_as_handled()
         return
     if inventory_open and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-        _handle_inventory_pointer(event.position)
+        _handle_inventory_pointer(pointer_position)
         get_viewport().set_input_as_handled()
         return
     if inventory_open and event is InputEventKey and event.pressed and not event.echo:
@@ -1871,24 +1986,24 @@ func _unhandled_input(event: InputEvent) -> void:
             get_viewport().set_input_as_handled()
             return
     if map_open and event is InputEventScreenTouch and event.pressed:
-        var picked_room := _map_room_at(event.position)
+        var picked_room := _map_room_at(pointer_position)
         if picked_room >= 0:
             _travel_from_map(picked_room)
             get_viewport().set_input_as_handled()
             return
     if map_open and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-        var picked_room := _map_room_at(event.position)
+        var picked_room := _map_room_at(pointer_position)
         if picked_room >= 0:
             _travel_from_map(picked_room)
             get_viewport().set_input_as_handled()
             return
     if camera_mode and event is InputEventScreenTouch and event.pressed:
-        var logical_size := get_viewport_rect().size
-        if event.position.y <= 36.0:
+        var logical_size := Vector2(W, H)
+        if pointer_position.y <= 36.0:
             var segment_width := logical_size.x / 15.0
-            camera_channel = clampi(int(event.position.x / segment_width) + 1, 1, 15)
+            camera_channel = clampi(int(pointer_position.x / segment_width) + 1, 1, 15)
         else:
-            camera_channel = clampi(camera_channel + (1 if event.position.x >= logical_size.x * 0.5 else -1), 1, 15)
+            camera_channel = clampi(camera_channel + (1 if pointer_position.x >= logical_size.x * 0.5 else -1), 1, 15)
         _play_sound("camera.wav")
         get_viewport().set_input_as_handled()
         return
@@ -4255,6 +4370,15 @@ func _draw_intro_night() -> void:
     _pixel_text("00:00", 146, 104, Color("#b78b66"))
 
 func _draw_menu_backdrop() -> void:
+    if release_menu_background is Texture2D:
+        draw_texture_rect(release_menu_background, Rect2(0, 0, W, H), false)
+        var menu_pulse := 0.035 + 0.025 * absf(sin(ambience_clock * 1.2))
+        draw_rect(Rect2(0, 0, W, H), Color("#030608", 0.16 + menu_pulse))
+        for grain_index in range(24):
+            var grain_x := float((grain_index * 47 + 13) % W)
+            var grain_y := float((grain_index * 29 + 17) % H)
+            draw_rect(Rect2(grain_x, grain_y, 1, 1), Color(0.82, 0.78, 0.68, 0.10))
+        return
     # Main menu: after-hours HOPPER Inc. reception, with a looming springlock suit.
     var breath := sin(ambience_clock * 1.35)
     var sway := sin(ambience_clock * 0.62)
@@ -4367,6 +4491,8 @@ func _draw_room() -> void:
     if not in_locker and not camera_mode:
         _draw_player()
         _draw_held_item()
+    # Foreground art sits above the player, matching the release pack's layer contract.
+    _draw_release_room_front()
     _draw_room_lighting()
     _draw_vignette()
     _draw_navigation_guidance()
@@ -5179,7 +5305,8 @@ func _draw_mascot(index: int, x: float, y: float) -> void:
                 animation_rate = 1.4
             var animation_library: Dictionary = mascot_animation_textures[index]
             var animation_frames: Array = animation_library.get(animation_name, [])
-            if animation_frames.size() == 24:
+            var has_release_pose := index == 0 or index == 2 or index == 3 or index == 4
+            if animation_frames.size() == 24 and not (has_release_pose and (animation_name == "idle" or animation_name == "walk")):
                 var animation_frame_index := int(floor(ambience_clock * animation_rate + float(index) * 1.7)) % 24
                 var animation_frame: Dictionary = animation_frames[animation_frame_index]
                 var animated_texture = directional_texture
