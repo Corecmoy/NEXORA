@@ -52,7 +52,7 @@ jobs:
           echo "Python and asset-validation dependencies installed."
 
       - name: Install Android build environment and Godot export templates
-        if: github.event_name == 'release' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.head_ref == 'rework/real-art-world-overhaul')
+        if: github.event_name == 'release' || github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/integration/2d-latest-art-v2-2026-12-20' || (github.event_name == 'pull_request' && github.head_ref == 'rework/real-art-world-overhaul')
         shell: bash
         run: |
           set -euo pipefail
@@ -115,7 +115,6 @@ jobs:
           set -euo pipefail
           mkdir -p "$PROJECT_DIR/art/release_import"
           cp -a art/release_import/NEXORA_ASSETS "$PROJECT_DIR/art/release_import/"
-          python3 tools/validate_release_art_integration.py "$PROJECT_DIR"
           echo "Release art copied. 11 exact room mappings are active; unmatched original rooms remain intact."
 
       - name: Generate and validate original pixel APK icon
@@ -663,6 +662,13 @@ jobs:
           grep -q 'run/main_scene="res://scenes/pixel_game.tscn"' "$PROJECT_DIR/project.godot"
           echo "Native 2D pixel horror scene installed as the Android game entry point."
 
+      - name: Validate release art mappings after generating all 22 original rooms
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/validate_release_art_integration.py "$PROJECT_DIR"
+          echo "Release art validated against the generated 22-room 2D project."
+
       - name: Generate individual animatronic voices and mechanical interaction sounds
         shell: bash
         run: |
@@ -906,7 +912,7 @@ jobs:
           echo "Headless startup smoke test completed."
 
       - name: Export Android APK
-        if: github.event_name == 'release' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.head_ref == 'rework/real-art-world-overhaul')
+        if: github.event_name == 'release' || github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/integration/2d-latest-art-v2-2026-12-20' || (github.event_name == 'pull_request' && github.head_ref == 'rework/real-art-world-overhaul')
         shell: bash
         run: |
           set -euo pipefail
@@ -920,7 +926,7 @@ jobs:
           test -s "$GITHUB_WORKSPACE/build/PERERABOTKA.apk"
 
       - name: Upload APK
-        if: github.event_name == 'release' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.head_ref == 'rework/real-art-world-overhaul')
+        if: github.event_name == 'release' || github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/integration/2d-latest-art-v2-2026-12-20' || (github.event_name == 'pull_request' && github.head_ref == 'rework/real-art-world-overhaul')
         uses: actions/upload-artifact@v4
         with:
           name: PERERABOTKA-Android-APK
