@@ -25,7 +25,7 @@ rooms = [
 backgrounds = full / "backgrounds/logic_320x180"
 missing_bg = [name for name in rooms if not (backgrounds / (name + ".png")).is_file()]
 if missing_bg:
-    raise SystemExit("Missing full-resolution 2D room plates: " + ", ".join(missing_bg))
+    raise SystemExit("Missing full 2D room plates: " + ", ".join(missing_bg))
 
 characters = ["bublik", "miss_murr", "madam_saldo", "ping", "hopper", "ivan"]
 missing_chars = []
@@ -70,6 +70,6 @@ for marker in [
 
 small_pngs = sum(1 for p in small.rglob("*.png") if p.is_file())
 full_pngs = sum(1 for p in full.rglob("*.png") if p.is_file())
-if small_pngs < 442 or full_pngs < 12000:
+if small_pngs < 442 or full_pngs < 4800:
     raise SystemExit(f"Unexpected art count: companion={small_pngs}, full={full_pngs}")
-print(f"Validated 22 room backgrounds, six full animation libraries, Boris/Arkady, {full_pngs} full-pack PNGs, and {small_pngs} companion PNGs.")
+print(f"Validated 22 room backgrounds, six lean full animation libraries, Boris/Arkady, {full_pngs} full-pack PNGs, and {small_pngs} companion PNGs.")

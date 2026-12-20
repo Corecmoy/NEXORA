@@ -155,11 +155,37 @@ jobs:
                   raise SystemExit(f"Required graphics directory is missing: {source_path}")
               shutil.copytree(source_path, destination / destination_name, dirs_exist_ok=True)
 
+          action_folders = [
+              "idle", "idle_back", "idle_right",
+              "walk", "walk_back", "walk_right",
+              "run", "run_back", "run_right",
+              "turn", "turn_right", "glance", "glance_right",
+              "attack", "attack_right", "jumpscare", "jumpscare_right",
+              "search", "stagger", "stagger_right", "collapse", "collapse_right",
+              "door_handle", "door_handle_right", "use_item", "use_item_right",
+              "pick_up", "pick_up_right", "flinch", "flinch_right",
+              "talk", "talk_right", "breathing", "breathing_right",
+          ]
+          copied_character_frames = 0
           for character in ["bublik", "miss_murr", "madam_saldo", "ping", "hopper", "ivan"]:
               source_path = source / "characters" / character
               if not source_path.is_dir():
                   raise SystemExit(f"Required character library is missing: {source_path}")
-              shutil.copytree(source_path, destination / "characters" / character, dirs_exist_ok=True)
+              character_destination = destination / "characters" / character
+              for action in action_folders:
+                  action_source = source_path / action
+                  if not action_source.is_dir():
+                      continue
+                  action_destination = character_destination / action
+                  action_destination.mkdir(parents=True, exist_ok=True)
+                  frames = sorted(action_source.glob("*.png"))[:24]
+                  for frame in frames:
+                      shutil.copy2(frame, action_destination / frame.name)
+                      copied_character_frames += 1
+              for required_action in ["idle", "walk", "run", "walk_right"]:
+                  if not list((character_destination / required_action).glob("*.png")):
+                      raise SystemExit(f"Missing required {character} animation: {required_action}")
+          print(f"Copied {copied_character_frames} used animation frames; capped each action at 24 frames for Android.")
 
           readme = source / "README_RU.txt"
           if readme.is_file():
@@ -168,7 +194,7 @@ jobs:
           png_count = sum(1 for path in destination.rglob("*.png") if path.is_file())
           background_count = len(list((destination / "backgrounds/logic_320x180").glob("*.png")))
           print(f"Installed {background_count} room plates and {png_count} PNG assets into {destination}.")
-          if background_count != 22 or png_count < 12000:
+          if background_count != 22 or png_count < 4800:
               raise SystemExit("Full release art installation is incomplete.")
           PY
 
