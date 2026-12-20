@@ -8,7 +8,7 @@ checks = {
     "keyboard depth controls": "Input.is_key_pressed(KEY_UP)" in source and "Input.is_key_pressed(KEY_DOWN)" in source,
     "bounded room depth movement": "player_y = clampf(player_y + player_depth_axis" in source,
     "side-facing player sprite": "player_side_textures[frame_index]" in source,
-    "Authored SVG animation frames take priority over retired atlas PNGs": 'for extension in [".svg", ".png"]:' in source and "legacy atlas PNGs must never override it" in source,
+    "Release PNG animation frames take priority, with authored SVG frames as fallback before static poses": '_load_full_release_animation_texture(base_path)' in source and 'var legacy_frame_path: String = base_path + ".svg"' in source and 'texture = _load_sprite_texture(base_path)' in source,
     "rear-facing player sprite": "player_back_textures[frame_index]" in source,
     "front-facing player sprite": "player_front_textures[frame_index]" in source,
     "depth-dependent sprite scale": "var depth_scale := lerpf(0.82, 1.0" in source,
