@@ -270,6 +270,72 @@ jobs:
           PY
           echo "PROJECT_DIR=/tmp/pererabotka" >> "$GITHUB_ENV"
 
+      - name: Deduplicate byte-identical SVG frames without changing visuals
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          from collections import defaultdict
+          import hashlib, json
+
+          root = Path('/tmp/pererabotka')
+          art = root / 'art'
+          groups = defaultdict(list)
+          allowed = {'mascot_sprites', 'human_sprites', 'player_sprites', 'item_sprites', 'world_props', 'room_backgrounds'}
+          for folder in allowed:
+              base = art / folder
+              if not base.exists():
+                  continue
+              for path in base.rglob('*.svg'):
+                  groups[hashlib.sha256(path.read_bytes()).digest()].append(path)
+
+          aliases = {}
+          removed_bytes = 0
+          removed_count = 0
+          for paths in groups.values():
+              if len(paths) < 2:
+                  continue
+              canonical = min(paths, key=lambda p: (p.stem.endswith(('_front', '_side', '_back')), len(str(p)), str(p)))
+              for path in paths:
+                  if path == canonical:
+                      continue
+                  key = 'res://' + path.relative_to(root).as_posix()[:-4]
+                  value = 'res://' + canonical.relative_to(root).as_posix()[:-4]
+                  aliases[key] = value
+                  removed_bytes += path.stat().st_size
+                  path.unlink()
+                  removed_count += 1
+
+          for alias, canonical in aliases.items():
+              target = root / (canonical.removeprefix('res://') + '.svg')
+              if not target.is_file():
+                  raise SystemExit(f'Missing canonical SVG for {alias}: {canonical}')
+          (root / 'data' / 'art_aliases.json').write_text(json.dumps(aliases, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+
+          script_path = root / 'scripts' / 'pixel_game.gd'
+          script = script_path.read_text(encoding='utf-8')
+          replacements = [
+              ('var room := 0', 'var art_path_aliases: Dictionary = {}\\nvar room := 0'),
+              ('    _build_ui()', '    _load_art_aliases()\\n    _build_ui()'),
+              ('func _load_sprite_texture(base_path: String) -> Texture2D:\\n    # Prefer', 'func _load_art_aliases() -> void:\\n    var alias_file := FileAccess.open("res://data/art_aliases.json", FileAccess.READ)\\n    if alias_file == null:\\n        return\\n    var parsed = JSON.parse_string(alias_file.get_as_text())\\n    alias_file.close()\\n    if parsed is Dictionary:\\n        art_path_aliases = parsed\\n\\nfunc _canonical_art_path(base_path: String) -> String:\\n    var clean_path := base_path.trim_suffix(".svg").trim_suffix(".png")\\n    return str(art_path_aliases.get(clean_path, clean_path))\\n\\nfunc _load_sprite_texture(base_path: String) -> Texture2D:\\n    base_path = _canonical_art_path(base_path)\\n    # Prefer'),
+              ('    if animation_texture_cache.has(base_path):', '    base_path = _canonical_art_path(base_path)\\n    if animation_texture_cache.has(base_path):'),
+              ('        human_sprite_textures.append(load(sprite_path) if ResourceLoader.exists(sprite_path) else null)\\n        human_side_textures.append(load(side_path) if ResourceLoader.exists(side_path) else null)\\n        human_back_textures.append(load(back_path) if ResourceLoader.exists(back_path) else null)\\n        human_front_textures.append(load(front_path) if ResourceLoader.exists(front_path) else null)', '        human_sprite_textures.append(_load_sprite_texture(sprite_path.trim_suffix(".svg")))\\n        human_side_textures.append(_load_sprite_texture(side_path.trim_suffix(".svg")))\\n        human_back_textures.append(_load_sprite_texture(back_path.trim_suffix(".svg")))\\n        human_front_textures.append(_load_sprite_texture(front_path.trim_suffix(".svg")))'),
+              ('        room_background_textures.append(load(texture_path) if ResourceLoader.exists(texture_path) else null)', '        room_background_textures.append(_load_sprite_texture(texture_path.trim_suffix(".svg")))'),
+              ('                frames.append(load(path) if ResourceLoader.exists(path) else null)', '                frames.append(_load_sprite_texture(path.trim_suffix(".svg")))'),
+              ('        world_prop_textures[prop_name] = load(prop_path) if ResourceLoader.exists(prop_path) else null', '        world_prop_textures[prop_name] = _load_sprite_texture(prop_path.trim_suffix(".svg"))'),
+              ('    if not ResourceLoader.exists(frame_path) and action_name != "idle":', '    frame_path = _canonical_art_path(frame_path.trim_suffix(".svg")) + ".svg"\\n    if not ResourceLoader.exists(frame_path) and action_name != "idle":'),
+              ('        frame_path = "res://art/world_props/" + prop_name + "/idle_00.svg"', '        frame_path = _canonical_art_path("res://art/world_props/" + prop_name + "/idle_00") + ".svg"'),
+              ('        frame_path = "res://art/world_props/" + prop_name + ".svg"', '        frame_path = _canonical_art_path("res://art/world_props/" + prop_name) + ".svg"'),
+              ('    var texture: Texture2D = load(frame_path) if ResourceLoader.exists(frame_path) else null', '    var texture: Texture2D = _load_sprite_texture(frame_path.trim_suffix(".svg"))')
+          ]
+          for old, new in replacements:
+              if old not in script:
+                  raise SystemExit('Patch anchor not found: ' + old[:100])
+              script = script.replace(old, new, 1)
+          script_path.write_text(script, encoding='utf-8')
+          print(f'Exact duplicate SVGs removed: {removed_count}; aliases kept: {len(aliases)}; raw source reduction: {removed_bytes:,} bytes')
+          PY
       - name: Install Android SDK and Godot export templates
         shell: bash
         run: |
