@@ -4728,7 +4728,7 @@ func _draw_room() -> void:
         _draw_canister_props()
     if room >= 6 and room <= 15:
         _draw_location_task_props()
-    if room >= 16 and room <= 21 and (room >= room_background_textures.size() or room_background_textures[room] == null):
+    if room >= 16 and room <= 21 and (room >= full_release_room_background_textures.size() or not (full_release_room_background_textures[room] is Texture2D)) and (room >= room_background_textures.size() or room_background_textures[room] == null):
         _draw_new_location_art()
     if room == 10:
         _draw_hide_locker()

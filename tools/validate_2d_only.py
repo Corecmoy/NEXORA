@@ -56,6 +56,8 @@ require('_load_full_release_animation_texture(base_path)' in game
         "runtime must prioritize release PNG animation frames and retain safe SVG fallback")
 require("func _load_character_animation_library" in game and "range(24)" in game,
         "24-frame character animation loader is missing")
+require("not (full_release_room_background_textures[room] is Texture2D)" in game,
+        "procedural location art must not overlay a supplied full-room PNG plate")
 
 # Six characters are now served by the release PNG animation library.
 release_root = project / "art" / "release_import_full"
