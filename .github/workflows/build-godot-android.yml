@@ -132,6 +132,7 @@ jobs:
         run: |
           set -euo pipefail
           test -s /tmp/pererabotka-graphics-diagnostic/combined
+          unzip -t /tmp/pererabotka-graphics-diagnostic/combined >/dev/null
           mkdir -p /tmp/pererabotka-graphics-full
           unzip -q /tmp/pererabotka-graphics-diagnostic/combined -d /tmp/pererabotka-graphics-full
           DEST="$PROJECT_DIR/art/release_import_full"

@@ -413,6 +413,7 @@ func _load_full_release_animation_texture(base_path: String) -> Texture2D:
         "door_open": "door_handle",
         "door_close": "door_handle",
         "item_pickup": "pick_up",
+        "use_tool": "use_item",
         "investigate": "glance",
         "mechanical": "breathing",
         "damaged": "stagger",
@@ -423,7 +424,7 @@ func _load_full_release_animation_texture(base_path: String) -> Texture2D:
     }
     var legacy_actions := [
         "locker_search", "door_open", "door_close", "item_pickup", "investigate",
-        "mechanical", "jumpscare", "attack", "damaged", "death", "interact",
+        "mechanical", "use_tool", "jumpscare", "attack", "damaged", "death", "interact",
         "hurt", "vocalize", "idle", "walk", "run", "turn"
     ]
     var action_name := ""
@@ -6210,7 +6211,9 @@ func _load_full_release_inventory_icon(icon_name: String) -> Texture2D:
     if full_release_inventory_icon_cache.has(cache_key):
         return full_release_inventory_icon_cache[cache_key] as Texture2D
     var icon_path := "res://art/release_import_full/inventory/%s/%s_%s.png" % [icon_name, icon_name, state]
-    var texture: Texture2D = load(icon_path) as Texture2D if ResourceLoader.exists(icon_path) else null
+    var texture: Texture2D = null
+    if ResourceLoader.exists(icon_path):
+        texture = load(icon_path) as Texture2D
     full_release_inventory_icon_cache[cache_key] = texture
     return texture
 
