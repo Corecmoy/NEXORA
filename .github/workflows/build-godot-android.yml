@@ -135,18 +135,42 @@ jobs:
           unzip -t /tmp/pererabotka-graphics-diagnostic/combined >/dev/null
           mkdir -p /tmp/pererabotka-graphics-full
           unzip -q /tmp/pererabotka-graphics-diagnostic/combined -d /tmp/pererabotka-graphics-full
-          DEST="$PROJECT_DIR/art/release_import_full"
-          mkdir -p "$DEST/backgrounds" "$DEST/characters"
-          cp -a /tmp/pererabotka-graphics-full/backgrounds/logic_320x180 "$DEST/backgrounds/"
-          for character in bublik miss_murr madam_saldo ping hopper ivan; do
-            cp -a "/tmp/pererabotka-graphics-full/characters/$character" "$DEST/characters/"
-          done
-          cp -a /tmp/pererabotka-graphics-full/objects "$DEST/"
-          cp -a /tmp/pererabotka-graphics-full/inventory "$DEST/"
-          cp -a /tmp/pererabotka-graphics-full/effects "$DEST/"
-          cp -a /tmp/pererabotka-graphics-full/branding "$DEST/"
-          cp /tmp/pererabotka-graphics-full/README_RU.txt "$DEST/"
-          echo "Installed 22 location plates, six matching full character libraries, 53 object families, 12 inventory icons and 14 effects."
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          import shutil
+
+          source = Path("/tmp/pererabotka-graphics-full")
+          destination = Path(os.environ["PROJECT_DIR"]) / "art/release_import_full"
+          selections = [
+              ("backgrounds/logic_320x180", "backgrounds/logic_320x180"),
+              ("objects", "objects"),
+              ("inventory", "inventory"),
+              ("effects", "effects"),
+              ("branding", "branding"),
+          ]
+          for source_name, destination_name in selections:
+              source_path = source / source_name
+              if not source_path.is_dir():
+                  raise SystemExit(f"Required graphics directory is missing: {source_path}")
+              shutil.copytree(source_path, destination / destination_name, dirs_exist_ok=True)
+
+          for character in ["bublik", "miss_murr", "madam_saldo", "ping", "hopper", "ivan"]:
+              source_path = source / "characters" / character
+              if not source_path.is_dir():
+                  raise SystemExit(f"Required character library is missing: {source_path}")
+              shutil.copytree(source_path, destination / "characters" / character, dirs_exist_ok=True)
+
+          readme = source / "README_RU.txt"
+          if readme.is_file():
+              shutil.copy2(readme, destination / readme.name)
+
+          png_count = sum(1 for path in destination.rglob("*.png") if path.is_file())
+          background_count = len(list((destination / "backgrounds/logic_320x180").glob("*.png")))
+          print(f"Installed {background_count} room plates and {png_count} PNG assets into {destination}.")
+          if background_count != 22 or png_count < 12000:
+              raise SystemExit("Full release art installation is incomplete.")
+          PY
 
       - name: Generate and validate original pixel APK icon
         shell: bash
