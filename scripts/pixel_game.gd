@@ -629,7 +629,7 @@ func _load_room_backgrounds() -> void:
         if release_room_names.has(room_index):
             var release_room_path := "res://art/release_import/NEXORA_ASSETS/LOCATIONS/" + str(release_room_names[room_index])
             for layer_name in ["layer_0_background", "layer_1_wall", "layer_1b_shadows", "layer_2_mid", "layer_4_front"]:
-                var layer_path := release_room_path + "/" + layer_name + ".png"
+                var layer_path: String = release_room_path + "/" + str(layer_name) + ".png"
                 if ResourceLoader.exists(layer_path):
                     var layer_texture = load(layer_path)
                     if layer_texture is Texture2D:
