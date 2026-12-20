@@ -50,7 +50,7 @@ if "window/size/viewport_width" not in config:
     else:
         config += "\n[display]\n" + settings
 # Remove the retired 3D prototype from the exported project. The active 2D
-# game is self-contained: it reads only the authored SVG art, WAV audio and story JSON.
+# game keeps the authored SVG/WAV/story core and the optional release PNG overrides with SVG fallbacks.
 config = re.sub(r"(?ms)^\[autoload\]\s*\n.*?(?=^\[|\Z)", "", config)
 config = re.sub(r"(?ms)^\[editor_plugins\]\s*\n.*?(?=^\[|\Z)", "", config)
 config = re.sub(r"(?m)^rendering/environment/default_environment=.*\n?", "", config)
@@ -84,17 +84,57 @@ keep_only(project / "scripts", {"pixel_game.gd"})
 keep_only(project / "art", {
     "mascot_sprites", "player_sprites", "human_sprites",
     "room_backgrounds", "item_sprites", "world_props",
+    "release_import", "release_import_full",
 })
+
+# Verify the replacement art is complete before deleting the legacy SVG sets.
+release_root = project / "art" / "release_import_full"
+release_characters = ("bublik", "miss_murr", "madam_saldo", "ping", "hopper", "ivan")
+release_actions = ("idle", "walk", "run", "attack", "jumpscare")
+release_rooms = (
+    "office", "corridor", "workshop", "restroom", "public_park", "generator_shed",
+    "reception", "archive", "security_room", "cafeteria", "locker_room", "infirmary",
+    "loading_bay", "storage", "service_tunnel", "roof", "city_street", "ivan_home",
+    "mayak_cafe", "parts_storage", "springlock_room", "old_hopper_store",
+)
+replacement_files = [
+    release_root / "backgrounds" / "logic_320x180" / f"{room}.png"
+    for room in release_rooms
+]
+replacement_files += [
+    release_root / "characters" / character / action / f"{character}_{action}_000.png"
+    for character in release_characters
+    for action in release_actions
+]
+missing_replacements = [str(path.relative_to(project)) for path in replacement_files if not path.is_file()]
+if missing_replacements:
+    raise SystemExit("Refusing to remove legacy art; replacement PNGs are missing: " + ", ".join(missing_replacements))
+
+# The release pack replaces these six complete animation libraries and all 22 room plates.
+# Keep SVG animation libraries for Boris, Arkady, Asya and the cafe owner, plus item/world props.
+pruned_svg_count = 0
+for relative in ("art/mascot_sprites", "art/player_sprites", "art/room_backgrounds"):
+    folder = project / relative
+    if not folder.is_dir():
+        continue
+    for pattern in ("*.svg", "*.svg.import"):
+        for path in folder.glob(pattern):
+            path.unlink()
+            pruned_svg_count += 1
+
 for legacy_asset in project.rglob("*"):
     if legacy_asset.is_file() and legacy_asset.suffix.lower() in {".glb", ".blend"}:
         legacy_asset.unlink()
 
 # Fail early if any of the authored room, character or sound resources are absent.
 required = [
-    "art/room_backgrounds/office.svg",
-    "art/mascot_sprites/hopper.svg",
-    "art/player_sprites/ivan_idle.svg",
+    "art/release_import_full/backgrounds/logic_320x180/office.png",
+    "art/release_import_full/characters/hopper/idle/hopper_idle_000.png",
+    "art/release_import_full/characters/ivan/idle/ivan_idle_000.png",
     "art/human_sprites/asya_idle.svg",
+    "art/human_sprites/boris_idle.svg",
+    "art/human_sprites/arkady_idle.svg",
+    "art/human_sprites/cafe_owner_idle.svg",
     "data/story.json",
     "audio/menu_theme.wav",
     "audio/night_theme.wav",
@@ -107,4 +147,5 @@ missing = [item for item in required if not (project / item).is_file()]
 if missing:
     raise SystemExit("2D game resources are missing: " + ", ".join(missing))
 print("Activated native 2D PERERABOTKA scene as Android main scene.")
-print("Verified original character art, all-game soundtrack, player/mascot footsteps and room ambience.")
+print(f"Replaced legacy mascot/player SVGs and 22 room SVGs with release PNGs ({pruned_svg_count} files pruned).")
+print("Retained legacy human, item and world-prop SVGs, plus soundtrack, footsteps and room ambience.")

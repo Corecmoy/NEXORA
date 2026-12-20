@@ -21,6 +21,7 @@ replacements = {
     "var destination := map_destination_room == id": "var destination: bool = map_destination_room == id",
     "var quest_target := day_mode and not day_quest_done and _day_quest_target_room() == id": "var quest_target: bool = day_mode and not day_quest_done and _day_quest_target_room() == id",
     "var frame_path := \"res://art/world_props/\" + prop_name + \"/\" + action_name + \"_\" + str(frame_index).pad_zeros(2) + \".svg\"": "var frame_path: String = \"res://art/world_props/\" + prop_name + \"/\" + action_name + \"_\" + str(frame_index).pad_zeros(2) + \".svg\"",
+    "var layer_path := release_room_path + \"/\" + layer_name + \".png\"": "var layer_path: String = release_room_path + \"/\" + str(layer_name) + \".png\"",
 }
 for old, new in replacements.items():
     old_count = source.count(old)

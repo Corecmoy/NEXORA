@@ -50,56 +50,69 @@ for token in ("const W := 320", "const H := 180",
               "DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST",
               "func _draw_room_lighting()", "func _draw_character_gallery_art()"):
     require(token in game, f"2D rendering contract is missing: {token}")
-require('for extension in [".svg", ".png"]:' in game,
-        "runtime must prefer authored SVG frames and use PNG only as fallback")
+require('_load_full_release_animation_texture(base_path)' in game
+        and 'var legacy_frame_path: String = base_path + ".svg"' in game
+        and 'texture = _load_sprite_texture(base_path)' in game,
+        "runtime must prioritize release PNG animation frames and retain safe SVG fallback")
 require("func _load_character_animation_library" in game and "range(24)" in game,
         "24-frame character animation loader is missing")
+require("not (full_release_room_background_textures[room] is Texture2D)" in game,
+        "procedural location art must not overlay a supplied full-room PNG plate")
 
+# Six characters are now served by the release PNG animation library.
+release_root = project / "art" / "release_import_full"
+release_characters = ("bublik", "miss_murr", "madam_saldo", "ping", "hopper", "ivan")
+release_actions = (
+    "idle", "walk", "run", "turn", "glance", "attack", "jumpscare", "search",
+    "stagger", "collapse", "door_handle", "use_item", "pick_up", "flinch", "talk", "breathing",
+)
+release_png_count = 0
+for name in release_characters:
+    char_root = release_root / "characters" / name
+    char_pngs = list(char_root.rglob("*.png")) if char_root.is_dir() else []
+    release_png_count += len(char_pngs)
+    require(len(char_pngs) >= 700,
+            f"release PNG animation library is incomplete for {name}: {len(char_pngs)} frames")
+    for action in release_actions:
+        path = char_root / action / f"{name}_{action}_000.png"
+        require(path.is_file(), f"missing release {name} animation frame: {path.relative_to(project)}")
+    for direction in ("idle_back", "idle_right", "walk_back", "walk_right"):
+        path = char_root / direction / f"{name}_{direction}_000.png"
+        require(path.is_file(), f"missing release {name} directional frame: {path.relative_to(project)}")
+require(release_png_count >= 4400,
+        f"expected at least 4,400 release character PNG frames, found {release_png_count}")
+
+# Old SVGs for the six replaced characters and the 22 replaced room plates must not be packaged.
+for relative in ("art/mascot_sprites", "art/player_sprites", "art/room_backgrounds"):
+    folder = project / relative
+    remaining = list(folder.glob("*.svg")) + list(folder.glob("*.svg.import")) if folder.is_dir() else []
+    require(not remaining, f"replaced legacy SVGs remain in {relative}: {len(remaining)} files")
+
+# The four human characters retain their authored SVG animation libraries.
 actions = ("idle", "walk", "run", "turn", "investigate", "attack", "jumpscare",
            "locker_search", "damaged", "death", "door_open", "door_close",
            "interact", "item_pickup", "use_tool", "hurt", "talk", "vocalize", "mechanical")
 action_names = "|".join(actions)
 source_pattern = re.compile(rf"^.+_({action_names})_(\d{{2}})$")
 view_pattern = re.compile(rf"^.+_({action_names})_(\d{{2}})_(front|back|side)$")
-character_roots = (
-    project / "art" / "mascot_sprites",
-    project / "art" / "player_sprites",
-    project / "art" / "human_sprites",
-)
+human_root = project / "art" / "human_sprites"
+require(human_root.is_dir(), "legacy human sprite directory is missing")
 source_frames = []
 direction_frames = []
-for folder in character_roots:
-    require(folder.is_dir(), f"character sprite directory missing: {folder.relative_to(project)}")
-    if not folder.is_dir():
-        continue
-    for path in folder.glob("*.svg"):
+if human_root.is_dir():
+    for path in human_root.glob("*.svg"):
         if source_pattern.match(path.stem):
             source_frames.append(path)
         elif view_pattern.match(path.stem):
             direction_frames.append(path)
-require(len(source_frames) == 4080,
-        f"expected 4,080 temporal character poses, found {len(source_frames)}")
-require(len(direction_frames) == 12240,
-        f"expected 12,240 front/rear/side character frames, found {len(direction_frames)}")
-
-# Verify base portraits and the three legacy-compatible poses used by menus and fallbacks.
-mascots = ("bublik", "miss_murr", "madam_saldo", "ping", "hopper")
-for name in mascots:
-    for stem in (name, name + "_walk_a", name + "_walk_b"):
-        for suffix in ("", "_front", "_back", "_side"):
-            path = project / "art" / "mascot_sprites" / f"{stem}{suffix}.svg"
-            require(path.is_file() and path.stat().st_size >= 500,
-                    f"missing mascot SVG: {path.relative_to(project)}")
-for name in ("ivan",):
+require(len(source_frames) == 1632,
+        f"expected 1,632 legacy human temporal poses, found {len(source_frames)}")
+require(len(direction_frames) == 4896,
+        f"expected 4,896 legacy human front/rear/side frames, found {len(direction_frames)}")
+for name in ("asya", "boris", "arkady", "cafe_owner"):
     for stem in (name + "_idle", name + "_walk_a", name + "_walk_b"):
         for suffix in ("", "_front", "_back", "_side"):
-            path = project / "art" / "player_sprites" / f"{stem}{suffix}.svg"
-            require(path.is_file() and path.stat().st_size >= 500,
-                    f"missing player SVG: {path.relative_to(project)}")
-for name in ("asya", "boris"):
-    for stem in (name + "_idle", name + "_walk_a", name + "_walk_b"):
-        for suffix in ("", "_front", "_back", "_side"):
-            path = project / "art" / "human_sprites" / f"{stem}{suffix}.svg"
+            path = human_root / f"{stem}{suffix}.svg"
             require(path.is_file() and path.stat().st_size >= 500,
                     f"missing human SVG: {path.relative_to(project)}")
 
@@ -107,10 +120,11 @@ rooms = ("office", "corridor", "workshop", "restroom", "public_park", "generator
          "reception", "archive", "security_room", "cafeteria", "locker_room", "infirmary",
          "loading_bay", "storage", "service_tunnel", "roof", "city_street", "ivan_home",
          "mayak_cafe", "parts_storage", "springlock_room", "old_hopper_store")
+background_root = release_root / "backgrounds" / "logic_320x180"
 for room in rooms:
-    path = project / "art" / "room_backgrounds" / f"{room}.svg"
-    require(path.is_file() and path.stat().st_size >= 7000,
-            f"missing detailed room plate: {path.relative_to(project)}")
+    path = background_root / f"{room}.png"
+    require(path.is_file() and path.stat().st_size >= 1000,
+            f"missing release room plate: {path.relative_to(project)}")
 
 item_frames = list((project / "art" / "item_sprites").glob("*/*.svg"))
 require(len(item_frames) == 768, f"expected 768 item frames, found {len(item_frames)}")
@@ -134,5 +148,6 @@ if errors:
     raise SystemExit(f"2D-only release validation failed with {len(errors)} issue(s).")
 
 print("PASS: Node2D Android entry point, 320x180 nearest-neighbour rendering,")
-print("      4,080 authored temporal poses × 3 directions = 12,240 character frame assets,")
-print(f"      {len(item_frames)} item frames, {len(world_prop_dirs)} world prop families and {len(world_prop_frames)} prop frames and all {len(rooms)} room plates.")
+print(f"      {release_png_count} release character PNG frames,")
+print(f"      {len(source_frames)} legacy human poses × 3 directions = {len(direction_frames)} human frame assets,")
+print(f"      {len(item_frames)} item frames, {len(world_prop_dirs)} world prop families and {len(world_prop_frames)} prop frames and all {len(rooms)} release room plates.")
