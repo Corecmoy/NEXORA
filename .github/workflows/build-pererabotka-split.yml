@@ -35,6 +35,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3
           test -f /tmp/pererabotka/project.godot
           mkdir -p /tmp/pererabotka/scripts /tmp/pererabotka/scenes
           cat > /tmp/pererabotka/scripts/resource_pack_loader.gd <<'GDSCRIPT'
