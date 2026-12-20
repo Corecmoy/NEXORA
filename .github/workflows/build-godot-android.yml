@@ -29,6 +29,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: pererabotka-android-${{ github.ref }}
@@ -115,7 +116,36 @@ jobs:
           set -euo pipefail
           mkdir -p "$PROJECT_DIR/art/release_import"
           cp -a art/release_import/NEXORA_ASSETS "$PROJECT_DIR/art/release_import/"
-          echo "Release art copied. 11 exact room mappings are active; unmatched original rooms remain intact."
+          echo "Companion release art copied."
+
+      - name: Download complete 22-room graphics archive
+        uses: actions/download-artifact@v4
+        with:
+          name: PERERABOTKA-graphics-archive-diagnostic
+          path: /tmp/pererabotka-graphics-diagnostic
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: 49730024642
+
+      - name: Install game-matched full backgrounds, character animations, props and icons
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s /tmp/pererabotka-graphics-diagnostic/combined
+          mkdir -p /tmp/pererabotka-graphics-full
+          unzip -q /tmp/pererabotka-graphics-diagnostic/combined -d /tmp/pererabotka-graphics-full
+          DEST="$PROJECT_DIR/art/release_import_full"
+          mkdir -p "$DEST/backgrounds" "$DEST/characters"
+          cp -a /tmp/pererabotka-graphics-full/backgrounds/logic_320x180 "$DEST/backgrounds/"
+          for character in bublik miss_murr madam_saldo ping hopper ivan; do
+            cp -a "/tmp/pererabotka-graphics-full/characters/$character" "$DEST/characters/"
+          done
+          cp -a /tmp/pererabotka-graphics-full/objects "$DEST/"
+          cp -a /tmp/pererabotka-graphics-full/inventory "$DEST/"
+          cp -a /tmp/pererabotka-graphics-full/effects "$DEST/"
+          cp -a /tmp/pererabotka-graphics-full/branding "$DEST/"
+          cp /tmp/pererabotka-graphics-full/README_RU.txt "$DEST/"
+          echo "Installed 22 location plates, six matching full character libraries, 53 object families, 12 inventory icons and 14 effects."
 
       - name: Generate and validate original pixel APK icon
         shell: bash

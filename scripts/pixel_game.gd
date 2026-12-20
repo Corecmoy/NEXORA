@@ -169,6 +169,10 @@ const ANIMATION_TEXTURE_CACHE_LIMIT := 192
 var room_background_textures: Array = []
 var release_room_layer_textures: Array[Dictionary] = []
 var release_menu_background: Texture2D
+var full_release_room_background_textures: Array = []
+var full_release_animation_frame_counts: Dictionary = {}
+var full_release_object_frame_counts: Dictionary = {}
+var full_release_inventory_icon_cache: Dictionary = {}
 var item_animation_textures: Dictionary = {}
 var world_prop_textures: Dictionary = {}
 var world_prop_action_target := ""
@@ -321,7 +325,11 @@ func _load_mascot_sprites() -> void:
         mascot_animation_textures.append(action_library)
 
 func _load_sprite_texture(base_path: String) -> Texture2D:
-    # Prefer exact latest release poses where they exist; retain the full SVG action library as fallback.
+    # The full release pack has frame-by-frame art for the five mascots and Ivan.
+    var full_release_texture := _load_full_release_pose_texture(base_path)
+    if full_release_texture is Texture2D:
+        return full_release_texture
+    # The companion pack adds Boris and Arkady; preserve SVG fallback for other humans.
     var release_texture := _load_release_character_texture(base_path)
     if release_texture is Texture2D:
         return release_texture
@@ -332,6 +340,123 @@ func _load_sprite_texture(base_path: String) -> Texture2D:
             if resource is Texture2D:
                 return resource
     return null
+
+func _full_release_character_name(base_path: String) -> String:
+    var file_name: String = base_path.get_file()
+    if base_path.contains("/mascot_sprites/"):
+        for candidate in ["madam_saldo", "miss_murr", "bublik", "ping", "hopper"]:
+            if file_name.begins_with(candidate):
+                return candidate
+    elif base_path.contains("/player_sprites/") and file_name.begins_with("ivan"):
+        return "ivan"
+    return ""
+
+func _full_release_frame_path(character_name: String, folder_name: String, frame_index: int) -> String:
+    return "res://art/release_import_full/characters/%s/%s/%s_%s_%s.png" % [
+        character_name, folder_name, character_name, folder_name, str(frame_index).pad_zeros(3)
+    ]
+
+func _full_release_frame_count(character_name: String, folder_name: String) -> int:
+    var cache_key := character_name + "|" + folder_name
+    if full_release_animation_frame_counts.has(cache_key):
+        return int(full_release_animation_frame_counts[cache_key])
+    var count := 0
+    for frame_index in range(60):
+        if ResourceLoader.exists(_full_release_frame_path(character_name, folder_name, frame_index)):
+            count += 1
+        else:
+            break
+    full_release_animation_frame_counts[cache_key] = count
+    return count
+
+func _load_full_release_frame(character_name: String, folder_name: String, frame_index: int) -> Texture2D:
+    var frame_count := _full_release_frame_count(character_name, folder_name)
+    if frame_count <= 0:
+        return null
+    var path := _full_release_frame_path(character_name, folder_name, posmod(frame_index, frame_count))
+    if not ResourceLoader.exists(path):
+        return null
+    return load(path) as Texture2D
+
+func _load_full_release_pose_texture(base_path: String) -> Texture2D:
+    var character_name := _full_release_character_name(base_path)
+    if character_name.is_empty():
+        return null
+    var file_name: String = base_path.get_file()
+    var action_name := "idle"
+    var direction := "front"
+    var frame_index := 0
+    if file_name.contains("_walk_a"):
+        action_name = "walk"
+        frame_index = 0
+    elif file_name.contains("_walk_b"):
+        action_name = "walk"
+        frame_index = 16
+    if file_name.ends_with("_side"):
+        direction = "right"
+    elif file_name.ends_with("_back"):
+        direction = "back"
+    var folder_name := action_name
+    if direction == "right" and _full_release_frame_count(character_name, action_name + "_right") > 0:
+        folder_name = action_name + "_right"
+    elif direction == "back" and action_name in ["idle", "walk", "run"] and _full_release_frame_count(character_name, action_name + "_back") > 0:
+        folder_name = action_name + "_back"
+    return _load_full_release_frame(character_name, folder_name, frame_index)
+
+func _load_full_release_animation_texture(base_path: String) -> Texture2D:
+    var character_name := _full_release_character_name(base_path)
+    if character_name.is_empty():
+        return null
+    var file_name: String = base_path.get_file()
+    var action_map := {
+        "locker_search": "search",
+        "door_open": "door_handle",
+        "door_close": "door_handle",
+        "item_pickup": "pick_up",
+        "investigate": "glance",
+        "mechanical": "breathing",
+        "damaged": "stagger",
+        "death": "collapse",
+        "interact": "use_item",
+        "hurt": "flinch",
+        "vocalize": "talk"
+    }
+    var legacy_actions := [
+        "locker_search", "door_open", "door_close", "item_pickup", "investigate",
+        "mechanical", "jumpscare", "attack", "damaged", "death", "interact",
+        "hurt", "vocalize", "idle", "walk", "run", "turn"
+    ]
+    var action_name := ""
+    var direction := "front"
+    var frame_index := 0
+    for legacy_action in legacy_actions:
+        var prefix := character_name + "_" + str(legacy_action) + "_"
+        if not file_name.begins_with(prefix):
+            continue
+        var frame_token := file_name.substr(prefix.length())
+        if frame_token.ends_with("_side"):
+            direction = "right"
+            frame_token = frame_token.substr(0, frame_token.length() - 5)
+        elif frame_token.ends_with("_front"):
+            direction = "front"
+            frame_token = frame_token.substr(0, frame_token.length() - 6)
+        elif frame_token.ends_with("_back"):
+            direction = "back"
+            frame_token = frame_token.substr(0, frame_token.length() - 5)
+        if not frame_token.is_valid_int():
+            return null
+        frame_index = int(frame_token)
+        action_name = str(action_map.get(legacy_action, legacy_action))
+        break
+    if action_name.is_empty():
+        return null
+
+    var folder_name := action_name
+    if direction == "right" and _full_release_frame_count(character_name, action_name + "_right") > 0:
+        folder_name = action_name + "_right"
+    elif direction == "back" and action_name in ["idle", "walk", "run"] and _full_release_frame_count(character_name, action_name + "_back") > 0:
+        folder_name = action_name + "_back"
+    return _load_full_release_frame(character_name, folder_name, frame_index)
 
 func _load_release_character_texture(base_path: String) -> Texture2D:
     var file_name: String = base_path.get_file()
@@ -394,7 +519,9 @@ func _load_animation_texture(base_path: String) -> Texture2D:
         return null
     if animation_texture_cache.has(base_path):
         return animation_texture_cache[base_path] as Texture2D
-    var texture := _load_sprite_texture(base_path)
+    var texture := _load_full_release_animation_texture(base_path)
+    if not texture is Texture2D:
+        texture = _load_sprite_texture(base_path)
     if texture is Texture2D:
         animation_texture_cache[base_path] = texture
         animation_texture_cache_order.append(base_path)
@@ -458,6 +585,7 @@ func _load_character_animation_library(base_path: String) -> Dictionary:
 func _load_room_backgrounds() -> void:
     room_background_textures.clear()
     release_room_layer_textures.clear()
+    full_release_room_background_textures.clear()
     var names := ["office", "corridor", "workshop", "restroom", "public_park", "generator_shed", "reception", "archive", "security_room", "cafeteria", "locker_room", "infirmary", "loading_bay", "storage", "service_tunnel", "roof"]
     names.append_array(["city_street", "ivan_home", "mayak_cafe", "parts_storage", "springlock_room", "old_hopper_store"])
     # Only rooms with an exact or defensible semantic match are replaced.
@@ -479,6 +607,8 @@ func _load_room_backgrounds() -> void:
         var room_name: String = names[room_index]
         var texture_path: String = "res://art/room_backgrounds/" + room_name + ".svg"
         room_background_textures.append(load(texture_path) if ResourceLoader.exists(texture_path) else null)
+        var full_background_path := "res://art/release_import_full/backgrounds/logic_320x180/" + room_name + ".png"
+        full_release_room_background_textures.append(load(full_background_path) if ResourceLoader.exists(full_background_path) else null)
         var room_layers: Dictionary = {}
         if release_room_names.has(room_index):
             var release_room_path := "res://art/release_import/NEXORA_ASSETS/LOCATIONS/" + str(release_room_names[room_index])
@@ -494,6 +624,11 @@ func _load_room_backgrounds() -> void:
         release_menu_background = load(menu_path) as Texture2D
 
 func _draw_room_plate(room_id: int) -> void:
+    if room_id >= 0 and room_id < full_release_room_background_textures.size():
+        var full_release_plate = full_release_room_background_textures[room_id]
+        if full_release_plate is Texture2D:
+            draw_texture_rect(full_release_plate, Rect2(0, 0, W, H), false)
+            return
     if room_id >= 0 and room_id < release_room_layer_textures.size():
         var release_layers: Dictionary = release_room_layer_textures[room_id]
         for layer_name in ["layer_0_background", "layer_1_wall", "layer_1b_shadows", "layer_2_mid"]:
@@ -510,6 +645,8 @@ func _draw_room_plate(room_id: int) -> void:
     draw_rect(Rect2(0, 0, W, H), Color("#252b2c"))
 
 func _draw_release_room_front() -> void:
+    if room >= 0 and room < full_release_room_background_textures.size() and full_release_room_background_textures[room] is Texture2D:
+        return
     if room < 0 or room >= release_room_layer_textures.size():
         return
     var release_layers: Dictionary = release_room_layer_textures[room]
@@ -546,6 +683,10 @@ func _world_prop_texture(prop_name: String, action_name: String, frame_index: in
     var cache_key := prop_name + "|" + action_name + "|" + str(frame_index)
     if world_prop_textures.has(cache_key):
         return world_prop_textures[cache_key] as Texture2D
+    var release_texture := _load_full_release_object_texture(prop_name, action_name, frame_index)
+    if release_texture is Texture2D:
+        world_prop_textures[cache_key] = release_texture
+        return release_texture
     var frame_path: String = "res://art/world_props/" + prop_name + "/" + action_name + "_" + str(frame_index).pad_zeros(2) + ".svg"
     if not ResourceLoader.exists(frame_path) and action_name != "idle":
         frame_path = "res://art/world_props/" + prop_name + "/idle_00.svg"
@@ -554,6 +695,90 @@ func _world_prop_texture(prop_name: String, action_name: String, frame_index: in
     var texture: Texture2D = load(frame_path) if ResourceLoader.exists(frame_path) else null
     world_prop_textures[cache_key] = texture
     return texture
+
+func _full_release_object_frame_path(object_name: String, action_name: String, frame_index: int) -> String:
+    return "res://art/release_import_full/objects/%s/%s/%s_%s_%s.png" % [
+        object_name, action_name, object_name, action_name, str(frame_index).pad_zeros(3)
+    ]
+
+func _full_release_object_frame_count(object_name: String, action_name: String) -> int:
+    var cache_key := object_name + "|" + action_name
+    if full_release_object_frame_counts.has(cache_key):
+        return int(full_release_object_frame_counts[cache_key])
+    var count := 0
+    for index in range(60):
+        if ResourceLoader.exists(_full_release_object_frame_path(object_name, action_name, index)):
+            count += 1
+        else:
+            break
+    full_release_object_frame_counts[cache_key] = count
+    return count
+
+func _load_full_release_object_texture(prop_name: String, action_name: String, frame_index: int) -> Texture2D:
+    var object_map := {
+        "monitor": "monitor", "office_chair": "chair", "desk_lamp": "lamp",
+        "filing_cabinet": "archive_cab", "locker": "locker", "door": "door",
+        "cctv_camera": "camera", "ceiling_light": "lamp", "street_bin": "trash",
+        "toolbox": "toolcab", "vent_fan": "fan", "sink": "sink", "toilet": "stall",
+        "mirror": "mirror", "tree": "tree", "bench": "bench", "street_lamp": "streetlamp",
+        "bush": "plant", "generator": "generator", "desk": "desk", "shelf": "shelf",
+        "table": "table", "stool": "stool", "vending_machine": "vending", "bed": "cot",
+        "delivery_truck": "car", "pallet": "pallet", "crate": "crate",
+        "endoskeleton": "spring_rack", "shutter": "shutter", "antenna": "antenna",
+        "radio": "radio", "car_sedan": "car", "car_van": "car", "city_bus": "car",
+        "couch": "sofa", "fridge": "fridge", "springlock_suit": "spring_rack",
+        "traffic_light": "neon", "coffee_machine": "vending", "rolling_cart": "pallet",
+        "bus_stop": "bench", "park_sign": "neon", "cable_spool": "pipe",
+        "mechanical_arm": "conveyor", "forklift": "conveyor", "street_car": "car",
+        "park_lamp": "streetlamp", "trash_bin": "trash", "wall_clock": "clock",
+        "pipe_bundle": "pipe", "plant_pot": "plant", "wet_floor_sign": "puddle",
+        "poster_frame": "neon"
+    }
+    var object_name := str(object_map.get(prop_name, ""))
+    if object_name.is_empty():
+        return null
+    var loop_actions := {
+        "monitor": "flicker", "camera": "pan", "fan": "spin", "generator": "run",
+        "vending": "flicker", "streetlamp": "flicker", "lamp": "flicker",
+        "door": "open", "fridge": "open", "locker": "open", "shutter": "raise",
+        "radio": "play", "antenna": "blink", "sink": "drip", "clock": "tick",
+        "conveyor": "run", "archive_cab": "drawer", "neon": "flicker"
+    }
+    var release_action := ""
+    if action_name == "loop":
+        release_action = str(loop_actions.get(object_name, ""))
+    elif action_name in ["open", "close", "raise", "run", "play", "flicker", "pan", "spin", "drip", "rattle", "blink", "sparks", "drawer", "turn"]:
+        release_action = action_name
+        if object_name == "shutter" and action_name == "open":
+            release_action = "raise"
+    if not release_action.is_empty() and _full_release_object_frame_count(object_name, release_action) > 0:
+        var animation_path := _full_release_object_frame_path(object_name, release_action, frame_index % _full_release_object_frame_count(object_name, release_action))
+        if ResourceLoader.exists(animation_path):
+            return load(animation_path) as Texture2D
+
+    var static_names := {
+        "monitor": "monitor_on", "chair": "chair_upright", "lamp": "lamp_on",
+        "archive_cab": "archive_cab_closed", "locker": "locker_closed",
+        "door": "door_closed", "camera": "camera_static", "trash": "trash_normal",
+        "toolcab": "toolcab_normal", "fan": "fan_stopped", "sink": "sink_normal",
+        "stall": "stall_closed", "mirror": "mirror_intact", "tree": "tree_normal",
+        "bench": "bench_normal", "streetlamp": "streetlamp_on", "plant": "plant_normal",
+        "generator": "generator_running", "desk": "desk_normal", "shelf": "shelf_full",
+        "table": "table_normal", "stool": "stool_normal", "vending": "vending_on",
+        "cot": "cot_normal", "car": "car_normal", "pallet": "pallet_normal",
+        "crate": "crate_normal", "spring_rack": "spring_rack_occupied",
+        "shutter": "shutter_closed", "antenna": "antenna_normal", "radio": "radio_off",
+        "sofa": "sofa_normal", "fridge": "fridge_closed", "neon": "neon_on",
+        "pipe": "pipe_normal", "clock": "clock_normal", "conveyor": "conveyor_stopped",
+        "puddle": "puddle_still"
+    }
+    var static_name := str(static_names.get(object_name, ""))
+    if static_name.is_empty():
+        return null
+    var static_path := "res://art/release_import_full/objects/%s/%s.png" % [object_name, static_name]
+    if ResourceLoader.exists(static_path):
+        return load(static_path) as Texture2D
+    return null
 
 func _draw_world_props() -> void:
     # Each location gets its own dressing. Looping frames animate machinery, foliage, lights and traffic.
@@ -5302,8 +5527,7 @@ func _draw_mascot(index: int, x: float, y: float) -> void:
                 animation_rate = 1.4
             var animation_library: Dictionary = mascot_animation_textures[index]
             var animation_frames: Array = animation_library.get(animation_name, [])
-            var has_release_pose := index == 0 or index == 2 or index == 3 or index == 4
-            if animation_frames.size() == 24 and not (has_release_pose and (animation_name == "idle" or animation_name == "walk")):
+            if animation_frames.size() == 24:
                 var animation_frame_index := int(floor(ambience_clock * animation_rate + float(index) * 1.7)) % 24
                 var animation_frame: Dictionary = animation_frames[animation_frame_index]
                 var animated_texture = directional_texture
@@ -5976,12 +6200,30 @@ func _add_readable_note(note_id: String, title: String, body: String) -> void:
     _save_progress()
 
 
-func _draw_inventory_item_slot(slot: Rect2, title: String, detail: String, owned: bool, accent: Color) -> void:
+func _load_full_release_inventory_icon(icon_name: String) -> Texture2D:
+    if icon_name.is_empty():
+        return null
+    var state := "normal"
+    if icon_name == "flashlight":
+        state = "on" if flashlight else "off"
+    var cache_key := icon_name + "|" + state
+    if full_release_inventory_icon_cache.has(cache_key):
+        return full_release_inventory_icon_cache[cache_key] as Texture2D
+    var icon_path := "res://art/release_import_full/inventory/%s/%s_%s.png" % [icon_name, icon_name, state]
+    var texture: Texture2D = load(icon_path) as Texture2D if ResourceLoader.exists(icon_path) else null
+    full_release_inventory_icon_cache[cache_key] = texture
+    return texture
+
+func _draw_inventory_item_slot(slot: Rect2, title: String, detail: String, owned: bool, accent: Color, icon_name: String = "") -> void:
     draw_rect(slot, Color("#182321") if owned else Color("#101617"))
     draw_rect(slot, accent if owned else Color("#46504a"), false, 1)
-    draw_rect(Rect2(slot.position.x + 5, slot.position.y + 5, 14, 14), accent if owned else Color("#343d39"))
-    if owned:
-        draw_rect(Rect2(slot.position.x + 9, slot.position.y + 9, 6, 6), Color("#e0d1ad"))
+    var icon_texture := _load_full_release_inventory_icon(icon_name)
+    if icon_texture is Texture2D:
+        draw_texture_rect(icon_texture, Rect2(slot.position.x + 3, slot.position.y + 3, 18, 18), false, Color(1, 1, 1, 1.0 if owned else 0.38))
+    else:
+        draw_rect(Rect2(slot.position.x + 5, slot.position.y + 5, 14, 14), accent if owned else Color("#343d39"))
+        if owned:
+            draw_rect(Rect2(slot.position.x + 9, slot.position.y + 9, 6, 6), Color("#e0d1ad"))
     _pixel_text(title, int(slot.position.x + 24), int(slot.position.y + 13), Color("#e0d4bc") if owned else Color("#78817a"))
     _pixel_text(detail, int(slot.position.x + 24), int(slot.position.y + 26), Color("#aeb6a5") if owned else Color("#68716b"))
 
@@ -6004,19 +6246,19 @@ func _draw_inventory() -> void:
     match inventory_page:
         0:
             _pixel_text("ОСНОВНОЕ СНАРЯЖЕНИЕ", 29, 85, Color("#cdbb98"))
-            _draw_inventory_item_slot(Rect2(27, 91, 128, 35), "ФОНАРИК", "F — включить / выключить", flashlight_owned, Color("#d4bb78"))
+            _draw_inventory_item_slot(Rect2(27, 91, 128, 35), "ФОНАРИК", "F — включить / выключить", flashlight_owned, Color("#d4bb78"), "flashlight")
             _draw_inventory_item_slot(Rect2(163, 91, 128, 35), "ПЛАНШЕТ", "M — карта / C — камеры", tablet_owned, Color("#83a89a"))
             _pixel_text("СОСТОЯНИЕ: " + ("ФОНАРЬ ВКЛЮЧЁН" if flashlight else "ФОНАРЬ ВЫКЛЮЧЕН") if flashlight_owned else "СНАРЯЖЕНИЕ ЕЩЁ НЕ ПОЛУЧЕНО", 29, 145, Color("#b8c2ad"))
         1:
             _pixel_text("ПЕРЕНОСИМЫЕ РЕСУРСЫ", 29, 85, Color("#cdbb98"))
-            _draw_inventory_item_slot(Rect2(27, 91, 128, 35), "КАНИСТРЫ", "%d / 2 · топливо генератора" % canisters, canisters > 0, Color("#c69b61"))
-            _draw_inventory_item_slot(Rect2(163, 91, 128, 35), "ТОПЛИВО", "%d секунд в баке" % int(fuel), fuel > 0.0, Color("#d5b66e"))
+            _draw_inventory_item_slot(Rect2(27, 91, 128, 35), "КАНИСТРЫ", "%d / 2 · топливо генератора" % canisters, canisters > 0, Color("#c69b61"), "oilcan")
+            _draw_inventory_item_slot(Rect2(163, 91, 128, 35), "ТОПЛИВО", "%d секунд в баке" % int(fuel), fuel > 0.0, Color("#d5b66e"), "battery")
             _pixel_text("ПЕРЕКУС: " + ("ИСПОЛЬЗОВАН" if meal_used_this_night else "ДОСТУПЕН В СТОЛОВОЙ"), 29, 145, Color("#b8c2ad"))
             _pixel_text("АПТЕЧКА: " + ("ИСПОЛЬЗОВАНА" if medicine_used_this_night else "ДОСТУПНА В МЕДПУНКТЕ"), 29, 158, Color("#b8c2ad"))
         2:
             _pixel_text("СОБРАННЫЕ МАТЕРИАЛЫ РАССЛЕДОВАНИЯ", 29, 85, Color("#cdbb98"))
-            _draw_inventory_item_slot(Rect2(27, 91, 128, 35), "УЛИКИ", "%d записей в деле" % clues, clues > 0, Color("#9ab18c"))
-            _draw_inventory_item_slot(Rect2(163, 91, 128, 35), "ОСМОТРЫ", "%d / 10 объектов" % location_objectives.count(true), location_objectives.count(true) > 0, Color("#b5a078"))
+            _draw_inventory_item_slot(Rect2(27, 91, 128, 35), "УЛИКИ", "%d записей в деле" % clues, clues > 0, Color("#9ab18c"), "notebook")
+            _draw_inventory_item_slot(Rect2(163, 91, 128, 35), "ОСМОТРЫ", "%d / 10 объектов" % location_objectives.count(true), location_objectives.count(true) > 0, Color("#b5a078"), "wrench")
             _pixel_text("ЗЕРКАЛО: " + ("ЗАПИСЬ СОХРАНЕНА" if evidence_collected else "НЕ ИССЛЕДОВАНО"), 29, 145, Color("#b8c2ad"))
             _pixel_text("ПАРК: " + ("СЛЕДЫ ЗАНЕСЕНЫ" if park_clue_collected else "УЛИКА НЕ НАЙДЕНА"), 29, 158, Color("#b8c2ad"))
         3:
