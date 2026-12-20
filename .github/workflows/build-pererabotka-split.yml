@@ -1,0 +1,379 @@
+name: Build Pererabotka split Android package
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - integration/godot-193mb-release-assets-2026-12-19
+    paths:
+      - '.github/workflows/build-pererabotka-split.yml'
+      - 'art/release_import/**'
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.4.1
+    steps:
+      - name: Checkout integration branch
+        uses: actions/checkout@v4
+
+      - name: Restore complete 2D game project
+        uses: actions/download-artifact@v4
+        with:
+          name: pererabotka-extracted-source
+          path: /tmp/pererabotka
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: 49096879518
+
+      - name: Prepare bootstrap loader and split export presets
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f /tmp/pererabotka/project.godot
+          mkdir -p /tmp/pererabotka/scripts /tmp/pererabotka/scenes
+          cat > /tmp/pererabotka/scripts/resource_pack_loader.gd <<'GDSCRIPT'
+          extends Control
+
+          const RELEASE_TAG := "pererabotka-data-v0.4.0"
+          const RELEASE_API := "https://api.github.com/repos/Corecmoy/NEXORA/releases/tags/" + RELEASE_TAG
+          const PACK_PATH := "user://pererabotka_full.pck"
+          const VERSION_PATH := "user://pererabotka_data_version.txt"
+          const CHUNK_PATH := "user://pererabotka_download.part"
+          const BUFFER_SIZE := 8 * 1024 * 1024
+
+          var http: HTTPRequest
+          var status_label: Label
+          var retry_button: Button
+
+          func _ready() -> void:
+              var background := ColorRect.new()
+              background.color = Color("#080d13")
+              background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+              add_child(background)
+              var layout := VBoxContainer.new()
+              layout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+              layout.alignment = BoxContainer.ALIGNMENT_CENTER
+              layout.add_theme_constant_override("separation", 18)
+              layout.offset_left = 28
+              layout.offset_right = -28
+              add_child(layout)
+              var title := Label.new()
+              title.text = "ПЕРЕРАБОТКА"
+              title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+              title.add_theme_font_size_override("font_size", 28)
+              layout.add_child(title)
+              status_label = Label.new()
+              status_label.text = "Подготовка игры..."
+              status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+              status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+              layout.add_child(status_label)
+              retry_button = Button.new()
+              retry_button.text = "Повторить загрузку"
+              retry_button.visible = false
+              retry_button.pressed.connect(_start_loading)
+              layout.add_child(retry_button)
+              http = HTTPRequest.new()
+              http.timeout = 0.0
+              http.body_size_limit = 0
+              http.max_redirects = 12
+              add_child(http)
+              _start_loading()
+
+          func _set_status(message: String) -> void:
+              status_label.text = message
+
+          func _show_error(message: String) -> void:
+              _set_status("Не удалось подготовить игру.\n" + message + "\nПроверь интернет и нажми «Повторить загрузку».")
+              retry_button.visible = true
+
+          func _start_loading() -> void:
+              retry_button.visible = false
+              _prepare_game()
+
+          func _prepare_game() -> void:
+              if FileAccess.file_exists(PACK_PATH):
+                  var saved_version := ""
+                  if FileAccess.file_exists(VERSION_PATH):
+                      saved_version = FileAccess.get_file_as_string(VERSION_PATH).strip_edges()
+                  if saved_version == RELEASE_TAG and ProjectSettings.load_resource_pack(PACK_PATH, true):
+                      _open_game()
+                      return
+              await _download_and_install_pack()
+
+          func _download_and_install_pack() -> void:
+              _set_status("Проверяем пакет игры...")
+              http.download_file = ""
+              var headers := PackedStringArray(["User-Agent: Pererabotka-Android", "Accept: application/vnd.github+json"])
+              var request_error := http.request(RELEASE_API, headers)
+              if request_error != OK:
+                  _show_error("Ошибка запроса: " + error_string(request_error))
+                  return
+              var response: Array = await http.request_completed
+              var result: int = response[0]
+              var code: int = response[1]
+              var body: PackedByteArray = response[3]
+              if result != HTTPRequest.RESULT_SUCCESS or code != 200:
+                  _show_error("Сервер ресурсов ответил кодом " + str(code) + ".")
+                  return
+              var parsed = JSON.parse_string(body.get_string_from_utf8())
+              if typeof(parsed) != TYPE_DICTIONARY or not parsed.has("assets"):
+                  _show_error("Сервер вернул неверный список файлов.")
+                  return
+              var assets: Array = []
+              for asset in parsed["assets"]:
+                  if asset is Dictionary and str(asset.get("name", "")).ends_with(".part"):
+                      assets.append(asset)
+              assets.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.get("name", "")) < str(b.get("name", "")))
+              if assets.is_empty():
+                  _show_error("В релизе нет частей пакета игры.")
+                  return
+              var expected_total: int = 0
+              for asset in assets:
+                  expected_total += int(asset.get("size", 0))
+              if expected_total <= 0:
+                  _show_error("Размер пакета указан неверно.")
+                  return
+              var initial := FileAccess.open(PACK_PATH, FileAccess.WRITE)
+              if initial == null:
+                  _show_error("Не удалось создать файл данных. Проверь свободное место.")
+                  return
+              initial.close()
+              var downloaded_total := 0
+              for index in range(assets.size()):
+                  var asset: Dictionary = assets[index]
+                  var asset_name := str(asset.get("name", ""))
+                  var asset_url := str(asset.get("browser_download_url", ""))
+                  if asset_url.is_empty():
+                      _show_error("В списке ресурсов отсутствует ссылка на часть " + asset_name)
+                      return
+                  _set_status("Загрузка ресурсов: часть " + str(index + 1) + " из " + str(assets.size()) + "\n" + asset_name + "\n" + _format_bytes(downloaded_total) + " / " + _format_bytes(expected_total))
+                  http.download_file = CHUNK_PATH
+                  request_error = http.request(asset_url, PackedStringArray(["User-Agent: Pererabotka-Android"]))
+                  if request_error != OK:
+                      _show_error("Не удалось начать загрузку " + asset_name)
+                      return
+                  response = await http.request_completed
+                  result = response[0]
+                  code = response[1]
+                  if result != HTTPRequest.RESULT_SUCCESS or code != 200:
+                      _show_error("Ошибка скачивания " + asset_name + " (HTTP " + str(code) + ").")
+                      return
+                  var part := FileAccess.open(CHUNK_PATH, FileAccess.READ)
+                  if part == null:
+                      _show_error("Не удалось открыть скачанную часть " + asset_name)
+                      return
+                  var actual_size := part.get_length()
+                  var expected_size := int(asset.get("size", -1))
+                  if actual_size != expected_size:
+                      part.close()
+                      _show_error("Размер части " + asset_name + " не совпал. Повтори загрузку.")
+                      return
+                  var output := FileAccess.open(PACK_PATH, FileAccess.READ_WRITE)
+                  if output == null:
+                      part.close()
+                      _show_error("Не удалось записать пакет на телефон.")
+                      return
+                  output.seek_end()
+                  while not part.eof_reached():
+                      var buffer := part.get_buffer(BUFFER_SIZE)
+                      if buffer.is_empty():
+                          break
+                      output.store_buffer(buffer)
+                  output.flush()
+                  output.close()
+                  part.close()
+                  downloaded_total += actual_size
+                  DirAccess.remove_absolute(ProjectSettings.globalize_path(CHUNK_PATH))
+              var final_file := FileAccess.open(PACK_PATH, FileAccess.READ)
+              if final_file == null or final_file.get_length() != expected_total:
+                  if final_file != null:
+                      final_file.close()
+                  _show_error("Собранный пакет неполный. Повтори загрузку.")
+                  return
+              final_file.close()
+              _set_status("Подключаем ресурсы игры...")
+              if not ProjectSettings.load_resource_pack(PACK_PATH, true):
+                  _show_error("Godot не смог подключить пакет ресурсов.")
+                  return
+              var marker := FileAccess.open(VERSION_PATH, FileAccess.WRITE)
+              if marker != null:
+                  marker.store_string(RELEASE_TAG)
+                  marker.close()
+              _open_game()
+
+          func _open_game() -> void:
+              _set_status("Запускаем игру...")
+              var error_code := get_tree().change_scene_to_file("res://scenes/pererabotka_2d.tscn")
+              if error_code != OK:
+                  _show_error("Не удалось открыть основную сцену: " + error_string(error_code))
+
+          func _format_bytes(value: int) -> String:
+              if value >= 1073741824:
+                  return "%.2f ГБ" % (float(value) / 1073741824.0)
+              return "%.0f МБ" % (float(value) / 1048576.0)
+          GDSCRIPT
+          cat > /tmp/pererabotka/bootstrap.tscn <<'SCENE'
+          [gd_scene load_steps=2 format=3]
+
+          [ext_resource type="Script" path="res://scripts/resource_pack_loader.gd" id="1"]
+
+          [node name="ResourcePackLoader" type="Control"]
+          layout_mode = 3
+          anchors_preset = 15
+          anchor_right = 1.0
+          anchor_bottom = 1.0
+          grow_horizontal = 2
+          grow_vertical = 2
+          script = ExtResource("1")
+          SCENE
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          root = Path('/tmp/pererabotka')
+          project = root / 'project.godot'
+          s = project.read_text(encoding='utf-8')
+          s = re.sub(r'run/main_scene="[^"]+"', 'run/main_scene="res://bootstrap.tscn"', s, count=1)
+          project.write_text(s, encoding='utf-8')
+          presets = root / 'export_presets.cfg'
+          old = presets.read_text(encoding='utf-8')
+          old = old.replace('export_filter="all_resources"', 'export_filter="selected_scenes"', 1)
+          old = old.replace('exclude_filter=""\n', 'exclude_filter=""\nexport_files=PackedStringArray("res://bootstrap.tscn")\n', 1)
+          old = old.replace('permissions/internet=false', 'permissions/internet=true')
+          options = old.split('[preset.0.options]', 1)[1]
+          preset = '''\n[preset.1]
+          name="Game Data"
+          platform="Android"
+          runnable=false
+          advanced_options=false
+          dedicated_server=false
+          custom_features=""
+          export_filter="all_resources"
+          include_filter=""
+          exclude_filter=""
+          export_path="build/pererabotka_full.pck"
+          patches=PackedStringArray()
+          encryption_include_filters=""
+          encryption_exclude_filters=""
+          encryption_key=""
+
+          [preset.1.options]''' + options
+          presets.write_text(old + preset, encoding='utf-8')
+          print('Bootstrap scene and Android/PCK export presets prepared.')
+          PY
+          echo "PROJECT_DIR=/tmp/pererabotka" >> "$GITHUB_ENV"
+
+      - name: Install Android SDK and Godot export templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends openjdk-17-jdk python3 wget unzip ca-certificates
+          export JAVA_HOME="$(dirname "$(dirname "$(readlink -f "$(command -v javac)")")")"
+          export ANDROID_HOME="$HOME/android-sdk"
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          mkdir -p "$ANDROID_HOME/cmdline-tools"
+          wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O /tmp/android-tools.zip
+          mkdir -p /tmp/android-tools
+          unzip -q /tmp/android-tools.zip -d /tmp/android-tools
+          mkdir -p "$ANDROID_HOME/cmdline-tools/latest"
+          cp -a /tmp/android-tools/cmdline-tools/. "$ANDROID_HOME/cmdline-tools/latest/"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" --licenses >/dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-35" "build-tools;35.0.0" "cmdline-tools;latest"
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.4.1.stable" "$HOME/.config/godot" "$HOME/.android"
+          wget -q https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz -O /tmp/godot-templates.tpz
+          unzip -q /tmp/godot-templates.tpz -d /tmp/godot-templates
+          cp -a /tmp/godot-templates/templates/. "$HOME/.local/share/godot/export_templates/4.4.1.stable/"
+          keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
+          cat > "$HOME/.config/godot/editor_settings-4.4.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/debug_keystore = "$HOME/.android/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_password = "android"
+          EOF
+          echo "JAVA_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+
+      - name: Import and validate Godot project
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! godot --headless --path "$PROJECT_DIR" --editor --quit > /tmp/godot-import.log 2>&1; then
+            tail -n 250 /tmp/godot-import.log
+            exit 1
+          fi
+          if grep -E "SCRIPT ERROR:|Failed to load script|Parse Error:" /tmp/godot-import.log; then
+            exit 1
+          fi
+          echo "Godot import completed."
+
+      - name: Export full resource pack and split it into download parts
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$PROJECT_DIR/build" "$GITHUB_WORKSPACE/release-assets"
+          godot --headless --path "$PROJECT_DIR" --export-pack "Game Data" "$PROJECT_DIR/build/pererabotka_full.pck" > /tmp/godot-pack.log 2>&1 || {
+            tail -n 250 /tmp/godot-pack.log
+            exit 1
+          }
+          test -s "$PROJECT_DIR/build/pererabotka_full.pck"
+          echo "Full PCK size: $(stat -c '%s' "$PROJECT_DIR/build/pererabotka_full.pck") bytes"
+          split -b 450m -d -a 4 "$PROJECT_DIR/build/pererabotka_full.pck" "$GITHUB_WORKSPACE/release-assets/pererabotka-data-"
+          for file in "$GITHUB_WORKSPACE"/release-assets/pererabotka-data-*; do mv "$file" "$file.part"; done
+          python3 - <<'PY'
+          from pathlib import Path
+          files = sorted(Path('release-assets').glob('*.part'))
+          if not files:
+              raise SystemExit('No resource pack chunks were produced.')
+          for f in files:
+              if f.stat().st_size > 500 * 1024 * 1024:
+                  raise SystemExit(f'Chunk exceeds safe release size: {f.name}')
+          print('Prepared chunks:', ', '.join(f'{f.name} ({f.stat().st_size:,} bytes)' for f in files))
+          PY
+
+      - name: Publish versioned game data release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: pererabotka-data-v0.4.0
+          name: Переработка — игровые ресурсы 0.4.0
+          body: Полный пакет ресурсов игры «Переработка». APK скачивает эти части при первом запуске и собирает локальный PCK.
+          files: release-assets/pererabotka-data-*.part
+          overwrite_files: true
+          fail_on_unmatched_files: true
+          make_latest: false
+
+      - name: Export, align and sign small Android installer
+        shell: bash
+        run: |
+          set -euo pipefail
+          RAW="$PROJECT_DIR/build/PERERABOTKA-INSTALLER-RAW.apk"
+          ALIGNED="$PROJECT_DIR/build/PERERABOTKA-INSTALLER-ALIGNED.apk"
+          APK="$PROJECT_DIR/build/PERERABOTKA-INSTALLER.apk"
+          godot --headless --path "$PROJECT_DIR" --export-debug "Android" "$RAW" > /tmp/godot-apk.log 2>&1 || {
+            tail -n 250 /tmp/godot-apk.log
+            exit 1
+          }
+          test -s "$RAW"
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -f -p 4 "$RAW" "$ALIGNED"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --verbose --ks "$HOME/.android/debug.keystore" --ks-pass pass:android --key-pass pass:android --ks-key-alias androiddebugkey --out "$APK" "$ALIGNED"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
+          unzip -tq "$APK"
+          echo "Verified installer size: $(stat -c '%s' "$APK") bytes"
+          cp "$APK" "$GITHUB_WORKSPACE/PERERABOTKA-INSTALLER.apk"
+
+      - name: Upload verified installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PERERABOTKA-ANDROID-INSTALLER
+          path: PERERABOTKA-INSTALLER.apk
+          if-no-files-found: error
+          retention-days: 30
