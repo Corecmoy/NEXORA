@@ -4915,8 +4915,10 @@ func _draw_room_foreground() -> void:
         var drift := fposmod(ambience_clock * (3.0 + float(i % 3)) + float(i * 43), 340.0) - 10.0
         var mote_y := 56.0 + float((i * 29) % 66) + sin(ambience_clock * 0.8 + i) * 2.0
         draw_rect(Rect2(drift, mote_y, 1.0, 1.0), Color(0.78, 0.75, 0.64, 0.12 + 0.08 * absf(sin(ambience_clock + i))))
-    # Floor reflections and wear vary by surface, with no expensive blur.
-    if room in [0, 1, 2, 5, 8, 12, 14]:
+    # Legacy floor scratches belong only to fallback plates. Imported 320x180
+    # room backgrounds already contain their own floor perspective and wear.
+    var has_full_release_background := room >= 0 and room < full_release_room_background_textures.size() and full_release_room_background_textures[room] is Texture2D
+    if not has_full_release_background and room in [0, 1, 2, 5, 8, 12, 14]:
         draw_rect(Rect2(18, floor_y + 4, 42, 1), Color("#a5a18a", 0.10))
         draw_rect(Rect2(204, floor_y + 11, 58, 1), Color("#a5a18a", 0.08))
         draw_line(Vector2(82, 149), Vector2(91, 147), Color("#121817", 0.65), 1)
