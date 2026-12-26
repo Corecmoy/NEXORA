@@ -1,17 +1,35 @@
-name: Build PERERABOTKA Android APK
+name: Validate PERERABOTKA 2D; export Android APK on release
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main, content/full-game-art-pass, content/pererabotka-final]
+  release:
+    types: [published]
+  pull_request:
+    branches: [main]
     paths:
       - '.github/workflows/build-godot-android.yml'
       - 'patches/**'
       - 'tools/**'
+      - 'scripts/**'
+      - 'data/**'
+      - 'assets/**'
+      - 'art/release_import/**'
+      - 'pererabotka_godot_godot_project.zip'
+  push:
+    branches: [main, content/full-game-art-pass, content/pererabotka-final, rework/real-art-world-overhaul, integration/2d-latest-art-v2-2026-12-20]
+    paths:
+      - '.github/workflows/build-godot-android.yml'
+      - 'patches/**'
+      - 'tools/**'
+      - 'scripts/**'
+      - 'data/**'
+      - 'assets/**'
+      - 'art/release_import/**'
       - 'pererabotka_godot_godot_project.zip'
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: pererabotka-android-${{ github.ref }}
@@ -26,12 +44,21 @@ jobs:
       - name: Checkout game source
         uses: actions/checkout@v4
 
-      - name: Install Android build environment and Godot export templates
+      - name: Install lightweight validation dependencies
         shell: bash
         run: |
           set -euo pipefail
           apt-get update
-          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends openjdk-17-jdk python3 wget unzip ca-certificates
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3 python3-numpy python3-pil wget unzip ca-certificates
+          echo "Python and asset-validation dependencies installed."
+
+      - name: Install Android build environment and Godot export templates
+        if: github.event_name == 'release' || github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/integration/2d-latest-art-v2-2026-12-20' || github.ref == 'refs/heads/rework/real-art-world-overhaul' || (github.event_name == 'pull_request' && github.head_ref == 'rework/real-art-world-overhaul')
+        shell: bash
+        run: |
+          set -euo pipefail
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends openjdk-17-jdk python3 python3-numpy python3-pil wget unzip ca-certificates
           export JAVA_HOME="$(dirname "$(dirname "$(readlink -f "$(command -v javac)")")")"
           export ANDROID_HOME="$HOME/android-sdk"
           export ANDROID_SDK_ROOT="$ANDROID_HOME"
@@ -82,6 +109,56 @@ jobs:
           test -f "$PROJECT_DIR/export_presets.cfg" || { echo "ERROR: export_presets.cfg missing"; exit 1; }
           echo "Project files:"
           find "$PROJECT_DIR" -maxdepth 3 -type f | head -250
+
+      - name: Copy and validate latest release art without replacing unmatched rooms
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$PROJECT_DIR/art/release_import"
+          cp -a art/release_import/NEXORA_ASSETS "$PROJECT_DIR/art/release_import/"
+          echo "Companion release art copied."
+
+      - name: Restore verified full art pack from the last successful Android source artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: pererabotka-extracted-source
+          path: /tmp/pererabotka-verified-source
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: 50605444110
+
+      - name: Install verified full release art into the current project
+        shell: bash
+        run: |
+          set -euo pipefail
+          SOURCE_ART="/tmp/pererabotka-verified-source/art/release_import_full"
+          test -d "$SOURCE_ART"
+          test "$(find "$SOURCE_ART/backgrounds/logic_320x180" -maxdepth 1 -name '*.png' | wc -l)" -eq 22
+          test "$(find "$SOURCE_ART" -type f -name '*.png' | wc -l)" -ge 4800
+          mkdir -p "$PROJECT_DIR/art"
+          rm -rf "$PROJECT_DIR/art/release_import_full"
+          cp -a "$SOURCE_ART" "$PROJECT_DIR/art/release_import_full"
+          echo "Restored the verified 22-room release art pack without re-generating or replacing its pixels."
+
+      - name: Generate and validate original pixel APK icon
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/generate_pererabotka_app_icon.py tools/validate_pererabotka_app_icon.py
+          python3 tools/generate_pererabotka_app_icon.py "$PROJECT_DIR/art/icon.svg"
+          python3 tools/validate_pererabotka_app_icon.py "$PROJECT_DIR/art/icon.svg" "$PROJECT_DIR/project.godot"
+
+      - name: Generate original detailed pixel mascot portraits
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/generate_pixel_mascot_art.py
+          mkdir -p "$PROJECT_DIR/art/mascot_sprites"
+          python3 tools/generate_pixel_mascot_art.py "$PROJECT_DIR/art/mascot_sprites"
+          for mascot in bublik miss_murr madam_saldo ping hopper; do
+            test -s "$PROJECT_DIR/art/mascot_sprites/$mascot.svg"
+          done
+          echo "Generated five original transparent pixel mascot portraits."
 
       - name: Repair known Godot 4 GDScript source errors
         shell: bash
@@ -256,6 +333,13 @@ jobs:
           python3 -m py_compile patches/pererabotka_procedural_pbr.py
           python3 patches/pererabotka_procedural_pbr.py "$PROJECT_DIR"
 
+      - name: Import free FLUX-generated material texture atlas
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile patches/pererabotka_fal_texture_import.py
+          python3 patches/pererabotka_fal_texture_import.py "$PROJECT_DIR"
+
       - name: Apply original HOPPER mascot designs
         shell: bash
         run: |
@@ -300,6 +384,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          python3 -m py_compile patches/pererabotka_original_audio.py patches/pererabotka_soundscape_expansion.py
           python3 patches/pererabotka_original_audio.py "$PROJECT_DIR"
 
 
@@ -372,6 +457,13 @@ jobs:
           python3 -m py_compile patches/pererabotka_character_art_pass.py
           python3 patches/pererabotka_character_art_pass.py "$PROJECT_DIR"
 
+      - name: Convert the complete render to pixel-art presentation
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile patches/pererabotka_pixel_art_conversion.py
+          python3 patches/pererabotka_pixel_art_conversion.py "$PROJECT_DIR"
+
       - name: Dress reception, offices and workshop with original props
         shell: bash
         run: |
@@ -406,6 +498,27 @@ jobs:
           set -euo pipefail
           python3 -m py_compile patches/pererabotka_soundscape_expansion.py
           python3 patches/pererabotka_soundscape_expansion.py "$PROJECT_DIR"
+
+      - name: Place physical CCTV cameras and connect monitor channels
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile patches/pererabotka_physical_security_cameras.py
+          python3 patches/pererabotka_physical_security_cameras.py "$PROJECT_DIR"
+
+      - name: Repair map collision shell and tune atmospheric lighting
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile patches/pererabotka_map_integrity_atmosphere.py
+          python3 patches/pererabotka_map_integrity_atmosphere.py "$PROJECT_DIR"
+
+      - name: Build powered FNAF office shutters and remote petrol generator room
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile patches/pererabotka_powered_office_generator.py
+          python3 patches/pererabotka_powered_office_generator.py "$PROJECT_DIR"
 
       - name: Diagnose duplicate dialogue IDs and archive patched project
         shell: bash
@@ -457,6 +570,257 @@ jobs:
           path: build/patched-godot-source.tar.gz
           retention-days: 7
 
+      - name: Generate animated Ivan 2D pixel sprite poses
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/generate_ivan_pixel_sprites.py
+          mkdir -p "$PROJECT_DIR/art/player_sprites"
+          python3 tools/generate_ivan_pixel_sprites.py "$PROJECT_DIR/art/player_sprites"
+          for pose in idle walk_a walk_b; do
+            test -s "$PROJECT_DIR/art/player_sprites/ivan_$pose.svg"
+          done
+          echo "Verified Ivan idle and two walking poses."
+
+      - name: Generate supporting human sprite poses
+        run: |
+          python3 -m py_compile tools/generate_human_pixel_sprites.py tools/validate_human_sprites.py
+          python3 tools/generate_human_pixel_sprites.py "$PROJECT_DIR/art/human_sprites"
+          test -s "$PROJECT_DIR/art/human_sprites/unknown_employee_body.svg"
+          test -s "$PROJECT_DIR/art/human_sprites/cafe_owner_idle.svg"
+          test -s "$PROJECT_DIR/art/human_sprites/arkady_idle.svg"
+          python3 tools/validate_human_sprites.py scripts/pixel_game.gd
+
+      - name: Verify runtime use of 24-frame character animation cycles
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/validate_runtime_animation_usage.py
+          python3 tools/validate_runtime_animation_usage.py scripts/pixel_game.gd
+
+      - name: Generate complete deterministic animation library for all ten characters
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/generate_mascot_animation_frames.py tools/validate_mascot_animation_frames.py
+          python3 tools/generate_mascot_animation_frames.py "$PROJECT_DIR/art/mascot_sprites" "$PROJECT_DIR/art/player_sprites" "$PROJECT_DIR/art/human_sprites"
+          python3 tools/validate_mascot_animation_frames.py "$PROJECT_DIR/art/mascot_sprites" "$PROJECT_DIR/art/player_sprites" "$PROJECT_DIR/art/human_sprites"
+          test "$(find "$PROJECT_DIR/art/mascot_sprites" "$PROJECT_DIR/art/player_sprites" "$PROJECT_DIR/art/human_sprites" -maxdepth 1 -name '*.svg' | grep -Ec '_(idle|walk|run|turn|investigate|attack|jumpscare|locker_search|damaged|death|door_open|door_close|interact|item_pickup|use_tool|hurt|talk|vocalize|mechanical)_[0-9]{2}\.svg$')" -eq 4080
+          echo "Generated and validated 4080 authored action frames (24 per action) for all ten characters."
+
+      - name: Generate front rear and side views for every character
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/generate_directional_sprite_variants.py
+          python3 tools/generate_directional_sprite_variants.py "$PROJECT_DIR/art/player_sprites" "$PROJECT_DIR/art/human_sprites" "$PROJECT_DIR/art/mascot_sprites"
+          for file in "$PROJECT_DIR"/art/player_sprites/ivan_idle_{front,back,side}.svg "$PROJECT_DIR"/art/human_sprites/asya_idle_{front,back,side}.svg "$PROJECT_DIR"/art/human_sprites/boris_idle_{front,back,side}.svg "$PROJECT_DIR"/art/human_sprites/cafe_owner_idle_{front,back,side}.svg "$PROJECT_DIR"/art/human_sprites/arkady_idle_{front,back,side}.svg "$PROJECT_DIR"/art/mascot_sprites/hopper_{front,back,side}.svg; do
+            test -s "$file"
+          done
+          test "$(find "$PROJECT_DIR/art/mascot_sprites" "$PROJECT_DIR/art/player_sprites" "$PROJECT_DIR/art/human_sprites" -maxdepth 1 -name '*.svg' | grep -Ec '_(idle|walk|run|turn|investigate|attack|jumpscare|locker_search|damaged|death|door_open|door_close|interact|item_pickup|use_tool|hurt|talk|vocalize|mechanical)_[0-9]{2}_(front|back|side)\.svg$')" -eq 12240
+          echo "Generated 12,240 directional character action views (front/side/rear) with 24 frames per action."
+          python3 -m py_compile tools/validate_directional_sprite_variants.py
+          python3 tools/validate_directional_sprite_variants.py "$PROJECT_DIR/art/player_sprites" "$PROJECT_DIR/art/human_sprites" "$PROJECT_DIR/art/mascot_sprites"
+
+      - name: Validate four-way character movement and directional sprites
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/validate_directional_character_movement.py
+          python3 tools/validate_directional_character_movement.py scripts/pixel_game.gd
+
+      - name: Generate detailed original backgrounds for all twenty-two locations
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/generate_pererabotka_room_art.py
+          python3 tools/generate_pererabotka_room_art.py "$PROJECT_DIR/art/room_backgrounds"
+          for room in office corridor workshop restroom public_park generator_shed reception archive security_room cafeteria locker_room infirmary loading_bay storage service_tunnel roof city_street ivan_home mayak_cafe parts_storage springlock_room old_hopper_store; do
+            test -s "$PROJECT_DIR/art/room_backgrounds/$room.svg"
+          done
+          echo "Verified all 22 original room background plates."
+          python3 -m py_compile tools/validate_room_wayfinding_art.py
+          python3 tools/validate_room_wayfinding_art.py
+
+      - name: Generate original item animation frames and living-world props
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/generate_item_and_world_art.py
+          python3 tools/generate_item_and_world_art.py "$PROJECT_DIR/art"
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          import os
+          root = Path(os.environ["PROJECT_DIR"]) / "art"
+          frames = list((root / "item_sprites").glob("*/*.svg"))
+          props = list((root / "world_props").glob("*.svg"))
+          if len(frames) != 12 * 8 * 8:
+              raise SystemExit(f"Expected 768 item frames, found {len(frames)}")
+          if len(props) != 12:
+              raise SystemExit(f"Expected 12 world props, found {len(props)}")
+          for path in frames + props:
+              ET.parse(path)
+          print(f"Validated {len(frames)} item animation frames and {len(props)} world props.")
+          PY
+
+      - name: Generate and validate the expanded animated world prop library
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/generate_world_asset_library.py tools/validate_world_asset_library.py
+          python3 tools/generate_world_asset_library.py "$PROJECT_DIR/art/world_props"
+          python3 tools/validate_world_asset_library.py "$PROJECT_DIR/art/world_props" scripts/pixel_game.gd
+          echo "Expanded animated prop frames are installed for room-by-room lazy loading."
+
+      - name: Install native 2D pixel gameplay
+        shell: bash
+        run: |
+          set -euo pipefail
+          install -D scripts/pixel_game.gd "$PROJECT_DIR/scripts/pixel_game.gd"
+          python3 -m py_compile patches/pererabotka_native_pixel_game.py
+          python3 patches/pererabotka_native_pixel_game.py "$PROJECT_DIR"
+          test -s "$PROJECT_DIR/scenes/pixel_game.tscn"
+          test -s "$PROJECT_DIR/scripts/pixel_game.gd"
+          grep -q 'run/main_scene="res://scenes/pixel_game.tscn"' "$PROJECT_DIR/project.godot"
+          echo "Native 2D pixel horror scene installed as the Android game entry point."
+
+      - name: Validate release art mappings after generating all 22 original rooms
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/validate_release_art_integration.py "$PROJECT_DIR"
+          python3 tools/validate_visual_consistency.py "$PROJECT_DIR"
+          echo "Release art, sprite source consistency, room plates and UI bounds validated."
+
+      - name: Generate individual animatronic voices and mechanical interaction sounds
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile patches/pererabotka_character_audio.py
+          python3 patches/pererabotka_character_audio.py "$PROJECT_DIR"
+          for mascot in bublik miss_murr madam_saldo ping hopper; do
+            for kind in idle alert chase search jumpscare servo; do
+              test -s "$PROJECT_DIR/audio/mascot_${mascot}_${kind}.wav"
+            done
+          done
+          for person in ivan asya boris cafe_owner arkady; do
+            test -s "$PROJECT_DIR/audio/voice_${person}.wav"
+          done
+          for effect in door_handle_turn door_hinge_creak door_latch_lock springlock_double_click springlock_snap servo_motor_short metal_body_shift character_cloth_rustle dialogue_tick paper_rustle key_jingle tool_clank drawer_open drawer_close generator_switch mechanical_whirr car_passby tire_roll vending_dispense chair_creak bench_creak crate_drag glass_clink object_drop; do
+            test -s "$PROJECT_DIR/audio/${effect}.wav"
+          done
+          echo "Verified mascot voices, five human dialogue cues and 24 original interaction/environment effects."
+          python3 -m py_compile tools/validate_audio_asset_contract.py
+          python3 tools/validate_audio_asset_contract.py "$PROJECT_DIR/audio" scripts/pixel_game.gd
+
+      - name: Install complete narrative chapter pack into the Godot project
+        shell: bash
+        run: |
+          set -euo pipefail
+          install -D data/story.json "$PROJECT_DIR/data/story.json"
+          python3 -m py_compile tools/validate_story_chapters.py
+          python3 tools/validate_story_chapters.py "$PROJECT_DIR/data/story.json" scripts/pixel_game.gd
+          echo "Installed all prologue, six-night and five daytime story chapters."
+
+      - name: Verify the night timer is visible only on Ivan's wristwatch
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/validate_wristwatch_only.py
+          python3 tools/validate_wristwatch_only.py scripts/pixel_game.gd
+
+      - name: Verify main-menu character archive and previews
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/validate_character_gallery.py
+          python3 tools/validate_character_gallery.py scripts/pixel_game.gd
+
+      - name: Verify Boris's opening tour sprite and night-three restroom discovery
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/validate_boris_and_restroom_event.py
+          python3 tools/validate_boris_and_restroom_event.py scripts/pixel_game.gd
+
+      - name: Verify office starter equipment pickup and access gates
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/validate_office_equipment.py
+          python3 tools/validate_office_equipment.py scripts/pixel_game.gd
+
+      - name: Verify clean retry state after death or ending
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/validate_retry_reset.py
+          python3 tools/validate_retry_reset.py scripts/pixel_game.gd
+
+      - name: Verify modal interfaces prevent accidental movement
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/validate_interface_movement.py
+          python3 tools/validate_interface_movement.py scripts/pixel_game.gd
+
+      - name: Verify generator fuel and sabotage shutdown behavior
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/validate_generator_fuel.py
+          python3 tools/validate_generator_fuel.py scripts/pixel_game.gd
+
+      - name: Verify building map and full-room CCTV coverage
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/validate_building_cameras.py
+          python3 tools/validate_building_cameras.py scripts/pixel_game.gd
+
+      - name: Verify hiding is restricted to the designated staff locker
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/validate_locker_access.py
+          python3 tools/validate_locker_access.py scripts/pixel_game.gd
+
+      - name: Verify all twenty-two locations are reachable
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/validate_room_connectivity.py
+          python3 tools/validate_room_connectivity.py scripts/pixel_game.gd
+
+      - name: Verify Hopper freezes on remote CCTV observation
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/validate_hopper_cctv.py
+          python3 tools/validate_hopper_cctv.py scripts/pixel_game.gd
+
+      - name: Verify random office cleanup side objective
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/validate_office_cleanup.py
+          python3 tools/validate_office_cleanup.py scripts/pixel_game.gd
+
+      - name: Verify psyche, fatigue and recovery gameplay
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/validate_psyche_fatigue.py
+          python3 tools/validate_psyche_fatigue.py scripts/pixel_game.gd
+
+      - name: Verify persistent investigation objectives
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/validate_investigation_objectives.py
+          python3 tools/validate_investigation_objectives.py scripts/pixel_game.gd
+
       - name: Repair resource lifetime before final validation
         shell: bash
         run: |
@@ -471,22 +835,50 @@ jobs:
           python3 patches/pererabotka_validation_update.py "$PROJECT_DIR"
           python3 "$PROJECT_DIR/tools/validate_project.py"
 
-      - name: Show source around reported GDScript errors
+      - name: Activate the native 2D pixel-horror game and its audio pack
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile patches/pererabotka_activate_2d.py
+          python3 patches/pererabotka_activate_2d.py "$PROJECT_DIR"
+          echo "2D main scene, original soundtrack, 22 location ambience beds and individual footsteps are now the exported game."
+
+      - name: Enforce 2D-only release contract
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/validate_2d_only.py
+          python3 tools/validate_2d_only.py "$PROJECT_DIR"
+
+      - name: Show active 2D game source and Android export settings
         if: always()
         shell: bash
         run: |
-          echo "===== game.gd lines 340-425 ====="
-          nl -ba "$PROJECT_DIR/scripts/game.gd" | sed -n '340,425p'
-          echo "===== mascot.gd lines 1-180 ====="
-          nl -ba "$PROJECT_DIR/scripts/mascot.gd" | sed -n '1,180p'
-          echo "===== player.gd lines 1-220 ====="
-          nl -ba "$PROJECT_DIR/scripts/player.gd" | sed -n '1,220p'
+          set +e
+          echo "===== ACTIVE PIXEL GAME SOURCE ====="
+          if [ -f "$PROJECT_DIR/scripts/pixel_game.gd" ]; then
+            nl -ba "$PROJECT_DIR/scripts/pixel_game.gd" | sed -n '1,260p' || true
+          else
+            echo "pixel_game.gd is missing."
+          fi
           echo "===== ANDROID EXPORT PRESET ====="
-          cat "$PROJECT_DIR/export_presets.cfg"
+          if [ -f "$PROJECT_DIR/export_presets.cfg" ]; then
+            cat "$PROJECT_DIR/export_presets.cfg" || true
+          else
+            echo "export_presets.cfg is missing."
+          fi
           echo "===== ANDROID SDK PACKAGES ====="
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --list_installed | tail -80
+          if [ -x "${ANDROID_HOME:-}/cmdline-tools/latest/bin/sdkmanager" ]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --list_installed | tail -80 || true
+          else
+            echo "Android SDK inspection is unavailable in this run."
+          fi
           echo "===== GODOT EDITOR SETTINGS ====="
-          cat "$HOME/.config/godot/editor_settings-4.4.tres"
+          if [ -f "$HOME/.config/godot/editor_settings-4.4.tres" ]; then
+            cat "$HOME/.config/godot/editor_settings-4.4.tres" || true
+          else
+            echo "No custom editor settings file is installed."
+          fi
 
 
       - name: Inspect game story, scenes, models and assets
@@ -494,7 +886,8 @@ jobs:
         run: |
           set -euo pipefail
           echo "===== PROJECT FILE TREE ====="
-          find "$PROJECT_DIR" -type f | sed "s#^$PROJECT_DIR/##" | sort | head -1800
+          find "$PROJECT_DIR" -maxdepth 2 -type d | sed "s#^$PROJECT_DIR/##" | sort
+          printf "Total project files: "; find "$PROJECT_DIR" -type f | wc -l
           echo "===== STORY / DIALOGUE / NIGHT / TASK REFERENCES ====="
           grep -RniE --include='*.gd' --include='*.tscn' --include='*.tres' --include='*.json' --include='*.txt' --include='*.md' 'сюжет|истори|диалог|ночь|глава|персонаж|story|dialog|chapter|ending|objective|task|mission|night' "$PROJECT_DIR" | head -1800 || true
           echo "===== SCENE AND ASSET COUNTS ====="
@@ -506,14 +899,22 @@ jobs:
         with:
           name: pererabotka-extracted-source
           path: ${{ env.PROJECT_DIR }}/
-          retention-days: 7
+          retention-days: 90
+
+      - name: Fix strict GDScript type inference in native 2D game
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile patches/fix_pixel_game_gdscript_types.py
+          python3 patches/fix_pixel_game_gdscript_types.py "$PROJECT_DIR"
+          echo "Applied explicit types before Godot import and Android export."
 
       - name: Import project resources and validate scripts
         shell: bash
         run: |
           set -euo pipefail
           LOG=/tmp/godot-import.log
-          godot --headless --path "$PROJECT_DIR" --editor --quit 2>&1 | tee "$LOG"
+          godot --headless --path "$PROJECT_DIR" --editor --import --quit 2>&1 | tee "$LOG"
           if grep -E "SCRIPT ERROR:|Failed to load script|Parse Error:" "$LOG"; then
             echo "ERROR: GDScript errors must be fixed before APK export."
             exit 1
@@ -535,6 +936,7 @@ jobs:
           echo "Headless startup smoke test completed."
 
       - name: Export Android APK
+        if: github.event_name == 'release' || github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/integration/2d-latest-art-v2-2026-12-20' || github.ref == 'refs/heads/rework/real-art-world-overhaul' || (github.event_name == 'pull_request' && github.head_ref == 'rework/real-art-world-overhaul')
         shell: bash
         run: |
           set -euo pipefail
@@ -548,8 +950,8 @@ jobs:
           test -s "$GITHUB_WORKSPACE/build/PERERABOTKA.apk"
 
       - name: Upload APK
+        if: github.event_name == 'release' || github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/integration/2d-latest-art-v2-2026-12-20' || github.ref == 'refs/heads/rework/real-art-world-overhaul' || (github.event_name == 'pull_request' && github.head_ref == 'rework/real-art-world-overhaul')
         uses: actions/upload-artifact@v4
         with:
           name: PERERABOTKA-Android-APK
           path: build/PERERABOTKA.apk
-          if-no-files-found: error

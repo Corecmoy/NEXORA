@@ -1,0 +1,139 @@
+name: PERERABOTKA gameplay regression checks
+
+on:
+  push:
+    branches: [rework/real-art-world-overhaul]
+    paths:
+      - 'scripts/pixel_game.gd'
+      - 'data/story.json'
+      - 'tools/validate_*.py'
+      - 'tools/generate_mascot_animation_frames.py'
+      - 'tools/generate_pixel_mascot_art.py'
+      - 'tools/generate_directional_sprite_variants.py'
+      - 'tools/generate_pererabotka_room_art.py'
+      - 'tools/generate_world_asset_library.py'
+      - 'patches/pererabotka_character_audio.py'
+      - '.github/workflows/pererabotka-regression.yml'
+      - '.github/workflows/build-godot-android.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/pixel_game.gd'
+      - 'data/story.json'
+      - 'tools/validate_*.py'
+      - '.github/workflows/pererabotka-regression.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  gameplay-contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate and validate original pixel app icon
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/generate_pererabotka_app_icon.py tools/validate_pererabotka_app_icon.py
+          python3 tools/generate_pererabotka_app_icon.py /tmp/pererabotka-icon.svg
+          python3 tools/validate_pererabotka_app_icon.py /tmp/pererabotka-icon.svg
+
+      - name: Verify designated locker access
+        run: python3 tools/validate_locker_access.py scripts/pixel_game.gd
+      - name: Verify mascot navigation and story progression
+        run: python3 tools/validate_mascot_navigation.py scripts/pixel_game.gd
+      - name: Verify map-guided physical quest progression
+        run: python3 tools/validate_quest_map.py scripts/pixel_game.gd
+      - name: Verify walkable exploration, sprinting, quest prompts and CCTV switching
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/validate_navigation_and_cctv.py
+          python3 tools/validate_navigation_and_cctv.py scripts/pixel_game.gd
+      - name: Verify abandoned original Hopper toy shop and horror details
+        run: python3 tools/validate_old_hopper_store.py scripts/pixel_game.gd
+      - name: Verify unified Hopper origin and sequel story hook
+        run: python3 tools/validate_hopper_story_arc.py scripts/pixel_game.gd
+      - name: Verify all playable story chapters and dialogue transitions
+        run: python3 tools/validate_story_chapters.py data/story.json scripts/pixel_game.gd
+      - name: Verify fresh-run isolation and unskippable mobile ending
+        run: python3 tools/validate_fresh_run_and_ending.py scripts/pixel_game.gd
+      - name: Verify tolerant save recovery and old-save compatibility
+        run: python3 tools/validate_save_recovery.py scripts/pixel_game.gd
+      - name: Verify resumable daytime quests and night commute
+        run: python3 tools/validate_day_resume.py scripts/pixel_game.gd
+      - name: Verify daily quests, home sleep and night commute
+        run: python3 tools/validate_day_cycle.py scripts/pixel_game.gd
+      - name: Verify Boris nightly wristwatch calls
+        run: python3 tools/validate_boris_calls.py scripts/pixel_game.gd
+      - name: Verify Boris's final confrontation and post-fire newspaper
+        run: python3 tools/validate_boris_finale_newspaper.py scripts/pixel_game.gd
+      - name: Verify player inventory pages and persistence
+        run: python3 tools/validate_player_inventory.py scripts/pixel_game.gd
+      - name: Verify readable evidence notebook and story clues
+        run: python3 tools/validate_evidence_notebook.py scripts/pixel_game.gd
+      - name: Verify that full character animation cycles are used at runtime
+        run: python3 tools/validate_runtime_animation_usage.py scripts/pixel_game.gd
+      - name: Validate Android workflow YAML structure
+        shell: bash
+        run: |
+          set -euo pipefail
+          ruby -e 'require "yaml"; data = YAML.load_file(".github/workflows/build-godot-android.yml"); abort "missing build job" unless data.fetch("jobs", {}).key?("build"); puts "PASS: Android workflow YAML parses and contains build job."'
+      - name: Generate and validate all mascot walk-cycle poses
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/pererabotka-mascots
+          python3 tools/generate_pixel_mascot_art.py /tmp/pererabotka-mascots
+          python3 tools/generate_mascot_animation_frames.py /tmp/pererabotka-mascots
+          python3 tools/validate_mascot_animation_frames.py /tmp/pererabotka-mascots
+          python3 tools/generate_directional_sprite_variants.py /tmp/pererabotka-mascots
+          python3 tools/validate_directional_sprite_variants.py /tmp/pererabotka-mascots
+          for file in /tmp/pererabotka-mascots/*_walk_{a,b}_{front,back,side}.svg; do test -s "$file"; done
+      - name: Generate and validate item animations and living-world props
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/generate_item_and_world_art.py tools/validate_item_world_art.py
+          rm -rf /tmp/pererabotka-items
+          python3 tools/generate_item_and_world_art.py /tmp/pererabotka-items
+          python3 tools/validate_item_world_art.py /tmp/pererabotka-items scripts/pixel_game.gd
+
+      - name: Generate and validate the expanded 90-prop animated world library
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/generate_world_asset_library.py tools/validate_world_asset_library.py patches/pererabotka_character_audio.py patches/pererabotka_original_audio.py
+          rm -rf /tmp/pererabotka-world-props
+          python3 tools/generate_world_asset_library.py /tmp/pererabotka-world-props
+          python3 tools/validate_world_asset_library.py /tmp/pererabotka-world-props scripts/pixel_game.gd
+
+      - name: Generate and validate all game, character and environmental audio
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile patches/pererabotka_original_audio.py patches/pererabotka_character_audio.py tools/validate_audio_asset_contract.py
+          mkdir -p /tmp/pererabotka-audio/scripts
+          cat > /tmp/pererabotka-audio/scripts/game.gd <<'GDSCRIPT'
+          var ambient_clock := 0.0
+          var sfx_streams = ["hum", "static", "knock", "steps", "sting", "power", "alarm", "metal", "whisper", "camera"]
+          func _ready() -> void:
+              pass
+          func _start_night(number: int, restore: bool = false) -> void:
+              player.camera.current = true
+          func _enter_room_404() -> void:
+              player.global_position
+          GDSCRIPT
+          printf 'var day_npc_visuals = []\nfunc _process(delta: float) -> void:\n\tfor i in range(day_npc_visuals.size()):\n\t\tpass\n' >> /tmp/pererabotka-audio/scripts/game.gd
+          python3 patches/pererabotka_original_audio.py /tmp/pererabotka-audio
+          python3 patches/pererabotka_character_audio.py /tmp/pererabotka-audio
+          python3 tools/validate_audio_asset_contract.py /tmp/pererabotka-audio/audio scripts/pixel_game.gd
+
+      - name: Generate and validate all twenty-two room art plates
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/generate_pererabotka_room_art.py tools/validate_pererabotka_room_art.py
+          mkdir -p /tmp/pererabotka-rooms
+          python3 tools/generate_pererabotka_room_art.py /tmp/pererabotka-rooms
+          python3 tools/validate_pererabotka_room_art.py /tmp/pererabotka-rooms
