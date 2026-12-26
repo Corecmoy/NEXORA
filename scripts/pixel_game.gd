@@ -1423,8 +1423,9 @@ func _build_ui() -> void:
     for i in range(menu_specs.size()):
         var menu_button := Button.new()
         menu_button.text = menu_specs[i][0]
-        menu_button.position = Vector2(14, 62 + i * 18)
-        menu_button.size = Vector2(116, 15)
+        menu_button.position = Vector2(14, 60 + i * 19)
+        menu_button.size = Vector2(132, 17)
+        menu_button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
         _style_menu_button(menu_button, i == 0)
         menu_button.pressed.connect(menu_specs[i][1])
         menu_panel.add_child(menu_button)
@@ -1446,6 +1447,7 @@ func _build_ui() -> void:
     close_settings.text = "НАЗАД"
     close_settings.position = Vector2(84, 94)
     close_settings.size = Vector2(72, 19)
+    close_settings.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
     close_settings.add_theme_font_size_override("font_size", 10)
     close_settings.pressed.connect(func(): settings_panel.visible = false)
     settings_panel.add_child(close_settings)
@@ -1475,7 +1477,8 @@ func _build_ui() -> void:
         character_button.text = ["ИВАН", "АСЯ", "БОРИС", "Б. ХОППЕР", "БУЛЬБИК", "МИСС МУРР", "МАДАМ САЛЬДО", "ПИНГ", "ХОЗЯЙКА КАФЕ"][i]
         character_button.position = Vector2(7, 22 + i * 14)
         character_button.size = Vector2(91, 13)
-        character_button.add_theme_font_size_override("font_size", 9)
+        character_button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+        character_button.add_theme_font_size_override("font_size", 8)
         character_button.focus_mode = Control.FOCUS_NONE
         character_button.add_theme_color_override("font_color", Color("#d0c7b5"))
         character_button.add_theme_stylebox_override("normal", _style(Color("#11191b"), Color("#46514e")))
@@ -1508,6 +1511,7 @@ func _build_ui() -> void:
     gallery_back.text = "НАЗАД"
     gallery_back.position = Vector2(216, 139)
     gallery_back.size = Vector2(69, 17)
+    gallery_back.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
     gallery_back.add_theme_font_size_override("font_size", 9)
     gallery_back.pressed.connect(_close_character_gallery)
     gallery_panel.add_child(gallery_back)
@@ -1537,6 +1541,7 @@ func _build_ui() -> void:
 func _style_menu_button(button: Button, highlighted: bool) -> void:
     button.pressed.connect(func(): _play_sound("ui_select.wav"))
     button.add_theme_font_size_override("font_size", 8)
+    button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
     button.alignment = HORIZONTAL_ALIGNMENT_CENTER
     button.focus_mode = Control.FOCUS_NONE
     button.add_theme_color_override("font_color", Color("#f0e9df"))
@@ -1679,7 +1684,8 @@ func _make_touch_button(label_text: String, pos: Vector2, action: String) -> voi
     b.text = label_text
     b.position = pos
     b.size = Vector2(36, 32)
-    b.add_theme_font_size_override("font_size", 12)
+    b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+    b.add_theme_font_size_override("font_size", 10 if label_text.length() > 2 else 12)
     b.focus_mode = Control.FOCUS_NONE
     b.add_theme_color_override("font_color", Color("#e0d9c8"))
     b.add_theme_stylebox_override("normal", _style(Color("#11191dcc"), Color("#768087")))
