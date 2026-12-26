@@ -326,14 +326,28 @@ func _load_mascot_sprites() -> void:
         mascot_animation_textures.append(action_library)
 
 func _load_sprite_texture(base_path: String) -> Texture2D:
-    # The full release pack has frame-by-frame art for the five mascots and Ivan.
-    var full_release_texture := _load_full_release_pose_texture(base_path)
-    if full_release_texture is Texture2D:
-        return full_release_texture
-    # The companion pack adds Boris and Arkady; preserve SVG fallback for other humans.
-    var release_texture := _load_release_character_texture(base_path)
-    if release_texture is Texture2D:
-        return release_texture
+    # Characters with a complete release library stay on that art generation.
+    # Never fall through to an older SVG/companion sheet when one new frame is absent.
+    var full_release_character := _full_release_character_name(base_path)
+    if not full_release_character.is_empty():
+        var full_release_texture := _load_full_release_pose_texture(base_path)
+        if full_release_texture is Texture2D:
+            return full_release_texture
+        var safe_release_fallback := _load_full_release_frame(full_release_character, "idle", 0)
+        if safe_release_fallback is Texture2D:
+            return safe_release_fallback
+        return null
+
+    # Boris and Arkady keep their complete original SVG animation libraries.
+    # Their companion PNGs are static/small sheets and caused a visible style switch
+    # between idle poses and action frames.
+    var file_name := base_path.get_file()
+    var is_legacy_human := base_path.contains("/human_sprites/") and (file_name.begins_with("boris") or file_name.begins_with("arkady"))
+    if not is_legacy_human:
+        var release_texture := _load_release_character_texture(base_path)
+        if release_texture is Texture2D:
+            return release_texture
+
     for extension in [".svg", ".png"]:
         var texture_path: String = base_path + str(extension)
         if ResourceLoader.exists(texture_path):
@@ -529,15 +543,25 @@ func _load_animation_texture(base_path: String) -> Texture2D:
         return null
     if animation_texture_cache.has(base_path):
         return animation_texture_cache[base_path] as Texture2D
-    var texture := _load_full_release_animation_texture(base_path)
-    if not texture is Texture2D:
-        # Keep legacy per-frame SVG animations for Boris, Arkady and other characters
-        # before falling back to their new static PNG poses.
+
+    var texture: Texture2D = null
+    var full_release_character := _full_release_character_name(base_path)
+    if not full_release_character.is_empty():
+        # Missing special-action frames reuse a pose from the SAME release library.
+        # This prevents old SVG frames from flashing into a new PNG character cycle.
+        texture = _load_full_release_animation_texture(base_path)
+        if not texture is Texture2D:
+            texture = _load_full_release_pose_texture(base_path)
+        if not texture is Texture2D:
+            texture = _load_full_release_frame(full_release_character, "idle", 0)
+    else:
+        # Boris and Arkady use their original SVG action libraries consistently.
         var legacy_frame_path: String = base_path + ".svg"
         if ResourceLoader.exists(legacy_frame_path):
             texture = load(legacy_frame_path) as Texture2D
         else:
             texture = _load_sprite_texture(base_path)
+
     if texture is Texture2D:
         animation_texture_cache[base_path] = texture
         animation_texture_cache_order.append(base_path)
@@ -661,6 +685,8 @@ func _draw_room_plate(room_id: int) -> void:
     draw_rect(Rect2(0, 0, W, H), Color("#252b2c"))
 
 func _draw_release_room_front() -> void:
+    # Full 320x180 release plates are complete backgrounds; do not paint legacy
+    # procedural walls/floors over them.
     if room >= 0 and room < full_release_room_background_textures.size() and full_release_room_background_textures[room] is Texture2D:
         return
     if room < 0 or room >= release_room_layer_textures.size():
@@ -669,11 +695,6 @@ func _draw_release_room_front() -> void:
     var front_texture = release_layers.get("layer_4_front")
     if front_texture is Texture2D:
         draw_texture_rect(front_texture, Rect2(0, 0, W, H), false)
-    draw_rect(Rect2(0, 128, W, 52), Color("#393a35"))
-    for x in range(0, W, 32):
-        draw_line(Vector2(x, 28), Vector2(x, 128), Color("#1c2326"), 1)
-    for y in range(28, 128, 16):
-        draw_line(Vector2(0, y), Vector2(W, y), Color("#303735"), 1)
 
 
 func _load_item_and_world_art() -> void:
@@ -1331,27 +1352,30 @@ func _build_ui() -> void:
     ui.add_child(panel)
     status_label = Label.new()
     status_label.position = Vector2(8, 3)
-    status_label.size = Vector2(260, 34)
+    status_label.size = Vector2(296, 34)
     status_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
     status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    status_label.clip_text = true
     status_label.add_theme_color_override("font_color", Color("#d5d0bd"))
     status_label.add_theme_font_size_override("font_size", 10)
     panel.add_child(status_label)
     message_label = Label.new()
     message_label.position = Vector2(8, 44)
-    message_label.size = Vector2(260, 25)
+    message_label.size = Vector2(304, 25)
     message_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
     message_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    message_label.clip_text = true
     message_label.add_theme_color_override("font_color", Color("#e6d9b8"))
     message_label.add_theme_font_size_override("font_size", 9)
     ui.add_child(message_label)
     prompt_label = Label.new()
     prompt_label.position = Vector2(8, 72)
-    prompt_label.size = Vector2(304, 16)
+    prompt_label.size = Vector2(304, 22)
     prompt_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
     prompt_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    prompt_label.clip_text = true
     prompt_label.add_theme_color_override("font_color", Color("#c2c0b5"))
-    prompt_label.add_theme_font_size_override("font_size", 10)
+    prompt_label.add_theme_font_size_override("font_size", 8)
     ui.add_child(prompt_label)
     _make_touch_button("◀", Vector2(8, 96), "left")
     _make_touch_button("▶", Vector2(48, 96), "right")
@@ -1376,8 +1400,9 @@ func _build_ui() -> void:
     var title := Label.new()
     title.text = "ПЕРЕРАБОТКА"
     title.position = Vector2(10, 7)
-    title.size = Vector2(178, 25)
-    title.add_theme_font_size_override("font_size", 22)
+    title.size = Vector2(200, 25)
+    title.clip_text = true
+    title.add_theme_font_size_override("font_size", 20)
     title.add_theme_color_override("font_color", Color("#e6ddd0"))
     menu_panel.add_child(title)
     var subtitle := Label.new()
@@ -1440,8 +1465,9 @@ func _build_ui() -> void:
     var gallery_subtitle := Label.new()
     gallery_subtitle.text = "ДОСЬЕ / НАБЛЮДЕНИЕ"
     gallery_subtitle.position = Vector2(190, 6)
-    gallery_subtitle.size = Vector2(95, 10)
-    gallery_subtitle.add_theme_font_size_override("font_size", 8)
+    gallery_subtitle.size = Vector2(96, 10)
+    gallery_subtitle.clip_text = true
+    gallery_subtitle.add_theme_font_size_override("font_size", 7)
     gallery_subtitle.add_theme_color_override("font_color", Color("#8c9a91"))
     gallery_panel.add_child(gallery_subtitle)
     for i in range(9):
@@ -1465,14 +1491,15 @@ func _build_ui() -> void:
     gallery_panel.add_child(gallery_name_label)
     gallery_description_label = Label.new()
     gallery_description_label.position = Vector2(163, 52)
-    gallery_description_label.size = Vector2(123, 72)
+    gallery_description_label.size = Vector2(123, 68)
     gallery_description_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    gallery_description_label.add_theme_font_size_override("font_size", 9)
+    gallery_description_label.clip_text = true
+    gallery_description_label.add_theme_font_size_override("font_size", 8)
     gallery_description_label.add_theme_color_override("font_color", Color("#c2c0b5"))
     gallery_panel.add_child(gallery_description_label)
     var gallery_motion := Label.new()
-    gallery_motion.text = "АНИМАЦИЯ: ОЖИДАНИЕ / МИКРОДВИЖЕНИЯ"
-    gallery_motion.position = Vector2(163, 122)
+    gallery_motion.text = "АНИМАЦИЯ: ОЖИДАНИЕ"
+    gallery_motion.position = Vector2(163, 123)
     gallery_motion.size = Vector2(123, 11)
     gallery_motion.add_theme_font_size_override("font_size", 8)
     gallery_motion.add_theme_color_override("font_color", Color("#8b9b91"))
@@ -1502,7 +1529,8 @@ func _build_ui() -> void:
     story_text.position = Vector2(7, 15)
     story_text.size = Vector2(245, 28)
     story_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    story_text.add_theme_font_size_override("font_size", 9)
+    story_text.clip_text = true
+    story_text.add_theme_font_size_override("font_size", 8)
     story_text.add_theme_color_override("font_color", Color("#d1d0c4"))
     story_panel.add_child(story_text)
 
@@ -5832,7 +5860,7 @@ func _draw_map() -> void:
         draw_rect(node, Color("#783e34") if is_current else Color("#66502d") if is_destination else Color("#303d39"))
         draw_rect(node, Color("#e0c58f") if is_destination else Color("#a18d6a") if is_current else Color("#65736a"), false, 1)
         draw_rect(Rect2(node.position.x + 2, node.position.y + 2, 3, node_h - 4), Color("#d0b181") if is_current else Color("#d6b66e") if is_destination else Color("#708278"))
-        _pixel_text(labels[i], int(node.position.x + 6), int(node.position.y + 12), Color("#eee3cd") if is_current or is_destination else Color("#d4d0c3"))
+        _pixel_text(labels[i], int(node.position.x + 6), int(node.position.y + 12), Color("#eee3cd") if is_current or is_destination else Color("#d4d0c3"), node.size.x - 12.0, 1)
         if has_objective:
             var item_pulse := 0.72 + 0.28 * absf(sin(ambience_clock * 3.0 + float(room_ids[i])))
             var item_color := Color("#d7b36e", item_pulse) if _map_room_objective_stage(room_ids[i]) == 1 else Color("#8fc49a", item_pulse)
@@ -5845,12 +5873,12 @@ func _draw_map() -> void:
     var shop_node := Rect2(119, 149, 82, 16)
     draw_rect(shop_node, Color("#66502d") if map_destination_room == 21 else Color("#783e34") if room == 21 else Color("#302b28"))
     draw_rect(shop_node, Color("#d0a879") if room == 21 or map_destination_room == 21 else Color("#74604a"), false, 1)
-    _pixel_text("МАГАЗИН", 132, 160, Color("#d8c29e"))
+    _pixel_text("МАГАЗИН", 132, 160, Color("#d8c29e"), 58.0, 1)
     if _map_room_has_objective(21):
         draw_circle(Vector2(194, 157), 3, Color("#8fc49a", 0.8 + 0.2 * absf(sin(ambience_clock * 3.0))))
     draw_rect(Rect2(211, 149, 82, 16), Color("#66502d") if map_destination_room == 4 else Color("#1d3028") if room != 4 else Color("#783e34"))
     draw_rect(Rect2(211, 149, 82, 16), Color("#e0c58f") if map_destination_room == 4 else Color("#77907b"), false, 1)
-    _pixel_text("ПАРК / ВНЕ", 220, 160, Color("#d3d9bd"))
+    _pixel_text("ПАРК / ВНЕ", 220, 160, Color("#d3d9bd"), 66.0, 1)
     if _map_room_has_objective(4):
         draw_circle(Vector2(287, 157), 3.0, Color("#8fc49a", 0.9))
         draw_circle(Vector2(287, 157), 1.0, Color("#18201c"))
@@ -6276,7 +6304,7 @@ func _draw_inventory() -> void:
         var tab := Rect2(24 + tab_index * 54.4, 47, 51, 19)
         draw_rect(tab, Color("#66502d") if inventory_page == tab_index else Color("#26322e"))
         draw_rect(tab, Color("#d2b77f") if inventory_page == tab_index else Color("#56665b"), false, 1)
-        _pixel_text(tab_names[tab_index], int(tab.position.x + 3), 60, Color("#f0dfbd") if inventory_page == tab_index else Color("#aab2a4"))
+        _pixel_text(tab_names[tab_index], int(tab.position.x + 3), 60, Color("#f0dfbd") if inventory_page == tab_index else Color("#aab2a4"), tab.size.x - 6.0, 1)
     draw_line(Vector2(24, 72), Vector2(296, 72), Color("#59665b"), 1)
     match inventory_page:
         0:
@@ -6467,23 +6495,60 @@ func _draw_vignette() -> void:
             draw_rect(Rect2(false_shadow_x, 104, 2, 22), Color("#090d0d", hallucination_alpha * 1.8))
 
 func _pixel_text(text: String, x: int, y: int, color: Color, max_width: float = 300.0, max_lines: int = 3) -> void:
-    # Larger high-contrast type is essential on phone screens; wrap long Russian captions.
+    # Keep every drawn line inside the 320x180 logical viewport.
     var font_ref := ThemeDB.fallback_font
     var font_size := 10
+    var safe_x := clampi(x, 2, W - 20)
+    var available_width := maxf(8.0, minf(max_width, float(W - safe_x - 4)))
     var lines: Array[String] = []
+
     for paragraph in text.split("\n"):
         var current := ""
-        for word in paragraph.split(" "):
+        for word in paragraph.split(" ", false):
+            if word.is_empty():
+                continue
             var candidate := word if current.is_empty() else current + " " + word
-            if not current.is_empty() and font_ref.get_string_size(candidate, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > max_width:
-                lines.append(current)
-                current = word
-            else:
+            if font_ref.get_string_size(candidate, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x <= available_width:
                 current = candidate
-        lines.append(current)
-    var line_count := mini(lines.size(), max_lines)
+                continue
+
+            if not current.is_empty():
+                lines.append(current)
+                current = ""
+
+            # A single long Russian word must also wrap instead of escaping the screen.
+            var fragment := ""
+            for character in word:
+                var next_fragment := fragment + character
+                if not fragment.is_empty() and font_ref.get_string_size(next_fragment, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > available_width:
+                    lines.append(fragment)
+                    fragment = character
+                else:
+                    fragment = next_fragment
+            current = fragment
+
+        if not current.is_empty() or paragraph.is_empty():
+            lines.append(current)
+
+    if lines.is_empty():
+        return
+
+    var line_limit := maxi(1, max_lines)
+    var was_truncated := lines.size() > line_limit
+    while lines.size() > line_limit:
+        lines.pop_back()
+    if was_truncated:
+        var last_index := lines.size() - 1
+        var last_line := lines[last_index]
+        while not last_line.is_empty() and font_ref.get_string_size(last_line + "…", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > available_width:
+            last_line = last_line.substr(0, last_line.length() - 1)
+        lines[last_index] = last_line + "…"
+
+    var line_count := lines.size()
     var first_y := y - (line_count - 1) * 11
+    var max_first_y := H - 4 - (line_count - 1) * 11
+    first_y = clampi(first_y, 10, max_first_y)
     for line_index in range(line_count):
         var baseline := first_y + line_index * 11
-        draw_string(font_ref, Vector2(x + 1, baseline + 1), lines[line_index], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(0.0, 0.0, 0.0, 0.9))
-        draw_string(font_ref, Vector2(x, baseline), lines[line_index], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
+        draw_string(font_ref, Vector2(safe_x + 1, baseline + 1), lines[line_index], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(0.0, 0.0, 0.0, 0.9))
+        draw_string(font_ref, Vector2(safe_x, baseline), lines[line_index], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
