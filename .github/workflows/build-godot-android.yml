@@ -118,101 +118,27 @@ jobs:
           cp -a art/release_import/NEXORA_ASSETS "$PROJECT_DIR/art/release_import/"
           echo "Companion release art copied."
 
-      - name: Download complete 22-room graphics archive
+      - name: Restore verified full art pack from the last successful Android source artifact
         uses: actions/download-artifact@v4
         with:
-          name: PERERABOTKA-graphics-archive-diagnostic
-          path: /tmp/pererabotka-graphics-diagnostic
+          name: pererabotka-extracted-source
+          path: /tmp/pererabotka-verified-source
           github-token: ${{ secrets.GITHUB_TOKEN }}
           repository: ${{ github.repository }}
-          run-id: 49730024642
+          run-id: 50605444110
 
-      - name: Install game-matched full backgrounds, character animations, props and icons
+      - name: Install verified full release art into the current project
         shell: bash
         run: |
           set -euo pipefail
-          python3 - <<'PY'
-          from pathlib import Path
-          from zipfile import ZipFile
-          import os
-          import shutil
-
-          archive_dir = Path("/tmp/pererabotka-graphics-diagnostic")
-          source = Path("/tmp/pererabotka-graphics-full")
-          shutil.rmtree(source, ignore_errors=True)
-          source.mkdir(parents=True, exist_ok=True)
-          for part_name in ["part1", "part2"]:
-              archive = archive_dir / part_name
-              if not archive.is_file() or archive.stat().st_size == 0:
-                  raise SystemExit(f"Downloaded graphics archive part is missing: {archive}")
-              with ZipFile(archive) as package:
-                  members = package.namelist()
-                  print(f"{part_name} contains {len(members)} entries.")
-                  root = source.resolve()
-                  for member in members:
-                      target = (source / member).resolve()
-                      if target != root and root not in target.parents:
-                          raise SystemExit(f"Unsafe path in graphics archive: {member!r}")
-                  for member in members:
-                      package.extract(member, source)
-          print("Extracted top-level folders:", sorted(path.name for path in source.iterdir()))
-          destination = Path(os.environ["PROJECT_DIR"]).resolve() / "art/release_import_full"
-          destination.mkdir(parents=True, exist_ok=True)
-          selections = [
-              ("backgrounds/logic_320x180", "backgrounds/logic_320x180"),
-              ("objects", "objects"),
-              ("inventory", "inventory"),
-              ("effects", "effects"),
-              ("branding", "branding"),
-          ]
-          for source_name, destination_name in selections:
-              source_path = source / source_name
-              if not source_path.is_dir():
-                  raise SystemExit(f"Required graphics directory is missing: {source_path}")
-              shutil.copytree(source_path, destination / destination_name, dirs_exist_ok=True)
-
-          action_folders = [
-              "idle", "idle_back", "idle_right",
-              "walk", "walk_back", "walk_right",
-              "run", "run_back", "run_right",
-              "turn", "turn_right", "glance", "glance_right",
-              "attack", "attack_right", "jumpscare", "jumpscare_right",
-              "search", "stagger", "stagger_right", "collapse", "collapse_right",
-              "door_handle", "door_handle_right", "use_item", "use_item_right",
-              "pick_up", "pick_up_right", "flinch", "flinch_right",
-              "talk", "talk_right", "breathing", "breathing_right",
-          ]
-          copied_character_frames = 0
-          for character in ["bublik", "miss_murr", "madam_saldo", "ping", "hopper", "ivan"]:
-              source_path = source / "characters" / character
-              if not source_path.is_dir():
-                  raise SystemExit(f"Required character library is missing: {source_path}")
-              character_destination = destination / "characters" / character
-              for action in action_folders:
-                  action_source = source_path / action
-                  if not action_source.is_dir():
-                      continue
-                  action_destination = character_destination / action
-                  action_destination.mkdir(parents=True, exist_ok=True)
-                  frames = sorted(action_source.glob("*.png"))[:24]
-                  for frame in frames:
-                      shutil.copy2(frame, action_destination / frame.name)
-                      copied_character_frames += 1
-              for required_action in ["idle", "walk", "run", "walk_right"]:
-                  if not list((character_destination / required_action).glob("*.png")):
-                      raise SystemExit(f"Missing required {character} animation: {required_action}")
-          print(f"Copied {copied_character_frames} used animation frames; capped each action at 24 frames for Android.")
-
-          readme = source / "README_RU.txt"
-          if readme.is_file():
-              shutil.copy2(readme, destination / readme.name)
-
-          png_count = sum(1 for path in destination.rglob("*.png") if path.is_file())
-          background_count = len(list((destination / "backgrounds/logic_320x180").glob("*.png")))
-          print(f"Installed {background_count} room plates and {png_count} PNG assets into {destination}.")
-          if background_count != 22 or png_count < 4800:
-              raise SystemExit("Full release art installation is incomplete.")
-          PY
+          SOURCE_ART="/tmp/pererabotka-verified-source/art/release_import_full"
+          test -d "$SOURCE_ART"
+          test "$(find "$SOURCE_ART/backgrounds/logic_320x180" -maxdepth 1 -name '*.png' | wc -l)" -eq 22
+          test "$(find "$SOURCE_ART" -type f -name '*.png' | wc -l)" -ge 4800
+          mkdir -p "$PROJECT_DIR/art"
+          rm -rf "$PROJECT_DIR/art/release_import_full"
+          cp -a "$SOURCE_ART" "$PROJECT_DIR/art/release_import_full"
+          echo "Restored the verified 22-room release art pack without re-generating or replacing its pixels."
 
       - name: Generate and validate original pixel APK icon
         shell: bash
@@ -764,7 +690,8 @@ jobs:
         run: |
           set -euo pipefail
           python3 tools/validate_release_art_integration.py "$PROJECT_DIR"
-          echo "Release art validated against the generated 22-room 2D project."
+          python3 tools/validate_visual_consistency.py "$PROJECT_DIR"
+          echo "Release art, sprite source consistency, room plates and UI bounds validated."
 
       - name: Generate individual animatronic voices and mechanical interaction sounds
         shell: bash
@@ -972,7 +899,7 @@ jobs:
         with:
           name: pererabotka-extracted-source
           path: ${{ env.PROJECT_DIR }}/
-          retention-days: 7
+          retention-days: 90
 
       - name: Fix strict GDScript type inference in native 2D game
         shell: bash
