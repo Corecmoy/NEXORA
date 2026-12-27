@@ -95,7 +95,31 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p work build
-          unzip -q pererabotka_godot_godot_project.zip -d work
+          python3 - <<'PY'
+          from pathlib import Path, PurePosixPath
+          from zipfile import ZipFile
+          import stat
+
+          archive = Path("pererabotka_godot_godot_project.zip")
+          destination = Path("work").resolve()
+          with ZipFile(archive) as bundle:
+              members = bundle.infolist()
+              for member in members:
+                  name = member.filename
+                  relative = PurePosixPath(name)
+                  mode = member.external_attr >> 16
+                  if relative.is_absolute() or not name or "\\" in name:
+                      raise SystemExit(f"Unsafe archive path: {name!r}")
+                  if any(part in ("", ".", "..") for part in relative.parts):
+                      raise SystemExit(f"Unsafe archive path: {name!r}")
+                  if stat.S_ISLNK(mode):
+                      raise SystemExit(f"Symlink entries are not allowed: {name!r}")
+                  target = (destination / Path(*relative.parts)).resolve()
+                  if target != destination and destination not in target.parents:
+                      raise SystemExit(f"Archive entry escapes extraction directory: {name!r}")
+              bundle.extractall(destination)
+          print(f"Safely extracted {len(members)} project archive entries.")
+
           PROJECT_FILE="$(find work -name project.godot -type f -print -quit)"
           if [ -z "$PROJECT_FILE" ]; then
             echo "ERROR: project.godot was not found in the archive"
