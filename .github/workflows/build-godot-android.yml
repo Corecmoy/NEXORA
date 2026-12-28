@@ -119,6 +119,7 @@ jobs:
                       raise SystemExit(f"Archive entry escapes extraction directory: {name!r}")
               bundle.extractall(destination)
           print(f"Safely extracted {len(members)} project archive entries.")
+          PY
 
           PROJECT_FILE="$(find work -name project.godot -type f -print -quit)"
           if [ -z "$PROJECT_FILE" ]; then
