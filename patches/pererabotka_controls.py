@@ -34,7 +34,7 @@ func handle_look_input(event: InputEvent) -> void:
 		else:
 			mobile_look = false
 	elif event is InputEventScreenDrag and mobile_look:
-		_apply_look(event.relative, 0.0035)
+		_apply_look(event.relative, mouse_sensitivity * 1.5909090909)
 
 func _apply_look(relative: Vector2, sensitivity: float) -> void:
 	rotate_y(-relative.x * sensitivity)
