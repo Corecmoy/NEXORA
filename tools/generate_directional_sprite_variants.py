@@ -41,7 +41,8 @@ def motion_profile(stem: str) -> tuple[int, int, int, int, int]:
     if not match:
         return (-1 if stem.endswith("walk_a") else 1 if stem.endswith("walk_b") else 0, 0, 0, 0, 0)
     action, frame_text = match.groups()
-    f = int(frame_text)
+    # Clamp frame indices defensively: generated frame libraries are zero-based 00..59.
+    f = min(max(int(frame_text), 0), 59)
     profiles = {
         "idle": [(-2,-3,0,0,0),(-1,-2,0,1,0),(0,-1,0,2,0),(1,0,0,3,0),(2,1,0,2,0),(1,2,0,1,0),(0,3,0,0,0),(-1,2,0,1,0)],
         "walk": [(-5,-13,0,0,0),(-4,-10,0,1,0),(-2,-6,0,2,0),(0,0,0,1,0),(2,6,0,0,0),(4,10,0,1,0),(5,13,0,2,0),(1,3,0,1,0)],
@@ -63,22 +64,22 @@ def motion_profile(stem: str) -> tuple[int, int, int, int, int]:
         "vocalize": [(-2,20,3,0,-2),(-1,22,4,1,-1),(0,24,5,2,0),(1,26,6,3,1),(2,28,7,2,2),(1,30,8,1,1),(0,32,9,0,0),(-1,34,10,1,-1)],
         "mechanical": [(-2,4,-4,0,-2),(-1,5,-3,1,-1),(0,6,-2,2,0),(1,7,-1,3,1),(2,8,1,2,2),(1,9,2,1,1),(0,10,3,0,0),(-1,11,4,1,-1)],
     }
-    # Preserve sub-pixel interpolation across all 24 temporal samples.
+    # Preserve sub-pixel interpolation across all 60 temporal samples.
     # Looping actions wrap between their key poses; one-shot actions ease to
     # their final pose. Harmonic offsets stop low-motion poses collapsing into
     # repeated SVGs while remaining subtle at the game's 320x180 render scale.
     keyframes = profiles[action]
     looping = action in {"idle", "walk", "run", "talk", "vocalize", "mechanical"}
     if looping:
-        position = f * len(keyframes) / 24.0
+        position = f * len(keyframes) / 60.0
         left = int(position) % len(keyframes)
         right = (left + 1) % len(keyframes)
     else:
-        position = f * (len(keyframes) - 1) / 23.0
-        left = int(position)
+        position = f * (len(keyframes) - 1) / 59.0
+        left = min(len(keyframes) - 1, max(0, int(position)))
         right = min(len(keyframes) - 1, left + 1)
     amount = position - int(position)
-    phase = f * math.tau / 24.0
+    phase = f * math.tau / 60.0
     base = [keyframes[left][axis] * (1.0 - amount) + keyframes[right][axis] * amount
             for axis in range(5)]
     harmonics = (

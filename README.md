@@ -6,7 +6,7 @@ This repository is dedicated exclusively to the Android horror game **ПЕРЕР
 
 - Engine: Godot 4.4.1
 - Format: native 2D pixel art; the active game scene is `Node2D`
-- Logical render size: 320×180 with nearest-neighbour scaling
+- Logical render size: 320×180 with nearest-neighbour scaling\n- Character animation: 60 authored frames per second; engine render cap: 60 FPS
 - Main source archive: `pererabotka_godot_godot_project.zip`
 - Android build workflow: `.github/workflows/build-godot-android.yml`
 - Game source and visual generators: `scripts/`, `tools/`, `patches/`
