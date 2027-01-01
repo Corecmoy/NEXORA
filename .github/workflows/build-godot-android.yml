@@ -150,7 +150,7 @@ jobs:
           path: /tmp/pererabotka-verified-source
           github-token: ${{ secrets.GITHUB_TOKEN }}
           repository: ${{ github.repository }}
-          run-id: 51896961790
+          run-id: 52809881597
 
       - name: Install verified full release art into the current project
         shell: bash
