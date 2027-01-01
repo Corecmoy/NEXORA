@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 320 180">
+<defs>
+ <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#020607" stop-opacity=".28"/><stop offset=".55" stop-color="#101719" stop-opacity="0"/><stop offset="1" stop-color="#020506" stop-opacity=".44"/></linearGradient>
+ <radialGradient id="roomGlow"><stop offset="0" stop-color="#b17c55" stop-opacity=".2"/><stop offset="1" stop-color="#05090b" stop-opacity="0"/></radialGradient>
+</defs>
+<g shape-rendering="crispEdges">
+<rect width="320" height="180" fill="#080d10"/>
+<rect y="0" width="320" height="132" fill="#292f30"/>
+<rect y="128" width="320" height="52" fill="#302f2b"/>
+<rect y="123" width="320" height="7" fill="#776d59"/>
+<path d="M0 130H320" stroke="#101718" stroke-width="3"/>
+<path d="M0 32V122" stroke="#17201f" stroke-width="2"/><path d="M3 35V120" stroke="#687066" stroke-opacity=".22"/><path d="M40 32V122" stroke="#17201f" stroke-width="2"/><path d="M43 35V120" stroke="#687066" stroke-opacity=".22"/><path d="M80 32V122" stroke="#17201f" stroke-width="2"/><path d="M83 35V120" stroke="#687066" stroke-opacity=".22"/><path d="M120 32V122" stroke="#17201f" stroke-width="2"/><path d="M123 35V120" stroke="#687066" stroke-opacity=".22"/><path d="M160 32V122" stroke="#17201f" stroke-width="2"/><path d="M163 35V120" stroke="#687066" stroke-opacity=".22"/><path d="M200 32V122" stroke="#17201f" stroke-width="2"/><path d="M203 35V120" stroke="#687066" stroke-opacity=".22"/><path d="M240 32V122" stroke="#17201f" stroke-width="2"/><path d="M243 35V120" stroke="#687066" stroke-opacity=".22"/><path d="M280 32V122" stroke="#17201f" stroke-width="2"/><path d="M283 35V120" stroke="#687066" stroke-opacity=".22"/><path d="M320 32V122" stroke="#17201f" stroke-width="2"/><path d="M323 35V120" stroke="#687066" stroke-opacity=".22"/>
+<path d="M160 130L0 180" stroke="#171e1c"/><path d="M160 130L40 180" stroke="#171e1c"/><path d="M160 130L80 180" stroke="#171e1c"/><path d="M160 130L120 180" stroke="#171e1c"/><path d="M160 130L160 180" stroke="#171e1c"/><path d="M160 130L200 180" stroke="#171e1c"/><path d="M160 130L240 180" stroke="#171e1c"/><path d="M160 130L280 180" stroke="#171e1c"/><path d="M160 130L320 180" stroke="#171e1c"/>
+<rect x="35" y="17" width="26" height="5" fill="#101719"/><rect x="40" y="19" width="16" height="2" fill="#d2bd91" opacity=".8"/><rect x="147" y="17" width="26" height="5" fill="#101719"/><rect x="152" y="19" width="16" height="2" fill="#d2bd91" opacity=".8"/><rect x="259" y="17" width="26" height="5" fill="#101719"/><rect x="264" y="19" width="16" height="2" fill="#d2bd91" opacity=".8"/>
+
+<rect x="17" y="42" width="286" height="83" fill="#202726" stroke="#101718" stroke-width="3"/><rect x="24" y="49" width="272" height="70" fill="#3b4039" stroke="#73705f"/>
+<rect x="109" y="47" width="102" height="79" fill="#292d29" stroke="#111817" stroke-width="3"/><rect x="119" y="54" width="82" height="64" fill="#59432f" stroke="#171d1a" stroke-width="2"/>
+<g fill="#7a5a3c" stroke="#1a211c" stroke-width="2"><circle cx="160" cy="62" r="20"/><circle cx="146" cy="49" r="8"/><circle cx="174" cy="49" r="8"/></g>
+<rect x="145" y="72" width="30" height="44" fill="#6c5038" stroke="#171d1a" stroke-width="2"/><rect x="151" y="79" width="18" height="26" fill="#b08a58" stroke="#252922"/>
+<g stroke="#c6ad7d" stroke-width="2"><path d="M146 79L151 82M146 88L151 91M146 97L151 100M146 106L151 109M169 82L174 79M169 91L174 88M169 100L174 97M169 109L174 106"/></g>
+<rect x="35" y="58" width="50" height="43" fill="#1b2827" stroke="#8e8063" stroke-width="2"/><circle cx="60" cy="79" r="15" fill="#202d2a" stroke="#b69c70" stroke-width="2"/><path d="M60 64V94M45 79H75" stroke="#a58c62" stroke-width="2"/>
+<rect x="235" y="57" width="48" height="46" fill="#1c2826" stroke="#8e8063" stroke-width="2"/><circle cx="259" cy="80" r="15" fill="#202d2a" stroke="#b69c70" stroke-width="2"/><path d="M259 65V95M244 80H274" stroke="#a58c62" stroke-width="2"/>
+<rect x="15" y="34" width="100" height="11" fill="#211e1a" stroke="#a28b67"/><text x="21" y="42" fill="#e1c79a" font-size="5">ПРОЦЕДУРА H-01</text>
+<rect x="213" y="34" width="91" height="11" fill="#3b2823" stroke="#a85f4c"/><text x="219" y="42" fill="#e6c6a9" font-size="5">НЕ ВХОДИТЬ</text>
+<path d="M122 126V143M198 126V143" stroke="#8a775a" stroke-width="3"/><rect x="116" y="142" width="88" height="5" fill="#8c7655"/>
+<g fill="#9d3e35"><rect x="42" y="112" width="6" height="9"/><rect x="51" y="112" width="6" height="9"/><rect x="60" y="112" width="6" height="9"/><rect x="69" y="112" width="6" height="9"/></g>
+<rect x="245" y="111" width="37" height="12" fill="#252d29" stroke="#a18b68"/><text x="250" y="119" fill="#d9c39d" font-size="5">LOCK</text>
+<rect width="320" height="180" fill="url(#shade)"/>
+<ellipse cx="160" cy="82" rx="150" ry="94" fill="url(#roomGlow)"/>
+</g></svg>

@@ -395,6 +395,7 @@ end = s.index("func _begin_day_interlude() -> void:", start)
 complete = r'''
 func _complete_night() -> void:
 	mode = "day"
+	_set_original_music("dawn_theme")
 	badge_returned = false
 	_set_dawn_lighting(true)
 	player.controls_locked = true
